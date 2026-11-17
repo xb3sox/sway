@@ -7,6 +7,8 @@
 
 export interface ParsedTelegramCommand {
   chatId: string;
+  senderId?: string;
+  chatType?: string;
   username?: string;
   command:
     | "start"
@@ -47,7 +49,8 @@ export const parseTelegramUpdate = (
 ): ParsedTelegramCommand | null => {
   const u = update as {
     message?: {
-      chat?: { id?: number | string; username?: string };
+      chat?: { id?: number | string; username?: string; type?: string };
+      from?: { id?: number | string };
       text?: string;
     };
   };
@@ -63,6 +66,9 @@ export const parseTelegramUpdate = (
 
   return {
     chatId: String(chatId),
+    senderId:
+      u.message?.from?.id != null ? String(u.message.from.id) : undefined,
+    chatType: u.message?.chat?.type,
     username: u.message?.chat?.username,
     command,
     args: parts.slice(1),

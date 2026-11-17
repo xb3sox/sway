@@ -71,6 +71,20 @@ describe("parseTelegramUpdate", () => {
     expect(parseTelegramUpdate({ message: { chat: { id: 1 } } })).toBeNull();
   });
 
+  it("captures the sender id and chat type for identity checks", () => {
+    const parsed = parseTelegramUpdate({
+      message: {
+        chat: { id: 42, type: "group", username: "basem" },
+        from: { id: 7 },
+        text: "/pause",
+      },
+    });
+
+    expect(parsed?.senderId).toBe("7");
+    expect(parsed?.chatType).toBe("group");
+    expect(parsed?.command).toBe("pause");
+  });
+
   it("marks unknown text as unknown command", () => {
     const parsed = parseTelegramUpdate({
       message: { chat: { id: 1 }, text: "hello there" },

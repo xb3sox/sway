@@ -201,6 +201,20 @@ export const swayRouter = new Hono()
     if (command.command === "start") {
       const code = command.args[0];
 
+      // Only private chats can be linked — group members must not control
+      // someone's dating automation.
+      if (command.chatType && command.chatType !== "private") {
+        await reply(
+          "SWAY can only be linked to a private chat with the bot, not a group.",
+        );
+        return c.json({ ok: true });
+      }
+
+      if (!command.senderId) {
+        await reply("Cannot identify the sender of this message.");
+        return c.json({ ok: true });
+      }
+
       if (code) {
         const [pending] = await getTelegramLinkByCode(code);
 
@@ -209,6 +223,7 @@ export const swayRouter = new Hono()
             .update(telegramLinks)
             .set({
               chatId: command.chatId,
+              telegramUserId: command.senderId,
               username: command.username,
               status: "linked",
               linkedAt: new Date(),
@@ -235,6 +250,12 @@ export const swayRouter = new Hono()
       await reply(
         "This chat is not linked to a SWAY account yet. Send /start <code> from Settings → Telegram.",
       );
+      return c.json({ ok: true });
+    }
+
+    // Commands only from the Telegram account that linked this chat.
+    if (link.telegramUserId && command.senderId !== link.telegramUserId) {
+      await reply("Only the account that linked this chat can use commands.");
       return c.json({ ok: true });
     }
 

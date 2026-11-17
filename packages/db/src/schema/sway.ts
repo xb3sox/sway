@@ -509,6 +509,8 @@ export const telegramLinks = pgTable("sway_telegram_links", {
     .unique()
     .references(() => user.id, { onDelete: "cascade" }),
   chatId: text("chat_id").unique(),
+  // Telegram user id that linked the chat; commands from other senders are rejected.
+  telegramUserId: text("telegram_user_id"),
   username: text("username"),
   linkCode: text("link_code").notNull(),
   codeExpiresAt: timestamp("code_expires_at"),

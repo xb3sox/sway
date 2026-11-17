@@ -1,0 +1,1 @@
+ALTER TABLE "sway_telegram_links" ADD COLUMN "telegram_user_id" text;
