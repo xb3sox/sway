@@ -93,6 +93,13 @@ const queries = {
         queryFn: () => handle(api.sway.automation.$get)(),
       }),
   },
+  usage: {
+    today: () =>
+      queryOptions({
+        queryKey: [KEY, "usage"],
+        queryFn: () => handle(api.sway.usage.$get)(),
+      }),
+  },
   telegram: {
     status: () =>
       queryOptions({

@@ -65,6 +65,8 @@ export const replySuggestionsInput = z.object({
   messages: z.array(conversationMessageSchema).min(1).max(50),
   language: languageSchema.default("en"),
   voice: voiceSchema.default(defaultVoice),
+  /** The user's own past messages — the voice-learning loop's evidence. */
+  samples: z.array(z.string().max(500)).max(10).default([]),
 });
 
 export const replySuggestionsOutput = z.object({

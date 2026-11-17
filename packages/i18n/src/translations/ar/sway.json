@@ -38,7 +38,8 @@
     "editedToast": "تم تحديث المسودة.",
     "refresh": "تحقق من إجراءات جديدة",
     "counts": "{{count}} معلّق",
-    "cancelEdit": "إلغاء التحرير"
+    "cancelEdit": "إلغاء التحرير",
+    "usage": "إجراءات الذكاء اليوم: {{used}} / {{limit}}"
   },
   "discover": {
     "title": "استكشاف",

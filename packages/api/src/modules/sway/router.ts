@@ -64,6 +64,7 @@ import {
 } from "./lib/queries";
 import { rateLimit } from "./lib/rate-limit";
 import { parseTelegramUpdate, sendTelegramMessage } from "./lib/telegram";
+import { getUsageToday } from "./lib/usage";
 import { runSwayTask } from "./lib/usage";
 
 import type { User } from "@workspace/auth";
@@ -815,6 +816,7 @@ export const swayRouter = new Hono()
                   humor: voice?.humor ?? "light",
                   emojiUse: voice?.emojiUse ?? "occasional",
                 },
+                samples: (voice?.sampleSnippets ?? []),
               },
             })
           : await runSwayTask({
@@ -836,6 +838,7 @@ export const swayRouter = new Hono()
                   humor: voice?.humor ?? "light",
                   emojiUse: voice?.emojiUse ?? "occasional",
                 },
+                samples: (voice?.sampleSnippets ?? []),
               },
             });
 
@@ -1346,6 +1349,12 @@ export const swayRouter = new Hono()
       return c.json({ ok: true });
     },
   )
+
+  .get("/usage", readRateLimit, async (c) => {
+    const userId = requireUser(c.var.user);
+
+    return c.json(await getUsageToday(userId));
+  })
 
   /* --------------------------------- privacy ------------------------------- */
   .get("/privacy/export", async (c) => {

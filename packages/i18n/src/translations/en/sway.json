@@ -38,7 +38,8 @@
     "editedToast": "Draft updated.",
     "refresh": "Check for new actions",
     "counts": "{{count}} pending",
-    "cancelEdit": "Cancel editing"
+    "cancelEdit": "Cancel editing",
+    "usage": "AI actions today: {{used}} / {{limit}}"
   },
   "discover": {
     "title": "Discover",

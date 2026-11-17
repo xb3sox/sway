@@ -40,6 +40,7 @@ export const TodayScreen = () => {
   const recommendations = useQuery(swayQueries.recommendations.list());
   const dates = useQuery(swayQueries.dates.list());
   const telegram = useQuery(swayQueries.telegram.status());
+  const usage = useQuery(swayQueries.usage.today());
 
   const invalidate = () => {
     invalidateSway(queryClient);
@@ -92,14 +93,24 @@ export const TodayScreen = () => {
           </h1>
           <p className="text-muted-foreground text-sm">{t("today.subtitle")}</p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refresh.mutate()}
-          disabled={refresh.isPending}
-        >
-          {t("today.refresh")}
-        </Button>
+        <div className="flex items-center gap-3">
+          {usage.data ? (
+            <span className="text-muted-foreground text-xs">
+              {t("today.usage", {
+                used: usage.data.usedToday,
+                limit: usage.data.dailyLimit,
+              })}
+            </span>
+          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refresh.mutate()}
+            disabled={refresh.isPending}
+          >
+            {t("today.refresh")}
+          </Button>
+        </div>
       </header>
 
       {recommendations.isPending ? (
