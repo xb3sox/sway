@@ -15,6 +15,7 @@ import { aiRouter } from "./modules/ai/router";
 import { authRouter } from "./modules/auth/router";
 import { billingRouter } from "./modules/billing/router";
 import { organizationRouter } from "./modules/organization/router";
+import { swayRouter } from "./modules/sway/router";
 import { userRouter } from "./modules/user/router";
 import { monitor } from "./monitor";
 import { onError } from "./utils/on-error";
@@ -53,6 +54,7 @@ const appRouter = new Hono()
   .route("/auth", authRouter)
   .route("/billing", billingRouter)
   .route("/organizations", organizationRouter)
+  .route("/sway", swayRouter)
   .route("/user", userRouter)
   .onError(onError);
 

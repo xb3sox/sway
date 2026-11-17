@@ -3,6 +3,7 @@ const AUTH_PREFIX = "/auth";
 const BLOG_PREFIX = "/blog";
 const DASHBOARD_PREFIX = "/dashboard";
 const LEGAL_PREFIX = "/legal";
+const ONBOARDING_PREFIX = "/onboarding";
 
 const API_PREFIX = "/api";
 
@@ -41,14 +42,24 @@ const pathsConfig = {
     updatePassword: `${AUTH_PREFIX}/password/update`,
     error: `${AUTH_PREFIX}/error`,
   },
+  onboarding: {
+    index: ONBOARDING_PREFIX,
+  },
   dashboard: {
     user: {
       index: DASHBOARD_PREFIX,
+      discover: `${DASHBOARD_PREFIX}/discover`,
+      conversations: {
+        index: `${DASHBOARD_PREFIX}/conversations`,
+        conversation: (id: string) => `${DASHBOARD_PREFIX}/conversations/${id}`,
+      },
+      dates: `${DASHBOARD_PREFIX}/dates`,
       ai: `${DASHBOARD_PREFIX}/ai`,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,
         security: `${DASHBOARD_PREFIX}/settings/security`,
         billing: `${DASHBOARD_PREFIX}/settings/billing`,
+        sway: `${DASHBOARD_PREFIX}/settings/sway`,
       },
     },
     organization: (slug: string) => ({
@@ -70,4 +81,5 @@ export {
   AUTH_PREFIX,
   API_PREFIX,
   LEGAL_PREFIX,
+  ONBOARDING_PREFIX,
 };

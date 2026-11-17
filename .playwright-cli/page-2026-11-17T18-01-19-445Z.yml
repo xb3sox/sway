@@ -1,0 +1,27 @@
+- generic [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e3]:
+      - generic [ref=f3e4]:
+        - generic [ref=f3e8]: First, the basics
+        - generic [ref=f3e9]: Two minutes. Skip anything — you can change it later.
+        - progressbar [ref=f3e10]
+      - generic [ref=f3e12]:
+        - group "How much should SWAY do on its own?" [ref=f3e94]:
+          - generic [ref=f3e96]:
+            - button "Ask me first SWAY prepares every action, you approve." [pressed] [ref=f3e97]:
+              - generic [ref=f3e98]: Ask me first
+              - generic [ref=f3e99]: SWAY prepares every action, you approve.
+            - button "Auto-pilot SWAY acts within permissions you set." [ref=f3e100]:
+              - generic [ref=f3e101]: Auto-pilot
+              - generic [ref=f3e102]: SWAY acts within permissions you set.
+            - button "Suggestions only SWAY never acts — advice only." [ref=f3e103]:
+              - generic [ref=f3e104]: Suggestions only
+              - generic [ref=f3e105]: SWAY never acts — advice only.
+          - textbox "Anything SWAY should never do?" [ref=f3e106]:
+            - /placeholder: e.g. Never mention my job, no late-night messages
+        - generic [ref=f3e24]:
+          - button "Back" [ref=f3e68] [cursor=pointer]
+          - button "Start using SWAY" [active] [ref=f3e107] [cursor=pointer]
+  - alert [ref=f3e27]
+  - generic:
+    - region "Notifications"

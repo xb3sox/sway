@@ -1,0 +1,149 @@
+- generic [ref=f3e1]:
+  - alert [ref=f3e27]: Discover | sway
+  - generic:
+    - region "Notifications"
+  - generic [aria-hidden] [ref=f3e108]:
+    - generic [ref=f3e111]:
+      - list [ref=f3e113]:
+        - listitem [ref=f3e114]:
+          - button [ref=f3e263] [cursor=pointer]:
+            - generic [ref=f3e121]:
+              - generic [ref=f3e122]: Personal Account
+              - generic [ref=f3e123]: Free
+      - generic [ref=f3e127]:
+        - generic [ref=f3e128]:
+          - generic [ref=f3e129]:
+            - generic [ref=f3e130]: sway
+            - list [ref=f3e131]:
+              - listitem [ref=f3e132]:
+                - link [ref=f3e264] [cursor=pointer]:
+                  - /url: /dashboard
+                  - generic [ref=f3e138]: key 'today (en)' returned an object instead of string.
+              - listitem [ref=f3e139]:
+                - link [ref=f3e265] [cursor=pointer]:
+                  - /url: /dashboard/discover
+                  - generic [ref=f3e143]: key 'discover (en)' returned an object instead of string.
+              - listitem [ref=f3e144]:
+                - link [ref=f3e266] [cursor=pointer]:
+                  - /url: /dashboard/conversations
+                  - generic [ref=f3e148]: key 'conversations (en)' returned an object instead of string.
+              - listitem [ref=f3e149]:
+                - link [ref=f3e267] [cursor=pointer]:
+                  - /url: /dashboard/dates
+                  - generic [ref=f3e155]: key 'dates (en)' returned an object instead of string.
+          - generic [ref=f3e156]:
+            - generic [ref=f3e157]: Account
+            - list [ref=f3e158]:
+              - listitem [ref=f3e159]:
+                - link [ref=f3e268] [cursor=pointer]:
+                  - /url: /dashboard/settings
+                  - generic [ref=f3e164]: Settings
+                  - button [ref=f3e165]
+          - list [ref=f3e170]:
+            - listitem [ref=f3e171]:
+              - link [ref=f3e269] [cursor=pointer]:
+                - /url: /contact
+                - generic [ref=f3e180]: Support
+            - listitem [ref=f3e181]:
+              - link [ref=f3e270] [cursor=pointer]:
+                - /url: /contact
+                - generic [ref=f3e185]: Feedback
+        - generic:
+          - generic:
+            - button: key 'discover (en)' returned an object instead of string.
+          - generic:
+            - generic: sway
+            - list:
+              - listitem:
+                - link:
+                  - /url: /dashboard
+                  - generic: key 'today (en)' returned an object instead of string.
+              - listitem:
+                - link:
+                  - /url: /dashboard/discover
+                  - generic: key 'discover (en)' returned an object instead of string.
+              - listitem:
+                - link:
+                  - /url: /dashboard/conversations
+                  - generic: key 'conversations (en)' returned an object instead of string.
+              - listitem:
+                - link:
+                  - /url: /dashboard/dates
+                  - generic: key 'dates (en)' returned an object instead of string.
+          - generic:
+            - generic: Account
+            - list:
+              - listitem:
+                - link:
+                  - /url: /dashboard/settings
+                  - generic: Settings
+                  - button
+      - generic [ref=f3e186]:
+        - link [ref=f3e271] [cursor=pointer]:
+          - /url: https://turbostarter.lemonsqueezy.com/buy/b4a3d6cd-bf86-4cf0-af3f-78fa10f9636c?enabled=542201
+          - generic [ref=f3e188]:
+            - generic [ref=f3e189]: This app can be yours.
+            - paragraph [ref=f3e190]: Customize, deploy and start earning $$$. In minutes.
+            - generic [ref=f3e191]: Get TurboStarter
+        - list [ref=f3e192]:
+          - listitem [ref=f3e193]:
+            - button [ref=f3e272] [cursor=pointer]:
+              - generic [ref=f3e200]:
+                - generic [ref=f3e201]: Sara
+                - generic [ref=f3e202]: sara@sway.test
+      - button [ref=f3e273]
+    - main [ref=f3e208]:
+      - generic [ref=f3e209]:
+        - button [ref=f3e274] [cursor=pointer]:
+          - generic [ref=f3e211]: Toggle
+        - navigation [ref=f3e275]:
+          - list [ref=f3e214]:
+            - listitem [ref=f3e215]:
+              - link [disabled] [ref=f3e276]: key 'discover (en)' returned an object instead of string.
+        - link [ref=f3e217] [cursor=pointer]:
+          - /url: https://discord.gg/KjpK2uk3JP
+      - generic [ref=f3e237]:
+        - generic [ref=f3e238]:
+          - heading [level=1] [ref=f3e277]: Discover
+          - paragraph [ref=f3e240]: Your profile and promising matches.
+        - generic [ref=f3e241]:
+          - generic [ref=f3e242]:
+            - generic [ref=f3e243]: Your profile
+            - generic [ref=f3e244]: Set up your profile so SWAY can coach you.
+          - generic [ref=f3e245]:
+            - generic [ref=f3e246]:
+              - group [ref=f3e247]:
+                - generic [ref=f3e248]: Name
+                - textbox [ref=f3e278]
+              - group [ref=f3e250]:
+                - generic [ref=f3e251]: Bio
+                - textbox [ref=f3e279]
+            - generic [ref=f3e253]:
+              - button [disabled]: Analyze my profile
+              - button [disabled]: Improve my bio
+        - generic [ref=f3e254]:
+          - generic [ref=f3e255]:
+            - heading [level=2] [ref=f3e280]: Matches
+            - button [expanded] [ref=f3e281] [cursor=pointer]: Add match
+          - generic [ref=f3e258]:
+            - paragraph [ref=f3e259]: No matches yet
+            - paragraph [ref=f3e260]: Paste a match's profile from any dating app — SWAY finds the conversation angle.
+            - button [ref=f3e282] [cursor=pointer]: Add match
+  - dialog "Add a match" [ref=f3e286]:
+    - heading "Add a match" [level=2] [ref=f3e287]
+    - paragraph [ref=f3e288]: Copy their profile text from any app. SWAY never connects to dating platforms without authorization.
+    - generic [ref=f3e289]:
+      - group [ref=f3e290]:
+        - generic [ref=f3e291]: Name
+        - textbox "Name" [active] [ref=f3e292]
+      - group [ref=f3e293]:
+        - generic [ref=f3e294]: Bio
+        - textbox "Bio" [ref=f3e295]
+      - group [ref=f3e296]:
+        - generic [ref=f3e297]: Interests (comma-separated)
+        - textbox "Interests (comma-separated)" [ref=f3e298]
+      - group [ref=f3e299]:
+        - generic [ref=f3e300]: Your interests (comma-separated)
+        - textbox "Your interests (comma-separated)" [ref=f3e301]
+    - button "Add match" [disabled]
+    - button "Close" [ref=f3e302] [cursor=pointer]

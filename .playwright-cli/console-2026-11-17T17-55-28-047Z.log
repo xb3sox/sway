@@ -1,0 +1,19 @@
+[    2485ms] [ERROR] Failed to load resource: the server responded with a status of 400 () @ https://us-assets.i.posthog.com/array/%3Cyour-posthog-key%3E/config.js:1
+[    2666ms] [ERROR] Failed to load resource: the server responded with a status of 400 () @ https://us-assets.i.posthog.com/array/%3Cyour-posthog-key%3E/config:1
+[    3023ms] [WARNING] [GSI_LOGGER]: Your client application uses one of the Google One Tap prompt UI status methods that may stop functioning when FedCM becomes mandatory. Refer to the migration guide to update your code accordingly and opt-in to FedCM to test your changes. Learn more: https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#display_moment and https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#skipped_moment @ https://accounts.google.com/gsi/client:89
+[    3223ms] [ERROR] Failed to load resource: the server responded with a status of 403 () @ https://accounts.google.com/gsi/status?client_id=%3Cyour-google-one-tap-client-id%3E&cas=DQwHWJ%2FpZ%2BMhfE63cCptl8U0QC6Iqw%2FjwUbC1MkRFdY&bs=0oLD5dgH6p%2FedfEzRdtAmc0tgpbe7UJ2fWtUUpMrcYM:1
+[    4217ms] [ERROR] Provider's accounts list is empty. @ http://localhost:3000/auth/login:1
+[    4378ms] Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+    at r1 (http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:47268)
+    at it (http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:89098)
+    at ih (http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:99014)
+    at sw (http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:140273)
+    at http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:135188
+    at su (http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:135289)
+    at sJ (http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:161836)
+    at MessagePort.z (http://localhost:3000/_next/static/chunks/0js4opquehvfe.js:31:214778)
+[    4398ms] [WARNING] [GSI_LOGGER]: Your client application uses one of the Google One Tap prompt UI status methods that may stop functioning when FedCM becomes mandatory. Refer to the migration guide to update your code accordingly and opt-in to FedCM to test your changes. Learn more: https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#display_moment and https://developers.google.com/identity/gsi/web/guides/fedcm-migration?s=dc#skipped_moment @ https://accounts.google.com/gsi/client:89
+[    4499ms] [ERROR] Failed to load resource: the server responded with a status of 400 () @ https://us-assets.i.posthog.com/array/%3Cyour-posthog-key%3E/config.js:1
+[    4575ms] [ERROR] Failed to load resource: the server responded with a status of 403 () @ https://accounts.google.com/gsi/status?client_id=%3Cyour-google-one-tap-client-id%3E&cas=Heh5M70G0i13hUiR9TkZu7%2FzeMhnhCVFyUAtmlYbWhg&bs=0oLD5dgH6p%2FedfEzRdtAmc0tgpbe7UJ2fWtUUpMrcYM:1
+[    4575ms] [ERROR] Not signed in with the identity provider. @ http://localhost:3000/auth/login:1
+[    4698ms] [ERROR] Failed to load resource: the server responded with a status of 400 () @ https://us-assets.i.posthog.com/array/%3Cyour-posthog-key%3E/config:1

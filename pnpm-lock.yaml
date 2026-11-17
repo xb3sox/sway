@@ -772,6 +772,34 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  packages/ai:
+    dependencies:
+      '@ai-sdk/openai':
+        specifier: 4.0.110
+        version: 4.0.110(zod@4.6.6)
+      '@workspace/shared':
+        specifier: workspace:*
+        version: link:../shared
+      ai:
+        specifier: 7.0.166
+        version: 7.0.166(zod@4.6.6)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.6
+    devDependencies:
+      '@workspace/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/typescript
+      '@workspace/vitest-config':
+        specifier: workspace:*
+        version: link:../../tooling/vitest
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.1.2)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(jsdom@31.0.0(@noble/hashes@2.3.0))(vite@8.2.4(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.49.2)(tsx@4.23.11)(yaml@2.9.0))
+
   packages/analytics/extension:
     dependencies:
       '@workspace/analytics':
@@ -903,6 +931,9 @@ importers:
       '@hono/zod-validator':
         specifier: 0.8.0
         version: 0.8.0(hono@4.13.18)(zod@4.6.6)
+      '@workspace/ai':
+        specifier: workspace:*
+        version: link:../ai
       '@workspace/auth':
         specifier: workspace:*
         version: link:../auth

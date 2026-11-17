@@ -43,16 +43,16 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "For small projects just getting started"
+      "description": "Start improving your dating life — basic profile coaching and limited conversation help."
     },
     "premium": {
-      "name": "Premium",
-      "description": "Unlock advanced features for professional growth",
-      "badge": "Bestseller"
+      "name": "Pro",
+      "description": "Advanced conversation intelligence, persistent match memory and date planning.",
+      "badge": "Most popular"
     },
     "enterprise": {
-      "name": "Enterprise",
-      "description": "Designed for organizations and big teams"
+      "name": "Autopilot",
+      "description": "Configurable automation, Telegram control and advanced personal AI memory."
     }
   },
   "feature": {

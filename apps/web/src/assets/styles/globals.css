@@ -29,3 +29,11 @@ html:root[data-theme] {
   --legal-links-text-decoration: underline;
   --legal-links-text-decoration-hover: none;
 }
+
+/* SWAY: Arabic pages swap in the Arabic typeface and loosen leading. */
+html[lang="ar"] {
+  --font-sans: var(--font-arabic);
+}
+html[dir="rtl"] {
+  letter-spacing: 0;
+}

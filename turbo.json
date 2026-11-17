@@ -51,7 +51,19 @@
       "cache": false
     }
   },
-  "globalEnv": ["DATABASE_URL", "PRODUCT_NAME", "URL", "DEFAULT_LOCALE"],
+  "globalEnv": [
+    "AI_MODEL",
+    "DATABASE_URL",
+    "DEFAULT_LOCALE",
+    "OLLAMA_BASE_URL",
+    "OLLAMA_MODEL",
+    "OPENAI_API_KEY",
+    "OPENAI_BASE_URL",
+    "PRODUCT_NAME",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_SECRET",
+    "URL"
+  ],
   "globalPassThroughEnv": [
     "NODE_ENV",
     "SKIP_ENV_VALIDATION",

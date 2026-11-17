@@ -1,0 +1,33 @@
+- main [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - link "Home" [ref=f1e5] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f1e11]:
+      - generic [ref=f1e12]:
+        - heading "Create an account" [level=1] [ref=f1e13]
+        - paragraph [ref=f1e14]: Please fill in the form below to create your account
+      - generic [ref=f1e15]:
+        - button "apple" [ref=f1e16] [cursor=pointer]
+        - button "google" [ref=f1e18] [cursor=pointer]
+        - button "github" [ref=f1e20] [cursor=pointer]
+      - generic [ref=f1e22]:
+        - separator [ref=f1e23]
+        - generic [ref=f1e24]: or continue with
+      - generic [ref=f1e25]:
+        - generic [ref=f1e26]:
+          - group [ref=f1e27]:
+            - generic [ref=f1e28]: Email
+            - textbox "Email" [ref=f1e29]: sara@sway.test
+          - group [ref=f1e30]:
+            - generic [ref=f1e31]: Password
+            - generic [ref=f1e32]:
+              - textbox "Password" [ref=f1e33]
+              - button "Show password" [disabled]
+          - button "Sign up" [ref=f1e34] [cursor=pointer]
+        - button "Continue as Guest" [ref=f1e35] [cursor=pointer]
+      - generic [ref=f1e37]:
+        - text: Already have an account?
+        - link "Sign in!" [ref=f1e38] [cursor=pointer]:
+          - /url: /auth/login?email=sara%40sway.test&password=Password123%21
+  - complementary [ref=f1e39]:
+    - img "Auth Background" [ref=f1e40]

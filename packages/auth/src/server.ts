@@ -32,7 +32,7 @@ import { ac, roles } from "./rbac";
 import { AuthProvider, SocialProvider, VerificationType } from "./types";
 
 export const auth = betterAuth({
-  appName: "TurboStarter",
+  appName: "SWAY",
   session: {
     cookieCache: {
       enabled: true,
@@ -131,6 +131,8 @@ export const auth = betterAuth({
       detection: ["cookie", "header"],
       translations: {
         en: locales.en,
+        // Arabic falls back to the English auth dictionary until upstream ships ar.
+        ar: locales.en,
         es: locales.es,
       } satisfies Record<Locale, TranslationDictionary>,
       localeCookie: config.cookie,
@@ -170,7 +172,7 @@ export const auth = betterAuth({
     passkey(),
     twoFactor(),
     anonymous({
-      emailDomainName: "turbostarter.dev",
+      emailDomainName: "sway.app",
     }),
     admin(),
     organization({
@@ -234,7 +236,7 @@ export const auth = betterAuth({
     },
   },
   advanced: {
-    cookiePrefix: "turbostarter",
+    cookiePrefix: "sway",
     database: {
       joins: true,
     },

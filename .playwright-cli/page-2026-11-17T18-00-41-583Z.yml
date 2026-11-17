@@ -1,0 +1,19 @@
+- generic [ref=f3e1]:
+  - main [ref=f3e2]:
+    - generic [ref=f3e3]:
+      - generic [ref=f3e4]:
+        - generic [ref=f3e8]: First, the basics
+        - generic [ref=f3e9]: Two minutes. Skip anything — you can change it later.
+        - progressbar [ref=f3e10]
+      - generic [ref=f3e12]:
+        - group "Who do you want to meet?" [ref=f3e59]:
+          - generic [ref=f3e61]:
+            - button "Women" [ref=f3e62]
+            - button "Men" [ref=f3e64]
+            - button "Everyone" [pressed] [ref=f3e66]
+        - generic [ref=f3e24]:
+          - button "Back" [ref=f3e68] [cursor=pointer]
+          - button "Next" [active] [ref=f3e58] [cursor=pointer]
+  - alert [ref=f3e27]
+  - generic:
+    - region "Notifications"

@@ -113,6 +113,20 @@
       "when": 1790099611582,
       "tag": "0015_first_jack_murdock",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794875180472,
+      "tag": "0016_illegal_nomad",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794875670742,
+      "tag": "0017_flawless_carlie_cooper",
+      "breakpoints": true
     }
   ]
 }
