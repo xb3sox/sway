@@ -37,7 +37,8 @@
     "snoozedToast": "أُجّل إلى لاحقًا.",
     "editedToast": "تم تحديث المسودة.",
     "refresh": "تحقق من إجراءات جديدة",
-    "counts": "{{count}} معلّق"
+    "counts": "{{count}} معلّق",
+    "cancelEdit": "إلغاء التحرير"
   },
   "discover": {
     "title": "استكشاف",
@@ -67,7 +68,8 @@
     "platform": "المنصة",
     "bio": "النبذة",
     "interests": "الاهتمامات (مفصولة بفواصل)",
-    "yourInterests": "اهتماماتك (مفصولة بفواصل)"
+    "yourInterests": "اهتماماتك (مفصولة بفواصل)",
+    "you": "أنت"
   },
   "conversations": {
     "title": "المحادثات",
@@ -86,12 +88,19 @@
     "copied": "تم النسخ",
     "memory": "الذاكرة",
     "memoryEmpty": "تتذكر SWAY الحقائق التي تحفظها عن {{name}} هنا.",
-    "addMemory": "أضف ذكرى",
+    "addMemory": "أضف معلومة محفوظة",
     "memoryPlaceholder": "مثال: تحب التسلق، تكره المجاملات",
     "summary": "الملخص",
     "summarize": "لخّص المحادثة",
     "engineNote": "أُنتج بواسطة {{engine}}",
-    "voiceLearning": "الاقتراحات المعتمدة تعلّم SWAY أسلوبك."
+    "voiceLearning": "الاقتراحات المعتمدة تعلّم SWAY أسلوبك.",
+    "threadLabel": "سلسلة المحادثة",
+    "status": {
+      "active": "نشطة",
+      "stale": "هدأت",
+      "closed": "مغلقة",
+      "date_planned": "موعد مخطط"
+    }
   },
   "dates": {
     "title": "المواعيد",
@@ -113,7 +122,8 @@
     "confirm": "تأكيد",
     "cancel": "إلغاء",
     "complete": "إتمام",
-    "match": "المطابق"
+    "match": "المطابق",
+    "chooseMatch": "اختر مطابقًا"
   },
   "onboarding": {
     "welcome": "أولًا، الأساسيات",
@@ -127,7 +137,7 @@
     "seekingWomen": "نساء",
     "seekingMen": "رجال",
     "seekingEveryone": "الجميع",
-    "voiceQuestion": "كيف تبدو SWAY مثلك؟",
+    "voiceQuestion": "كيف يتحدث SWAY بصوتك؟",
     "voiceTone": "النبرة",
     "voiceWarm": "دافئة",
     "voicePlayful": "مرحة",
@@ -146,7 +156,7 @@
     "automationAuto": "أوتوماتيكي",
     "automationAutoDescription": "تتصرف SWAY ضمن الأذونات التي تضعها.",
     "automationOff": "اقتراحات فقط",
-    "automationOffDescription": "لا تتصرف SWY — نصائح فقط.",
+    "automationOffDescription": "لا تتصرف SWAY — نصائح فقط.",
     "finish": "ابدأ استخدام SWAY",
     "next": "التالي",
     "back": "السابق",
@@ -184,7 +194,9 @@
     "exportData": "تصدير بياناتي",
     "deleteData": "حذف كل بيانات SWAY",
     "deleteConfirm": "سيحذف هذا نهائيًا المطابقين والمحادثات والذاكرة والمواعيد. اكتب DELETE للتأكيد.",
-    "localFirst": "الذكاء المحلي أولًا: اضبط Ollama (OLLAMA_BASE_URL) لتبقى كل المعالجة على جهازك."
+    "localFirst": "الذكاء المحلي أولًا: اضبط Ollama (OLLAMA_BASE_URL) لتبقى كل المعالجة على جهازك.",
+    "removeBoundary": "إزالة الحد",
+    "removeMemory": "إزالة المعلومة"
   },
   "errors": {
     "generic": "حدث خطأ ما. حاول مجددًا.",

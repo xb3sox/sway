@@ -123,11 +123,13 @@ async function AuthenticatedSidebar() {
   });
 
   // First-run gate: send users through onboarding before the app shell.
-  const preferences = await handle(api.sway.preferences.$get)({}).catch(
-    () => null,
-  );
+  // A failed preferences call (transient 5xx) fails open to the app — an
+  // already-onboarded user must never get trapped in onboarding.
+  const preferences = await handle(api.sway.preferences.$get, {
+    throwOnError: false,
+  })({});
 
-  if (!preferences?.preferences) {
+  if (preferences && !preferences.preferences) {
     return redirect(pathsConfig.onboarding.index);
   }
 

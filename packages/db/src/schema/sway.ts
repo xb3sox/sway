@@ -257,7 +257,7 @@ export const conversations = pgTable(
   },
   (t) => [
     index("sway_conversations_userId_idx").on(t.userId),
-    index("sway_conversations_matchId_idx").on(t.matchId),
+    unique("sway_conversations_user_match_unique").on(t.userId, t.matchId),
   ],
 );
 
@@ -368,7 +368,8 @@ export const automationPermissions = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     actionKey: text("action_key").notNull(),
-    platform: text("platform"),
+    // "any" for global grants; NULL would break the unique conflict target.
+    platform: text("platform").notNull().default("any"),
     allowed: boolean("allowed").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
@@ -510,6 +511,7 @@ export const telegramLinks = pgTable("sway_telegram_links", {
   chatId: text("chat_id").unique(),
   username: text("username"),
   linkCode: text("link_code").notNull(),
+  codeExpiresAt: timestamp("code_expires_at"),
   status: telegramLinkStatusEnum().notNull().default("pending"),
   linkedAt: timestamp("linked_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

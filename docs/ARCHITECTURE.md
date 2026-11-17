@@ -33,22 +33,22 @@ Browser (RSC + TanStack Query)
 
 Single interface; features never import a vendor SDK. Provider chain selected per request:
 
-1. **cloud** — OpenAI-compatible endpoint when `OPENAI_API_KEY` is set (optional `OPENAI_BASE_URL`, `AI_MODEL`).
-2. **ollama** — local inference when `OLLAMA_BASE_URL` is set (dev/self-host).
+1. **local** — Ollama when `OLLAMA_BASE_URL` is set (optional `OLLAMA_MODEL`), keeping all content on-device.
+2. **cloud** — OpenAI-compatible endpoint when `OPENAI_API_KEY` is set (optional `OPENAI_BASE_URL`, `AI_MODEL`).
 3. **heuristic** — deterministic rule-based engine, always available. Clearly labeled in responses (`engine: "heuristic"`); never presented as an LLM.
 
 Every AI task declares a **Zod schema**; all outputs are validated before reaching the client. Failures degrade to the heuristic engine with an explanatory note — the product never hard-fails on model unavailability. Usage (tokens, engine, task, latency) is recorded per call in `ai_usage` for cost analytics.
 
 Tasks: `analyze-profile`, `improve-bio`, `reply-suggestions`, `opener`, `invitation`, `ask-out-signal`, `compatibility`, `summarize-conversation`, `next-best-action`.
 
-Context management: long conversations are windowed (last N messages + stored summary + relevant memory rows retrieved by simple keyword/vector-free scoring in v1).
+Context management: long conversations are windowed (last N messages per task; conversation summaries are produced on demand and shown in the UI). Match memories are displayed alongside conversations and are planned as future prompt context — they are not yet injected into AI inputs.
 
 ## Data isolation & security
 
 - All sway tables keyed by `user_id` with FK cascade; handlers derive `user_id` from the session (`c.var.user.id`), never from client input.
 - Rate limiting middleware (per-user+route buckets, in-memory; swap for Redis at scale).
 - Secrets only in server packages (`@workspace/ai`, `@workspace/api`) — never `NEXT_PUBLIC_*`.
-- Automation: every action recorded in `action_logs` with idempotency keys (duplicate prevention), status, and failure reason; AUTO mode requires per-action permission records.
+- Automation: every applied action is recorded in `action_logs` with idempotency keys (duplicate prevention). ASK mode requires per-action approval; OFF/paused blocks applying actions server-side. Per-action permission grants and `dailyLimit` are stored and enforced as limits are wired into the decision path.
 - Telegram: webhook route validates `X-Telegram-Bot-Api-Secret-Token`; chat ids linked via one-time code; notifications exclude conversation content by default.
 - Data export (JSON) and full deletion (cascade) endpoints in `/api/sway/privacy`.
 

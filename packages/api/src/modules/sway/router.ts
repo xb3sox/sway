@@ -1,10 +1,12 @@
 import { Hono } from "hono";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import * as z from "zod";
 
 import { detectLanguage } from "@workspace/ai";
-import { and, desc, eq, inArray } from "@workspace/db";
+import { and, desc, eq, gt, inArray, or } from "@workspace/db";
 import {
   automationPermissions,
+  automationRules,
   automationSettings,
   aiRecommendations,
   datePlans,
@@ -160,7 +162,14 @@ export const swayRouter = new Hono()
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
     const provided = c.req.header("x-telegram-bot-api-secret-token");
 
-    if (!secret || provided !== secret) {
+    const secretBuffer = Buffer.from(secret ?? "");
+    const providedBuffer = Buffer.from(provided ?? "");
+    const secretMatches =
+      secretBuffer.length > 0 &&
+      secretBuffer.length === providedBuffer.length &&
+      timingSafeEqual(secretBuffer, providedBuffer);
+
+    if (!secretMatches) {
       throw new HttpException(HttpStatusCode.UNAUTHORIZED, {
         code: "sway.telegramUnauthorized",
       });
@@ -256,14 +265,11 @@ export const swayRouter = new Hono()
         break;
       case "plans": {
         const plans = await getActiveDatePlans(userId);
+        // Privacy default: counts and timing only, no names or activity text.
+        const next = plans.find((plan) => plan.plannedFor);
         await reply(
           plans.length
-            ? plans
-                .map(
-                  (p) =>
-                    `${p.activity} with ${p.matchName}${p.plannedFor ? ` — ${p.plannedFor.toISOString().slice(0, 16).replace("T", " ")}` : ""} (${p.status})`,
-                )
-                .join("\n")
+            ? `Upcoming dates: ${plans.length}${next?.plannedFor ? `, next ${next.plannedFor.toISOString().slice(0, 16).replace("T", " ")}` : ""}.`
             : "No upcoming dates yet.",
         );
         break;
@@ -517,42 +523,55 @@ export const swayRouter = new Hono()
     return c.json(await getMatches(userId, ["saved", "dating"]));
   })
 
-  .post("/matches", validate("json", matchImportSchema), async (c) => {
-    const userId = requireUser(c.var.user);
-    const body = c.req.valid("json");
+  .post(
+    "/matches",
+    aiRateLimit,
+    validate("json", matchImportSchema),
+    async (c) => {
+      const userId = requireUser(c.var.user);
+      const body = c.req.valid("json");
 
-    const compatibility = await runSwayTask({
-      task: "compatibility",
-      userId,
-      input: {
-        matchName: body.displayName,
-        matchInterests: body.interests,
-        matchBio: body.bio,
-      },
-    });
+      const [ownProfile] = await db
+        .select({ bio: datingProfiles.bio })
+        .from(datingProfiles)
+        .where(eq(datingProfiles.userId, userId))
+        .limit(1);
 
-    const [match] = await db
-      .insert(matches)
-      .values({
+      const compatibility = await runSwayTask({
+        task: "compatibility",
         userId,
-        displayName: body.displayName,
-        platform: body.platform,
-        age: body.age,
-        bio: body.bio,
-        prompts: body.prompts,
-        photos: body.photos,
-        interests: body.interests,
-        sharedInterests: compatibility.data.sharedInterests,
-        compatibility: {
-          score: compatibility.data.score,
-          reasons: compatibility.data.reasons,
+        input: {
+          matchName: body.displayName,
+          matchInterests: body.interests,
+          matchBio: body.bio,
+          userBio: ownProfile?.bio ?? "",
+          userInterests: body.userInterests,
         },
-        status: body.status,
-      })
-      .returning();
+      });
 
-    return c.json({ match, notes: compatibility.notes });
-  })
+      const [match] = await db
+        .insert(matches)
+        .values({
+          userId,
+          displayName: body.displayName,
+          platform: body.platform,
+          age: body.age,
+          bio: body.bio,
+          prompts: body.prompts,
+          photos: body.photos,
+          interests: body.interests,
+          sharedInterests: compatibility.data.sharedInterests,
+          compatibility: {
+            score: compatibility.data.score,
+            reasons: compatibility.data.reasons,
+          },
+          status: body.status,
+        })
+        .returning();
+
+      return c.json({ match, notes: compatibility.notes });
+    },
+  )
 
   .get(
     "/matches/:id",
@@ -896,7 +915,13 @@ export const swayRouter = new Hono()
           and(
             eq(aiRecommendations.matchId, match.id),
             eq(aiRecommendations.userId, userId),
-            inArray(aiRecommendations.status, ["pending", "snoozed"]),
+            or(
+              eq(aiRecommendations.status, "pending"),
+              and(
+                eq(aiRecommendations.status, "snoozed"),
+                gt(aiRecommendations.snoozedUntil, new Date()),
+              ),
+            ),
           ),
         )
         .limit(1);
@@ -984,7 +1009,15 @@ export const swayRouter = new Hono()
         )
         .limit(1);
 
-      if (!rec || rec.status !== "pending") {
+      if (
+        !rec ||
+        (rec.status !== "pending" &&
+          !(
+            rec.status === "snoozed" &&
+            rec.snoozedUntil &&
+            rec.snoozedUntil > new Date()
+          ))
+      ) {
         throw new HttpException(HttpStatusCode.NOT_FOUND, {
           code: "sway.recommendationNotFound",
         });
@@ -1351,32 +1384,46 @@ export const swayRouter = new Hono()
     return c.json(dump);
   })
 
-  .post("/privacy/delete", async (c) => {
-    const userId = requireUser(c.var.user);
-    // FK cascades wipe matches → conversations/messages/memories/dates.
-    await db.delete(matches).where(eq(matches.userId, userId));
-    await db
-      .delete(aiRecommendations)
-      .where(eq(aiRecommendations.userId, userId));
-    await db.delete(userBoundaries).where(eq(userBoundaries.userId, userId));
-    await db
-      .delete(userVoiceProfiles)
-      .where(eq(userVoiceProfiles.userId, userId));
-    await db.delete(userPreferences).where(eq(userPreferences.userId, userId));
-    await db.delete(datingProfiles).where(eq(datingProfiles.userId, userId));
-    await db.delete(telegramLinks).where(eq(telegramLinks.userId, userId));
-    await db.delete(actionLogs).where(eq(actionLogs.userId, userId));
-    await db.delete(aiUsage).where(eq(aiUsage.userId, userId));
-    await db.delete(feedback).where(eq(feedback.userId, userId));
-    await db
-      .delete(automationPermissions)
-      .where(eq(automationPermissions.userId, userId));
-    await db
-      .delete(automationSettings)
-      .where(eq(automationSettings.userId, userId));
+  .post(
+    "/privacy/delete",
+    validate(
+      "json",
+      z.object({
+        confirm: z.literal("DELETE", { message: "Type DELETE to confirm." }),
+      }),
+    ),
+    async (c) => {
+      const userId = requireUser(c.var.user);
+      // FK cascades wipe matches → conversations/messages/memories/dates.
+      await db.delete(matches).where(eq(matches.userId, userId));
+      await db
+        .delete(aiRecommendations)
+        .where(eq(aiRecommendations.userId, userId));
+      await db.delete(userBoundaries).where(eq(userBoundaries.userId, userId));
+      await db
+        .delete(userVoiceProfiles)
+        .where(eq(userVoiceProfiles.userId, userId));
+      await db
+        .delete(userPreferences)
+        .where(eq(userPreferences.userId, userId));
+      await db.delete(datingProfiles).where(eq(datingProfiles.userId, userId));
+      await db.delete(telegramLinks).where(eq(telegramLinks.userId, userId));
+      await db.delete(actionLogs).where(eq(actionLogs.userId, userId));
+      await db.delete(aiUsage).where(eq(aiUsage.userId, userId));
+      await db.delete(feedback).where(eq(feedback.userId, userId));
+      await db
+        .delete(automationPermissions)
+        .where(eq(automationPermissions.userId, userId));
+      await db
+        .delete(automationRules)
+        .where(eq(automationRules.userId, userId));
+      await db
+        .delete(automationSettings)
+        .where(eq(automationSettings.userId, userId));
 
-    return c.json({ ok: true, deletedAt: new Date().toISOString() });
-  })
+      return c.json({ ok: true, deletedAt: new Date().toISOString() });
+    },
+  )
 
   /* -------------------------------- telegram ------------------------------- */
   .post("/telegram/link", async (c) => {
@@ -1397,19 +1444,18 @@ export const swayRouter = new Hono()
       return c.json(result);
     }
 
-    const linkCode =
-      existing?.linkCode ??
-      Math.random().toString(36).slice(2, 10).toUpperCase();
+    const linkCode = randomBytes(9).toString("base64url").toUpperCase();
+    const codeExpiresAt = new Date(Date.now() + 15 * 60_000);
 
     if (existing) {
       await db
         .update(telegramLinks)
-        .set({ linkCode })
+        .set({ linkCode, codeExpiresAt })
         .where(eq(telegramLinks.id, existing.id));
     } else {
       await db
         .insert(telegramLinks)
-        .values({ userId, linkCode, status: "pending" });
+        .values({ userId, linkCode, codeExpiresAt, status: "pending" });
     }
 
     const result: {

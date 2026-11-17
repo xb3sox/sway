@@ -17,20 +17,12 @@ import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
 import { EmptyState } from "~/modules/sway/components/empty-state";
-import { swayMutations, swayQueries } from "~/modules/sway/lib/api";
-
-const EngineBadge = ({ engine }: { engine: string }) => {
-  const { t } = useTranslation("sway");
-
-  const label =
-    engine === "local"
-      ? t("ai.engineLocal")
-      : engine === "cloud"
-        ? t("ai.engineCloud")
-        : t("ai.engineHeuristic");
-
-  return <Badge variant="outline">{label}</Badge>;
-};
+import { EngineBadge } from "~/modules/sway/components/engine-badge";
+import {
+  invalidateSway,
+  swayMutations,
+  swayQueries,
+} from "~/modules/sway/lib/api";
 
 export const ConversationDetail = () => {
   const { t } = useTranslation("sway");
@@ -53,8 +45,7 @@ export const ConversationDetail = () => {
   const [memoryInput, setMemoryInput] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
 
-  const invalidate = () =>
-    void queryClient.invalidateQueries({ queryKey: ["sway"] });
+  const invalidate = () => invalidateSway(queryClient);
 
   const addMessage = useMutation({
     ...swayMutations.conversations.addMessage,
@@ -98,6 +89,14 @@ export const ConversationDetail = () => {
 
   const data = detail.data;
 
+  if (detail.isError) {
+    return (
+      <div className="py-6">
+        <EmptyState title={t("errors.generic")} />
+      </div>
+    );
+  }
+
   if (!data) {
     return (
       <div className="py-6">
@@ -117,7 +116,8 @@ export const ConversationDetail = () => {
             {match?.displayName}
           </h1>
           <p className="text-muted-foreground text-xs">
-            {conversation.platform} · {conversation.status}
+            {t(`conversations.status.${conversation.status}`)} ·{" "}
+            {conversation.platform}
           </p>
         </div>
         <Button
@@ -140,7 +140,10 @@ export const ConversationDetail = () => {
         </div>
       ) : null}
 
-      <section className="flex flex-col gap-2" aria-label="messages">
+      <section
+        className="flex flex-col gap-2"
+        aria-label={t("conversations.threadLabel")}
+      >
         {messagesEmpty ? (
           <EmptyState title={t("conversations.noConversations")} />
         ) : (
@@ -242,9 +245,9 @@ export const ConversationDetail = () => {
                 </span>
                 <EngineBadge engine={suggestions.engine} />
               </div>
-              {suggestions.data.suggestions.map((s) => (
+              {suggestions.data.suggestions.map((s, index) => (
                 <div
-                  key={s.text}
+                  key={index}
                   className="bg-accent/60 flex items-center justify-between gap-2 rounded-md px-3 py-2"
                 >
                   <span className="text-sm">“{s.text}”</span>

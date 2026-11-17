@@ -39,9 +39,9 @@ Phase plan from the product spec, mapped to this codebase. Every phase runs on t
 
 - [x] Plans mapped: Free / Pro / Autopilot (config + pricing UI + usage limits display)
 - [x] Unit tests: NBA scoring, heuristic engine, rate limiter, schema validation, telegram parsing
-- [x] Typecheck + lint + build green
-- [x] Critical-journey smoke on dev server
-- [ ] E2E (Playwright) suite expansion beyond smoke
+- [x] Typecheck + lint (0 errors) + production build green
+- [x] Full user-journey E2E against the production build: 15/15 checks (register→verify→onboarding→Today NBA→Discover profile+match+compatibility→conversation+suggestions+memory→date plan→settings→Arabic RTL)
+- [ ] E2E suite expansion beyond the smoke journey
 - [ ] Real payment-provider credentials + Telegram bot token in production env
 
 ## Deferred (named, not forgotten)

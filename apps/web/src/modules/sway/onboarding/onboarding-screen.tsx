@@ -19,7 +19,7 @@ import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
-import { swayMutations } from "~/modules/sway/lib/api";
+import { invalidateSway, swayMutations } from "~/modules/sway/lib/api";
 
 type Goal = "long_term" | "casual" | "exploring" | "marriage";
 type Seeking = "women" | "men" | "everyone";
@@ -110,7 +110,7 @@ export const OnboardingScreen = () => {
   const complete = useMutation({
     ...swayMutations.onboarding.complete,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["sway"] });
+      invalidateSway(queryClient);
       router.push(pathsConfig.dashboard.user.index);
     },
     onError: () => toast.add({ title: t("errors.generic"), type: "error" }),
@@ -156,6 +156,7 @@ export const OnboardingScreen = () => {
           <div
             className="bg-accent mt-3 h-1.5 w-full overflow-hidden rounded-full"
             role="progressbar"
+            aria-label={t("onboarding.welcome")}
             aria-valuemin={0}
             aria-valuemax={steps}
             aria-valuenow={step + 1}

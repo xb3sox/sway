@@ -22,15 +22,14 @@ import { toast } from "@workspace/ui-web/toast";
 import { pathsConfig } from "~/config/paths";
 import { TurboLink as Link } from "~/modules/common/turbo-link";
 import { EmptyState } from "~/modules/sway/components/empty-state";
-import { swayMutations, swayQueries } from "~/modules/sway/lib/api";
+import { EngineBadge } from "~/modules/sway/components/engine-badge";
+import {
+  invalidateSway,
+  swayMutations,
+  swayQueries,
+} from "~/modules/sway/lib/api";
 
 import type { RecommendationDecision } from "@workspace/api/schema";
-
-const ENGINE_LABELS = {
-  local: "ai.engineLocal",
-  cloud: "ai.engineCloud",
-  heuristic: "ai.engineHeuristic",
-} as const;
 
 export const TodayScreen = () => {
   const { t } = useTranslation("sway");
@@ -43,7 +42,7 @@ export const TodayScreen = () => {
   const telegram = useQuery(swayQueries.telegram.status());
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["sway"] });
+    invalidateSway(queryClient);
   };
 
   const refresh = useMutation({
@@ -112,12 +111,7 @@ export const TodayScreen = () => {
               <CardTitle className="flex items-center gap-2 text-lg">
                 {t("today.nextBestAction")}
               </CardTitle>
-              <Badge variant="secondary">
-                {t(
-                  ENGINE_LABELS[primary.engine as keyof typeof ENGINE_LABELS] ??
-                    ENGINE_LABELS.heuristic,
-                )}
-              </Badge>
+              <EngineBadge engine={primary.engine} />
             </div>
             <CardDescription className="text-foreground text-base font-medium">
               {primary.action}

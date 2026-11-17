@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, or } from "@workspace/db";
+import { and, asc, desc, eq, gt, inArray, isNull, or } from "@workspace/db";
 import {
   aiRecommendations,
   conversations,
@@ -196,5 +196,11 @@ export const getTelegramLinkByCode = (code: string) =>
   db
     .select()
     .from(telegramLinks)
-    .where(and(eq(telegramLinks.linkCode, code), isNull(telegramLinks.chatId)))
+    .where(
+      and(
+        eq(telegramLinks.linkCode, code),
+        isNull(telegramLinks.chatId),
+        gt(telegramLinks.codeExpiresAt, new Date()),
+      ),
+    )
     .limit(1);

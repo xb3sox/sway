@@ -1,4 +1,8 @@
-import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import {
+  mutationOptions,
+  queryOptions,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { handle } from "@workspace/api/utils";
 
@@ -7,6 +11,11 @@ import { api } from "~/lib/api/client";
 import type { InferRequestType } from "hono/client";
 
 const KEY = "sway";
+
+/** Invalidate every SWAY query after a mutation. */
+export const invalidateSway = (
+  queryClient: ReturnType<typeof useQueryClient>,
+) => void queryClient.invalidateQueries({ queryKey: [KEY] });
 
 const queries = {
   recommendations: {
@@ -135,11 +144,6 @@ const mutations = {
           json: { status: input.status },
         }),
     }),
-    remove: mutationOptions({
-      mutationKey: [KEY, "matches", "remove"],
-      mutationFn: (id: string) =>
-        handle(api.sway.matches[":id"].$delete)({ param: { id } }),
-    }),
   },
   conversations: {
     create: mutationOptions({
@@ -226,17 +230,6 @@ const mutations = {
       mutationFn: (json: JsonOf<typeof api.sway.memory.$post>) =>
         handle(api.sway.memory.$post)({ json }),
     }),
-    update: mutationOptions({
-      mutationKey: [KEY, "memory", "update"],
-      mutationFn: (input: {
-        id: string;
-        json: JsonOf<(typeof api.sway.memory)[":id"]["$patch"]>;
-      }) =>
-        handle(api.sway.memory[":id"].$patch)({
-          param: { id: input.id },
-          json: input.json,
-        }),
-    }),
     remove: mutationOptions({
       mutationKey: [KEY, "memory", "remove"],
       mutationFn: (id: string) =>
@@ -262,23 +255,11 @@ const mutations = {
         handle(api.sway.voice.$patch)({ json }),
     }),
   },
-  preferences: {
-    update: mutationOptions({
-      mutationKey: [KEY, "preferences", "update"],
-      mutationFn: (json: JsonOf<typeof api.sway.preferences.$patch>) =>
-        handle(api.sway.preferences.$patch)({ json }),
-    }),
-  },
   automation: {
     update: mutationOptions({
       mutationKey: [KEY, "automation", "update"],
       mutationFn: (json: JsonOf<typeof api.sway.automation.$patch>) =>
         handle(api.sway.automation.$patch)({ json }),
-    }),
-    updatePermission: mutationOptions({
-      mutationKey: [KEY, "automation", "permission"],
-      mutationFn: (json: JsonOf<typeof api.sway.automation.permissions.$put>) =>
-        handle(api.sway.automation.permissions.$put)({ json }),
     }),
   },
   telegram: {

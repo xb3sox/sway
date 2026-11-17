@@ -20,32 +20,20 @@ import {
 
 const questions = [
   {
-    question: "faq.question.whatDoesOurPlatformDo.question",
-    answer: "faq.question.whatDoesOurPlatformDo.answer",
+    question: "faq.question.isSwayADatingApp.question",
+    answer: "faq.question.isSwayADatingApp.answer",
   },
   {
-    question: "faq.question.howWillThisBenefitMyBusiness.question",
-    answer: "faq.question.howWillThisBenefitMyBusiness.answer",
+    question: "faq.question.willItMessageForMe.question",
+    answer: "faq.question.willItMessageForMe.answer",
   },
   {
-    question: "faq.question.isMyDataSafe.question",
-    answer: "faq.question.isMyDataSafe.answer",
+    question: "faq.question.whereDoesDataGo.question",
+    answer: "faq.question.whereDoesDataGo.answer",
   },
   {
-    question: "faq.question.whatKindOfIntegrationsAreAvailable.question",
-    answer: "faq.question.whatKindOfIntegrationsAreAvailable.answer",
-  },
-  {
-    question: "faq.question.howEasyIsItToOnboardMyTeam.question",
-    answer: "faq.question.howEasyIsItToOnboardMyTeam.answer",
-  },
-  {
-    question: "faq.question.whatTypesOfBusinessesCanUseThis.question",
-    answer: "faq.question.whatTypesOfBusinessesCanUseThis.answer",
-  },
-  {
-    question: "faq.question.canICustomizeThisToFitMyBusinessNeeds.question",
-    answer: "faq.question.canICustomizeThisToFitMyBusinessNeeds.answer",
+    question: "faq.question.doesItWorkInArabic.question",
+    answer: "faq.question.doesItWorkInArabic.answer",
   },
 ] as const;
 

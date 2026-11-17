@@ -54,7 +54,6 @@ const pathsConfig = {
         conversation: (id: string) => `${DASHBOARD_PREFIX}/conversations/${id}`,
       },
       dates: `${DASHBOARD_PREFIX}/dates`,
-      ai: `${DASHBOARD_PREFIX}/ai`,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,
         security: `${DASHBOARD_PREFIX}/settings/security`,

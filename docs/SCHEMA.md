@@ -30,4 +30,4 @@ Auth (`user`, `session`, …) and billing (`customer`, `subscription`, `order`) 
 - Every user-owned table: `user_id` FK → `user.id` `on delete cascade` + index.
 - Enums as pgEnum where values are closed sets.
 - Zod insert/select/update schemas exported per table (drizzle-zod) and re-used by the API validation layer.
-- Isolation: server code always filters by the session's user id — no client-supplied user ids anywhere.
+- Isolation: server code always filters by the session's user id — no client-supplied user ids anywhere. Mixed Arabic/Latin messages are stored with `language='en'` (the label is best-effort; the raw text is always sent to AI tasks unchanged).

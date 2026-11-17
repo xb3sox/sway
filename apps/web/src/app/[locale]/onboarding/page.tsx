@@ -20,10 +20,10 @@ export default async function OnboardingPage() {
     return redirect(pathsConfig.auth.login);
   }
 
-  // Already onboarded? Go straight to Today.
-  const preferences = await handle(api.sway.preferences.$get)({}).catch(
-    () => null,
-  );
+  // Already onboarded? Go straight to Today. Transient API errors fail open.
+  const preferences = await handle(api.sway.preferences.$get, {
+    throwOnError: false,
+  })({});
 
   if (preferences?.preferences) {
     return redirect(pathsConfig.dashboard.user.index);

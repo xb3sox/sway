@@ -31,7 +31,11 @@ import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
 import { EmptyState } from "~/modules/sway/components/empty-state";
-import { swayMutations, swayQueries } from "~/modules/sway/lib/api";
+import {
+  invalidateSway,
+  swayMutations,
+  swayQueries,
+} from "~/modules/sway/lib/api";
 
 type DatingProfileData = {
   displayName: string;
@@ -88,16 +92,33 @@ export const DiscoverScreen = () => {
     userInterests: "",
   });
 
-  void profile.isError;
-
   const saveProfile = useMutation({
     ...swayMutations.profile.upsert,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["sway"] });
-      toast.add({ title: t("discover.save"), type: "success" });
+      invalidateSway(queryClient);
     },
     onError: () => toast.add({ title: t("errors.generic"), type: "error" }),
   });
+
+  const saveProfileWithToast = () => {
+    saveProfile.mutate(
+      current
+        ? profilePayload(current, {
+            displayName: effectiveName,
+            bio: effectiveBio,
+          })
+        : {
+            displayName: effectiveName || t("discover.you"),
+            bio: effectiveBio,
+            prompts: [],
+            photos: [],
+            languages: ["en"] as Array<"en" | "ar">,
+            platform: "other" as const,
+            status: "draft" as const,
+          },
+    );
+    toast.add({ title: t("discover.save"), type: "success" });
+  };
 
   const analyze = useMutation({
     ...swayMutations.profile.analyze,
@@ -118,7 +139,7 @@ export const DiscoverScreen = () => {
   const createMatch = useMutation({
     ...swayMutations.matches.create,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["sway"] });
+      invalidateSway(queryClient);
       setImportOpen(false);
       setMatchForm({
         displayName: "",
@@ -135,7 +156,7 @@ export const DiscoverScreen = () => {
   const skipMatch = useMutation({
     ...swayMutations.matches.updateStatus,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["sway"] });
+      invalidateSway(queryClient);
     },
     onError: () => toast.add({ title: t("errors.generic"), type: "error" }),
   });
@@ -143,7 +164,7 @@ export const DiscoverScreen = () => {
   const startConversation = useMutation({
     ...swayMutations.conversations.create,
     onSuccess: (conversation) => {
-      void queryClient.invalidateQueries({ queryKey: ["sway"] });
+      invalidateSway(queryClient);
       router.push(
         pathsConfig.dashboard.user.conversations.conversation(conversation.id),
       );
@@ -152,16 +173,9 @@ export const DiscoverScreen = () => {
   });
 
   const current = profile.data;
-
-  // Seed local fields once the profile loads.
-  if (current) {
-    if (!displayName && current.displayName) {
-      setDisplayName(current.displayName);
-    }
-    if (!bio && current.bio) {
-      setBio(current.bio);
-    }
-  }
+  // null = untouched local field; "" = user explicitly cleared it.
+  const effectiveName = displayName ?? current?.displayName ?? "";
+  const effectiveBio = bio ?? current?.bio ?? "";
 
   return (
     <div className="flex flex-col gap-6 py-6">
@@ -191,7 +205,7 @@ export const DiscoverScreen = () => {
               </FieldLabel>
               <Input
                 id="display-name"
-                value={current?.displayName ?? displayName}
+                value={effectiveName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 onBlur={(e) => {
                   if (current && e.target.value !== current.displayName) {
@@ -207,7 +221,7 @@ export const DiscoverScreen = () => {
               <Textarea
                 id="bio"
                 rows={4}
-                value={bio || (current?.bio ?? "")}
+                value={effectiveBio}
                 onChange={(e) => setBio(e.target.value)}
                 onBlur={(e) => {
                   if (current && e.target.value !== current.bio) {
@@ -225,7 +239,7 @@ export const DiscoverScreen = () => {
               variant="outline"
               size="sm"
               onClick={() => analyze.mutate()}
-              disabled={analyze.isPending || !current}
+              disabled={analyze.isPending || !effectiveName.trim()}
             >
               {analyze.isPending ? <Spinner /> : null}
               {t("discover.analyze")}
@@ -234,31 +248,14 @@ export const DiscoverScreen = () => {
               variant="outline"
               size="sm"
               onClick={() => improveBio.mutate()}
-              disabled={improveBio.isPending || !current}
+              disabled={improveBio.isPending || !effectiveName.trim()}
             >
               {improveBio.isPending ? <Spinner /> : null}
               {t("discover.improveBio")}
             </Button>
             <Button
               size="sm"
-              onClick={() =>
-                saveProfile.mutate(
-                  current
-                    ? profilePayload(current, {
-                        displayName,
-                        bio,
-                      })
-                    : {
-                        displayName: displayName || "You",
-                        bio,
-                        prompts: [],
-                        photos: [],
-                        languages: ["en"] as Array<"en" | "ar">,
-                        platform: "other" as const,
-                        status: "draft" as const,
-                      },
-                )
-              }
+              onClick={saveProfileWithToast}
               disabled={saveProfile.isPending}
             >
               {saveProfile.isPending ? <Spinner /> : null}
@@ -323,7 +320,10 @@ export const DiscoverScreen = () => {
                       setBio(variant.text);
                       if (current) {
                         saveProfile.mutate(
-                          profilePayload(current, { bio: variant.text }),
+                          profilePayload(current, {
+                            bio: variant.text,
+                            displayName: effectiveName,
+                          }),
                         );
                       }
                     }}
@@ -479,6 +479,11 @@ export const DiscoverScreen = () => {
                   {match.bio ? (
                     <p className="text-muted-foreground line-clamp-2 text-sm">
                       {match.bio}
+                    </p>
+                  ) : null}
+                  {(match.compatibility?.reasons ?? []).length ? (
+                    <p className="text-muted-foreground line-clamp-1 text-xs italic">
+                      {match.compatibility?.reasons?.[0]}
                     </p>
                   ) : null}
                   {(match.sharedInterests ?? []).length ? (

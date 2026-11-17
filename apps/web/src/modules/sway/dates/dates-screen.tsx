@@ -16,17 +16,29 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@workspace/ui-web/dialog";
 import { Field, FieldGroup, FieldLabel } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui-web/select";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { EmptyState } from "~/modules/sway/components/empty-state";
-import { swayMutations, swayQueries } from "~/modules/sway/lib/api";
+import {
+  invalidateSway,
+  swayMutations,
+  swayQueries,
+} from "~/modules/sway/lib/api";
 
 export const DatesScreen = () => {
   const { t } = useTranslation("sway");
@@ -44,8 +56,7 @@ export const DatesScreen = () => {
     invitationDraft: "",
   });
 
-  const invalidate = () =>
-    void queryClient.invalidateQueries({ queryKey: ["sway"] });
+  const invalidate = () => invalidateSway(queryClient);
 
   const create = useMutation({
     ...swayMutations.dates.create,
@@ -87,24 +98,29 @@ export const DatesScreen = () => {
           </DialogTrigger>
           <DialogContent>
             <DialogTitle>{t("dates.propose")}</DialogTitle>
+            <DialogDescription className="sr-only">
+              {t("dates.propose")}
+            </DialogDescription>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="date-match">{t("dates.match")}</FieldLabel>
-                <select
-                  id="date-match"
+                <Select
                   value={form.matchId}
-                  onChange={(e) =>
-                    setForm({ ...form, matchId: e.target.value })
+                  onValueChange={(value) =>
+                    setForm({ ...form, matchId: value ?? "" })
                   }
-                  className="border-input bg-background h-9 rounded-md border px-3 text-sm"
                 >
-                  <option value="">—</option>
-                  {(matches.data ?? []).map((match) => (
-                    <option key={match.id} value={match.id}>
-                      {match.displayName}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="date-match" className="w-full">
+                    <SelectValue placeholder={t("dates.chooseMatch")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(matches.data ?? []).map((match) => (
+                      <SelectItem key={match.id} value={match.id}>
+                        {match.displayName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
               <Field>
                 <FieldLabel htmlFor="date-activity">

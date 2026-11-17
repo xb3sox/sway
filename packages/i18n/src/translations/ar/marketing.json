@@ -110,38 +110,44 @@
     }
   },
   "faq": {
-    "label": "FAQ",
-    "title": "Have a question? We got answers",
-    "description": "Find answers to frequently asked questions about features, pricing, implementation, and getting started with our platform.",
-    "cta": "Contact us",
+    "title": "أسئلة وأجوبة",
+    "items": [
+      {
+        "question": "هل SWAY تطبيق مواعدة؟",
+        "answer": "لا. SWAY رفيق ذكي شخصي لحياتك العاطفية القائمة. أنت تجلب المطابقات وSWAY تجلب الاتجاه."
+      },
+      {
+        "question": "هل ستراسل الناس نيابة عني؟",
+        "answer": "فقط إذا سمحت صراحةً. الوضع الافتراضي \"اسألني أولًا\": تحضّر SWAY كل إجراء وأنت تعتمده. يمكنك التحويل إلى اقتراحات فقط في أي وقت."
+      },
+      {
+        "question": "إلى أين تذهب بياناتي؟",
+        "answer": "لا مكان افتراضيًا. وجّه SWAY إلى نموذج Ollama محلي فتبقى محادثاتك على جهازك. الذاكرة مرئية وقابلة للتعديل، ويمكنك تصدير كل شيء أو حذفه بنقرة واحدة."
+      },
+      {
+        "question": "هل تعمل بالعربية؟",
+        "answer": "نعم — تفهم SWAY المحادثات العربية والإنجليزية والمختلطة، وتكتب بلغة المحادثة."
+      }
+    ],
+    "label": "أسئلة شائعة",
+    "description": "كيف تعمل SWAY، وما لا تفعله أبدًا، وأين تبقى بياناتك.",
+    "cta": "شاهد الأسعار",
     "question": {
-      "whatDoesOurPlatformDo": {
-        "question": "What does our platform do?",
-        "answer": "SWAY gives you a full-stack SaaS foundation—marketing site, web app, mobile apps, and extensions—so you can focus on your unique customer experience."
+      "isSwayADatingApp": {
+        "question": "هل SWAY تطبيق مواعدة؟",
+        "answer": "لا. SWAY رفيق ذكي شخصي لحياتك العاطفية القائمة. أنت تجلب المطابقات وSWAY تجلب الاتجاه."
       },
-      "howWillThisBenefitMyBusiness": {
-        "question": "How will this benefit my business?",
-        "answer": "You launch faster, ship features sooner, and convert more leads because the core product, analytics, and billing flows are already in place."
+      "willItMessageForMe": {
+        "question": "هل ستراسل الناس نيابة عني؟",
+        "answer": "فقط إذا سمحت صراحةً. الوضع الافتراضي \"اسألني أولًا\": تحضّر SWAY كل إجراء وأنت تعتمده. يمكنك التحويل إلى اقتراحات فقط في أي وقت."
       },
-      "isMyDataSafe": {
-        "question": "Is my data safe?",
-        "answer": "Yes. We follow enterprise-grade security practices and provide guardrails so you can adapt policies to your industry requirements."
+      "whereDoesDataGo": {
+        "question": "إلى أين تذهب بياناتي؟",
+        "answer": "لا مكان افتراضيًا. وجّه SWAY إلى نموذج Ollama محلي فتبقى محادثاتك على جهازك. الذاكرة مرئية وقابلة للتعديل، ويمكنك تصدير كل شيء أو حذفه بنقرة واحدة."
       },
-      "whatKindOfIntegrationsAreAvailable": {
-        "question": "What kind of integrations are available?",
-        "answer": "SWAY ships with popular SaaS integrations out of the box, and the modular architecture makes adding your stack straightforward."
-      },
-      "howEasyIsItToOnboardMyTeam": {
-        "question": "How easy is it to onboard my team?",
-        "answer": "Your team can dive in quickly with clear docs, TypeScript-first patterns, and examples that show exactly where to customize."
-      },
-      "whatTypesOfBusinessesCanUseThis": {
-        "question": "What types of businesses can use this?",
-        "answer": "From solo founders to enterprise innovation teams, SWAY adapts to any SaaS use case that needs a head start."
-      },
-      "canICustomizeThisToFitMyBusinessNeeds": {
-        "question": "Can I customize this to fit my business needs?",
-        "answer": "Absolutely. Every module is designed for quick customization—update copy, swap components, and extend logic without fighting the framework."
+      "doesItWorkInArabic": {
+        "question": "هل تعمل بالعربية؟",
+        "answer": "نعم — تفهم SWAY المحادثات العربية والإنجليزية والمختلطة، وتكتب بلغة المحادثة."
       }
     }
   },

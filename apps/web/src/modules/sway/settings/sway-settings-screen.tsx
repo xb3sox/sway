@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 
+import { handle } from "@workspace/api/utils";
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
@@ -22,7 +23,12 @@ import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import { swayMutations, swayQueries } from "~/modules/sway/lib/api";
+import { api } from "~/lib/api/client";
+import {
+  invalidateSway,
+  swayMutations,
+  swayQueries,
+} from "~/modules/sway/lib/api";
 
 const MODES = ["ask", "auto", "off"] as const;
 
@@ -40,8 +46,7 @@ export const SwaySettingsScreen = () => {
   const [sampleInput, setSampleInput] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
-  const invalidate = () =>
-    void queryClient.invalidateQueries({ queryKey: ["sway"] });
+  const invalidate = () => invalidateSway(queryClient);
 
   const onError = () =>
     toast.add({ title: t("errors.generic"), type: "error" });
@@ -109,27 +114,38 @@ export const SwaySettingsScreen = () => {
   const memoryData = memory.data ?? [];
   const telegramData = telegram.data;
 
+  const [exporting, setExporting] = useState(false);
+
   const exportData = async () => {
-    const response = await fetch("/api/sway/privacy/export", {
-      credentials: "include",
-    });
+    setExporting(true);
+    try {
+      const response = await fetch("/api/sway/privacy/export", {
+        credentials: "include",
+      });
 
-    if (!response.ok) {
+      if (!response.ok) {
+        toast.add({ title: t("errors.generic"), type: "error" });
+        return;
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `sway-export-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
       toast.add({ title: t("errors.generic"), type: "error" });
-      return;
+    } finally {
+      setExporting(false);
     }
-
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `sway-export-${new Date().toISOString().slice(0, 10)}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
   };
 
   const deleteData = useMutation({
     ...swayMutations.privacy.deleteData,
+    mutationFn: async (): Promise<{ ok: true; deletedAt: string }> =>
+      handle(api.sway.privacy.delete.$post)({ json: { confirm: "DELETE" } }),
     onSuccess: () => {
       invalidate();
       toast.add({ title: t("settings.deleteData"), type: "success" });
@@ -222,7 +238,7 @@ export const SwaySettingsScreen = () => {
                 size="sm"
                 variant="ghost"
                 onClick={() => removeBoundary.mutate(boundary.id)}
-                aria-label={t("settings.boundaries")}
+                aria-label={t("settings.removeBoundary")}
               >
                 <X />
               </Button>
@@ -344,7 +360,7 @@ export const SwaySettingsScreen = () => {
                 size="sm"
                 variant="ghost"
                 onClick={() => removeMemory.mutate(memory.id)}
-                aria-label={t("settings.memory")}
+                aria-label={t("settings.removeMemory")}
               >
                 <X />
               </Button>
@@ -368,7 +384,9 @@ export const SwaySettingsScreen = () => {
               title={
                 memoryData[0]?.matchId
                   ? undefined
-                  : t("conversations.memoryEmpty", { name: "" })
+                  : t("conversations.memoryEmpty", {
+                      name: "",
+                    })
               }
               onClick={() => {
                 const firstMatch = memoryData[0]?.matchId;
@@ -456,7 +474,9 @@ export const SwaySettingsScreen = () => {
             variant="outline"
             className="self-start"
             onClick={() => void exportData()}
+            disabled={exporting}
           >
+            {exporting ? <Spinner /> : null}
             {t("settings.exportData")}
           </Button>
           <Field>

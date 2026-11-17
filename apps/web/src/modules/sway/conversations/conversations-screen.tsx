@@ -89,7 +89,7 @@ export const ConversationsScreen = () => {
                           : "secondary"
                       }
                     >
-                      {conversation.status}
+                      {t(`conversations.status.${conversation.status}`)}
                     </Badge>
                   </div>
                 </CardContent>

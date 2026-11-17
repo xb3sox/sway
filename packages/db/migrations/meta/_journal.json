@@ -127,6 +127,20 @@
       "when": 1794875670742,
       "tag": "0017_flawless_carlie_cooper",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794952899430,
+      "tag": "0018_rapid_felicia_hardy",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794953955040,
+      "tag": "0019_lucky_professor_monster",
+      "breakpoints": true
     }
   ]
 }
