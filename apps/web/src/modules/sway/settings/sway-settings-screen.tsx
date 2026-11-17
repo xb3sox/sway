@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 
-import { handle } from "@workspace/api/utils";
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
@@ -23,7 +22,6 @@ import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import { api } from "~/lib/api/client";
 import {
   invalidateSway,
   swayMutations,
@@ -144,8 +142,6 @@ export const SwaySettingsScreen = () => {
 
   const deleteData = useMutation({
     ...swayMutations.privacy.deleteData,
-    mutationFn: async (): Promise<{ ok: true; deletedAt: string }> =>
-      handle(api.sway.privacy.delete.$post)({ json: { confirm: "DELETE" } }),
     onSuccess: () => {
       invalidate();
       toast.add({ title: t("settings.deleteData"), type: "success" });

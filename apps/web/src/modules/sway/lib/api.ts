@@ -282,7 +282,8 @@ const mutations = {
   privacy: {
     deleteData: mutationOptions({
       mutationKey: [KEY, "privacy", "delete"],
-      mutationFn: () => handle(api.sway.privacy.delete.$post)(),
+      mutationFn: () =>
+        handle(api.sway.privacy.delete.$post)({ json: { confirm: "DELETE" } }),
     }),
   },
 };

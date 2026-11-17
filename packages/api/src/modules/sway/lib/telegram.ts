@@ -62,7 +62,9 @@ export const parseTelegramUpdate = (
   }
 
   const parts = text.trim().split(/\s+/);
-  const command = parseTelegramCommand(parts[0] ?? "");
+  // Telegram autocompletes commands as /command@bot — strip the mention even
+  // when arguments follow.
+  const command = parseTelegramCommand(parts[0]?.replace(/@\w+$/, "") ?? "");
 
   return {
     chatId: String(chatId),

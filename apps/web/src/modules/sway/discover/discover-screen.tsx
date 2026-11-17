@@ -68,8 +68,9 @@ export const DiscoverScreen = () => {
   const profile = useQuery(swayQueries.profile.get());
   const matches = useQuery(swayQueries.matches.list());
 
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
+  // null = untouched local field; "" = user explicitly cleared it.
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [bio, setBio] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<{
     data: {
       score: number;
@@ -207,13 +208,6 @@ export const DiscoverScreen = () => {
                 id="display-name"
                 value={effectiveName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                onBlur={(e) => {
-                  if (current && e.target.value !== current.displayName) {
-                    saveProfile.mutate(
-                      profilePayload(current, { displayName: e.target.value }),
-                    );
-                  }
-                }}
               />
             </Field>
             <Field>
@@ -223,13 +217,6 @@ export const DiscoverScreen = () => {
                 rows={4}
                 value={effectiveBio}
                 onChange={(e) => setBio(e.target.value)}
-                onBlur={(e) => {
-                  if (current && e.target.value !== current.bio) {
-                    saveProfile.mutate(
-                      profilePayload(current, { bio: e.target.value }),
-                    );
-                  }
-                }}
               />
             </Field>
           </FieldGroup>

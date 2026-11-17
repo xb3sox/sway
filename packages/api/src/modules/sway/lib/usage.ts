@@ -1,5 +1,5 @@
-import { runTask } from "@workspace/ai";
-import { and, count, eq, gte } from "@workspace/db";
+import { resolveProvider, runHeuristic, runTask } from "@workspace/ai";
+import { and, count, eq, gte, ne } from "@workspace/db";
 import { aiUsage, automationSettings } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
@@ -7,7 +7,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import type { TaskInput, TaskName, TaskOutput } from "@workspace/ai";
 
-/** AI actions used today vs the user's configured daily limit. */
+/** Model-backed AI actions used today vs the user's configured daily limit. */
 export const getUsageToday = async (userId: string) => {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
@@ -15,7 +15,14 @@ export const getUsageToday = async (userId: string) => {
   const [usageRow] = await db
     .select({ value: count() })
     .from(aiUsage)
-    .where(and(eq(aiUsage.userId, userId), gte(aiUsage.createdAt, startOfDay)));
+    .where(
+      and(
+        eq(aiUsage.userId, userId),
+        gte(aiUsage.createdAt, startOfDay),
+        // The free heuristic engine is not metered — only model runs are.
+        ne(aiUsage.engine, "heuristic"),
+      ),
+    );
   const usedToday = usageRow?.value ?? 0;
 
   const [settings] = await db
@@ -49,6 +56,27 @@ export const runSwayTask = async <T extends TaskName>({
   model: string | null;
   notes: string[];
 }> => {
+  // No provider configured → the heuristic engine runs free and unmetered.
+  // runHeuristic parses through the task's own zod schema and applies defaults.
+  if (resolveProvider() === null) {
+    const result = runHeuristic(task, input);
+    void recordUsage(userId, task, {
+      engine: result.engine,
+      model: null,
+      tokensIn: 0,
+      tokensOut: 0,
+      latencyMs: 0,
+      ok: true,
+    });
+
+    return {
+      data: result.data as TaskOutput<T>,
+      engine: result.engine,
+      model: null,
+      notes: result.notes,
+    };
+  }
+
   const { usedToday, dailyLimit } = await getUsageToday(userId);
 
   if (usedToday >= dailyLimit) {
@@ -59,21 +87,7 @@ export const runSwayTask = async <T extends TaskName>({
   }
 
   const result = await runTask(task, input);
-
-  try {
-    await db.insert(aiUsage).values({
-      userId,
-      task,
-      engine: result.engine,
-      model: result.model,
-      tokensIn: result.tokensIn,
-      tokensOut: result.tokensOut,
-      latencyMs: result.latencyMs,
-      ok: result.ok,
-    });
-  } catch {
-    // Usage tracking must never break the product response.
-  }
+  void recordUsage(userId, task, result);
 
   return {
     data: result.data,
@@ -82,3 +96,31 @@ export const runSwayTask = async <T extends TaskName>({
     notes: result.notes,
   };
 };
+
+const recordUsage = <T extends TaskName>(
+  userId: string,
+  task: T,
+  result: {
+    engine: string;
+    model: string | null;
+    tokensIn: number;
+    tokensOut: number;
+    latencyMs: number;
+    ok: boolean;
+  },
+) =>
+  db
+    .insert(aiUsage)
+    .values({
+      userId,
+      task,
+      engine: result.engine,
+      model: result.model,
+      tokensIn: result.tokensIn,
+      tokensOut: result.tokensOut,
+      latencyMs: result.latencyMs,
+      ok: result.ok,
+    })
+    .catch(() => {
+      // Usage tracking must never break the product response.
+    });

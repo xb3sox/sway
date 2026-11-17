@@ -165,7 +165,7 @@ export const TodayScreen = () => {
                     size="sm"
                     variant="ghost"
                     onClick={() => setEditingId(null)}
-                    aria-label="cancel edit"
+                    aria-label={t("today.cancelEdit")}
                   >
                     <X />
                   </Button>

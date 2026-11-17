@@ -64,8 +64,7 @@ import {
 } from "./lib/queries";
 import { enforceLimitByKey, rateLimit } from "./lib/rate-limit";
 import { parseTelegramUpdate, sendTelegramMessage } from "./lib/telegram";
-import { getUsageToday } from "./lib/usage";
-import { runSwayTask } from "./lib/usage";
+import { getUsageToday, runSwayTask } from "./lib/usage";
 
 import type { User } from "@workspace/auth";
 
@@ -180,11 +179,6 @@ export const swayRouter = new Hono()
       });
     }
 
-    enforceLimitByKey(
-      `sway-telegram:${cachedBody.message?.chat?.id ?? "unknown"}`,
-      { limit: 30, windowMs: 60_000 },
-    );
-
     if (!process.env.TELEGRAM_BOT_TOKEN) {
       return c.json(
         { ok: false, error: "Telegram bot is not configured." },
@@ -196,6 +190,11 @@ export const swayRouter = new Hono()
     cachedBody = (update ?? {}) as {
       message?: { chat?: { id?: number | string } };
     };
+    // Per-chat limit — must run after the body is parsed so the key is real.
+    enforceLimitByKey(
+      `sway-telegram:${cachedBody.message?.chat?.id ?? "unknown"}`,
+      { limit: 30, windowMs: 60_000 },
+    );
     const command = update ? parseTelegramUpdate(update) : null;
 
     if (!command) {
