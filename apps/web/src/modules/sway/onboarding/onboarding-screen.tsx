@@ -55,6 +55,14 @@ const AUTOMATION_DESCRIPTIONS = {
   auto: "onboarding.automationAutoDescription",
   off: "onboarding.automationOffDescription",
 } as const;
+const WHY_BY_STEP = [
+  "onboarding.why.goal",
+  "onboarding.why.seeking",
+  "onboarding.why.languages",
+  "onboarding.why.voice",
+  "onboarding.why.automation",
+] as const;
+
 const SEEKING_LABELS = {
   women: "onboarding.seekingWomen",
   men: "onboarding.seekingMen",
@@ -125,6 +133,7 @@ export const OnboardingScreen = () => {
   };
 
   const steps = 5;
+  const stepWhy = WHY_BY_STEP[step] as (typeof WHY_BY_STEP)[number];
   const canAdvance = step === 2 ? languages.length > 0 : true;
 
   const finish = () => {
@@ -275,6 +284,10 @@ export const OnboardingScreen = () => {
               />
             </fieldset>
           ) : null}
+
+          <p className="text-muted-foreground text-center text-xs">
+            {stepWhy ? t(stepWhy) : null}
+          </p>
 
           <div className="flex items-center justify-between pt-2">
             <Button

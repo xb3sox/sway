@@ -161,7 +161,14 @@
     "finish": "Start using SWAY",
     "next": "Next",
     "back": "Back",
-    "skip": "Skip for now"
+    "skip": "Skip for now",
+    "why": {
+      "goal": "So suggestions fit what you actually want.",
+      "seeking": "So discovery only shows the people you're looking for.",
+      "languages": "So SWAY drafts in the language of your conversations.",
+      "voice": "So replies sound like you wrote them.",
+      "automation": "So you decide how much SWAY does on its own."
+    }
   },
   "settings": {
     "title": "SWAY settings",

@@ -59,3 +59,23 @@ export const rateLimit = ({
 
     await next();
   });
+
+/** Same sliding window, enforced directly for non-middleware call sites. */
+export const enforceLimitByKey = (
+  key: string,
+  { limit, windowMs }: { limit: number; windowMs: number },
+) => {
+  const now = Date.now();
+  const timestamps = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
+
+  if (timestamps.length >= limit) {
+    const oldest = timestamps[0] ?? now;
+    throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
+      code: "sway.rateLimited",
+      message: `Too many requests. Try again in ${Math.ceil((windowMs - (now - oldest)) / 1000)}s.`,
+    });
+  }
+
+  timestamps.push(now);
+  buckets.set(key, timestamps);
+};

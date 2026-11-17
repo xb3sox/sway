@@ -62,7 +62,7 @@ import {
   getTelegramLinkByCode,
   getVoiceProfile,
 } from "./lib/queries";
-import { rateLimit } from "./lib/rate-limit";
+import { enforceLimitByKey, rateLimit } from "./lib/rate-limit";
 import { parseTelegramUpdate, sendTelegramMessage } from "./lib/telegram";
 import { getUsageToday } from "./lib/usage";
 import { runSwayTask } from "./lib/usage";
@@ -163,6 +163,10 @@ export const swayRouter = new Hono()
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
     const provided = c.req.header("x-telegram-bot-api-secret-token");
 
+    let cachedBody: {
+      message?: { chat?: { id?: number | string } };
+    } = {};
+
     const secretBuffer = Buffer.from(secret ?? "");
     const providedBuffer = Buffer.from(provided ?? "");
     const secretMatches =
@@ -176,6 +180,11 @@ export const swayRouter = new Hono()
       });
     }
 
+    enforceLimitByKey(
+      `sway-telegram:${cachedBody.message?.chat?.id ?? "unknown"}`,
+      { limit: 30, windowMs: 60_000 },
+    );
+
     if (!process.env.TELEGRAM_BOT_TOKEN) {
       return c.json(
         { ok: false, error: "Telegram bot is not configured." },
@@ -184,6 +193,9 @@ export const swayRouter = new Hono()
     }
 
     const update = await c.req.json().catch(() => null);
+    cachedBody = (update ?? {}) as {
+      message?: { chat?: { id?: number | string } };
+    };
     const command = update ? parseTelegramUpdate(update) : null;
 
     if (!command) {
@@ -816,7 +828,7 @@ export const swayRouter = new Hono()
                   humor: voice?.humor ?? "light",
                   emojiUse: voice?.emojiUse ?? "occasional",
                 },
-                samples: (voice?.sampleSnippets ?? []),
+                samples: voice?.sampleSnippets ?? [],
               },
             })
           : await runSwayTask({
@@ -838,7 +850,7 @@ export const swayRouter = new Hono()
                   humor: voice?.humor ?? "light",
                   emojiUse: voice?.emojiUse ?? "occasional",
                 },
-                samples: (voice?.sampleSnippets ?? []),
+                samples: voice?.sampleSnippets ?? [],
               },
             });
 
@@ -1057,84 +1069,99 @@ export const swayRouter = new Hono()
       }
 
       const idempotencyKey = `decision:${rec.id}`;
-      const [existingLog] = await db
-        .select()
-        .from(actionLogs)
-        .where(eq(actionLogs.idempotencyKey, idempotencyKey))
-        .limit(1);
-
-      if (existingLog) {
-        throw new HttpException(HttpStatusCode.CONFLICT, {
-          code: "sway.duplicateAction",
-        });
-      }
-
       const draftText = body.editedDraft ?? rec.draft?.text;
       let datePlanId: string | null = null;
 
-      if (body.decision === "approved" || body.decision === "edited") {
-        if (rec.type === "ask_out" && rec.matchId && draftText) {
-          const plan = first(
-            await db
-              .insert(datePlans)
-              .values({
-                userId,
-                matchId: rec.matchId,
-                activity: "Coffee",
-                invitationDraft: draftText,
-                status: "proposed",
+      // One transaction; the unique idempotency_key arbitrates concurrent
+      // double-clicks instead of a check-then-act race.
+      try {
+        await db.transaction(async (tx) => {
+          await tx.insert(actionLogs).values({
+            userId,
+            recommendationId: rec.id,
+            actionKey: `${rec.type}:${body.decision}`,
+            status: "ok",
+            idempotencyKey,
+            detail: draftText?.slice(0, 200),
+          });
+
+          if (body.decision === "approved" || body.decision === "edited") {
+            if (rec.type === "ask_out" && rec.matchId && draftText) {
+              const plan = first(
+                await tx
+                  .insert(datePlans)
+                  .values({
+                    userId,
+                    matchId: rec.matchId,
+                    activity: "Coffee",
+                    invitationDraft: draftText,
+                    status: "proposed",
+                  })
+                  .returning(),
+              );
+              datePlanId = plan.id;
+            }
+
+            await tx
+              .update(aiRecommendations)
+              .set({
+                status: body.decision === "edited" ? "edited" : "approved",
+                ...(body.editedDraft
+                  ? {
+                      draft: {
+                        text: body.editedDraft,
+                        language: rec.draft?.language ?? "en",
+                      },
+                    }
+                  : {}),
               })
-              .returning(),
-          );
-          datePlanId = plan.id;
-        }
+              .where(eq(aiRecommendations.id, rec.id));
 
-        await db
-          .update(aiRecommendations)
-          .set({
-            status: body.decision === "edited" ? "edited" : "approved",
-            ...(body.editedDraft
-              ? {
-                  draft: {
-                    text: body.editedDraft,
-                    language: rec.draft?.language ?? "en",
-                  },
-                }
-              : {}),
-          })
-          .where(eq(aiRecommendations.id, rec.id));
-
-        // Learn from acceptance: reinforce voice samples for style learning.
-        if (draftText) {
-          const [voice] = await getVoiceProfile(userId);
-          const snippets = [...(voice?.sampleSnippets ?? []), draftText].slice(
-            -10,
-          );
-          await upsertVoice(userId, { sampleSnippets: snippets });
+            // Learn from acceptance: reinforce voice samples for style learning.
+            if (draftText) {
+              const [voice] = await getVoiceProfile(userId);
+              const snippets = [
+                ...(voice?.sampleSnippets ?? []),
+                draftText,
+              ].slice(-10);
+              await tx
+                .insert(userVoiceProfiles)
+                .values({ userId, sampleSnippets: snippets })
+                .onConflictDoUpdate({
+                  target: userVoiceProfiles.userId,
+                  set: { sampleSnippets: snippets },
+                });
+            }
+          } else if (body.decision === "snoozed") {
+            await tx
+              .update(aiRecommendations)
+              .set({
+                status: "snoozed",
+                snoozedUntil: new Date(
+                  Date.now() + body.snoozeHours * 3_600_000,
+                ),
+              })
+              .where(eq(aiRecommendations.id, rec.id));
+          } else {
+            await tx
+              .update(aiRecommendations)
+              .set({ status: "skipped" })
+              .where(eq(aiRecommendations.id, rec.id));
+          }
+        });
+      } catch (error) {
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          (error as { code?: string }).code === "23505"
+        ) {
+          throw new HttpException(HttpStatusCode.CONFLICT, {
+            code: "sway.duplicateAction",
+          });
         }
-      } else if (body.decision === "snoozed") {
-        await db
-          .update(aiRecommendations)
-          .set({
-            status: "snoozed",
-            snoozedUntil: new Date(Date.now() + body.snoozeHours * 3_600_000),
-          })
-          .where(eq(aiRecommendations.id, rec.id));
-      } else {
-        await db
-          .update(aiRecommendations)
-          .set({ status: "skipped" })
-          .where(eq(aiRecommendations.id, rec.id));
+        throw error;
       }
-
-      await db.insert(actionLogs).values({
-        userId,
-        recommendationId: rec.id,
-        actionKey: `${rec.type}:${body.decision}`,
-        status: "ok",
-        idempotencyKey,
-        detail: draftText?.slice(0, 200),
-      });
 
       return c.json({ ok: true, datePlanId });
     },
