@@ -94,64 +94,50 @@ const Extension = async () => {
 const Core = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
   return (
-    <a
-      href="https://www.turbostarter.dev"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t("features.feature.core.title")}
-    >
-      <Wrapper>
-        <CardHeader>
-          <CardTitle>{t("features.feature.core.title")}</CardTitle>
-          <CardDescription>
-            {t("features.feature.core.description")}
-          </CardDescription>
-        </CardHeader>
+    <Wrapper>
+      <CardHeader>
+        <CardTitle>{t("features.feature.core.title")}</CardTitle>
+        <CardDescription>
+          {t("features.feature.core.description")}
+        </CardDescription>
+      </CardHeader>
 
-        <CardContent className="p-0 pr-6">
-          <ThemedImage
-            className="rounded-se-lg border-t border-r shadow-lg"
-            light="/images/features/core/light.webp"
-            dark="/images/features/core/dark.webp"
-            alt="AI"
-            width={2600}
-            height={1700}
-          />
-        </CardContent>
-      </Wrapper>
-    </a>
+      <CardContent className="p-0 pr-6">
+        <ThemedImage
+          className="rounded-se-lg border-t border-r shadow-lg"
+          light="/images/features/core/light.webp"
+          dark="/images/features/core/dark.webp"
+          alt="AI"
+          width={2600}
+          height={1700}
+        />
+      </CardContent>
+    </Wrapper>
   );
 };
 
 const AI = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
   return (
-    <a
-      href="https://ai.turbostarter.dev"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t("features.feature.ai.title")}
-    >
-      <Wrapper>
-        <CardHeader>
-          <CardTitle>{t("features.feature.ai.title")}</CardTitle>
-          <CardDescription>
-            {t("features.feature.ai.description")}
-          </CardDescription>
-        </CardHeader>
+    <Wrapper>
+      <CardHeader>
+        <CardTitle>{t("features.feature.ai.title")}</CardTitle>
+        <CardDescription>
+          {t("features.feature.ai.description")}
+        </CardDescription>
+      </CardHeader>
 
-        <CardContent className="p-0 pl-6">
-          <ThemedImage
-            className="rounded-ss-lg border-t border-l shadow-lg"
-            light="/images/features/ai/light.webp"
-            dark="/images/features/ai/dark.webp"
-            alt="AI"
-            width={2600}
-            height={1700}
-          />
-        </CardContent>
-      </Wrapper>
-    </a>
+      <CardContent className="p-0 pl-6">
+        <ThemedImage
+          className="rounded-ss-lg border-t border-l shadow-lg"
+          light="/images/features/ai/light.webp"
+          dark="/images/features/ai/dark.webp"
+          alt="AI"
+          width={2600}
+          height={1700}
+        />
+      </CardContent>
+    </Wrapper>
   );
 };
 

@@ -3,6 +3,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import * as z from "zod";
 
 import { detectLanguage } from "@workspace/ai";
+import { track } from "@workspace/analytics-web/server";
 import { and, desc, eq, gt, inArray, or } from "@workspace/db";
 import {
   automationPermissions,
@@ -391,6 +392,9 @@ export const swayRouter = new Hono()
         })),
       );
     }
+
+    // §15: onboarding completion (north-star funnel start).
+    track("sway_onboarding_completed", { distinctId: userId });
 
     return c.json({ ok: true });
   })
@@ -1162,6 +1166,13 @@ export const swayRouter = new Hono()
         throw error;
       }
 
+      // §15: recommendation acceptance (free tier conversion signal).
+      track("sway_recommendation_decision", {
+        distinctId: userId,
+        decision: body.decision,
+        type: rec.type,
+      });
+
       return c.json({ ok: true, datePlanId });
     },
   )
@@ -1176,6 +1187,26 @@ export const swayRouter = new Hono()
     const userId = requireUser(c.var.user);
     const body = c.req.valid("json");
     await requireMatch(body.matchId, userId);
+
+    // One live plan per match — a double submit must not double-book.
+    const [activePlan] = await db
+      .select()
+      .from(datePlans)
+      .where(
+        and(
+          eq(datePlans.matchId, body.matchId),
+          eq(datePlans.userId, userId),
+          inArray(datePlans.status, ["proposed", "accepted", "confirmed"]),
+        ),
+      )
+      .limit(1);
+
+    if (activePlan) {
+      throw new HttpException(HttpStatusCode.CONFLICT, {
+        code: "sway.duplicateAction",
+        message: "An active date plan already exists for this match.",
+      });
+    }
 
     const [plan] = await db
       .insert(datePlans)
@@ -1194,6 +1225,9 @@ export const swayRouter = new Hono()
       .update(matches)
       .set({ status: "dating" })
       .where(and(eq(matches.id, body.matchId), eq(matches.userId, userId)));
+
+    // §15: date invitations (north-star input).
+    track("sway_date_planned", { distinctId: userId, activity: body.activity });
 
     return c.json(plan);
   })
@@ -1238,6 +1272,11 @@ export const swayRouter = new Hono()
           .update(matches)
           .set({ status: "saved" })
           .where(and(eq(matches.id, plan.matchId), eq(matches.userId, userId)));
+      }
+
+      // §15: confirmed dates — the north-star metric.
+      if (body.status === "confirmed") {
+        track("sway_date_confirmed", { distinctId: userId });
       }
 
       return c.json(updated);

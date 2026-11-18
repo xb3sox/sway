@@ -934,6 +934,9 @@ importers:
       '@workspace/ai':
         specifier: workspace:*
         version: link:../ai
+      '@workspace/analytics-web':
+        specifier: workspace:*
+        version: link:../analytics/web
       '@workspace/auth':
         specifier: workspace:*
         version: link:../auth

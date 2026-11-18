@@ -1,9 +1,9 @@
 {
   "pricing": {
     "label": "Pricing",
-    "title": "This is where you start earning",
-    "description": "Configure pricing based on your use-case and start charging your customers.",
-    "disclaimer": "Mix and match config to create the perfect pricing for your business. <reference>Check docs for more information.</reference>"
+    "title": "أسعار بسيطة وواضحة",
+    "description": "ابدأ مجانًا. رقِّ عندما تُثبت SWAY قيمتها — بدون رسائل مفاجئة.",
+    "disclaimer": "ابدأ بخطة Free — رقِّ في أي وقت. حدود الاستخدام معروضة داخل التطبيق قبل أي رسوم."
   },
   "settings": {
     "subscriptions": {

@@ -44,4 +44,5 @@ Implements SWAY end to end on the existing Turbostarter architecture: brand iden
 - Billing checkout requires provider credentials; plan gating is config + naming only
 - Telegram daily digest needs a scheduler; push notifications (mobile) not wired
 - Rate limiting is in-memory (swap for Redis when multi-instance)
-- Upstream Turbostarter React #418 hydration warning on auth pages (pre-existing)
+- Upstream Turbostarter React #418 hydration warning on auth pages (pre-existing; two client head-injection sources fixed)
+- Heuristic fallback copy for some tasks is English-only for Arabic users (model-backed replies match conversation language)

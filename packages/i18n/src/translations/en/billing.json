@@ -1,9 +1,9 @@
 {
   "pricing": {
     "label": "Pricing",
-    "title": "This is where you start earning",
-    "description": "Configure pricing based on your use-case and start charging your customers.",
-    "disclaimer": "Mix and match config to create the perfect pricing for your business. <reference>Check docs for more information.</reference>"
+    "title": "Simple, transparent pricing",
+    "description": "Start free. Upgrade when SWAY earns its keep — no surprise charges.",
+    "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge."
   },
   "settings": {
     "subscriptions": {
