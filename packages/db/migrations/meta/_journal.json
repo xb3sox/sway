@@ -155,6 +155,13 @@
       "when": 1795106746500,
       "tag": "0021_superb_the_call",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795108785512,
+      "tag": "0022_tan_gateway",
+      "breakpoints": true
     }
   ]
 }
