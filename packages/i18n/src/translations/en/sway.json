@@ -170,7 +170,11 @@
       "languages": "So SWAY drafts in the language of your conversations.",
       "voice": "So replies sound like you wrote them.",
       "automation": "So you decide how much SWAY does on its own."
-    }
+    },
+    "toneLabel": "Tone",
+    "formalityLabel": "Formality",
+    "humorLabel": "Humor",
+    "emojiLabel": "Emoji use"
   },
   "settings": {
     "title": "SWAY settings",

@@ -51,6 +51,19 @@ const FORMALITY_LABELS = {
   balanced: "onboarding.formalityBalanced",
   polished: "onboarding.formalityPolished",
 } as const;
+// Labels live in the settings group — the same vocabulary the badges show.
+const HUMORS = ["light", "dry", "goofy"] as const;
+const HUMOR_LABELS = {
+  light: "settings.humorLight",
+  dry: "settings.humorDry",
+  goofy: "settings.humorGoofy",
+} as const;
+const EMOJIS = ["never", "occasional", "often"] as const;
+const EMOJI_LABELS = {
+  never: "settings.emojiNever",
+  occasional: "settings.emojiOccasional",
+  often: "settings.emojiOften",
+} as const;
 const AUTOMATION = ["ask", "auto", "off"] as const;
 const AUTOMATION_LABELS = {
   ask: "onboarding.automationAsk",
@@ -118,6 +131,9 @@ export const OnboardingScreen = () => {
   const [tone, setTone] = useState<(typeof TONES)[number]>("warm");
   const [formality, setFormality] =
     useState<(typeof FORMALITIES)[number]>("casual");
+  const [humor, setHumor] = useState<(typeof HUMORS)[number]>("light");
+  const [emojiUse, setEmojiUse] =
+    useState<(typeof EMOJIS)[number]>("occasional");
   const [languages, setLanguages] = useState<string[]>(["en"]);
   const [boundaries, setBoundaries] = useState("");
   const [mode, setMode] = useState<(typeof AUTOMATION)[number]>("ask");
@@ -154,7 +170,7 @@ export const OnboardingScreen = () => {
         .filter(Boolean)
         .map((rule) => ({ category: "custom", rule })),
       automationMode: mode,
-      voice: { tone, formality, humor: "light", emojiUse: "occasional" },
+      voice: { tone, formality, humor, emojiUse },
     });
   };
 
@@ -243,25 +259,65 @@ export const OnboardingScreen = () => {
               <legend className="font-medium">
                 {t("onboarding.voiceQuestion")}
               </legend>
-              <div className="grid grid-cols-2 gap-2">
-                {TONES.map((tone_) => (
-                  <ChoiceCard
-                    key={tone_}
-                    label={t(TONE_LABELS[tone_])}
-                    selected={tone === tone_}
-                    onSelect={() => setTone(tone_)}
-                  />
-                ))}
+              <div className="flex flex-col gap-2">
+                <span className="text-muted-foreground text-xs">
+                  {t("onboarding.toneLabel")}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {TONES.map((tone_) => (
+                    <ChoiceCard
+                      key={tone_}
+                      label={t(TONE_LABELS[tone_])}
+                      selected={tone === tone_}
+                      onSelect={() => setTone(tone_)}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                {FORMALITIES.map((f) => (
-                  <ChoiceCard
-                    key={f}
-                    label={t(FORMALITY_LABELS[f])}
-                    selected={formality === f}
-                    onSelect={() => setFormality(f)}
-                  />
-                ))}
+              <div className="flex flex-col gap-2">
+                <span className="text-muted-foreground text-xs">
+                  {t("onboarding.formalityLabel")}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {FORMALITIES.map((f) => (
+                    <ChoiceCard
+                      key={f}
+                      label={t(FORMALITY_LABELS[f])}
+                      selected={formality === f}
+                      onSelect={() => setFormality(f)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-muted-foreground text-xs">
+                  {t("onboarding.humorLabel")}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {HUMORS.map((h) => (
+                    <ChoiceCard
+                      key={h}
+                      label={t(HUMOR_LABELS[h])}
+                      selected={humor === h}
+                      onSelect={() => setHumor(h)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-muted-foreground text-xs">
+                  {t("onboarding.emojiLabel")}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {EMOJIS.map((e) => (
+                    <ChoiceCard
+                      key={e}
+                      label={t(EMOJI_LABELS[e])}
+                      selected={emojiUse === e}
+                      onSelect={() => setEmojiUse(e)}
+                    />
+                  ))}
+                </div>
               </div>
             </fieldset>
           ) : null}
