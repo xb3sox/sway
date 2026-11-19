@@ -456,7 +456,11 @@ export const swayRouter = new Hono()
       ageMin: body.ageMin,
       ageMax: body.ageMax,
     });
-    await upsertVoice(userId, body.voice ?? {});
+    // voice is optional in the contract — an empty upsert would throw
+    // drizzle's "No values to set" when a voice profile already exists.
+    if (body.voice) {
+      await upsertVoice(userId, body.voice);
+    }
     await ensureAutomationSettings(userId);
     await db
       .update(automationSettings)
@@ -508,14 +512,31 @@ export const swayRouter = new Hono()
     validate("json", preferencesUpdateSchema),
     async (c) => {
       const userId = requireUser(c.var.user);
-      await upsertPreferences(userId, c.req.valid("json"));
+      const body = c.req.valid("json");
+
+      // All-optional schema — an empty patch must not hit drizzle's set().
+      if (!Object.values(body).some((value) => value !== undefined)) {
+        throw new HttpException(HttpStatusCode.BAD_REQUEST, {
+          code: "sway.noChanges",
+        });
+      }
+
+      await upsertPreferences(userId, body);
       return c.json({ ok: true });
     },
   )
 
   .patch("/voice", validate("json", voiceUpdateSchema), async (c) => {
     const userId = requireUser(c.var.user);
-    await upsertVoice(userId, c.req.valid("json"));
+    const body = c.req.valid("json");
+
+    if (!Object.values(body).some((value) => value !== undefined)) {
+      throw new HttpException(HttpStatusCode.BAD_REQUEST, {
+        code: "sway.noChanges",
+      });
+    }
+
+    await upsertVoice(userId, body);
     return c.json({ ok: true });
   })
 
