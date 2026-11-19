@@ -24,6 +24,7 @@
     "emptyTitle": "Your dating life, organized",
     "emptyDescription": "Add your first match and SWAY will tell you exactly what to do next.",
     "emptyCta": "Add a match",
+    "noNewActions": "Nada nuevo por ahora: tus recordatorios están abajo.",
     "nextBestAction": "Next best action",
     "approve": "Approve",
     "edit": "Edit",
@@ -206,6 +207,12 @@
     "localFirst": "Local-first AI: configure Ollama (OLLAMA_BASE_URL) to keep all processing on your machine.",
     "removeBoundary": "Remove boundary",
     "removeMemory": "Remove memory"
+  },
+  "platform": {
+    "tinder": "Tinder",
+    "bumble": "Bumble",
+    "hinge": "Hinge",
+    "other": "Otro"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

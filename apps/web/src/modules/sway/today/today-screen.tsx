@@ -33,7 +33,7 @@ import {
 import type { RecommendationDecision } from "@workspace/api/schema";
 
 export const TodayScreen = () => {
-  const { t } = useTranslation("sway");
+  const { t, i18n } = useTranslation("sway");
   const queryClient = useQueryClient();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
@@ -234,6 +234,16 @@ export const TodayScreen = () => {
             </p>
           </CardContent>
         </Card>
+      ) : reminders.length > 0 ? (
+        // Matches exist and everything is snoozed — don't say "add your
+        // first match"; point at the reminders below instead.
+        <Card className="py-3">
+          <CardContent className="px-4">
+            <p className="text-muted-foreground text-sm">
+              {t("today.noNewActions")}
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <EmptyState
           title={t("today.emptyTitle")}
@@ -296,7 +306,7 @@ export const TodayScreen = () => {
                   </p>
                   <p className="text-muted-foreground text-xs">
                     {d.plannedFor
-                      ? new Date(d.plannedFor).toLocaleString()
+                      ? new Date(d.plannedFor).toLocaleString(i18n.language)
                       : "—"}
                     {d.location ? ` · ${d.location}` : ""}
                   </p>

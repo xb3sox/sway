@@ -118,7 +118,7 @@ export const ConversationDetail = () => {
           </h1>
           <p className="text-muted-foreground text-xs">
             {t(`conversations.status.${conversation.status}`)} ·{" "}
-            {conversation.platform}
+            {t(`platform.${conversation.platform}`)}
           </p>
         </div>
         <Button

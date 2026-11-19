@@ -445,7 +445,9 @@ export const DiscoverScreen = () => {
                       {match.displayName}
                       {match.age ? `, ${match.age}` : ""}
                     </CardTitle>
-                    <Badge variant="outline">{match.platform}</Badge>
+                    <Badge variant="outline">
+                      {t(`platform.${match.platform}`)}
+                    </Badge>
                   </div>
                   {typeof match.compatibility?.score === "number" ? (
                     <CardDescription className="flex items-center gap-2">

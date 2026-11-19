@@ -24,6 +24,7 @@
     "emptyTitle": "حياتك العاطفية منظمة",
     "emptyDescription": "أضف أول Match وستخبرك SWAY بالضبط ماذا تفعل بعد ذلك.",
     "emptyCta": "أضف Match",
+    "noNewActions": "لا جديد الآن — تذكيراتك بالأسفل.",
     "nextBestAction": "الخطوة التالية الأفضل",
     "approve": "اعتماد",
     "edit": "تعديل",
@@ -206,6 +207,12 @@
     "localFirst": "الذكاء المحلي أولًا: اضبط Ollama (OLLAMA_BASE_URL) لتبقى كل المعالجة على جهازك.",
     "removeBoundary": "إزالة الحد",
     "removeMemory": "إزالة المعلومة"
+  },
+  "platform": {
+    "tinder": "Tinder",
+    "bumble": "Bumble",
+    "hinge": "Hinge",
+    "other": "أخرى"
   },
   "errors": {
     "generic": "حدث خطأ ما. حاول مجددًا.",

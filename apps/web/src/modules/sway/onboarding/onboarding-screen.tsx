@@ -24,7 +24,14 @@ import { invalidateSway, swayMutations } from "~/modules/sway/lib/api";
 type Goal = "long_term" | "casual" | "exploring" | "marriage";
 type Seeking = "women" | "men" | "everyone";
 
-const GOALS: Array<{ id: Goal; key: string }> = [
+const GOALS: Array<{
+  id: Goal;
+  key:
+    | "onboarding.goalLongTerm"
+    | "onboarding.goalCasual"
+    | "onboarding.goalExploring"
+    | "onboarding.goalMarriage";
+}> = [
   { id: "long_term", key: "onboarding.goalLongTerm" },
   { id: "casual", key: "onboarding.goalCasual" },
   { id: "exploring", key: "onboarding.goalExploring" },
@@ -186,7 +193,7 @@ export const OnboardingScreen = () => {
                 {GOALS.map((g) => (
                   <ChoiceCard
                     key={g.id}
-                    label={t(g.key as never)}
+                    label={t(g.key)}
                     selected={goal === g.id}
                     onSelect={() => setGoal(g.id)}
                   />
