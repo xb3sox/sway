@@ -42,7 +42,7 @@ import {
 } from "~/modules/sway/lib/api";
 
 export const DatesScreen = () => {
-  const { t } = useTranslation("sway");
+  const { t, i18n } = useTranslation("sway");
   const queryClient = useQueryClient();
 
   const dates = useQuery(swayQueries.dates.list());
@@ -219,7 +219,7 @@ export const DatesScreen = () => {
                 </div>
                 <CardDescription>
                   {date.plannedFor
-                    ? new Date(date.plannedFor).toLocaleString()
+                    ? new Date(date.plannedFor).toLocaleString(i18n.language)
                     : t("dates.notScheduled")}
                   {date.location ? ` · ${date.location}` : ""}
                 </CardDescription>

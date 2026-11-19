@@ -56,10 +56,15 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
         id="password-login-form"
         onSubmit={onPromise(
           form.handleSubmit((data) =>
-            signIn.mutateAsync({
-              ...data,
-              callbackURL: redirectTo,
-            }),
+            // Invalid credentials reject here; the global mutation onError
+            // already toasts the message — swallow so the form does not log
+            // an "Unexpected error" for an expected failure.
+            signIn
+              .mutateAsync({
+                ...data,
+                callbackURL: redirectTo,
+              })
+              .catch(() => {}),
           ),
         )}
         className="flex flex-col gap-6"

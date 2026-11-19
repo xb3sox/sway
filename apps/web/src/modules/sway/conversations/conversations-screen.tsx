@@ -16,7 +16,7 @@ import { EmptyState } from "~/modules/sway/components/empty-state";
 import { swayQueries } from "~/modules/sway/lib/api";
 
 export const ConversationsScreen = () => {
-  const { t } = useTranslation("sway");
+  const { t, i18n } = useTranslation("sway");
   const conversations = useQuery(swayQueries.conversations.list());
   const matches = useQuery(swayQueries.matches.list());
 
@@ -80,7 +80,7 @@ export const ConversationsScreen = () => {
                       <span className="text-muted-foreground text-xs whitespace-nowrap">
                         {new Date(
                           conversation.lastMessageAt,
-                        ).toLocaleDateString()}
+                        ).toLocaleDateString(i18n.language)}
                       </span>
                     ) : null}
                     <Badge

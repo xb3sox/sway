@@ -24,6 +24,7 @@
     "emptyTitle": "Your dating life, organized",
     "emptyDescription": "Add your first match and SWAY will tell you exactly what to do next.",
     "emptyCta": "Add a match",
+    "noNewActions": "Nothing new right now — your reminders are below.",
     "nextBestAction": "Next best action",
     "approve": "Approve",
     "edit": "Edit",
@@ -207,6 +208,12 @@
     "removeBoundary": "Remove boundary",
     "removeMemory": "Remove memory",
     "memoryNoMatches": "Add a match first — memories are saved per match."
+  },
+  "platform": {
+    "tinder": "Tinder",
+    "bumble": "Bumble",
+    "hinge": "Hinge",
+    "other": "Other"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

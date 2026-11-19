@@ -24,6 +24,7 @@
     "emptyTitle": "حياتك العاطفية منظمة",
     "emptyDescription": "أضف أول Match وستخبرك SWAY بالضبط ماذا تفعل بعد ذلك.",
     "emptyCta": "أضف Match",
+    "noNewActions": "لا جديد الآن — تذكيراتك بالأسفل.",
     "nextBestAction": "الخطوة التالية الأفضل",
     "approve": "اعتماد",
     "edit": "تعديل",
@@ -207,6 +208,12 @@
     "removeBoundary": "إزالة الحد",
     "removeMemory": "إزالة المعلومة",
     "memoryNoMatches": "أضف مطابقة أولًا — تُحفظ المعلومات لكل مطابقة على حدة."
+  },
+  "platform": {
+    "tinder": "Tinder",
+    "bumble": "Bumble",
+    "hinge": "Hinge",
+    "other": "أخرى"
   },
   "errors": {
     "generic": "حدث خطأ ما. حاول مجددًا.",
