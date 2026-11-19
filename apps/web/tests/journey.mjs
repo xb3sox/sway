@@ -29,7 +29,28 @@ try {
   await page.getByRole("textbox", { name: "Email" }).fill("sara@sway.test");
   await page.getByRole("textbox", { name: "Password" }).fill("Password123!");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/dashboard/, { timeout: 15000 });
+  // First-run gate: an account without preferences lands on /onboarding —
+  // complete onboarding via API, then proceed to the dashboard.
+  await page.waitForURL(/dashboard|onboarding/, { timeout: 15000 });
+  if (page.url().includes("/onboarding")) {
+    await page.evaluate(async () => {
+      const res = await fetch("/api/sway/onboarding", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          datingGoal: "long_term",
+          seeking: "everyone",
+          languages: ["en"],
+          boundaries: [],
+          automationMode: "ask",
+        }),
+      });
+      if (!res.ok) throw new Error(`onboarding failed: ${res.status}`);
+    });
+    await page.goto(BASE + "/dashboard");
+    await page.waitForURL(/dashboard/, { timeout: 15000 });
+  }
   ok("login → dashboard", page.url().includes("/dashboard"));
   await page.screenshot({ path: `${SHOTS}/01-today.png`, fullPage: false });
 
