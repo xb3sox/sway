@@ -39,15 +39,6 @@ describe("runHeuristic", () => {
         sharedInterests: ["climbing"],
       },
       opener: { matchName: "Lina", sharedInterests: ["coffee"] },
-      invitation: { matchName: "Lina", sharedInterests: ["climbing"] },
-      "ask-out-signal": {
-        matchName: "Lina",
-        messages: Array.from({ length: 14 }, (_, i) => ({
-          role: i % 2 === 0 ? "me" : "them",
-          content:
-            i % 2 === 0 ? "nice!" : "what do you think? tell me more please",
-        })),
-      },
       compatibility: {
         matchName: "Lina",
         matchInterests: ["climbing", "coffee", "art"],
@@ -128,28 +119,6 @@ describe("runHeuristic", () => {
     expect(why).not.toMatch(
       /she (will|definitely)|he (will|definitely)|they definitely (will|like)/,
     );
-  });
-
-  it("ask-out-signal respects message reciprocity", () => {
-    const low = runHeuristic("ask-out-signal", {
-      matchName: "Lina",
-      messages: [{ role: "me", content: "hi" }],
-    });
-    const lowData = low.data as Extract<typeof low.data, { readiness: string }>;
-    expect(lowData.readiness).toBe("low");
-
-    const high = runHeuristic("ask-out-signal", {
-      matchName: "Lina",
-      messages: Array.from({ length: 14 }, (_, i) => ({
-        role: i % 2 === 0 ? "me" : "them",
-        content: "what do you think? how was it?",
-      })),
-    });
-    const highData = high.data as Extract<
-      typeof high.data,
-      { readiness: string }
-    >;
-    expect(highData.readiness).toBe("high");
   });
 
   it("improve-bio returns Arabic variant when Arabic is a profile language", () => {

@@ -11,9 +11,7 @@ import * as z from "zod";
 import { Engine } from "./provider";
 import {
   analyzeProfileInput,
-  askOutSignalInput,
   compatibilityInput,
-  invitationInput,
   nextBestActionInput,
   openerInput,
   replySuggestionsInput,
@@ -189,70 +187,6 @@ export const runHeuristic = (
           reasoning: interest
             ? `Opens with the shared interest "${interest}" — specific beats generic.`
             : "A light, answerable question is the easiest way to get a reply.",
-        },
-        notes,
-      };
-    }
-
-    case "invitation": {
-      const input_ = input as z.infer<typeof invitationInput>;
-      const lang = input_.language === "ar" ? "ar" : "en";
-      const interest = input_.sharedInterests[0];
-
-      return {
-        engine: Engine.HEURISTIC,
-        data: {
-          drafts: [
-            {
-              text: interest
-                ? lang === "ar"
-                  ? `إذا كنت متاحًا هذا الأسبوع، ما رأيك أن نجرب ${interest} معًا؟`
-                  : `If you're free this week — want to try ${interest} together?`
-                : lang === "ar"
-                  ? "إذا كنت متاحًا هذا الأسبوع، قهوة؟"
-                  : "If you're free this week — coffee?",
-              language: lang,
-            },
-          ],
-          activityIdeas: [
-            interest
-              ? `Something around ${interest}`
-              : "Coffee at a quiet café",
-            lang === "ar" ? "نزهة قصيرة" : "A short walk",
-          ],
-        },
-        notes,
-      };
-    }
-
-    case "ask-out-signal": {
-      const input_ = input as z.infer<typeof askOutSignalInput>;
-      const msgs = input_.messages;
-      const them = msgs.filter((m) => m.role === "them");
-      const theirQuestions = them.filter((m) => hasQuestions(m.content)).length;
-      const length = msgs.length;
-      const readiness =
-        length >= 12 && theirQuestions >= 3
-          ? ("high" as const)
-          : length >= 6 && theirQuestions >= 1
-            ? ("medium" as const)
-            : ("low" as const);
-
-      const reasons = [
-        `${length} messages exchanged, ${theirQuestions} questions from ${input_.matchName}.`,
-        readiness === "high"
-          ? "Mutual curiosity is established — a low-pressure invitation is the natural next step."
-          : readiness === "medium"
-            ? "There is momentum. Keep the conversation going one or two more exchanges before inviting."
-            : "Too early to invite. Build a little more rapport first.",
-      ];
-
-      return {
-        engine: Engine.HEURISTIC,
-        data: {
-          readiness,
-          reasons,
-          suggestedInvitation: "If you're free this week — coffee?",
         },
         notes,
       };

@@ -902,6 +902,10 @@ export const swayRouter = new Hono()
       const match = await requireMatch(conversation.matchId, userId);
       const [voice] = await getVoiceProfile(userId);
       const msgs = await getMessages(conversation.id);
+      // Saved memories about this match ground the coach in real history.
+      // getMemories returns pinned + newest first — keep that head, not the tail.
+      const memories = await getMemories({ userId, matchId: match.id });
+      const memoryContents = memories.slice(0, 20).map((m) => m.content);
 
       if (c.req.valid("json").kind === "opener" && msgs.length > 0) {
         throw new HttpException(HttpStatusCode.BAD_REQUEST, {
@@ -945,6 +949,7 @@ export const swayRouter = new Hono()
                   emojiUse: voice?.emojiUse ?? "occasional",
                 },
                 samples: voice?.sampleSnippets ?? [],
+                memories: memoryContents,
               },
             })
           : await runSwayTask({
@@ -967,6 +972,7 @@ export const swayRouter = new Hono()
                   emojiUse: voice?.emojiUse ?? "occasional",
                 },
                 samples: voice?.sampleSnippets ?? [],
+                memories: memoryContents,
               },
             });
 
@@ -1099,6 +1105,7 @@ export const swayRouter = new Hono()
       }
 
       const last = msgs[msgs.length - 1];
+      const memories = await getMemories({ userId, matchId: match.id });
       const result = await runSwayTask({
         task: "next-best-action",
         userId,
@@ -1117,6 +1124,7 @@ export const swayRouter = new Hono()
           hasProfile: hasOwnProfile,
           hasDatePlan: Boolean(datePlan),
           language: voice?.languages?.includes("ar") ? "ar" : "en",
+          memories: memories.slice(0, 20).map((m) => m.content),
         },
       });
 
