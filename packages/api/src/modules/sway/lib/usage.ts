@@ -47,6 +47,61 @@ export const getUsageToday = async (userId: string) => {
 };
 
 /**
+ * Reserve one metered AI slot atomically: parallel requests serialize on a
+ * per-user advisory lock, so N concurrent calls cannot all pass the count
+ * check before any usage row lands. Throws sway.dailyLimitReached (429) when
+ * the user's daily limit is already exhausted. Returns the reserved row id —
+ * the caller fills it in with the real result; a crash between reserve and
+ * update costs one slot.
+ */
+export const reserveDailySlot = async (
+  userId: string,
+  task: TaskName,
+): Promise<string> => {
+  // Exactly-one-reservation holds under READ COMMITTED (Postgres default):
+  // blocked transactions re-read the count with a fresh snapshot after the
+  // holder commits. A stricter isolation level would need re-validation here.
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${userId})::bigint)`,
+    );
+
+    const [usedToday, dailyLimit] = await Promise.all([
+      usedTodayFor(userId, tx),
+      dailyLimitFor(userId, tx),
+    ]);
+
+    if (usedToday >= dailyLimit) {
+      throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
+        code: "sway.dailyLimitReached",
+        message: `Daily AI limit reached (${usedToday}/${dailyLimit}). It resets tomorrow.`,
+      });
+    }
+
+    const [reserved] = await tx
+      .insert(aiUsage)
+      .values({
+        userId,
+        task,
+        engine: "reserved",
+        model: null,
+        tokensIn: 0,
+        tokensOut: 0,
+        latencyMs: 0,
+        ok: false,
+      })
+      .returning({ id: aiUsage.id });
+
+    if (!reserved) {
+      throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, {
+        code: "sway.aiUsageFailed",
+      });
+    }
+    return reserved.id;
+  });
+};
+
+/**
  * Run an AI task and persist usage (engine, tokens, latency, success) for
  * cost analytics. AI failures never throw — callers receive the heuristic
  * fallback plus honest notes. Model-backed tasks count against the user's
@@ -90,48 +145,7 @@ export const runSwayTask = async <T extends TaskName>({
     };
   }
 
-  // Reserve a slot atomically: parallel requests serialize on a per-user
-  // advisory lock, so N concurrent calls cannot all pass the count check
-  // before any usage row lands. The reserved row is filled in with the real
-  // result after the run; a crash between reserve and update costs one slot.
-  const reservedId = await db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${userId})::bigint)`,
-    );
-
-    const [usedToday, dailyLimit] = await Promise.all([
-      usedTodayFor(userId, tx),
-      dailyLimitFor(userId, tx),
-    ]);
-
-    if (usedToday >= dailyLimit) {
-      throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
-        code: "sway.dailyLimitReached",
-        message: `Daily AI limit reached (${usedToday}/${dailyLimit}). It resets tomorrow.`,
-      });
-    }
-
-    const [reserved] = await tx
-      .insert(aiUsage)
-      .values({
-        userId,
-        task,
-        engine: "reserved",
-        model: null,
-        tokensIn: 0,
-        tokensOut: 0,
-        latencyMs: 0,
-        ok: false,
-      })
-      .returning({ id: aiUsage.id });
-
-    if (!reserved) {
-      throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, {
-        code: "sway.aiUsageFailed",
-      });
-    }
-    return reserved.id;
-  });
+  const reservedId = await reserveDailySlot(userId, task);
 
   try {
     const result = await runTask(task, input);
