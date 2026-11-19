@@ -17,6 +17,14 @@ import {
 } from "@workspace/ui-web/card";
 import { Field, FieldGroup, FieldLabel } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui-web/select";
+import { Skeleton } from "@workspace/ui-web/skeleton";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
@@ -37,9 +45,11 @@ export const SwaySettingsScreen = () => {
   const preferences = useQuery(swayQueries.preferences.get());
   const automation = useQuery(swayQueries.automation.get());
   const memory = useQuery(swayQueries.memory.list());
+  const matches = useQuery(swayQueries.matches.list());
   const telegram = useQuery(swayQueries.telegram.status());
 
   const [memoryInput, setMemoryInput] = useState("");
+  const [memoryMatchId, setMemoryMatchId] = useState("");
   const [boundaryInput, setBoundaryInput] = useState("");
   const [sampleInput, setSampleInput] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -85,7 +95,15 @@ export const SwaySettingsScreen = () => {
       setMemoryInput("");
       invalidate();
     },
-    onError,
+    onError: (error) => {
+      toast.add({
+        title:
+          (error as { code?: string }).code === "sway.duplicateMemory"
+            ? t("errors.duplicateMemory")
+            : t("errors.generic"),
+        type: "error",
+      });
+    },
   });
 
   const removeMemory = useMutation({
@@ -110,6 +128,8 @@ export const SwaySettingsScreen = () => {
   const automationData = automation.data?.settings;
   const permissions = automation.data?.permissions ?? [];
   const memoryData = memory.data ?? [];
+  const matchesData = matches.data ?? [];
+  const matchNames = new Map(matchesData.map((m) => [m.id, m.displayName]));
   const telegramData = telegram.data;
 
   const [exporting, setExporting] = useState(false);
@@ -346,11 +366,11 @@ export const SwaySettingsScreen = () => {
             >
               <span className="text-sm">
                 {memory.content}
-                {memory.matchId ? null : (
+                {matchNames.get(memory.matchId) ? (
                   <Badge variant="outline" className="ms-2">
-                    —
+                    {matchNames.get(memory.matchId)}
                   </Badge>
-                )}
+                ) : null}
               </span>
               <Button
                 size="sm"
@@ -362,44 +382,62 @@ export const SwaySettingsScreen = () => {
               </Button>
             </div>
           ))}
-          <div className="flex gap-2">
-            <Input
-              value={memoryInput}
-              onChange={(e) => setMemoryInput(e.target.value)}
-              placeholder={t("conversations.memoryPlaceholder")}
-              aria-label={t("conversations.addMemory")}
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={
-                !memoryInput.trim() ||
-                !memoryData[0]?.matchId ||
-                addMemory.isPending
-              }
-              title={
-                memoryData[0]?.matchId
-                  ? undefined
-                  : t("conversations.memoryEmpty", {
-                      name: "",
-                    })
-              }
-              onClick={() => {
-                const firstMatch = memoryData[0]?.matchId;
-                if (firstMatch) {
-                  addMemory.mutate({
-                    matchId: firstMatch,
-                    content: memoryInput.trim(),
-                    kind: "preference",
-                    pinned: false,
-                  });
-                }
-              }}
-            >
-              {addMemory.isPending ? <Spinner /> : null}
-              {t("conversations.addMemory")}
-            </Button>
-          </div>
+          {matches.isPending ? (
+            <Skeleton className="h-8 w-full rounded-md" />
+          ) : matchesData.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              {t("settings.memoryNoMatches")}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Select
+                value={memoryMatchId}
+                onValueChange={(value) => setMemoryMatchId(value ?? "")}
+              >
+                <SelectTrigger
+                  className="w-full"
+                  aria-label={t("dates.chooseMatch")}
+                >
+                  <SelectValue placeholder={t("dates.chooseMatch")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {matchesData.map((match) => (
+                    <SelectItem key={match.id} value={match.id}>
+                      {match.displayName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="flex gap-2">
+                <Input
+                  value={memoryInput}
+                  onChange={(e) => setMemoryInput(e.target.value)}
+                  placeholder={t("conversations.memoryPlaceholder")}
+                  aria-label={t("conversations.addMemory")}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={
+                    !memoryInput.trim() || !memoryMatchId || addMemory.isPending
+                  }
+                  onClick={() => {
+                    if (memoryMatchId) {
+                      addMemory.mutate({
+                        matchId: memoryMatchId,
+                        content: memoryInput.trim(),
+                        kind: "preference",
+                        pinned: false,
+                      });
+                    }
+                  }}
+                >
+                  {addMemory.isPending ? <Spinner /> : null}
+                  {t("conversations.addMemory")}
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

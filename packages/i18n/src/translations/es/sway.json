@@ -205,7 +205,8 @@
     "deleteConfirm": "This permanently deletes your matches, conversations, memory and dates. Type DELETE to confirm.",
     "localFirst": "Local-first AI: configure Ollama (OLLAMA_BASE_URL) to keep all processing on your machine.",
     "removeBoundary": "Remove boundary",
-    "removeMemory": "Remove memory"
+    "removeMemory": "Remove memory",
+    "memoryNoMatches": "Primero añade un match: los recuerdos se guardan por match."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -213,6 +214,7 @@
     "notFound": "Not found.",
     "automationPaused": "Automation is paused. Turn it on in Settings.",
     "duplicate": "That action was already applied.",
+    "duplicateMemory": "Ese recuerdo ya existe para ese match.",
     "providerUnavailable": "AI provider unavailable — used the rule-based assistant."
   },
   "empty": {

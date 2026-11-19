@@ -75,10 +75,15 @@ export const handle = <
 
     if (!response.ok) {
       if (throwOnError) {
-        throw new Error(
-          isAPIError(data)
-            ? data.message
-            : "Something went wrong. Please try again later.",
+        // Carry the API error code on the thrown error so callers can react
+        // to specific codes (e.g. duplicates) without string-matching messages.
+        throw Object.assign(
+          new Error(
+            isAPIError(data)
+              ? data.message
+              : "Something went wrong. Please try again later.",
+          ),
+          isAPIError(data) ? { code: data.code } : {},
         );
       }
       return null as HandleReturn<TResponse, E, S>;

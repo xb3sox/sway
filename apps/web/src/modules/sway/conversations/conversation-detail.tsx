@@ -75,7 +75,14 @@ export const ConversationDetail = () => {
       setMemoryInput("");
       invalidate();
     },
-    onError: () => toast.add({ title: t("errors.generic"), type: "error" }),
+    onError: (error) =>
+      toast.add({
+        title:
+          (error as { code?: string }).code === "sway.duplicateMemory"
+            ? t("errors.duplicateMemory")
+            : t("errors.generic"),
+        type: "error",
+      }),
   });
 
   const copy = async (text: string) => {
