@@ -38,8 +38,22 @@ const appRouter = new Hono()
   )
   .use(
     cors({
-      origin: "*",
-      allowHeaders: ["Content-Type", "Authorization"],
+      // Only echo origins the app actually trusts (Better Auth config + the
+      // deployment origin). Wildcard + credentials is both insecure and
+      // rejected by browsers for credentialed requests.
+      origin: (origin, c) => {
+        if (!origin) {
+          return undefined;
+        }
+        const allowed = [
+          ...auth.options.trustedOrigins,
+          new URL(c.req.url).origin,
+        ];
+        return allowed.some((trusted) => matchesPattern(origin, trusted))
+          ? origin
+          : undefined;
+      },
+      allowHeaders: ["Content-Type", "Authorization", "x-client-platform"],
       maxAge: 3600,
       credentials: true,
     }),
