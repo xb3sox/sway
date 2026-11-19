@@ -93,6 +93,13 @@ const queries = {
         queryFn: () => handle(api.sway.automation.$get)(),
       }),
   },
+  automationRules: {
+    list: () =>
+      queryOptions({
+        queryKey: [KEY, "automation", "rules"],
+        queryFn: () => handle(api.sway.automation.rules.$get)(),
+      }),
+  },
   usage: {
     today: () =>
       queryOptions({
@@ -267,6 +274,36 @@ const mutations = {
       mutationKey: [KEY, "automation", "update"],
       mutationFn: (json: JsonOf<typeof api.sway.automation.$patch>) =>
         handle(api.sway.automation.$patch)({ json }),
+    }),
+  },
+  automationRules: {
+    create: mutationOptions({
+      mutationKey: [KEY, "automation", "rules", "create"],
+      mutationFn: (json: JsonOf<typeof api.sway.automation.rules.$post>) =>
+        handle(api.sway.automation.rules.$post)({ json }),
+    }),
+    update: mutationOptions({
+      mutationKey: [KEY, "automation", "rules", "update"],
+      mutationFn: (input: {
+        id: string;
+        json: JsonOf<(typeof api.sway.automation.rules)[":id"]["$patch"]>;
+      }) =>
+        handle(api.sway.automation.rules[":id"].$patch)({
+          param: { id: input.id },
+          json: input.json,
+        }),
+    }),
+    remove: mutationOptions({
+      mutationKey: [KEY, "automation", "rules", "remove"],
+      mutationFn: (id: string) =>
+        handle(api.sway.automation.rules[":id"].$delete)({ param: { id } }),
+    }),
+  },
+  feedback: {
+    create: mutationOptions({
+      mutationKey: [KEY, "feedback", "create"],
+      mutationFn: (json: JsonOf<typeof api.sway.feedback.$post>) =>
+        handle(api.sway.feedback.$post)({ json }),
     }),
   },
   telegram: {

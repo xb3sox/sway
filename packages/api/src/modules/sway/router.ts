@@ -31,10 +31,13 @@ import { HttpException } from "@workspace/shared/utils";
 import { enforceAuth, validate } from "../../middleware";
 import {
   automationPermissionUpdateSchema,
+  automationRuleCreateSchema,
+  automationRuleUpdateSchema,
   automationUpdateSchema,
   boundaryCreateSchema,
   datePlanCreateSchema,
   datePlanUpdateSchema,
+  feedbackCreateSchema,
   matchImportSchema,
   matchStatusUpdateSchema,
   memoryCreateSchema,
@@ -1597,10 +1600,123 @@ export const swayRouter = new Hono()
     },
   )
 
+  /* --------------------------- automation rules --------------------------- */
+  .get("/automation/rules", readRateLimit, async (c) => {
+    const userId = requireUser(c.var.user);
+    return c.json(
+      await db
+        .select()
+        .from(automationRules)
+        .where(eq(automationRules.userId, userId))
+        .orderBy(desc(automationRules.createdAt)),
+    );
+  })
+
+  .post(
+    "/automation/rules",
+    validate("json", automationRuleCreateSchema),
+    async (c) => {
+      const userId = requireUser(c.var.user);
+      const [created] = await db
+        .insert(automationRules)
+        .values({ userId, ...c.req.valid("json") })
+        .returning();
+      return c.json(created);
+    },
+  )
+
+  .patch(
+    "/automation/rules/:id",
+    validate("param", z.object({ id: z.string().min(1) })),
+    validate("json", automationRuleUpdateSchema),
+    async (c) => {
+      const userId = requireUser(c.var.user);
+      const body = c.req.valid("json");
+
+      // All fields optional — an empty patch must not reach drizzle's set().
+      if (!Object.values(body).some((value) => value !== undefined)) {
+        throw new HttpException(HttpStatusCode.BAD_REQUEST, {
+          code: "sway.ruleNoChanges",
+        });
+      }
+
+      const [updated] = await db
+        .update(automationRules)
+        .set(body)
+        .where(
+          and(
+            eq(automationRules.id, c.req.valid("param").id),
+            eq(automationRules.userId, userId),
+          ),
+        )
+        .returning();
+
+      if (!updated) {
+        throw new HttpException(HttpStatusCode.NOT_FOUND, {
+          code: "sway.ruleNotFound",
+        });
+      }
+
+      return c.json(updated);
+    },
+  )
+
+  .delete(
+    "/automation/rules/:id",
+    validate("param", z.object({ id: z.string().min(1) })),
+    async (c) => {
+      const userId = requireUser(c.var.user);
+      // Same 404-on-missing-or-foreign contract as the PATCH above.
+      const [deleted] = await db
+        .delete(automationRules)
+        .where(
+          and(
+            eq(automationRules.id, c.req.valid("param").id),
+            eq(automationRules.userId, userId),
+          ),
+        )
+        .returning({ id: automationRules.id });
+
+      if (!deleted) {
+        throw new HttpException(HttpStatusCode.NOT_FOUND, {
+          code: "sway.ruleNotFound",
+        });
+      }
+
+      return c.json({ ok: true });
+    },
+  )
+
   .get("/usage", readRateLimit, async (c) => {
     const userId = requireUser(c.var.user);
 
     return c.json(await getUsageToday(userId));
+  })
+
+  /* -------------------------------- feedback ------------------------------- */
+  .post("/feedback", validate("json", feedbackCreateSchema), async (c) => {
+    const userId = requireUser(c.var.user);
+    const body = c.req.valid("json");
+    const [created] = await db
+      .insert(feedback)
+      .values({
+        userId,
+        subjectType: body.subjectType,
+        subjectId: body.subjectId ?? null,
+        rating: body.rating,
+        comment: body.comment ?? null,
+        usedForLearning: body.usedForLearning,
+      })
+      .returning();
+
+    // §15: conversation-quality feedback signal.
+    track("sway_feedback_submitted", {
+      distinctId: userId,
+      subjectType: body.subjectType,
+      rating: body.rating,
+    });
+
+    return c.json(created);
   })
 
   /* --------------------------------- privacy ------------------------------- */

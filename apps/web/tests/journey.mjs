@@ -214,6 +214,83 @@ try {
   ok("privacy export present", exportBtn > 0);
   await page.screenshot({ path: `${SHOTS}/06-settings.png` });
 
+  // 9b. Automation rules CRUD (API surface added for the workflow engine).
+  const ruleResponse = await page.request.post(
+    BASE + "/api/sway/automation/rules",
+    {
+      data: {
+        trigger: "journey_test",
+        conditions: {},
+        actionKey: "send_message",
+        enabled: true,
+      },
+    },
+  );
+  const rule = await ruleResponse.json().catch(() => null);
+  ok("automation rule create", ruleResponse.ok(), `id ${rule?.id ?? "none"}`);
+  try {
+    const rulePatch = rule?.id
+      ? await page.request.patch(
+          `${BASE}/api/sway/automation/rules/${rule.id}`,
+          { data: { enabled: false } },
+        )
+      : null;
+    ok(
+      "automation rule update",
+      rulePatch ? rulePatch.ok() : false,
+      rulePatch ? String(rulePatch.status()) : "no rule",
+    );
+    const ruleList = await page.request.get(
+      BASE + "/api/sway/automation/rules",
+    );
+    ok(
+      "automation rule list",
+      ruleList.ok() &&
+        (await ruleList.json()).some((item) => item.id === rule?.id),
+    );
+    const ruleDelete = rule?.id
+      ? await page.request.delete(
+          `${BASE}/api/sway/automation/rules/${rule.id}`,
+          // JSON content-type like the app's API client — a bare DELETE (no
+          // content-type, no Origin) is treated as a form-post by CSRF.
+          { headers: { "Content-Type": "application/json" } },
+        )
+      : null;
+    ok(
+      "automation rule delete",
+      ruleDelete ? ruleDelete.ok() : false,
+      ruleDelete ? String(ruleDelete.status()) : "no rule",
+    );
+  } finally {
+    // Same cleanup contract as the dates section: a mid-flight failure must
+    // not leak the journey's rule row. A no-op 404 after a successful delete.
+    if (rule?.id) {
+      await page.request
+        .delete(`${BASE}/api/sway/automation/rules/${rule.id}`, {
+          headers: { "Content-Type": "application/json" },
+        })
+        .catch(() => {});
+    }
+  }
+
+  // 9c. Feedback write endpoint.
+  const feedbackResponse = await page.request.post(
+    BASE + "/api/sway/feedback",
+    {
+      data: {
+        subjectType: "general",
+        rating: 5,
+        comment: "journey check",
+        usedForLearning: false,
+      },
+    },
+  );
+  ok(
+    "feedback write",
+    feedbackResponse.ok(),
+    String(feedbackResponse.status()),
+  );
+
   // 10. Arabic RTL
   await page.goto(BASE + "/ar/dashboard");
   await page.waitForTimeout(3000);
