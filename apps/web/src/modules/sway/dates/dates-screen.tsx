@@ -33,6 +33,7 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
+import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
 import { EmptyState } from "~/modules/sway/components/empty-state";
 import {
   invalidateSway,
@@ -84,9 +85,9 @@ export const DatesScreen = () => {
   const data = dates.data ?? [];
 
   return (
-    <div className="flex flex-col gap-6 py-6">
-      <header className="flex items-center justify-between">
-        <div>
+    <div className={dashboardPageClassName}>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("dates.title")}
           </h1>
@@ -203,11 +204,12 @@ export const DatesScreen = () => {
           {data.map((date) => (
             <Card key={date.id}>
               <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <CardTitle className="text-base">
                     {date.activity} · {date.matchName}
                   </CardTitle>
                   <Badge
+                    className="shrink-0"
                     variant={
                       date.status === "confirmed" ? "default" : "secondary"
                     }
@@ -218,7 +220,7 @@ export const DatesScreen = () => {
                 <CardDescription>
                   {date.plannedFor
                     ? new Date(date.plannedFor).toLocaleString()
-                    : "—"}
+                    : t("dates.notScheduled")}
                   {date.location ? ` · ${date.location}` : ""}
                 </CardDescription>
               </CardHeader>

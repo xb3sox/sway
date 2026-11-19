@@ -26,7 +26,12 @@ import type {
 } from "i18next";
 import type { FallbackNs, UseTranslationOptions } from "react-i18next";
 
-let client: i18n | null = null;
+// Keyed by locale: a single shared instance would let whichever locale the
+// server renders first leak into every later request (and every other locale).
+const clients = new Map<string, i18n>();
+
+const getClientKey = (locale?: string, defaultLocale?: string) =>
+  locale ?? defaultLocale ?? config.defaultLocale;
 
 let iteration = 0;
 const MAX_ITERATIONS = 20;
@@ -51,9 +56,12 @@ export const initializeI18nClient = async ({
   locale?: string;
   defaultLocale?: string;
   ns?: Namespace;
-} = {}) => {
-  if (client) {
-    return client;
+} = {}): Promise<i18n> => {
+  const key = getClientKey(locale, defaultLocale);
+  const cached = clients.get(key);
+
+  if (cached) {
+    return cached;
   }
 
   const loadedLanguages = new Set<string>();
@@ -107,9 +115,9 @@ export const initializeI18nClient = async ({
   if (iteration >= MAX_ITERATIONS) {
     logger.debug(`Max iterations reached: ${MAX_ITERATIONS}`);
 
-    client = i18n;
+    clients.set(key, i18n);
     z.config(getValidationLocale(i18n.language)());
-    return client;
+    return i18n;
   }
 
   if (loadedLanguages.size === 0 || loadedNamespaces.size === 0) {
@@ -122,9 +130,9 @@ export const initializeI18nClient = async ({
     throw new Error("No languages or namespaces loaded");
   }
 
-  client = i18n;
+  clients.set(key, i18n);
   z.config(getValidationLocale(i18n.language)());
-  return client;
+  return i18n;
 };
 
 const createI18nClientFromResources = ({
@@ -146,6 +154,9 @@ const createI18nClientFromResources = ({
     .init({
       ...getInitOptions({ locale, defaultLocale, ns }),
       resources,
+      // Resources are already bundled, so initialise synchronously: SSR must
+      // render the requested locale on the first pass, not the fallback.
+      initAsync: false,
       partialBundledLanguages: true,
       react: { useSuspense: false },
     });
@@ -169,19 +180,22 @@ export const getI18n = async ({
   locale?: string;
   defaultLocale?: string;
   ns?: Namespace;
-}) => {
-  if (!client) {
+}): Promise<i18n> => {
+  const key = getClientKey(locale, defaultLocale);
+  const instance = clients.get(key);
+
+  if (!instance) {
     return initializeI18nClient({ locale, defaultLocale, ns });
   }
 
-  await client.changeLanguage(locale);
+  await instance.changeLanguage(locale);
   dayjs.locale(locale);
-  z.config(getValidationLocale(locale ?? client.language)());
+  z.config(getValidationLocale(locale ?? instance.language)());
 
   if (ns) {
-    await client.loadNamespaces(ns);
+    await instance.loadNamespaces(ns);
   }
-  return client;
+  return instance;
 };
 
 export const I18nProvider = ({
@@ -198,22 +212,27 @@ export const I18nProvider = ({
   resources?: Resource;
 }) => {
   const [i18nClient, setI18nClient] = useState<i18n | null>(() => {
-    if (client) {
-      return client;
-    }
-
     if (!resources) {
       return null;
     }
 
-    client = createI18nClientFromResources({
+    const key = getClientKey(locale, defaultLocale);
+    const cached = clients.get(key);
+
+    if (cached) {
+      return cached;
+    }
+
+    const instance = createI18nClientFromResources({
       locale,
       defaultLocale,
       ns,
       resources,
     });
-    z.config(getValidationLocale(client.language)());
-    return client;
+
+    clients.set(key, instance);
+    z.config(getValidationLocale(instance.language)());
+    return instance;
   });
 
   useEffect(() => {
@@ -226,9 +245,13 @@ export const I18nProvider = ({
     })();
   }, [i18nClient, locale, defaultLocale, ns]);
 
+  // `dayjs.locale` and `z.config` mutate process-global state. Doing that from
+  // the render body runs on every render (and on renders React may discard),
+  // so it belongs in an effect.
   useEffect(() => {
     if (i18nClient) {
       void i18nClient.changeLanguage(locale);
+      dayjs.locale(locale);
       z.config(getValidationLocale(locale)());
     }
   }, [locale, i18nClient]);
@@ -236,9 +259,6 @@ export const I18nProvider = ({
   if (!i18nClient) {
     return null;
   }
-
-  z.config(getValidationLocale(i18nClient.language)());
-  dayjs.locale(locale);
 
   return <I18nextProvider i18n={i18nClient}>{children}</I18nextProvider>;
 };

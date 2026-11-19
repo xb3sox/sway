@@ -97,7 +97,7 @@ const SettingsCardContent = ({
 };
 
 const settingsCardFooterVariant = cva(
-  "flex min-h-14 cursor-auto justify-between gap-10 border-t py-3 text-sm leading-tight [.border-t]:pt-3",
+  "flex min-h-14 cursor-auto flex-col items-start gap-3 border-t py-3 text-sm leading-tight sm:flex-row sm:items-center sm:justify-between sm:gap-6 [.border-t]:pt-3",
   {
     variants: {
       variant: {

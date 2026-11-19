@@ -124,7 +124,8 @@
     "cancel": "إلغاء",
     "complete": "إتمام",
     "match": "المطابق",
-    "chooseMatch": "اختر مطابقًا"
+    "chooseMatch": "اختر مطابقًا",
+    "notScheduled": "لم يُحدَّد موعد"
   },
   "onboarding": {
     "welcome": "أولًا، الأساسيات",

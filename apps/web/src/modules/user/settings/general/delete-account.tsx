@@ -142,7 +142,7 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
           render={
             <Button
               size="sm"
-              className="ml-auto"
+              className="sm:ms-auto"
               variant="destructive"
               disabled={!canDelete}
             >

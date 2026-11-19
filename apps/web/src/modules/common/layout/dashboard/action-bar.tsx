@@ -11,8 +11,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@workspace/ui-web/breadcrumb";
-import { buttonVariants } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
 import { SidebarTrigger } from "@workspace/ui-web/sidebar";
 
 import { TurboLink } from "~/modules/common/turbo-link";
@@ -63,27 +61,28 @@ export const DashboardActionBar = ({ menu }: { menu: Menu }) => {
   return (
     <header className="bg-background sticky top-(--banner-height,0px) z-10 flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b px-4 transition-[width,height] ease-linear md:px-6 lg:px-7">
       <SidebarTrigger className="md:-ml-1" />
-      <div className="absolute left-1/2 -translate-x-1/2">
+      <div className="flex min-w-0 flex-1 justify-center">
+        {/* Always show the active path: on top-level routes this is the only
+            title some pages have, and it must not disappear. */}
         {breadcrumbs ? (
           <Breadcrumb>
-            <BreadcrumbList>
-              {breadcrumbs.length > 1 &&
-                breadcrumbs.slice(0, -1).map((item, index, array) => (
-                  <Fragment key={item.href}>
-                    <BreadcrumbItem>
-                      <BreadcrumbLink
-                        render={
-                          <TurboLink href={item.href}>
-                            {isKey(item.title, i18n, "common")
-                              ? t(item.title)
-                              : item.title}
-                          </TurboLink>
-                        }
-                      />
-                    </BreadcrumbItem>
-                    {index < array.length - 1 && <BreadcrumbSeparator />}
-                  </Fragment>
-                ))}
+            <BreadcrumbList className="min-w-0">
+              {breadcrumbs.slice(0, -1).map((item, index, array) => (
+                <Fragment key={item.href}>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      render={
+                        <TurboLink href={item.href}>
+                          {isKey(item.title, i18n, "common")
+                            ? t(item.title)
+                            : item.title}
+                        </TurboLink>
+                      }
+                    />
+                  </BreadcrumbItem>
+                  {index < array.length - 1 && <BreadcrumbSeparator />}
+                </Fragment>
+              ))}
 
               {last && (
                 <>
@@ -101,19 +100,6 @@ export const DashboardActionBar = ({ menu }: { menu: Menu }) => {
           </Breadcrumb>
         ) : null}
       </div>
-
-      <a
-        href="https://discord.gg/KjpK2uk3JP"
-        rel="noopener noreferrer"
-        target="_blank"
-        className={buttonVariants({
-          variant: "ghost",
-          size: "icon",
-          className: "text-muted-foreground",
-        })}
-      >
-        <Icons.Discord className="size-4.5" />
-      </a>
     </header>
   );
 };

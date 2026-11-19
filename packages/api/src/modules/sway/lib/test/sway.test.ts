@@ -4,13 +4,13 @@ import { rateLimit } from "../rate-limit";
 import { parseTelegramUpdate } from "../telegram";
 
 // Minimal Hono-like context stub for the rate limiter middleware.
-const createContext = (userId?: string, ip?: string) => {
+const createContext = (userId?: string, ip?: string, method = "GET") => {
   const headers: Record<string, string> = ip ? { "x-forwarded-for": ip } : {};
   const calls: string[] = [];
 
   return {
     var: { user: userId ? { id: userId } : undefined },
-    req: { header: (name: string) => headers[name] },
+    req: { header: (name: string) => headers[name], method },
     // middleware contract: (c, next) — next records invocation
     _calls: calls,
   };
@@ -40,6 +40,49 @@ describe("rateLimit", () => {
 
     // Other users have their own bucket.
     expect(await run("user-2")).toBe(true);
+  });
+
+  it("ignores methods outside the configured list", async () => {
+    const middleware = rateLimit({
+      limit: 1,
+      windowMs: 60_000,
+      bucket: "test-write",
+      methods: ["POST"],
+    });
+    const run = async (method: string) => {
+      const c = createContext("user-3", undefined, method);
+      let nextCalled = false;
+      await middleware(c as never, async () => {
+        nextCalled = true;
+      });
+      return nextCalled;
+    };
+
+    // Reads bypass the write bucket entirely, so they never consume it.
+    expect(await run("GET")).toBe(true);
+    expect(await run("GET")).toBe(true);
+    expect(await run("POST")).toBe(true);
+    await expect(run("POST")).rejects.toThrow(/Too many requests/);
+  });
+
+  it("does not key unauthenticated callers by spoofable x-forwarded-for", async () => {
+    const middleware = rateLimit({
+      limit: 1,
+      windowMs: 60_000,
+      bucket: "test-anonymous",
+    });
+    const run = async (ip: string) => {
+      const c = createContext(undefined, ip);
+      let nextCalled = false;
+      await middleware(c as never, async () => {
+        nextCalled = true;
+      });
+      return nextCalled;
+    };
+
+    // A fresh forged header must not buy a fresh budget.
+    expect(await run("1.1.1.1")).toBe(true);
+    await expect(run("2.2.2.2")).rejects.toThrow(/Too many requests/);
   });
 });
 

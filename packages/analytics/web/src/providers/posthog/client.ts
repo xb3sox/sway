@@ -5,6 +5,11 @@ import { env } from "./env";
 let initScheduled = false;
 const pendingReadyCallbacks: Array<() => void> = [];
 
+// Starter env files ship `<your-posthog-key>`; initialising with it only
+// produces failed requests to `.../array/%3Cyour-posthog-key%3E/config.js`.
+const apiKey = env.NEXT_PUBLIC_POSTHOG_KEY;
+const isConfigured = Boolean(apiKey) && !apiKey.includes("<your-");
+
 const getInitOptions = () => ({
   api_host: env.NEXT_PUBLIC_POSTHOG_HOST,
   person_profiles: "always" as const,
@@ -23,11 +28,11 @@ const getInitOptions = () => ({
 });
 
 export const initPostHog = () => {
-  if (typeof window === "undefined" || posthog.__loaded) {
+  if (typeof window === "undefined" || !isConfigured || posthog.__loaded) {
     return;
   }
 
-  posthog.init(env.NEXT_PUBLIC_POSTHOG_KEY, getInitOptions());
+  posthog.init(apiKey, getInitOptions());
 };
 
 export const resetPostHog = () => {
@@ -48,7 +53,12 @@ export const resetPostHog = () => {
 };
 
 export const schedulePostHogInit = () => {
-  if (typeof window === "undefined" || initScheduled || posthog.__loaded) {
+  if (
+    typeof window === "undefined" ||
+    !isConfigured ||
+    initScheduled ||
+    posthog.__loaded
+  ) {
     return;
   }
 

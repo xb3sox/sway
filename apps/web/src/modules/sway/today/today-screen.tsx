@@ -20,6 +20,7 @@ import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
+import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
 import { TurboLink as Link } from "~/modules/common/turbo-link";
 import { EmptyState } from "~/modules/sway/components/empty-state";
 import { EngineBadge } from "~/modules/sway/components/engine-badge";
@@ -85,15 +86,15 @@ export const TodayScreen = () => {
   );
 
   return (
-    <div className="flex flex-col gap-6 py-6">
-      <header className="flex items-center justify-between">
+    <div className={dashboardPageClassName}>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("today.title")}
           </h1>
           <p className="text-muted-foreground text-sm">{t("today.subtitle")}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 sm:justify-end">
           {usage.data ? (
             <span className="text-muted-foreground text-xs">
               {t("today.usage", {
@@ -118,8 +119,8 @@ export const TodayScreen = () => {
       ) : primary ? (
         <Card className="border-primary/30 shadow-sm">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-lg">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle className="text-lg">
                 {t("today.nextBestAction")}
               </CardTitle>
               <EngineBadge engine={primary.engine} />

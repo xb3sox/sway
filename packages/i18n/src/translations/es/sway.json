@@ -124,7 +124,8 @@
     "cancel": "Cancel",
     "complete": "Mark completed",
     "match": "Match",
-    "chooseMatch": "Choose a match"
+    "chooseMatch": "Choose a match",
+    "notScheduled": "No date set"
   },
   "onboarding": {
     "welcome": "First, the basics",

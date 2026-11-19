@@ -60,7 +60,10 @@ export const runSwayTask = async <T extends TaskName>({
   // runHeuristic parses through the task's own zod schema and applies defaults.
   if (resolveProvider() === null) {
     const result = runHeuristic(task, input);
-    void recordUsage(userId, task, {
+
+    // Await the usage write: fire-and-forget made the counter invisible to the
+    // next call in the same request (refresh loops up to 5 tasks).
+    await recordUsage(userId, task, {
       engine: result.engine,
       model: null,
       tokensIn: 0,
@@ -87,7 +90,8 @@ export const runSwayTask = async <T extends TaskName>({
   }
 
   const result = await runTask(task, input);
-  void recordUsage(userId, task, result);
+  // Awaited so the daily limit sees this call before the next one in a loop.
+  await recordUsage(userId, task, result);
 
   return {
     data: result.data,

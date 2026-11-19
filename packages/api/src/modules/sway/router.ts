@@ -135,8 +135,24 @@ const ensureAutomationSettings = async (userId: string) => {
     return existing;
   }
 
+  // Concurrent first loads race on the unique user_id index; the loser must
+  // read the winner's row instead of surfacing a 23505 as a 500.
+  const [created] = await db
+    .insert(automationSettings)
+    .values({ userId })
+    .onConflictDoNothing({ target: automationSettings.userId })
+    .returning();
+
+  if (created) {
+    return created;
+  }
+
   return first(
-    await db.insert(automationSettings).values({ userId }).returning(),
+    await db
+      .select()
+      .from(automationSettings)
+      .where(eq(automationSettings.userId, userId))
+      .limit(1),
   );
 };
 
@@ -150,9 +166,14 @@ const writeRateLimit = rateLimit({
   limit: 60,
   windowMs: 60_000,
   bucket: "sway-write",
+  // Only mutating requests. Reads have their own bucket; counting them here
+  // let ordinary navigation deplete the write budget and 429 real writes.
+  methods: ["POST", "PUT", "PATCH", "DELETE"],
 });
 const readRateLimit = rateLimit({
-  limit: 120,
+  // A dashboard fires ~8 parallel reads; 120/min per user caused false 429s
+  // on fast navigation. 300/min still bounds abuse.
+  limit: 300,
   windowMs: 60_000,
   bucket: "sway-read",
 });
@@ -266,8 +287,9 @@ export const swayRouter = new Hono()
       return c.json({ ok: true });
     }
 
-    // Commands only from the Telegram account that linked this chat.
-    if (link.telegramUserId && command.senderId !== link.telegramUserId) {
+    // Commands only from the Telegram account that linked this chat. Fail
+    // closed: rows linked before `telegram_user_id` existed must not skip it.
+    if (!link.telegramUserId || command.senderId !== link.telegramUserId) {
       await reply("Only the account that linked this chat can use commands.");
       return c.json({ ok: true });
     }
@@ -339,12 +361,45 @@ export const swayRouter = new Hono()
           break;
         }
 
-        await db
-          .update(aiRecommendations)
-          .set({
-            status: command.command === "approve" ? "approved" : "skipped",
-          })
-          .where(eq(aiRecommendations.id, rec.id));
+        // Telegram decisions go through the same gate and audit trail as the
+        // HTTP route; /pause must stop approvals here too.
+        const settings = await ensureAutomationSettings(userId);
+        if (settings.paused || settings.mode === "off") {
+          await reply(
+            "Automation is off or paused — switch it on in Settings first.",
+          );
+          break;
+        }
+
+        const decision = command.command === "approve" ? "approved" : "skipped";
+        try {
+          await db.transaction(async (tx) => {
+            await tx.insert(actionLogs).values({
+              userId,
+              recommendationId: rec.id,
+              actionKey: `${rec.type}:${decision}`,
+              status: "ok",
+              idempotencyKey: `telegram:${rec.id}:${rec.status}:${decision}`,
+            });
+
+            await tx
+              .update(aiRecommendations)
+              .set({ status: decision })
+              .where(eq(aiRecommendations.id, rec.id));
+          });
+        } catch (error) {
+          if (
+            typeof error === "object" &&
+            error !== null &&
+            "code" in error &&
+            error.code === "23505"
+          ) {
+            await reply("Already applied.");
+            break;
+          }
+          throw error;
+        }
+
         await reply(
           command.command === "approve"
             ? "Approved in SWAY."
@@ -383,15 +438,21 @@ export const swayRouter = new Hono()
       .set({ mode: body.automationMode })
       .where(eq(automationSettings.userId, userId));
 
-    if (body.boundaries.length) {
-      await db.insert(userBoundaries).values(
-        body.boundaries.map((b) => ({
-          userId,
-          category: b.category,
-          rule: b.rule,
-        })),
-      );
-    }
+    // Onboarding is a replace operation, not an append: re-submitting must
+    // not duplicate every boundary.
+    await db.transaction(async (tx) => {
+      await tx.delete(userBoundaries).where(eq(userBoundaries.userId, userId));
+
+      if (body.boundaries.length) {
+        await tx.insert(userBoundaries).values(
+          body.boundaries.map((b) => ({
+            userId,
+            category: b.category,
+            rule: b.rule,
+          })),
+        );
+      }
+    });
 
     // §15: onboarding completion (north-star funnel start).
     track("sway_onboarding_completed", { distinctId: userId });
@@ -399,11 +460,16 @@ export const swayRouter = new Hono()
     return c.json({ ok: true });
   })
 
-  .get("/preferences", async (c) => {
+  .get("/preferences", readRateLimit, async (c) => {
     const userId = requireUser(c.var.user);
-    const [prefs] = await getPreferences(userId);
-    const boundaries = await getBoundaries(userId);
-    const [voice] = await getVoiceProfile(userId);
+
+    // Independent reads — run them concurrently; this endpoint is fetched on
+    // every dashboard screen.
+    const [[prefs], boundaries, [voice]] = await Promise.all([
+      getPreferences(userId),
+      getBoundaries(userId),
+      getVoiceProfile(userId),
+    ]);
 
     return c.json({
       preferences: prefs ?? null,
@@ -702,11 +768,32 @@ export const swayRouter = new Hono()
         return c.json(existing);
       }
 
+      // Same create-if-missing race as automation settings; the unique
+      // (user_id, match_id) index decides, and the loser returns the row.
       const [created] = await db
         .insert(conversations)
         .values({ userId, matchId: match.id, platform: match.platform })
+        .onConflictDoNothing({
+          target: [conversations.userId, conversations.matchId],
+        })
         .returning();
-      return c.json(created);
+
+      if (created) {
+        return c.json(created);
+      }
+
+      const [raced] = await db
+        .select()
+        .from(conversations)
+        .where(
+          and(
+            eq(conversations.matchId, match.id),
+            eq(conversations.userId, userId),
+          ),
+        )
+        .limit(1);
+
+      return c.json(raced);
     },
   )
 
@@ -975,6 +1062,7 @@ export const swayRouter = new Hono()
         .where(
           and(
             eq(datePlans.matchId, match.id),
+            eq(datePlans.userId, userId),
             inArray(datePlans.status, ["proposed", "accepted", "confirmed"]),
           ),
         )
@@ -1071,7 +1159,10 @@ export const swayRouter = new Hono()
         });
       }
 
-      const idempotencyKey = `decision:${rec.id}`;
+      // Keyed by the transition, not just the recommendation: keying by id
+      // alone let a first "snoozed" write block every later decision with a
+      // permanent 409. Same action twice still collides (desired dedupe).
+      const idempotencyKey = `decision:${rec.id}:${rec.status}:${body.decision}`;
       const draftText = body.editedDraft ?? rec.draft?.text;
       let datePlanId: string | null = null;
 
@@ -1090,19 +1181,41 @@ export const swayRouter = new Hono()
 
           if (body.decision === "approved" || body.decision === "edited") {
             if (rec.type === "ask_out" && rec.matchId && draftText) {
-              const plan = first(
-                await tx
-                  .insert(datePlans)
-                  .values({
-                    userId,
-                    matchId: rec.matchId,
-                    activity: "Coffee",
-                    invitationDraft: draftText,
-                    status: "proposed",
-                  })
-                  .returning(),
-              );
-              datePlanId = plan.id;
+              // Keep the one-live-plan-per-match invariant here too: approving
+              // a recommendation must not bypass POST /dates' duplicate guard.
+              const [active] = await tx
+                .select({ id: datePlans.id })
+                .from(datePlans)
+                .where(
+                  and(
+                    eq(datePlans.userId, userId),
+                    eq(datePlans.matchId, rec.matchId),
+                    inArray(datePlans.status, [
+                      "proposed",
+                      "accepted",
+                      "confirmed",
+                    ]),
+                  ),
+                )
+                .limit(1);
+
+              if (active) {
+                datePlanId = active.id;
+              } else {
+                const plan = first(
+                  await tx
+                    .insert(datePlans)
+                    .values({
+                      userId,
+                      matchId: rec.matchId,
+                      activity: "Coffee",
+                      invitationDraft: draftText,
+                      status: "proposed",
+                    })
+                    .returning(),
+                );
+                datePlanId = plan.id;
+              }
             }
 
             await tx
@@ -1284,11 +1397,18 @@ export const swayRouter = new Hono()
   )
 
   /* -------------------------------- memory -------------------------------- */
-  .get("/memory", readRateLimit, async (c) => {
-    const userId = requireUser(c.var.user);
-    const matchId = c.req.query("matchId");
-    return c.json(await getMemories({ userId, matchId: matchId || undefined }));
-  })
+  .get(
+    "/memory",
+    readRateLimit,
+    validate("query", z.object({ matchId: z.string().max(64).optional() })),
+    async (c) => {
+      const userId = requireUser(c.var.user);
+      const matchId = c.req.valid("query").matchId;
+      return c.json(
+        await getMemories({ userId, matchId: matchId || undefined }),
+      );
+    },
+  )
 
   .post("/memory", validate("json", memoryCreateSchema), async (c) => {
     const userId = requireUser(c.var.user);
@@ -1422,7 +1542,7 @@ export const swayRouter = new Hono()
   })
 
   /* --------------------------------- privacy ------------------------------- */
-  .get("/privacy/export", async (c) => {
+  .get("/privacy/export", readRateLimit, async (c) => {
     const userId = requireUser(c.var.user);
     const dump = {
       exportedAt: new Date().toISOString(),
@@ -1474,6 +1594,30 @@ export const swayRouter = new Hono()
         .select()
         .from(feedback)
         .where(eq(feedback.userId, userId)),
+      actionLogs: await db
+        .select()
+        .from(actionLogs)
+        .where(eq(actionLogs.userId, userId)),
+      aiUsage: await db
+        .select()
+        .from(aiUsage)
+        .where(eq(aiUsage.userId, userId)),
+      telegramLinks: await db
+        .select()
+        .from(telegramLinks)
+        .where(eq(telegramLinks.userId, userId)),
+      automation: await db
+        .select()
+        .from(automationSettings)
+        .where(eq(automationSettings.userId, userId)),
+      automationPermissions: await db
+        .select()
+        .from(automationPermissions)
+        .where(eq(automationPermissions.userId, userId)),
+      automationRules: await db
+        .select()
+        .from(automationRules)
+        .where(eq(automationRules.userId, userId)),
     };
 
     return c.json(dump);
@@ -1548,9 +1692,11 @@ export const swayRouter = new Hono()
         .set({ linkCode, codeExpiresAt })
         .where(eq(telegramLinks.id, existing.id));
     } else {
+      // Unique per user; a parallel link request must not 500.
       await db
         .insert(telegramLinks)
-        .values({ userId, linkCode, codeExpiresAt, status: "pending" });
+        .values({ userId, linkCode, codeExpiresAt, status: "pending" })
+        .onConflictDoNothing({ target: telegramLinks.userId });
     }
 
     const result: {

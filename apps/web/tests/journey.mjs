@@ -108,18 +108,79 @@ try {
   });
   ok("memory saved + visible", true);
 
-  // 8. Dates — create plan
+  // 8. Dates — create plan. Assert the API response, not stale page text:
+  // a rejected submit would otherwise pass because the previous run's card
+  // is still on screen. Unique per run so the DOM assertion cannot match a
+  // cancelled plan left behind by an earlier run.
+  const TEST_ACTIVITY = `Coffee at the climbing gym café ${Date.now()}`;
+  // Wait for the matches query: opening the select before it resolves leaves
+  // the option list empty, because Base UI snapshots items on open.
+  const matchesResponse = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/sway/matches") && r.request().method() === "GET",
+    { timeout: 10000 },
+  );
   await page.goto(BASE + "/dashboard/dates");
-  await page.getByRole("button", { name: "Plan a date" }).first().click();
-  await page.getByLabel("Match").click();
-  await page.getByRole("option", { name: "Lina" }).click();
-  await page.getByLabel("Activity").fill("Coffee at the climbing gym café");
-  await page.getByRole("button", { name: "Plan a date" }).last().click();
-  await page.waitForSelector("text=Coffee at the climbing gym café", {
-    timeout: 15000,
-  });
-  ok("date plan created", true);
-  await page.screenshot({ path: `${SHOTS}/05-dates.png` });
+  const matches = await matchesResponse;
+  ok(
+    "matches loaded for date dialog",
+    matches.ok(),
+    `status ${matches.status()}`,
+  );
+
+  let created;
+  const probeIds = [];
+  try {
+    await page.getByRole("button", { name: "Plan a date" }).first().click();
+    await page.getByLabel("Match").click();
+    await page.getByRole("option", { name: "Lina" }).click();
+    await page.getByLabel("Activity").fill(TEST_ACTIVITY);
+    const createResponse = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/sway/dates") && r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Plan a date" }).last().click();
+    created = await (await createResponse).json();
+    await page.waitForSelector(`text=${TEST_ACTIVITY}`, { timeout: 15000 });
+    ok("date plan created", Boolean(created.id), `id ${created.id ?? "none"}`);
+
+    const duplicate = await page.request.post(BASE + "/api/sway/dates", {
+      data: { matchId: created.matchId, activity: "Duplicate guard probe" },
+    });
+    ok(
+      "duplicate date plan rejected",
+      duplicate.status() === 409,
+      `status ${duplicate.status()}`,
+    );
+    // If the guard regresses the probe created a second active plan; cancel it
+    // below instead of leaving the next run wedged on the duplicate guard.
+    if (duplicate.status() < 300) {
+      const { id } = await duplicate.json();
+      if (id) probeIds.push(id);
+    }
+    await page.screenshot({ path: `${SHOTS}/05-dates.png` });
+  } finally {
+    // Cancel every plan this run created, even when a check above threw.
+    // The router resets the match out of "planned" on cancel, so no separate
+    // match PATCH is needed and reruns start from the same state.
+    const ids = [created?.id, ...probeIds].filter(Boolean);
+    const statuses = [];
+    for (const id of ids) {
+      try {
+        const res = await page.request.patch(`${BASE}/api/sway/dates/${id}`, {
+          data: { status: "cancelled" },
+        });
+        statuses.push(res.status());
+      } catch {
+        statuses.push("error");
+      }
+    }
+    ok(
+      "date plan cleanup",
+      statuses.every((status) => status === 200),
+      `${ids.length} plan(s): ${statuses.join(",") || "none"}`,
+    );
+  }
 
   // 9. Settings — automation + privacy visible
   await page.goto(BASE + "/dashboard/settings/sway");
@@ -140,6 +201,25 @@ try {
   );
   ok("ar locale is RTL", dir === "rtl");
   await page.screenshot({ path: `${SHOTS}/07-arabic.png` });
+
+  // Regression: the i18n client used to share one instance across requests, so
+  // whichever locale the server rendered first leaked into every later request
+  // and /ar hydrated English -> Arabic. SSR must already be Arabic.
+  const ssrContext = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 1280, height: 800 },
+  });
+  const ssrPage = await ssrContext.newPage();
+  await ssrPage.goto(BASE + "/ar");
+  const ssrHeading = await ssrPage.evaluate(
+    () => document.querySelector("h2")?.textContent ?? "",
+  );
+  ok(
+    "ar locale server-renders Arabic",
+    /[\u0600-\u06FF]/.test(ssrHeading),
+    ssrHeading.slice(0, 40),
+  );
+  await ssrContext.close();
 } catch (error) {
   ok("journey completed without exception", false, String(error).slice(0, 200));
   await page.screenshot({ path: `${SHOTS}/99-failure.png` }).catch(() => {});

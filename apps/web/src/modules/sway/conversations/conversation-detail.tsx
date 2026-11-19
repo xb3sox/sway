@@ -16,6 +16,7 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
+import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
 import { EmptyState } from "~/modules/sway/components/empty-state";
 import { EngineBadge } from "~/modules/sway/components/engine-badge";
 import {
@@ -109,10 +110,10 @@ export const ConversationDetail = () => {
   const messagesEmpty = messages.length === 0;
 
   return (
-    <div className="flex flex-col gap-6 py-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+    <div className={dashboardPageClassName}>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight break-words">
             {match?.displayName}
           </h1>
           <p className="text-muted-foreground text-xs">
@@ -123,6 +124,7 @@ export const ConversationDetail = () => {
         <Button
           size="sm"
           variant="outline"
+          className="shrink-0"
           onClick={() => summarize.mutate(conversation.id)}
           disabled={summarize.isPending || messagesEmpty}
         >

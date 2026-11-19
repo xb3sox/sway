@@ -16,18 +16,30 @@ export const rateLimit = ({
   limit,
   windowMs,
   bucket,
+  methods,
 }: {
   limit: number;
   windowMs: number;
   bucket: string;
+  /** Only count these HTTP methods; omit to count every method. */
+  methods?: readonly string[];
 }) =>
   createMiddleware<{
     Variables: { user?: User };
   }>(async (c, next) => {
-    const identity =
-      c.var.user?.id ??
-      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "anonymous";
+    if (methods && !methods.includes(c.req.method)) {
+      await next();
+      return;
+    }
+
+    // Identity: the session user when available. There is no trustworthy
+    // client identity otherwise — this app is served through `hono/vercel`,
+    // which does not expose the socket address, and `x-forwarded-for` is
+    // client-controlled unless a trusted proxy sets it. Unauthenticated
+    // callers therefore share one bucket: abuse is still capped, but not
+    // bypassable by forging a header. Every current sway route runs
+    // `enforceAuth` first, so this fallback is a guard for future routes.
+    const identity = c.var.user?.id ?? "anonymous";
     const key = `${bucket}:${identity}`;
     const now = Date.now();
 
@@ -48,7 +60,9 @@ export const rateLimit = ({
     timestamps.push(now);
     buckets.set(key, timestamps);
 
-    // Opportunistic cleanup so the map does not grow unbounded.
+    // Evict keys whose entire window has expired once the map grows large.
+    // Live keys are kept, so this bounds stale entries only; the sweep is
+    // skipped while the map is small.
     if (buckets.size > 10_000) {
       for (const [k, ts] of buckets) {
         if (ts.every((t) => now - t >= windowMs)) {

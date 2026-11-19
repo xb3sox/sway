@@ -30,6 +30,7 @@ import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
+import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
 import { EmptyState } from "~/modules/sway/components/empty-state";
 import {
   invalidateSway,
@@ -179,7 +180,7 @@ export const DiscoverScreen = () => {
   const effectiveBio = bio ?? current?.bio ?? "";
 
   return (
-    <div className="flex flex-col gap-6 py-6">
+    <div className={dashboardPageClassName}>
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">
           {t("discover.title")}
@@ -221,7 +222,7 @@ export const DiscoverScreen = () => {
             </Field>
           </FieldGroup>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             <Button
               variant="outline"
               size="sm"

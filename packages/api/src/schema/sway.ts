@@ -9,7 +9,13 @@ export const onboardingRequestSchema = z.object({
   ageMin: z.number().int().min(18).max(99).optional(),
   ageMax: z.number().int().min(18).max(99).optional(),
   boundaries: z
-    .array(z.object({ category: z.string().min(1), rule: z.string().min(1) }))
+    .array(
+      z.object({
+        category: z.string().min(1).max(40),
+        rule: z.string().min(1).max(300),
+      }),
+    )
+    .max(20)
     .default([]),
   automationMode: z.enum(["ask", "auto", "off"]).default("ask"),
   voice: z

@@ -10,6 +10,7 @@ import { Card, CardContent } from "@workspace/ui-web/card";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { pathsConfig } from "~/config/paths";
+import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
 import { TurboLink as Link } from "~/modules/common/turbo-link";
 import { EmptyState } from "~/modules/sway/components/empty-state";
 import { swayQueries } from "~/modules/sway/lib/api";
@@ -22,7 +23,7 @@ export const ConversationsScreen = () => {
   const data = conversations.data ?? [];
 
   return (
-    <div className="flex flex-col gap-6 py-6">
+    <div className={dashboardPageClassName}>
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">
           {t("conversations.title")}
@@ -63,8 +64,8 @@ export const ConversationsScreen = () => {
               )}
             >
               <Card className="hover:bg-accent/40 transition-colors">
-                <CardContent className="flex items-center justify-between px-4 py-3">
-                  <div>
+                <CardContent className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
                     <p className="text-sm font-medium">
                       {conversation.matchName}
                     </p>
@@ -74,9 +75,9 @@ export const ConversationsScreen = () => {
                       </p>
                     ) : null}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     {conversation.lastMessageAt ? (
-                      <span className="text-muted-foreground text-xs">
+                      <span className="text-muted-foreground text-xs whitespace-nowrap">
                         {new Date(
                           conversation.lastMessageAt,
                         ).toLocaleDateString()}

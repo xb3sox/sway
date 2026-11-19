@@ -11,7 +11,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
-import { authClient } from "~/lib/auth/client";
+import { authClient, googleOneTapEnabled } from "~/lib/auth/client";
 
 import { auth } from "../lib/api";
 
@@ -46,7 +46,7 @@ const SocialProvider = ({
   const Icon = SocialIcons[provider];
 
   useEffect(() => {
-    if (provider === SocialProviderType.GOOGLE) {
+    if (provider === SocialProviderType.GOOGLE && googleOneTapEnabled) {
       void authClient.oneTap({
         context,
         callbackURL: redirectTo,
