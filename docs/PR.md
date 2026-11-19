@@ -18,7 +18,7 @@ Implements SWAY end to end on the existing Turbostarter architecture: brand iden
 
 **Web app** — conversational onboarding (<2 min, every question explains why, skippable); Today (Next Best Action with Approve/Edit/Skip/Remind + usage meter + engine badge); Discover (profile save/analyze/improve-bio, match import with shared-interest compatibility + reasons); Conversations (imported threads, inline AI suggestions in the user's voice, transparent memory); Dates (lifecycle proposed→accepted→confirmed/cancelled); SWAY settings (voice, boundaries, automation, memory editor, Telegram link, export/delete).
 
-**i18n** — `ar` locale (RTL, Arabic typeface) alongside en/es; SWAY namespace fully translated en+ar.
+**i18n** — `ar` locale (RTL, Arabic typeface) alongside en/es; sway + common + billing + marketing namespaces fully translated en+ar.
 
 **Marketing** — SWAY hero/FAQ/pricing copy; Free/Pro/Autopilot plan naming (en+ar); all starter-kit purchase links, fake testimonials/newsletter, store badges and upsell dialogs removed.
 
@@ -51,6 +51,7 @@ Implements SWAY end to end on the existing Turbostarter architecture: brand iden
 - Responsive probe at 320/375/1440 px on six dashboard routes: document overflow 0, breadcrumb present, no clipped control labels; RTL breadcrumb chevron measured `rotate: 180deg` on `/ar` and `none` on `/en`
 - Login flow produces **0** `one-tap` requests in the production log (was 1–2 per login)
 - DB migrations applied locally (Postgres 18 via docker compose)
+- Independent reviewer (GO) + live QA bug-hunt (GO, 9/9) findings fixed: expired snoozes hidden from Today (were permanently un-actionable reminders), reply suggestion on an empty conversation now 400 (was an uncaught 500), privacy delete wrapped in one transaction, Telegram linking a chat already bound to another account now replies with guidance (was a 500 Telegram would retry), PUT /profile is a race-safe conflict-target upsert (migration 0021 dedupes + enforces one profile per user), Discover save toast only fires on success; ar common/billing/marketing chrome fully translated (227+87+121 strings, en↔ar key parity verified)
 
 ## Out of scope / limitations
 
