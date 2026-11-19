@@ -39,9 +39,9 @@ Single interface; features never import a vendor SDK. Provider chain selected pe
 
 Every AI task declares a **Zod schema**; all outputs are validated before reaching the client. Failures degrade to the heuristic engine with an explanatory note — the product never hard-fails on model unavailability. Usage (tokens, engine, task, latency) is recorded per call in `ai_usage` for cost analytics.
 
-Tasks: `analyze-profile`, `improve-bio`, `reply-suggestions`, `opener`, `invitation`, `ask-out-signal`, `compatibility`, `summarize-conversation`, `next-best-action`.
+Tasks: `analyze-profile`, `improve-bio`, `reply-suggestions`, `opener`, `compatibility`, `summarize-conversation`, `next-best-action`.
 
-Context management: long conversations are windowed (last N messages per task; conversation summaries are produced on demand and shown in the UI). Match memories are displayed alongside conversations and are planned as future prompt context — they are not yet injected into AI inputs.
+Context management: long conversations are windowed (last N messages per task; conversation summaries are produced on demand and shown in the UI). Match memories are displayed alongside conversations and injected into the conversation-coach (reply/opener) and next-best-action task inputs — top 20, pinned + newest first.
 
 ## Data isolation & security
 

@@ -67,6 +67,8 @@ export const replySuggestionsInput = z.object({
   voice: voiceSchema.default(defaultVoice),
   /** The user's own past messages — the voice-learning loop's evidence. */
   samples: z.array(z.string().max(500)).max(10).default([]),
+  /** Match-specific saved memories, pinned + newest first — injected as personal context. */
+  memories: z.array(z.string().max(500)).max(20).default([]),
 });
 
 export const replySuggestionsOutput = z.object({
@@ -78,33 +80,6 @@ export const replySuggestionsOutput = z.object({
 });
 
 export const openerInput = replySuggestionsInput.omit({ messages: true });
-
-export const invitationInput = z.object({
-  matchName: z.string().min(1),
-  sharedInterests: z.array(z.string()).default([]),
-  conversationGist: z.string().default(""),
-  language: languageSchema.default("en"),
-  voice: voiceSchema.default(defaultVoice),
-});
-
-export const invitationOutput = z.object({
-  drafts: z
-    .array(z.object({ text: z.string().min(1), language: languageSchema }))
-    .min(1)
-    .max(3),
-  activityIdeas: z.array(z.string().min(1)).max(4).default([]),
-});
-
-export const askOutSignalInput = z.object({
-  matchName: z.string().min(1),
-  messages: z.array(conversationMessageSchema).min(0).max(200),
-});
-
-export const askOutSignalOutput = z.object({
-  readiness: z.enum(["low", "medium", "high"]),
-  reasons: z.array(z.string().min(1)).max(5).default([]),
-  suggestedInvitation: z.string().min(1),
-});
 
 export const compatibilityInput = z.object({
   matchName: z.string().min(1),
@@ -141,6 +116,8 @@ export const nextBestActionInput = z.object({
   hasProfile: z.boolean().default(false),
   hasDatePlan: z.boolean().default(false),
   language: languageSchema.default("en"),
+  /** Match-specific saved memories, pinned + newest first — injected as personal context. */
+  memories: z.array(z.string().max(500)).max(20).default([]),
 });
 
 export const nextBestActionOutput = z.object({
@@ -171,8 +148,6 @@ export const tasks = {
     output: replySuggestionsOutput,
   },
   opener: { input: openerInput, output: replySuggestionsOutput },
-  invitation: { input: invitationInput, output: invitationOutput },
-  "ask-out-signal": { input: askOutSignalInput, output: askOutSignalOutput },
   compatibility: { input: compatibilityInput, output: compatibilityOutput },
   "summarize-conversation": {
     input: summarizeConversationInput,

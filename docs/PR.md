@@ -12,7 +12,7 @@ Implements SWAY end to end on the existing Turbostarter architecture: brand iden
 
 **Database** (`packages/db/src/schema/sway.ts`, migrations 0016-0020) - 17 tables: dating profiles, preferences, boundaries, voice profiles, matches, conversations (unique per user+match), messages, match memories, AI recommendations, automation settings/permissions/rules, action logs (unique idempotency keys), date plans, feedback, AI usage (per-user daily metering), Telegram links (rotating expiring codes).
 
-**AI layer** (`packages/ai`) — provider chain **Ollama (local) → OpenAI-compatible → deterministic heuristic fallback**, 9 Zod-validated tasks (analyze-profile, improve-bio, reply-suggestions, opener, invitation, ask-out-signal, compatibility, summarize, next-best-action), untrusted-content fencing, voice-learning via approved-draft samples, daily usage metering.
+**AI layer** (`packages/ai`) — provider chain **Ollama (local) → OpenAI-compatible → deterministic heuristic fallback**, 7 Zod-validated tasks (analyze-profile, improve-bio, reply-suggestions, opener, compatibility, summarize, next-best-action; the unused invitation and ask-out-signal tasks were removed on Nov 19, 2026), untrusted-content fencing, voice-learning via approved-draft samples, daily usage metering.
 
 **API** (`/api/sway/*`) — profile, matches (+compatibility on import), conversations (messages, suggestions, summarize), recommendations (refresh/decide — transactional with idempotency arbitration), dates, memory, automation (Ask/Auto/Off + pause + per-action grants), privacy (export + typed-DELETE with full cascade), usage meter, Telegram webhook (secret header, sender-identity check, private-chat only, per-chat rate limit, expiring link codes).
 
