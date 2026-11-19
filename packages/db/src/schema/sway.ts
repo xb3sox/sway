@@ -497,8 +497,9 @@ export const aiUsage = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [
-    index("sway_ai_usage_userId_idx").on(t.userId),
-    // Daily usage counting always filters by user + today's window.
+    // Daily usage counting always filters by user + today's window; the
+    // composite below also covers plain user_id lookups (single-column index
+    // was redundant and dropped in 0023).
     index("sway_ai_usage_user_created_idx").on(t.userId, t.createdAt),
     index("sway_ai_usage_task_idx").on(t.task),
   ],

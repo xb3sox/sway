@@ -1,0 +1,1 @@
+DROP INDEX "sway_ai_usage_userId_idx";

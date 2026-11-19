@@ -162,6 +162,13 @@
       "when": 1795108785512,
       "tag": "0022_tan_gateway",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795111551991,
+      "tag": "0023_perfect_liz_osborn",
+      "breakpoints": true
     }
   ]
 }
