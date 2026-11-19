@@ -95,9 +95,13 @@ export const runTask = async <T extends TaskName>(
     };
   } catch (error) {
     // Provider diagnostics stay server-side; clients get a generic note.
+    // The message can embed generated output (derived from user content),
+    // so log only the error name and a short prefix.
     console.error(
       `[sway-ai] task ${task} failed on ${provider.engine}/${provider.model}:`,
-      error instanceof Error ? error.message : error,
+      error instanceof Error
+        ? `${error.name}: ${error.message.slice(0, 160)}`
+        : error,
     );
     const result = runHeuristic(task, parsedInput);
 

@@ -311,7 +311,11 @@ export const runHeuristic = (
         engine: Engine.HEURISTIC,
         data: {
           summary:
-            (input_.previousSummary ? `${input_.previousSummary} ` : "") +
+            // Cap the carried-over summary: repeated summarize calls keep
+            // prepending, which would otherwise grow without bound.
+            (input_.previousSummary
+              ? `${input_.previousSummary.slice(0, 400)} `
+              : "") +
             `${input_.messages.length} messages so far (${theirMessages} from ${input_.matchName}). Last message: "${last.content.slice(0, 120)}"`,
           openThreads: hasQuestions(last.content)
             ? [last.content.slice(0, 100)]

@@ -912,9 +912,15 @@ export const swayRouter = new Hono()
       }
 
       const lastMessage = msgs[msgs.length - 1];
+      // "mixed" means auto-detect: pick the dominant language from the last
+      // message instead of silently defaulting to English.
+      const requestedLanguage = c.req.valid("json").language;
       const language =
-        c.req.valid("json").language ??
-        (lastMessage ? detectLanguage(lastMessage.content) : "en");
+        requestedLanguage && requestedLanguage !== "mixed"
+          ? requestedLanguage
+          : lastMessage
+            ? detectLanguage(lastMessage.content)
+            : "en";
       const safeLanguage: "en" | "ar" = language === "ar" ? "ar" : "en";
 
       const result =
