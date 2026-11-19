@@ -83,7 +83,7 @@ export const handle = <
               ? data.message
               : "Something went wrong. Please try again later.",
           ),
-          { code: isAPIError(data) ? data.code : undefined },
+          isAPIError(data) ? { code: data.code } : {},
         );
       }
       return null as HandleReturn<TResponse, E, S>;

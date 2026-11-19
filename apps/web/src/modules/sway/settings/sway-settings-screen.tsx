@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui-web/select";
+import { Skeleton } from "@workspace/ui-web/skeleton";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
@@ -381,7 +382,9 @@ export const SwaySettingsScreen = () => {
               </Button>
             </div>
           ))}
-          {matchesData.length === 0 ? (
+          {matches.isPending ? (
+            <Skeleton className="h-8 w-full rounded-md" />
+          ) : matchesData.length === 0 ? (
             <p className="text-muted-foreground text-sm">
               {t("settings.memoryNoMatches")}
             </p>
