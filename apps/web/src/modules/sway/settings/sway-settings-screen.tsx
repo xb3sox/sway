@@ -38,8 +38,45 @@ import {
 
 const MODES = ["ask", "auto", "off"] as const;
 
+/**
+ * Known voice enum values → translation keys; unknown values fall back to
+ * the raw value. Literal returns keep the key type t() expects.
+ */
+const voiceBadgeKey = (value: string) => {
+  switch (value) {
+    case "warm":
+      return "settings.toneWarm" as const;
+    case "playful":
+      return "settings.tonePlayful" as const;
+    case "direct":
+      return "settings.toneDirect" as const;
+    case "thoughtful":
+      return "settings.toneThoughtful" as const;
+    case "casual":
+      return "settings.formalityCasual" as const;
+    case "balanced":
+      return "settings.formalityBalanced" as const;
+    case "polished":
+      return "settings.formalityPolished" as const;
+    case "light":
+      return "settings.humorLight" as const;
+    case "dry":
+      return "settings.humorDry" as const;
+    case "goofy":
+      return "settings.humorGoofy" as const;
+    case "never":
+      return "settings.emojiNever" as const;
+    case "occasional":
+      return "settings.emojiOccasional" as const;
+    case "often":
+      return "settings.emojiOften" as const;
+    default:
+      return null;
+  }
+};
+
 export const SwaySettingsScreen = () => {
-  const { t } = useTranslation("sway");
+  const { t, i18n } = useTranslation("sway");
   const queryClient = useQueryClient();
 
   const preferences = useQuery(swayQueries.preferences.get());
@@ -186,9 +223,17 @@ export const SwaySettingsScreen = () => {
         <CardContent className="flex flex-col gap-3">
           {voice ? (
             <div className="flex flex-wrap gap-2 text-sm">
-              <Badge variant="secondary">{voice.tone}</Badge>
-              <Badge variant="secondary">{voice.formality}</Badge>
-              <Badge variant="secondary">{voice.humor}</Badge>
+              {(["tone", "formality", "humor", "emojiUse"] as const).map(
+                (field) => {
+                  const value = voice[field];
+                  const key = voiceBadgeKey(value);
+                  return (
+                    <Badge key={field} variant="secondary">
+                      {key ? t(key) : value}
+                    </Badge>
+                  );
+                },
+              )}
             </div>
           ) : null}
           <FieldGroup>
@@ -331,6 +376,17 @@ export const SwaySettingsScreen = () => {
                 : t("settings.pause")}
             </label>
           </div>
+          {automationData?.pausedUntil &&
+          new Date(automationData.pausedUntil) > new Date() ? (
+            <p className="text-muted-foreground text-sm">
+              {t("settings.pausedUntil", {
+                time: new Date(automationData.pausedUntil).toLocaleString(
+                  i18n.language,
+                  { dateStyle: "medium", timeStyle: "short" },
+                ),
+              })}
+            </p>
+          ) : null}
           {permissions.length > 0 ? (
             <div className="flex flex-col gap-1">
               <p className="text-muted-foreground text-xs font-medium">
