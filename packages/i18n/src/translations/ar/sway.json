@@ -221,7 +221,20 @@
     "removeBoundary": "إزالة الحد",
     "removeMemory": "إزالة المعلومة",
     "memoryNoMatches": "أضف مطابقة أولًا — تُحفظ المعلومات لكل مطابقة على حدة.",
-    "pausedUntil": "الأتمتة متوقفة مؤقتًا حتى {{time}}."
+    "pausedUntil": "الأتمتة متوقفة مؤقتًا حتى {{time}}.",
+    "rules": "قواعد الأتمتة",
+    "rulesDescription": "الضوابط التي يطبّقها محرك الأتمتة على أفعاله.",
+    "addRule": "إضافة قاعدة",
+    "ruleTrigger": "متى (المحفّز)",
+    "ruleAction": "ماذا يفعل (الإجراء)",
+    "ruleEnabled": "القاعدة مفعّلة",
+    "removeRule": "إزالة القاعدة",
+    "feedback": "إرسال ملاحظات",
+    "feedbackDescription": "قيّم تجربتك مع SWAY — التقييمات الصادقة تحسّن الاقتراحات.",
+    "feedbackRating": "تقييمك",
+    "feedbackComment": "أي شيء تضيفه؟ (اختياري)",
+    "feedbackSend": "إرسال",
+    "feedbackThanks": "شكرًا — وصلت ملاحظاتك."
   },
   "platform": {
     "tinder": "Tinder",

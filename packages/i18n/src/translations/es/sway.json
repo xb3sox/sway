@@ -221,7 +221,20 @@
     "removeBoundary": "Quitar límite",
     "removeMemory": "Quitar recuerdo",
     "memoryNoMatches": "Primero agrega un match: los recuerdos se guardan por match.",
-    "pausedUntil": "La automatización está en pausa hasta {{time}}."
+    "pausedUntil": "La automatización está en pausa hasta {{time}}.",
+    "rules": "Reglas de automatización",
+    "rulesDescription": "Las salvaguardas que el motor de automatización aplica a sus acciones.",
+    "addRule": "Agregar regla",
+    "ruleTrigger": "Cuándo (disparador)",
+    "ruleAction": "Qué hacer (acción)",
+    "ruleEnabled": "Regla activada",
+    "removeRule": "Quitar regla",
+    "feedback": "Enviar comentarios",
+    "feedbackDescription": "Califica cómo funciona SWAY para ti — las calificaciones honestas mejoran las sugerencias.",
+    "feedbackRating": "Tu calificación",
+    "feedbackComment": "¿Algo que agregar? (opcional)",
+    "feedbackSend": "Enviar",
+    "feedbackThanks": "Gracias — recibimos tus comentarios."
   },
   "platform": {
     "tinder": "Tinder",
