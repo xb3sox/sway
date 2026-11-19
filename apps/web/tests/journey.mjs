@@ -291,6 +291,17 @@ try {
     String(feedbackResponse.status()),
   );
 
+  // 9d. Settings UI: rules card + feedback form render and work.
+  await page.goto(BASE + "/dashboard/settings/sway");
+  await page.waitForSelector("text=Automation rules", { timeout: 15000 });
+  ok("settings rules UI renders", true);
+  await page.getByRole("radio", { name: "5" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.waitForSelector("text=Thanks — feedback received.", {
+    timeout: 15000,
+  });
+  ok("feedback via settings UI", true);
+
   // 10. Arabic RTL
   await page.goto(BASE + "/ar/dashboard");
   await page.waitForTimeout(3000);

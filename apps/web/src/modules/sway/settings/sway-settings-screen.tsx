@@ -81,6 +81,7 @@ export const SwaySettingsScreen = () => {
 
   const preferences = useQuery(swayQueries.preferences.get());
   const automation = useQuery(swayQueries.automation.get());
+  const rules = useQuery(swayQueries.automationRules.list());
   const memory = useQuery(swayQueries.memory.list());
   const matches = useQuery(swayQueries.matches.list());
   const telegram = useQuery(swayQueries.telegram.status());
@@ -90,6 +91,10 @@ export const SwaySettingsScreen = () => {
   const [boundaryInput, setBoundaryInput] = useState("");
   const [sampleInput, setSampleInput] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [ruleTrigger, setRuleTrigger] = useState("");
+  const [ruleAction, setRuleAction] = useState("");
+  const [feedbackRating, setFeedbackRating] = useState(0);
+  const [feedbackComment, setFeedbackComment] = useState("");
 
   const invalidate = () => invalidateSway(queryClient);
 
@@ -155,6 +160,38 @@ export const SwaySettingsScreen = () => {
     onError,
   });
 
+  const addRule = useMutation({
+    ...swayMutations.automationRules.create,
+    onSuccess: () => {
+      setRuleTrigger("");
+      setRuleAction("");
+      invalidate();
+    },
+    onError,
+  });
+
+  const toggleRule = useMutation({
+    ...swayMutations.automationRules.update,
+    onSuccess: invalidate,
+    onError,
+  });
+
+  const removeRule = useMutation({
+    ...swayMutations.automationRules.remove,
+    onSuccess: invalidate,
+    onError,
+  });
+
+  const sendFeedback = useMutation({
+    ...swayMutations.feedback.create,
+    onSuccess: () => {
+      setFeedbackRating(0);
+      setFeedbackComment("");
+      toast.add({ title: t("settings.feedbackThanks"), type: "success" });
+    },
+    onError,
+  });
+
   const unlinkTelegram = useMutation({
     ...swayMutations.telegram.unlink,
     onSuccess: invalidate,
@@ -164,6 +201,7 @@ export const SwaySettingsScreen = () => {
   const voice = preferences.data?.voice;
   const automationData = automation.data?.settings;
   const permissions = automation.data?.permissions ?? [];
+  const rulesData = rules.data ?? [];
   const memoryData = memory.data ?? [];
   const matchesData = matches.data ?? [];
   const matchNames = new Map(matchesData.map((m) => [m.id, m.displayName]));
@@ -408,6 +446,87 @@ export const SwaySettingsScreen = () => {
         </CardContent>
       </Card>
 
+      {/* Automation rules */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t("settings.rules")}</CardTitle>
+          <CardDescription>{t("settings.rulesDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {rules.isPending ? (
+            <Skeleton className="h-8 w-full rounded-md" />
+          ) : (
+            rulesData.map((rule) => (
+              <div
+                key={rule.id}
+                className="flex items-center justify-between rounded-md border px-3 py-2"
+              >
+                <span className="flex min-w-0 items-center gap-2 text-sm">
+                  <span className="truncate">{rule.trigger}</span>
+                  <span className="text-muted-foreground">→</span>
+                  <span className="truncate">{rule.actionKey}</span>
+                  <Badge variant={rule.enabled ? "default" : "secondary"}>
+                    {rule.enabled ? "✓" : "—"}
+                  </Badge>
+                </span>
+                <span className="flex items-center gap-1">
+                  <Switch
+                    checked={rule.enabled}
+                    onCheckedChange={(enabled) =>
+                      toggleRule.mutate({ id: rule.id, json: { enabled } })
+                    }
+                    aria-label={t("settings.ruleEnabled")}
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => removeRule.mutate(rule.id)}
+                    aria-label={t("settings.removeRule")}
+                  >
+                    <X />
+                  </Button>
+                </span>
+              </div>
+            ))
+          )}
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              <Input
+                value={ruleTrigger}
+                onChange={(e) => setRuleTrigger(e.target.value)}
+                placeholder={t("settings.ruleTrigger")}
+                aria-label={t("settings.ruleTrigger")}
+              />
+              <Input
+                value={ruleAction}
+                onChange={(e) => setRuleAction(e.target.value)}
+                placeholder={t("settings.ruleAction")}
+                aria-label={t("settings.ruleAction")}
+              />
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="self-start"
+              disabled={
+                !ruleTrigger.trim() || !ruleAction.trim() || addRule.isPending
+              }
+              onClick={() =>
+                addRule.mutate({
+                  trigger: ruleTrigger.trim(),
+                  actionKey: ruleAction.trim(),
+                  conditions: {},
+                  enabled: true,
+                })
+              }
+            >
+              {addRule.isPending ? <Spinner /> : null}
+              {t("settings.addRule")}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Memory */}
       <Card>
         <CardHeader>
@@ -589,6 +708,63 @@ export const SwaySettingsScreen = () => {
           >
             {deleteData.isPending ? <Spinner /> : null}
             {t("settings.deleteData")}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Feedback */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t("settings.feedback")}</CardTitle>
+          <CardDescription>{t("settings.feedbackDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div
+            className="flex gap-2"
+            role="radiogroup"
+            aria-label={t("settings.feedbackRating")}
+          >
+            {[1, 2, 3, 4, 5].map((rating) => (
+              <button
+                key={rating}
+                type="button"
+                role="radio"
+                aria-checked={feedbackRating === rating}
+                aria-label={String(rating)}
+                onClick={() => setFeedbackRating(rating)}
+                className={cn(
+                  "size-9 rounded-full border text-sm transition-colors",
+                  feedbackRating === rating
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "hover:bg-accent/40",
+                )}
+              >
+                {rating}
+              </button>
+            ))}
+          </div>
+          <Textarea
+            rows={2}
+            value={feedbackComment}
+            onChange={(e) => setFeedbackComment(e.target.value)}
+            placeholder={t("settings.feedbackComment")}
+            aria-label={t("settings.feedbackComment")}
+          />
+          <Button
+            size="sm"
+            className="self-start"
+            disabled={feedbackRating === 0 || sendFeedback.isPending}
+            onClick={() =>
+              sendFeedback.mutate({
+                subjectType: "general",
+                rating: feedbackRating,
+                comment: feedbackComment.trim() || undefined,
+                usedForLearning: true,
+              })
+            }
+          >
+            {sendFeedback.isPending ? <Spinner /> : null}
+            {t("settings.feedbackSend")}
           </Button>
         </CardContent>
       </Card>

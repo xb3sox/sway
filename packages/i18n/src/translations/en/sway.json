@@ -221,7 +221,20 @@
     "removeBoundary": "Remove boundary",
     "removeMemory": "Remove memory",
     "memoryNoMatches": "Add a match first — memories are saved per match.",
-    "pausedUntil": "Automation is paused until {{time}}."
+    "pausedUntil": "Automation is paused until {{time}}.",
+    "rules": "Automation rules",
+    "rulesDescription": "Guardrails the automation engine applies to its actions.",
+    "addRule": "Add rule",
+    "ruleTrigger": "When (trigger)",
+    "ruleAction": "Do (action)",
+    "ruleEnabled": "Rule enabled",
+    "removeRule": "Remove rule",
+    "feedback": "Send feedback",
+    "feedbackDescription": "Rate how SWAY is working for you — honest ratings improve suggestions.",
+    "feedbackRating": "Your rating",
+    "feedbackComment": "Anything to add? (optional)",
+    "feedbackSend": "Send",
+    "feedbackThanks": "Thanks — feedback received."
   },
   "platform": {
     "tinder": "Tinder",
