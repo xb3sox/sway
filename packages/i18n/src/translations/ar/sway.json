@@ -170,7 +170,11 @@
       "languages": "حيث تكتب SWAY بلغة محادثاتك.",
       "voice": "حتى تبدو الردود كأنك كتبتها.",
       "automation": "حتى تقرر أنت كم تفعل SWAY من تلقاء نفسها."
-    }
+    },
+    "toneLabel": "النبرة",
+    "formalityLabel": "الرسمية",
+    "humorLabel": "الفكاهة",
+    "emojiLabel": "استخدام الرموز التعبيرية"
   },
   "settings": {
     "title": "إعدادات SWAY",

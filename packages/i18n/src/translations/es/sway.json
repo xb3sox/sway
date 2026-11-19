@@ -170,7 +170,11 @@
       "languages": "Para que SWAY redacte en el idioma de tus conversaciones.",
       "voice": "Para que las respuestas suenen como si las hubieras escrito tú.",
       "automation": "Para que decidas tú cuánto hace SWAY por su cuenta."
-    }
+    },
+    "toneLabel": "Tono",
+    "formalityLabel": "Formalidad",
+    "humorLabel": "Humor",
+    "emojiLabel": "Uso de emojis"
   },
   "settings": {
     "title": "Ajustes de SWAY",
