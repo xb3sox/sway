@@ -16,6 +16,9 @@ export default defineConsentConfig({
         ],
       }),
   options: {
+    // Load the stylesheet globally (globals.css) so server and client render
+    // the same markup — the injected <style> was causing a hydration bail.
+    styles: false,
     consentCategories: ["necessary", "measurement"],
     legalLinks: {
       privacyPolicy: { href: "/legal/privacy-policy", target: "_self" },

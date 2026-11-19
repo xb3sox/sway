@@ -261,5 +261,10 @@
       "type": "Only {{types}} files are accepted."
     }
   },
-  "goBackHome": "Go back home"
+  "goBackHome": "Go back home",
+  "today": "Today",
+  "discover": "Discover",
+  "conversations": "Conversations",
+  "dates": "Dates",
+  "sway": "SWAY"
 }

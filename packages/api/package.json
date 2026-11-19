@@ -18,6 +18,8 @@
     "@ai-sdk/openai": "4.0.110",
     "@hono/node-server": "2.1.7",
     "@hono/zod-validator": "0.8.0",
+    "@workspace/ai": "workspace:*",
+    "@workspace/analytics-web": "workspace:*",
     "@workspace/auth": "workspace:*",
     "@workspace/billing": "workspace:*",
     "@workspace/billing-mobile": "workspace:*",

@@ -9,6 +9,9 @@ const exceptionAutocapture = {
   capture_unhandled_rejections: true,
 } as const;
 
+const apiKey = env.NEXT_PUBLIC_POSTHOG_KEY;
+const isConfigured = Boolean(apiKey) && !apiKey.includes("<your-");
+
 const reset = () => {
   if (!posthog.__loaded) {
     return;
@@ -28,6 +31,9 @@ const reset = () => {
 
 export const strategy = {
   captureException: (exception) => {
+    if (!isConfigured || !posthog.__loaded) {
+      return;
+    }
     posthog.captureException(exception);
   },
   identify: <T extends { id: string }>(user: T | null) => {
@@ -38,6 +44,10 @@ export const strategy = {
     }
   },
   initialize: () => {
+    if (!isConfigured) {
+      return;
+    }
+
     if (posthog.__loaded) {
       posthog.startExceptionAutocapture(exceptionAutocapture);
       return;

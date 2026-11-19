@@ -27,6 +27,7 @@
   "devDependencies": {
     "@types/node": "catalog:node24",
     "@workspace/tsconfig": "workspace:*",
+    "next": "16.4.6",
     "typescript": "catalog:"
   }
 }

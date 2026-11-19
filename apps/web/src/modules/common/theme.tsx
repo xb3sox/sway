@@ -19,6 +19,8 @@ import { ThemeCustomizer } from "@workspace/ui-web/theme";
 import { appConfig } from "~/config/app";
 import { useThemeConfig } from "~/lib/providers/theme";
 
+import { useMounted } from "./hooks/use-mounted";
+
 import type { ThemeConfig, ThemeMode } from "@workspace/ui";
 
 const Trigger = (props: React.ComponentProps<typeof Button>) => {
@@ -83,8 +85,12 @@ const Customizer = () => {
 
 const ThemeControlsProvider = ({ render }: { render: React.ReactElement }) => {
   const isDesktop = useBreakpoint("md");
+  const mounted = useMounted();
 
-  if (isDesktop) {
+  // Server snapshot is always false, so switching to the desktop variant
+  // during hydration changes the whole tree (and its generated ids). Keep the
+  // mobile variant for the first client render, then switch after mount.
+  if (mounted && isDesktop) {
     return (
       <Popover>
         <PopoverTrigger render={render} />

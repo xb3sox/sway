@@ -1,17 +1,11 @@
 import { getMetadata } from "~/lib/metadata";
-import { UserOrganizationInvitationsBanner } from "~/modules/organization/invitations/user/user-organization-invitations";
-import { OrganizationPicker } from "~/modules/organization/organization-picker";
+import { TodayScreen } from "~/modules/sway/today/today-screen";
 
 export const generateMetadata = getMetadata({
-  title: "common:home",
-  description: "dashboard:user.home.description",
+  title: "sway:nav.today",
+  description: "sway:today.subtitle",
 });
 
-export default function UserPage() {
-  return (
-    <>
-      <UserOrganizationInvitationsBanner />
-      <OrganizationPicker />
-    </>
-  );
+export default function TodayPage() {
+  return <TodayScreen />;
 }

@@ -1,12 +1,13 @@
 {
   "home": {
     "seo": {
-      "title": "TurboStarter Demo - launch your SaaS faster with a full-stack starter kit"
+      "title": "SWAY — Dating, with better direction.",
+      "description": "Your personal AI dating companion. Profile coaching, conversation intelligence, and a clear next step toward real dates."
     }
   },
   "product": {
-    "title": "This could be your very own $1M startup",
-    "description": "A fully customizable TurboStarter application. Swap in your content and launch your product faster than ever.",
+    "title": "Your dating life, with better direction",
+    "description": "SWAY is a personal AI dating companion. It learns your voice, organizes your matches, and moves conversations toward real dates — with your control at every step.",
     "mobile": {
       "ios": {
         "title": "iOS App",
@@ -32,8 +33,8 @@
       }
     }
   },
-  "announcement": "Your feature announcement goes here",
-  "shippedWith": "Shipped with production-ready tools",
+  "announcement": "SWAY — your personal AI dating companion is here",
+  "shippedWith": "Built private by default",
   "cta": {
     "question": "Ready to start?",
     "button": "Start for free",
@@ -53,25 +54,25 @@
     "description": "{{feature}} is currently not available. We're working on it and it will be available soon."
   },
   "features": {
-    "label": "Features",
-    "title": "Turn visitors into customers",
-    "description": "Everything you need to build, deploy, and scale your applications with confidence.",
+    "label": "Why SWAY",
+    "title": "Everything between match and date",
+    "description": "One connected loop: profile, discovery, conversation, dates, learning.",
     "feature": {
       "core": {
-        "title": "Core foundation",
-        "description": "Authentication, database, and API already wired up so you can focus on customer value."
+        "title": "Your next best action",
+        "description": "One clear recommendation at a time: what to do, why, and the draft to send. Approve, edit, skip, or snooze."
       },
       "ai": {
-        "title": "AI-powered capabilities",
-        "description": "Intelligent features with smart recommendations and automated workflows powered by AI."
+        "title": "Conversation intelligence",
+        "description": "Replies in your own voice, openers that get answers, and a nudge when it's time to ask them out. Arabic, English, or mixed."
       },
       "mobile": {
-        "title": "Native mobile experience",
-        "description": "Fully-featured mobile app with seamless synchronization across all your devices."
+        "title": "Personal AI memory",
+        "description": "A transparent, editable memory of preferences, boundaries and match details. Export or delete everything anytime."
       },
       "extension": {
-        "title": "Browser extension",
-        "description": "Keep users engaged in their browser with customizable shortcuts to your product."
+        "title": "Local-first privacy",
+        "description": "Run on on-device models via Ollama so conversations never leave your machine. Cloud is optional, never required."
       }
     }
   },
@@ -109,38 +110,44 @@
     }
   },
   "faq": {
+    "title": "Questions, answered",
+    "items": [
+      {
+        "question": "Is SWAY a dating app?",
+        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
+      },
+      {
+        "question": "Will it message people for me?",
+        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
+      },
+      {
+        "question": "Where does my data go?",
+        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+      },
+      {
+        "question": "Does it work in Arabic?",
+        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+      }
+    ],
     "label": "FAQ",
-    "title": "Have a question? We got answers",
-    "description": "Find answers to frequently asked questions about features, pricing, implementation, and getting started with our platform.",
-    "cta": "Contact us",
+    "description": "How SWAY works, what it never does, and where your data stays.",
+    "cta": "See pricing",
     "question": {
-      "whatDoesOurPlatformDo": {
-        "question": "What does our platform do?",
-        "answer": "TurboStarter gives you a full-stack SaaS foundation—marketing site, web app, mobile apps, and extensions—so you can focus on your unique customer experience."
+      "isSwayADatingApp": {
+        "question": "Is SWAY a dating app?",
+        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
       },
-      "howWillThisBenefitMyBusiness": {
-        "question": "How will this benefit my business?",
-        "answer": "You launch faster, ship features sooner, and convert more leads because the core product, analytics, and billing flows are already in place."
+      "willItMessageForMe": {
+        "question": "Will it message people for me?",
+        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
       },
-      "isMyDataSafe": {
-        "question": "Is my data safe?",
-        "answer": "Yes. We follow enterprise-grade security practices and provide guardrails so you can adapt policies to your industry requirements."
+      "whereDoesDataGo": {
+        "question": "Where does my data go?",
+        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
       },
-      "whatKindOfIntegrationsAreAvailable": {
-        "question": "What kind of integrations are available?",
-        "answer": "TurboStarter ships with popular SaaS integrations out of the box, and the modular architecture makes adding your stack straightforward."
-      },
-      "howEasyIsItToOnboardMyTeam": {
-        "question": "How easy is it to onboard my team?",
-        "answer": "Your team can dive in quickly with clear docs, TypeScript-first patterns, and examples that show exactly where to customize."
-      },
-      "whatTypesOfBusinessesCanUseThis": {
-        "question": "What types of businesses can use this?",
-        "answer": "From solo founders to enterprise innovation teams, TurboStarter adapts to any SaaS use case that needs a head start."
-      },
-      "canICustomizeThisToFitMyBusinessNeeds": {
-        "question": "Can I customize this to fit my business needs?",
-        "answer": "Absolutely. Every module is designed for quick customization—update copy, swap components, and extend logic without fighting the framework."
+      "doesItWorkInArabic": {
+        "question": "Does it work in Arabic?",
+        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
       }
     }
   },

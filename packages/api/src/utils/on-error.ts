@@ -7,6 +7,29 @@ import { HttpException, getStatusCode } from "@workspace/shared/utils";
 
 import type { Context } from "hono";
 
+// DrizzleQueryError embeds the SQL statement AND every bound parameter in its
+// message. Logging or shipping it verbatim leaks message/profile content to
+// server logs and Sentry on any DB failure.
+const DB_ERROR_NAMES = new Set(["DrizzleQueryError", "PostgresError"]);
+
+const redactDbError = (error: unknown): unknown => {
+  if (typeof error !== "object" || error === null || !("name" in error)) {
+    return error;
+  }
+
+  const name = String(error.name);
+  if (!DB_ERROR_NAMES.has(name)) {
+    return error;
+  }
+
+  const code = "code" in error ? String(error.code) : undefined;
+  const redacted = new Error(
+    `Database error (${name}${code ? `, ${code}` : ""})`,
+  );
+  redacted.name = name;
+  return redacted;
+};
+
 export const onError = async (
   e: unknown,
   c?: Context<{
@@ -28,9 +51,10 @@ export const onError = async (
 
   const timestamp = new Date().toISOString();
   const path = c?.req.raw.url ? new URL(c.req.raw.url).pathname : "/api";
+  const safeError = redactDbError(e);
 
   if (status >= HttpStatusCode.INTERNAL_SERVER_ERROR) {
-    captureException(e, { path, status, timestamp });
+    captureException(safeError, { path, status, timestamp });
   }
 
   if (e instanceof HttpException) {
@@ -51,7 +75,7 @@ export const onError = async (
     );
   }
 
-  logger.error(e);
+  logger.error(safeError);
   return new Response(
     JSON.stringify({
       code: "common:error.general",

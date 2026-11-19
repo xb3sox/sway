@@ -16,6 +16,12 @@ export const preset = {
   id: "api",
   server: {
     OPENAI_API_KEY: z.string().optional(), // change it to your provider API key (e.g. ANTHROPIC_API_KEY if you use Anthropic)
+    OLLAMA_BASE_URL: z.url().optional(),
+    OLLAMA_MODEL: z.string().optional(),
+    OPENAI_BASE_URL: z.url().optional(),
+    AI_MODEL: z.string().optional(),
+    TELEGRAM_BOT_TOKEN: z.string().optional(),
+    TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
   },
   extends: [auth, billingWeb, billingMobile, db, email, storage, monitoring],
 } as const satisfies Preset;

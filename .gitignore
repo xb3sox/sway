@@ -71,3 +71,8 @@ dist/
 
 # content collections
 .content-collections
+
+.playwright-cli/
+/*.png
+/*.yml
+apps/web/*.png

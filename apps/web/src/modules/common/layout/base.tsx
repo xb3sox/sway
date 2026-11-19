@@ -1,4 +1,9 @@
-import { Geist_Mono, Geist, Source_Serif_4 } from "next/font/google";
+import {
+  Geist_Mono,
+  Geist,
+  IBM_Plex_Sans_Arabic,
+  Source_Serif_4,
+} from "next/font/google";
 
 import { cn } from "@workspace/ui";
 
@@ -8,6 +13,13 @@ const sans = Geist({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
+});
+
+const arabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  display: "swap",
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-arabic",
 });
 
 const serif = Source_Serif_4({
@@ -29,11 +41,19 @@ interface BaseLayoutProps {
   readonly children: React.ReactNode;
 }
 
+const RTL_LOCALES = new Set(["ar"]);
+
 export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
   return (
     <html
       lang={locale}
-      className={cn(sans.variable, serif.variable, mono.variable)}
+      dir={RTL_LOCALES.has(locale) ? "rtl" : "ltr"}
+      className={cn(
+        sans.variable,
+        arabic.variable,
+        serif.variable,
+        mono.variable,
+      )}
       data-scroll-behavior="smooth"
       data-theme={appConfig.theme.color}
       suppressHydrationWarning

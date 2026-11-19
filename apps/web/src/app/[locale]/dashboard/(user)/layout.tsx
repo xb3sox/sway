@@ -19,17 +19,27 @@ import { DashboardSidebarSkeleton } from "~/modules/common/layout/dashboard/side
 
 const menu = [
   {
-    label: "platform",
+    label: "sway",
     items: [
       {
-        title: "home",
+        title: "today",
         href: pathsConfig.dashboard.user.index,
-        icon: <Icons.Home />,
+        icon: <Icons.SunMoon />,
       },
       {
-        title: "ai",
-        href: pathsConfig.dashboard.user.ai,
-        icon: <Icons.Brain />,
+        title: "discover",
+        href: pathsConfig.dashboard.user.discover,
+        icon: <Icons.Star />,
+      },
+      {
+        title: "conversations",
+        href: pathsConfig.dashboard.user.conversations.index,
+        icon: <Icons.MessageCircle />,
+      },
+      {
+        title: "dates",
+        href: pathsConfig.dashboard.user.dates,
+        icon: <Icons.Gift />,
       },
     ],
   },
@@ -47,6 +57,11 @@ const menu = [
                 title: "general",
                 href: pathsConfig.dashboard.user.settings.index,
                 icon: <Icons.Settings />,
+              },
+              {
+                title: "sway",
+                href: pathsConfig.dashboard.user.settings.sway,
+                icon: <Icons.Brain />,
               },
               {
                 title: "security",
@@ -94,6 +109,7 @@ async function AuthenticatedSidebar() {
   const { user } = session;
 
   const queryClient = getQueryClient();
+
   await queryClient.query({
     ...billing.queries.summary.get(user.id),
     queryFn: () =>
@@ -105,6 +121,17 @@ async function AuthenticatedSidebar() {
         },
       }),
   });
+
+  // First-run gate: send users through onboarding before the app shell.
+  // A failed preferences call (transient 5xx) fails open to the app — an
+  // already-onboarded user must never get trapped in onboarding.
+  const preferences = await handle(api.sway.preferences.$get, {
+    throwOnError: false,
+  })({});
+
+  if (preferences && !preferences.preferences) {
+    return redirect(pathsConfig.onboarding.index);
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

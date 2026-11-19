@@ -1,12 +1,13 @@
 {
   "home": {
     "seo": {
-      "title": "TurboStarter - lanza tu SaaS más rápido con un kit de inicio full-stack"
+      "title": "SWAY - lanza tu SaaS más rápido con un kit de inicio full-stack",
+      "description": "Your personal AI dating companion. Profile coaching, conversation intelligence, and a clear next step toward real dates."
     }
   },
   "product": {
     "title": "Esta podría ser tu propia startup de 1 millón de dólares",
-    "description": "Una aplicación TurboStarter totalmente personalizable. Sustituye tu contenido y lanza tu producto más rápido que nunca.",
+    "description": "Una aplicación SWAY totalmente personalizable. Sustituye tu contenido y lanza tu producto más rápido que nunca.",
     "mobile": {
       "ios": {
         "title": "App para iOS",
@@ -32,7 +33,6 @@
       }
     }
   },
-
   "announcement": "Aquí va el anuncio de tu próxima función",
   "shippedWith": "Incluye herramientas listas para producción",
   "cta": {
@@ -43,7 +43,7 @@
       "description": "Compra para desbloquear el acceso completo a la base de código y empieza a lanzar tu producto hoy mismo. En todas las plataformas.",
       "button": "Obtén acceso",
       "join": {
-        "description": "Únete a otros fundadores que personalizan TurboStarter, comparte tácticas de lanzamiento y mantente al tanto de las novedades.",
+        "description": "Únete a otros fundadores que personalizan SWAY, comparte tácticas de lanzamiento y mantente al tanto de las novedades.",
         "button": "Únete a la comunidad"
       }
     }
@@ -53,7 +53,6 @@
     "title": "¡Estamos trabajando en ello!",
     "description": "Actualmente {{feature}} no está disponible. Estamos trabajando en ello y estará disponible pronto."
   },
-
   "features": {
     "label": "Características",
     "title": "Convierte a los visitantes en clientes",
@@ -77,7 +76,6 @@
       }
     }
   },
-
   "testimonials": {
     "label": "Testimonios",
     "title": "Los equipos lanzan más rápido con nosotros",
@@ -111,44 +109,48 @@
       }
     }
   },
-
   "faq": {
-    "label": "Preguntas frecuentes",
-    "title": "¿Tienes una pregunta? Tenemos respuestas",
-    "description": "Encuentra respuestas a preguntas frecuentes sobre funciones, precios, implementación y cómo empezar con nuestra plataforma.",
-    "cta": "Contáctanos",
+    "title": "Questions, answered",
+    "items": [
+      {
+        "question": "Is SWAY a dating app?",
+        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
+      },
+      {
+        "question": "Will it message people for me?",
+        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
+      },
+      {
+        "question": "Where does my data go?",
+        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+      },
+      {
+        "question": "Does it work in Arabic?",
+        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+      }
+    ],
+    "label": "FAQ",
+    "description": "How SWAY works, what it never does, and where your data stays.",
+    "cta": "See pricing",
     "question": {
-      "whatDoesOurPlatformDo": {
-        "question": "¿Qué hace nuestra plataforma?",
-        "answer": "TurboStarter te ofrece una base SaaS full-stack: sitio de marketing, aplicación web, apps móviles y extensiones, para que puedas enfocarte en la experiencia única de tus clientes."
+      "isSwayADatingApp": {
+        "question": "Is SWAY a dating app?",
+        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
       },
-      "howWillThisBenefitMyBusiness": {
-        "question": "¿Cómo beneficiará esto a mi negocio?",
-        "answer": "Lanzas más rápido, entregas funciones antes y conviertes más leads porque el producto base, la analítica y los flujos de facturación ya están listos."
+      "willItMessageForMe": {
+        "question": "Will it message people for me?",
+        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
       },
-      "isMyDataSafe": {
-        "question": "¿Mis datos están seguros?",
-        "answer": "Sí. Seguimos prácticas de seguridad de nivel empresarial y ofrecemos salvaguardas para que adaptes las políticas a los requisitos de tu industria."
+      "whereDoesDataGo": {
+        "question": "Where does my data go?",
+        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
       },
-      "whatKindOfIntegrationsAreAvailable": {
-        "question": "¿Qué tipo de integraciones están disponibles?",
-        "answer": "TurboStarter incluye desde el inicio integraciones SaaS populares, y su arquitectura modular facilita añadir tu propio stack."
-      },
-      "howEasyIsItToOnboardMyTeam": {
-        "question": "¿Qué tan fácil es incorporar a mi equipo?",
-        "answer": "Tu equipo puede incorporarse rápidamente con documentación clara, patrones TypeScript-first y ejemplos que muestran exactamente dónde personalizar."
-      },
-      "whatTypesOfBusinessesCanUseThis": {
-        "question": "¿Qué tipos de empresas pueden usar esto?",
-        "answer": "Desde fundadores individuales hasta equipos de innovación empresarial, TurboStarter se adapta a cualquier caso de uso SaaS que necesite una ventaja inicial."
-      },
-      "canICustomizeThisToFitMyBusinessNeeds": {
-        "question": "¿Puedo personalizar esto para adaptarlo a las necesidades de mi negocio?",
-        "answer": "Por supuesto. Cada módulo está diseñado para personalizarse rápidamente: actualiza el copy, cambia componentes y amplía la lógica sin pelearte con el framework."
+      "doesItWorkInArabic": {
+        "question": "Does it work in Arabic?",
+        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
       }
     }
   },
-
   "contact": {
     "label": "Contacto",
     "title": "Ponte en contacto con nosotros hoy para soporte",
@@ -175,7 +177,6 @@
       "body": "Nuevo envío del formulario de contacto"
     }
   },
-
   "blog": {
     "label": "Blog",
     "title": "Noticias y actualizaciones sobre la plataforma",
@@ -191,7 +192,6 @@
       "launch": "lanzamiento"
     }
   },
-
   "api": {
     "title": "Referencia de API",
     "description": "Crea integraciones con nuestra API"
@@ -204,17 +204,16 @@
     "title": "Hoja de ruta",
     "description": "Descubre lo que viene después"
   },
-
   "docs": {
     "title": "Documentación",
-    "description": "Aprende a usar TurboStarter"
+    "description": "Aprende a usar SWAY"
   },
   "sourceCode": {
     "title": "Código fuente",
     "description": "Personaliza y lanza tu producto"
   },
   "ai": {
-    "description": "Libera productividad e innovación con el asistente de IA de TurboStarter. Obtén respuestas al instante, automatiza tareas y potencia tu flujo de trabajo con inteligencia artificial avanzada, segura, confiable y diseñada para equipos modernos.",
+    "description": "Libera productividad e innovación con el asistente de IA de SWAY. Obtén respuestas al instante, automatiza tareas y potencia tu flujo de trabajo con inteligencia artificial avanzada, segura, confiable y diseñada para equipos modernos.",
     "prompt": {
       "history": "Cuenta la historia de internet",
       "capitals": "Hazme un cuestionario sobre las capitales del mundo",
@@ -272,7 +271,7 @@
   "buyCta": {
     "title": "Esta aplicación puede ser tuya.",
     "description": "Personaliza, despliega y empieza a ganar $$$ en minutos.",
-    "link": "Obtén TurboStarter"
+    "link": "Obtén SWAY"
   },
   "waitlist": {
     "label": "Lista de espera",
