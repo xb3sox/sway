@@ -98,6 +98,7 @@ export const DiscoverScreen = () => {
     ...swayMutations.profile.upsert,
     onSuccess: () => {
       invalidateSway(queryClient);
+      toast.add({ title: t("discover.save"), type: "success" });
     },
     onError: () => toast.add({ title: t("errors.generic"), type: "error" }),
   });
@@ -119,7 +120,6 @@ export const DiscoverScreen = () => {
             status: "draft" as const,
           },
     );
-    toast.add({ title: t("discover.save"), type: "success" });
   };
 
   const analyze = useMutation({

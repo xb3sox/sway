@@ -253,16 +253,33 @@ export const swayRouter = new Hono()
         const [pending] = await getTelegramLinkByCode(code);
 
         if (pending) {
-          await db
-            .update(telegramLinks)
-            .set({
-              chatId: command.chatId,
-              telegramUserId: command.senderId,
-              username: command.username,
-              status: "linked",
-              linkedAt: new Date(),
-            })
-            .where(eq(telegramLinks.id, pending.id));
+          try {
+            await db
+              .update(telegramLinks)
+              .set({
+                chatId: command.chatId,
+                telegramUserId: command.senderId,
+                username: command.username,
+                status: "linked",
+                linkedAt: new Date(),
+              })
+              .where(eq(telegramLinks.id, pending.id));
+          } catch (error) {
+            // chat_id is globally unique — a chat bound to another account
+            // must answer with guidance, not a 500 Telegram would retry.
+            if (
+              typeof error === "object" &&
+              error !== null &&
+              "code" in error &&
+              (error as { code?: string }).code === "23505"
+            ) {
+              await reply(
+                "This Telegram chat is already linked to a different SWAY account. Unlink it there first, then try again.",
+              );
+              return c.json({ ok: true });
+            }
+            throw error;
+          }
           await reply(
             "SWAY linked. You will receive date reminders and approvals here. /help for commands.",
           );
@@ -540,26 +557,17 @@ export const swayRouter = new Hono()
   .put("/profile", validate("json", profileUpsertSchema), async (c) => {
     const userId = requireUser(c.var.user);
     const body = c.req.valid("json");
-    const [existing] = await db
-      .select()
-      .from(datingProfiles)
-      .where(eq(datingProfiles.userId, userId))
-      .limit(1);
-
-    if (existing) {
-      const [updated] = await db
-        .update(datingProfiles)
-        .set(body)
-        .where(eq(datingProfiles.id, existing.id))
-        .returning();
-      return c.json(updated);
-    }
-
-    const [created] = await db
+    // Conflict-target upsert: concurrent first-saves collide on the
+    // user-unique constraint instead of inserting duplicate profiles.
+    const [saved] = await db
       .insert(datingProfiles)
       .values({ userId, ...body })
+      .onConflictDoUpdate({
+        target: datingProfiles.userId,
+        set: body,
+      })
       .returning();
-    return c.json(created);
+    return c.json(saved);
   })
 
   .post("/profile/analyze", aiRateLimit, async (c) => {
@@ -895,6 +903,13 @@ export const swayRouter = new Hono()
           code: "sway.openerOnlyForEmpty",
         });
       }
+      // A reply needs conversation context — without it the AI task's
+      // messages.min(1) would surface as an uncaught 500.
+      if (c.req.valid("json").kind === "reply" && msgs.length === 0) {
+        throw new HttpException(HttpStatusCode.BAD_REQUEST, {
+          code: "sway.replyRequiresMessages",
+        });
+      }
 
       const lastMessage = msgs[msgs.length - 1];
       const language =
@@ -1161,8 +1176,9 @@ export const swayRouter = new Hono()
 
       // Keyed by the transition, not just the recommendation: keying by id
       // alone let a first "snoozed" write block every later decision with a
-      // permanent 409. Same action twice still collides (desired dedupe).
-      const idempotencyKey = `decision:${rec.id}:${rec.status}:${body.decision}`;
+      // permanent 409. The current snoozedUntil keeps snooze extensions
+      // distinct while double-clicks of the same extension still dedupe.
+      const idempotencyKey = `decision:${rec.id}:${rec.status}:${body.decision}:${rec.snoozedUntil?.getTime() ?? "none"}`;
       const draftText = body.editedDraft ?? rec.draft?.text;
       let datePlanId: string | null = null;
 
@@ -1633,32 +1649,40 @@ export const swayRouter = new Hono()
     ),
     async (c) => {
       const userId = requireUser(c.var.user);
-      // FK cascades wipe matches → conversations/messages/memories/dates.
-      await db.delete(matches).where(eq(matches.userId, userId));
-      await db
-        .delete(aiRecommendations)
-        .where(eq(aiRecommendations.userId, userId));
-      await db.delete(userBoundaries).where(eq(userBoundaries.userId, userId));
-      await db
-        .delete(userVoiceProfiles)
-        .where(eq(userVoiceProfiles.userId, userId));
-      await db
-        .delete(userPreferences)
-        .where(eq(userPreferences.userId, userId));
-      await db.delete(datingProfiles).where(eq(datingProfiles.userId, userId));
-      await db.delete(telegramLinks).where(eq(telegramLinks.userId, userId));
-      await db.delete(actionLogs).where(eq(actionLogs.userId, userId));
-      await db.delete(aiUsage).where(eq(aiUsage.userId, userId));
-      await db.delete(feedback).where(eq(feedback.userId, userId));
-      await db
-        .delete(automationPermissions)
-        .where(eq(automationPermissions.userId, userId));
-      await db
-        .delete(automationRules)
-        .where(eq(automationRules.userId, userId));
-      await db
-        .delete(automationSettings)
-        .where(eq(automationSettings.userId, userId));
+      // One transaction: a mid-sequence failure must not leave the account
+      // half-wiped. FK cascades wipe matches → conversations/messages/
+      // memories/dates.
+      await db.transaction(async (tx) => {
+        await tx.delete(matches).where(eq(matches.userId, userId));
+        await tx
+          .delete(aiRecommendations)
+          .where(eq(aiRecommendations.userId, userId));
+        await tx
+          .delete(userBoundaries)
+          .where(eq(userBoundaries.userId, userId));
+        await tx
+          .delete(userVoiceProfiles)
+          .where(eq(userVoiceProfiles.userId, userId));
+        await tx
+          .delete(userPreferences)
+          .where(eq(userPreferences.userId, userId));
+        await tx
+          .delete(datingProfiles)
+          .where(eq(datingProfiles.userId, userId));
+        await tx.delete(telegramLinks).where(eq(telegramLinks.userId, userId));
+        await tx.delete(actionLogs).where(eq(actionLogs.userId, userId));
+        await tx.delete(aiUsage).where(eq(aiUsage.userId, userId));
+        await tx.delete(feedback).where(eq(feedback.userId, userId));
+        await tx
+          .delete(automationPermissions)
+          .where(eq(automationPermissions.userId, userId));
+        await tx
+          .delete(automationRules)
+          .where(eq(automationRules.userId, userId));
+        await tx
+          .delete(automationSettings)
+          .where(eq(automationSettings.userId, userId));
+      });
 
       return c.json({ ok: true, deletedAt: new Date().toISOString() });
     },

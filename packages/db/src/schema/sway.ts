@@ -145,7 +145,9 @@ export const datingProfiles = pgTable(
       .notNull()
       .$onUpdate(() => new Date()),
   },
-  (t) => [index("sway_dating_profiles_userId_idx").on(t.userId)],
+  // One profile per user — the PUT /profile upsert relies on this to be
+  // race-safe (concurrent first-saves conflict instead of duplicating).
+  (t) => [unique("sway_dating_profiles_user_unique").on(t.userId)],
 );
 
 export const userPreferences = pgTable("sway_user_preferences", {

@@ -140,6 +140,9 @@ export const getRecommendations = (userId: string) =>
         and(
           eq(aiRecommendations.userId, userId),
           eq(aiRecommendations.status, "snoozed"),
+          // Expired snoozes are not actionable (the decision endpoint 404s
+          // them) — hide them; refresh regenerates a fresh NBA for the match.
+          gt(aiRecommendations.snoozedUntil, new Date()),
         ),
       ),
     )

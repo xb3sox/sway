@@ -10,48 +10,48 @@
     "description": "‏SWAY رفيق ذكي شخصي لمواعدتك: يتعلم أسلوبك، ينظم مطابقيك، ويحرّك المحادثات نحو مواعدات حقيقية — وأنت المتحكم في كل خطوة.",
     "mobile": {
       "ios": {
-        "title": "iOS App",
-        "description": "Native experience on iPhone and iPad"
+        "title": "تطبيق iOS",
+        "description": "تجربة أصلية على iPhone و iPad"
       },
       "android": {
-        "title": "Android App",
-        "description": "Optimized for Android phones"
+        "title": "تطبيق Android",
+        "description": "محسّن لهواتف Android"
       }
     },
     "extension": {
       "chrome": {
-        "title": "Chrome Extension",
-        "description": "Integration with Chrome browser"
+        "title": "إضافة Chrome",
+        "description": "تكامل مع متصفح Chrome"
       },
       "firefox": {
-        "title": "Firefox Add-on",
-        "description": "Enhanced browsing for Firefox users"
+        "title": "إضافة Firefox",
+        "description": "تجربة تصفح محسّنة لمستخدمي Firefox"
       },
       "edge": {
-        "title": "Edge Add-on",
-        "description": "Powerful tools for Microsoft Edge"
+        "title": "إضافة Edge",
+        "description": "أدوات قوية لمتصفح Microsoft Edge"
       }
     }
   },
   "announcement": "‏SWAY — رفيقك الذكي الشخصي للمواعدة وصل",
   "shippedWith": "الخصوصية أولًا",
   "cta": {
-    "question": "Ready to start?",
-    "button": "Start for free",
+    "question": "هل أنت مستعد للبدء؟",
+    "button": "ابدأ مجانًا",
     "buy": {
-      "question": "Ready to start?",
-      "description": "Purchase to unlock full access to the codebase and start shipping your product today. On all platforms.",
-      "button": "Get access",
+      "question": "هل أنت مستعد للبدء؟",
+      "description": "اشترِ الآن لفتح الوصول الكامل إلى الكود المصدري وابدأ إطلاق منتجك اليوم — على جميع المنصات.",
+      "button": "احصل على الوصول",
       "join": {
-        "description": "Join other founders customizing SWAY, share launch tactics, and stay close to new drops.",
-        "button": "Join the community"
+        "description": "انضم إلى مؤسسين آخرين يخصصون SWAY، وشارك تكتيكات الإطلاق، وابقَ قريبًا من أحدث الإصدارات.",
+        "button": "انضم إلى المجتمع"
       }
     }
   },
-  "editToReload": "Edit <code>{{file}}</code> and save to reload.",
+  "editToReload": "عدّل <code>{{file}}</code> واحفظ لإعادة التحميل.",
   "workInProgress": {
-    "title": "We're working on it!",
-    "description": "{{feature}} is currently not available. We're working on it and it will be available soon."
+    "title": "نعمل عليها!",
+    "description": "{{feature}} غير متوفرة حاليًا. نعمل عليها وستصبح متاحة قريبًا."
   },
   "features": {
     "label": "لماذا SWAY",
@@ -77,35 +77,35 @@
     }
   },
   "testimonials": {
-    "label": "Testimonials",
-    "title": "Teams ship faster with us",
-    "description": "Hear from founders and developers who customized the starter to launch sooner and convert better.",
-    "rating": "{{rating}} from {{count}}+ reviews",
+    "label": "آراء المستخدمين",
+    "title": "الفرق تطلق أسرع معنا",
+    "description": "استمع من مؤسسين ومطورين خصصوا القالب لإطلاق منتجاتهم أسرع وتحقيق تحويل أفضل.",
+    "rating": "{{rating}} من {{count}}+ تقييم",
     "reviews": {
       "jack": {
-        "name": "Jack",
-        "position": "Software Engineer",
-        "body": "The starter freed our team from boilerplate work. We swapped in our copy over a weekend and focused on features customers actually wanted."
+        "name": "جاك",
+        "position": "مهندس برمجيات",
+        "body": "حرّر هذا القالب فريقنا من أعمال الكود المتكرر. استبدلنا النصوص الخاصة بنا خلال عطلة نهاية أسبوع واحدة وركزنا على الميزات التي يريدها العملاء فعلًا."
       },
       "jill": {
-        "name": "Jill",
-        "position": "Startup Founder",
-        "body": "We launched our MVP in two weeks. Everything from marketing pages to auth was ready—we just rewrote the copy for our audience."
+        "name": "جيل",
+        "position": "مؤسس شركة ناشئة",
+        "body": "أطلقنا نسختنا الأولية في أسبوعين. كان كل شيء جاهزًا من صفحات التسويق إلى المصادقة — كل ما قمنا به هو إعادة كتابة النصوص لتناسب جمهورنا."
       },
       "john": {
-        "name": "John",
-        "position": "Senior Developer",
-        "body": "The DX is unmatched. The stack works out of the box and stays flexible enough to shape around our product narrative."
+        "name": "جون",
+        "position": "مطور أول",
+        "body": "تجربة المطور لا تضاهى. يعمل المشروع بكامل مكوّناته فورًا، ويظل مرنًا بما يكفي لنشكّله حول قصة منتجنا."
       },
       "sarah": {
-        "name": "Sarah",
-        "position": "Product Manager",
-        "body": "We scaled from prototype to thousands of users without drama. Analytics, billing, and marketing flows were ready to customize."
+        "name": "سارة",
+        "position": "مديرة منتج",
+        "body": "توسعنا من نموذج أولي إلى آلاف المستخدمين دون أي عقبات. كانت التحليلات والفوترة وتدفقات التسويق جاهزة للتخصيص."
       },
       "mike": {
-        "name": "Mike",
-        "position": "Engineering Lead",
-        "body": "The community is stellar. Fast answers, launch feedback, and constant improvements keep our team moving."
+        "name": "مايك",
+        "position": "قائد هندسي",
+        "body": "المجتمع مذهل. الإجابات السريعة والملاحظات حول الإطلاق والتحسينات المستمرة تُبقي فريقنا في حالة حركة دائمة."
       }
     }
   },
@@ -152,106 +152,106 @@
     }
   },
   "contact": {
-    "label": "Contact",
-    "title": "Get in touch with us today for support",
-    "cta": "Talk to sales",
-    "description": "Reach us for assistance or feedback",
+    "label": "التواصل",
+    "title": "تواصل معنا اليوم للحصول على الدعم",
+    "cta": "تحدث مع المبيعات",
+    "description": "راسلنا للحصول على المساعدة أو لمشاركة ملاحظاتك",
     "form": {
       "name": {
-        "placeholder": "John Doe"
+        "placeholder": "محمد أحمد"
       },
       "email": {
         "placeholder": "your@email.com"
       },
       "message": {
-        "placeholder": "How can we help you?"
+        "placeholder": "كيف يمكننا مساعدتك؟"
       },
-      "submit": "Send message",
+      "submit": "إرسال الرسالة",
       "success": {
-        "title": "Message sent!",
-        "description": "Thank you for your message. We'll get back to you soon."
+        "title": "تم إرسال الرسالة!",
+        "description": "شكرًا لرسالتك. سنعود إليك قريبًا."
       }
     },
     "email": {
-      "subject": "You've received a new contact form submission",
-      "body": "New contact form submission"
+      "subject": "لقد استلمت رسالة جديدة من نموذج التواصل",
+      "body": "رسالة جديدة من نموذج التواصل"
     }
   },
   "blog": {
-    "label": "Blog",
-    "title": "News and updates about the platform",
-    "description": "Stay up to date with the latest news, insights, and updates from our platform. Discover new features, best practices, and industry trends.",
-    "timeToRead": "{{time}} min read",
+    "label": "المدونة",
+    "title": "أخبار وتحديثات حول المنصة",
+    "description": "ابقَ على اطلاع بآخر الأخبار والرؤى والتحديثات من منصتنا. اكتشف ميزات جديدة وأفضل الممارسات واتجاهات القطاع.",
+    "timeToRead": "{{time}} دقائق قراءة",
     "tag": {
-      "learning": "learning",
-      "skills": "skills",
-      "progress": "progress",
-      "product": "product",
-      "development": "development",
-      "prototype": "prototype",
-      "launch": "launch"
+      "learning": "تعلم",
+      "skills": "مهارات",
+      "progress": "تقدم",
+      "product": "منتج",
+      "development": "تطوير",
+      "prototype": "نموذج أولي",
+      "launch": "إطلاق"
     }
   },
   "api": {
-    "title": "API Reference",
-    "description": "Build integrations with our API"
+    "title": "مرجع واجهة برمجة التطبيقات",
+    "description": "ابنِ تكاملات مع واجهة برمجة التطبيقات لدينا"
   },
   "mcp": {
-    "title": "MCP Server",
-    "description": "Connect to your favorite LLM"
+    "title": "خادم MCP",
+    "description": "اتصل بنموذج الذكاء الاصطناعي المفضل لديك"
   },
   "roadmap": {
-    "title": "Roadmap",
-    "description": "See what's coming next"
+    "title": "خارطة الطريق",
+    "description": "اطلع على ما يأتي بعد ذلك"
   },
   "docs": {
-    "title": "Docs",
-    "description": "Learn how to use SWAY"
+    "title": "الدليل",
+    "description": "تعلّم كيفية استخدام SWAY"
   },
   "sourceCode": {
-    "title": "Source code",
-    "description": "Customize and ship your product"
+    "title": "الكود المصدري",
+    "description": "خصّص وأطلق منتجك"
   },
   "ai": {
-    "description": "Unlock productivity and innovation with SWAY's AI assistant. Get instant answers, automate tasks, and boost your workflow using advanced artificial intelligence—secure, reliable, and designed for modern teams.",
+    "description": "أطلق العنان للإنتاجية والابتكار مع مساعد SWAY الذكي. احصل على إجابات فورية، وأتمت المهام، وعزّز سير عملك باستخدام ذكاء اصطناعي متقدم — آمن وموثوق ومصمم للفرق الحديثة.",
     "prompt": {
-      "history": "Tell the history of the internet",
-      "capitals": "Quiz me on the world capitals",
-      "quantum": "Explain quantum computing",
-      "realWorld": "Describe a real-world AI case"
+      "history": "احكِ لي تاريخ الإنترنت",
+      "capitals": "اختبرني في عواصم العالم",
+      "quantum": "اشرح لي الحوسبة الكمية",
+      "realWorld": "اذكر مثالًا واقعيًا لتطبيق الذكاء الاصطناعي"
     },
-    "placeholder": "Ask a question...",
-    "cta": "Submit",
-    "thinking": "Thinking..."
+    "placeholder": "اطرح سؤالًا...",
+    "cta": "إرسال",
+    "thinking": "جارٍ التفكير..."
   },
   "setup": {
     "steps": {
       "step": {
         "start": {
-          "title": "This is a simple step",
-          "description": "You need to press Continue button to proceed to the next step"
+          "title": "هذه خطوة بسيطة",
+          "description": "اضغط زر متابعة للانتقال إلى الخطوة التالية"
         },
         "required": {
-          "title": "This is a required step",
-          "description": "You have to complete all the required fields to proceed to the next step",
+          "title": "هذه خطوة إلزامية",
+          "description": "عليك إكمال جميع الحقول المطلوبة للانتقال إلى الخطوة التالية",
           "fields": {
-            "data": "I understand that my data is private and encrypted",
-            "privacy": "I've read and agree to the <a>Privacy Policy</a>"
+            "data": "أفهم أن بياناتي خاصة ومشفرة",
+            "privacy": "قرأت <a>سياسة الخصوصية</a> وأوافق عليها"
           }
         },
         "paywall": {
-          "title": "This is a paywall step",
-          "description": "You can encourage users to purchase the product here or allow them to skip for free",
-          "cta": "Present paywall",
+          "title": "هذه خطوة جدار الدفع",
+          "description": "يمكنك تشجيع المستخدمين على شراء المنتج هنا أو السماح لهم بالتخطي مجانًا",
+          "cta": "عرض جدار الدفع",
           "state": {
-            "title": "Paywall state",
-            "description": "Live status updates from the paywall flow, including loading, completion, and errors.",
+            "title": "حالة جدار الدفع",
+            "description": "تحديثات مباشرة لحالة تدفق جدار الدفع، بما في ذلك التحميل والاكتمال والأخطاء.",
             "status": {
-              "opening": "Opening paywall…",
-              "dismissed": "Paywall dismissed",
-              "skipped": "Paywall skipped",
-              "error": "Paywall error",
-              "idle": "Paywall idle"
+              "opening": "جارٍ فتح جدار الدفع…",
+              "dismissed": "أُغلق جدار الدفع",
+              "skipped": "تم تخطي جدار الدفع",
+              "error": "خطأ في جدار الدفع",
+              "idle": "جدار الدفع خامل"
             }
           }
         }
@@ -260,50 +260,50 @@
   },
   "update": {
     "available": {
-      "title": "New update available!",
-      "description": "A new update is ready to be installed. Click below to install it or dismiss for later."
+      "title": "تحديث جديد متاح!",
+      "description": "التحديث الجديد جاهز للتثبيت. انقر أدناه لتثبيته أو أخّره لوقت لاحق."
     },
     "installing": {
-      "title": "Installing update...",
-      "description": "The update is being installed. Please wait a moment."
+      "title": "جارٍ تثبيت التحديث...",
+      "description": "يتم تثبيت التحديث الآن. انتظر لحظة من فضلك."
     }
   },
   "buyCta": {
-    "title": "This app can be yours.",
-    "description": "Customize, deploy and start earning $$$. In minutes.",
-    "link": "Get SWAY"
+    "title": "يمكنك امتلاك هذا التطبيق.",
+    "description": "خصّص، وانشر، وابدأ في جني $$$ — في دقائق.",
+    "link": "احصل على SWAY"
   },
   "waitlist": {
-    "label": "Waitlist",
-    "description": "Collect emails before official launch",
-    "title": "Get notified when we're launching",
-    "subtitle": "Drive interest, collect emails, and build momentum ahead of your launch",
-    "proof": "You're not alone, <highlight>1,500+</highlight> people joined!",
-    "submit": "Notify me",
+    "label": "قائمة الانتظار",
+    "description": "اجمع عناوين البريد قبل الإطلاق الرسمي",
+    "title": "احصل على إشعار عند إطلاقنا",
+    "subtitle": "أثير الاهتمام، واجمع عناوين البريد، وابنِ الزخم قبل إطلاقك",
+    "proof": "لست وحدك — انضم <highlight>1,500+</highlight> شخص!",
+    "submit": "أبلغني",
     "success": {
-      "title": "You're on the list!",
-      "description": "We'll notify you when we launch.",
-      "cta": "See ya!"
+      "title": "أنت على القائمة!",
+      "description": "سنبلغك عندما نطلق.",
+      "cta": "أراك قريبًا!"
     }
   },
   "newsletter": {
-    "label": "Newsletter",
-    "title": "Never miss an update",
-    "subtitle": "Product updates, launch tips, and practical advice - straight to your inbox",
-    "submit": "Subscribe",
+    "label": "النشرة البريدية",
+    "title": "لا تفوّت أي تحديث",
+    "subtitle": "تحديثات المنتج ونصائح الإطلاق والنصائح العملية — مباشرة إلى بريدك الوارد",
+    "submit": "اشترك",
     "success": {
-      "title": "You're subscribed!",
-      "description": "Thanks for joining. We'll keep you posted.",
-      "cta": "You're in!"
+      "title": "تم اشتراكك!",
+      "description": "شكرًا لانضمامك. سنوافيك بكل جديد.",
+      "cta": "أنت معنا!"
     }
   },
   "status": {
-    "operational": "All systems operational",
-    "degraded": "Systems degraded"
+    "operational": "جميع الأنظمة تعمل بشكل طبيعي",
+    "degraded": "تدهور أداء الأنظمة"
   },
   "featureFlags": {
     "demo": {
-      "banner": "Feature flag \"{{flag}}\" is enabled"
+      "banner": "خاصية \"{{flag}}\" مفعّلة"
     }
   }
 }
