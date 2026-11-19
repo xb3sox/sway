@@ -124,6 +124,11 @@ const upsertVoice = async (
     .onConflictDoUpdate({ target: userVoiceProfiles.userId, set: values });
 };
 
+/** Timed pause counts as paused while pausedUntil is in the future. */
+const isAutomationPaused = (settings: typeof automationSettings.$inferSelect) =>
+  settings.paused ||
+  (settings.pausedUntil !== null && settings.pausedUntil > new Date());
+
 const ensureAutomationSettings = async (userId: string) => {
   const [existing] = await db
     .select()
@@ -318,7 +323,7 @@ export const swayRouter = new Hono()
         const settings = await ensureAutomationSettings(userId);
         const plans = await getActiveDatePlans(userId);
         await reply(
-          `Automation: ${settings.paused ? "paused" : settings.mode} · Upcoming dates: ${plans.length}.`,
+          `Automation: ${isAutomationPaused(settings) ? "paused" : settings.mode} · Upcoming dates: ${plans.length}.`,
         );
         break;
       }
@@ -381,7 +386,7 @@ export const swayRouter = new Hono()
         // Telegram decisions go through the same gate and audit trail as the
         // HTTP route; /pause must stop approvals here too.
         const settings = await ensureAutomationSettings(userId);
-        if (settings.paused || settings.mode === "off") {
+        if (isAutomationPaused(settings) || settings.mode === "off") {
           await reply(
             "Automation is off or paused — switch it on in Settings first.",
           );
@@ -1166,7 +1171,7 @@ export const swayRouter = new Hono()
       }
 
       const settings = await ensureAutomationSettings(userId);
-      if (settings.paused || settings.mode === "off") {
+      if (isAutomationPaused(settings) || settings.mode === "off") {
         throw new HttpException(HttpStatusCode.FORBIDDEN, {
           code: "sway.automationPaused",
           message:
@@ -1515,7 +1520,13 @@ export const swayRouter = new Hono()
       .set({
         ...(body.mode ? { mode: body.mode } : {}),
         ...(body.dailyLimit ? { dailyLimit: body.dailyLimit } : {}),
-        ...(body.paused !== undefined ? { paused: body.paused } : {}),
+        ...(body.paused !== undefined
+          ? {
+              paused: body.paused,
+              // Un-pausing also clears a timed pause.
+              ...(body.paused ? {} : { pausedUntil: null }),
+            }
+          : {}),
         ...(body.pausedUntil
           ? { pausedUntil: new Date(body.pausedUntil) }
           : {}),

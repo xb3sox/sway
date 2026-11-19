@@ -1,0 +1,1 @@
+CREATE INDEX "sway_ai_usage_user_created_idx" ON "sway_ai_usage" USING btree ("user_id","created_at");
