@@ -157,6 +157,36 @@ export const automationPermissionUpdateSchema = z.object({
   allowed: z.boolean(),
 });
 
+export const automationRuleCreateSchema = z.object({
+  /** What starts the rule, e.g. "match_muted_48h" — a workflow-engine trigger id. */
+  trigger: z.string().min(1).max(60),
+  /** Structured guard data (e.g. {"platform":"hinge","maxPerDay":2}). */
+  conditions: z.record(z.string(), z.unknown()).default({}),
+  actionKey: z.string().min(1).max(60),
+  enabled: z.boolean().default(true),
+});
+
+export const automationRuleUpdateSchema = z.object({
+  trigger: z.string().min(1).max(60).optional(),
+  conditions: z.record(z.string(), z.unknown()).optional(),
+  actionKey: z.string().min(1).max(60).optional(),
+  enabled: z.boolean().optional(),
+});
+
+export const feedbackCreateSchema = z.object({
+  subjectType: z.enum([
+    "recommendation",
+    "suggestion",
+    "date_plan",
+    "profile_analysis",
+    "general",
+  ]),
+  subjectId: z.string().min(1).max(64).optional(),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().max(1000).optional(),
+  usedForLearning: z.boolean().default(true),
+});
+
 export type OnboardingRequest = z.infer<typeof onboardingRequestSchema>;
 export type ProfileUpsert = z.infer<typeof profileUpsertSchema>;
 export type MatchImport = z.infer<typeof matchImportSchema>;
@@ -166,3 +196,5 @@ export type RecommendationDecision = z.infer<
 >;
 export type DatePlanCreate = z.infer<typeof datePlanCreateSchema>;
 export type AutomationUpdate = z.infer<typeof automationUpdateSchema>;
+export type AutomationRuleCreate = z.infer<typeof automationRuleCreateSchema>;
+export type FeedbackCreate = z.infer<typeof feedbackCreateSchema>;
