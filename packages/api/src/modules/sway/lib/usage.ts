@@ -1,5 +1,5 @@
 import { resolveProvider, runHeuristic, runTask } from "@workspace/ai";
-import { and, count, eq, gte, ne } from "@workspace/db";
+import { and, count, eq, gte, ne, sql } from "@workspace/db";
 import { aiUsage, automationSettings } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
@@ -7,12 +7,13 @@ import { HttpException } from "@workspace/shared/utils";
 
 import type { TaskInput, TaskName, TaskOutput } from "@workspace/ai";
 
-/** Model-backed AI actions used today vs the user's configured daily limit. */
-export const getUsageToday = async (userId: string) => {
+type DbRunner = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+const usedTodayFor = async (userId: string, run: DbRunner) => {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
-  const [usageRow] = await db
+  const [usageRow] = await run
     .select({ value: count() })
     .from(aiUsage)
     .where(
@@ -23,15 +24,24 @@ export const getUsageToday = async (userId: string) => {
         ne(aiUsage.engine, "heuristic"),
       ),
     );
-  const usedToday = usageRow?.value ?? 0;
+  return usageRow?.value ?? 0;
+};
 
-  const [settings] = await db
+const dailyLimitFor = async (userId: string, run: DbRunner) => {
+  const [settings] = await run
     .select({ dailyLimit: automationSettings.dailyLimit })
     .from(automationSettings)
     .where(eq(automationSettings.userId, userId))
     .limit(1);
+  return settings?.dailyLimit ?? 20;
+};
 
-  const dailyLimit = settings?.dailyLimit ?? 20;
+/** Model-backed AI actions used today vs the user's configured daily limit. */
+export const getUsageToday = async (userId: string) => {
+  const [usedToday, dailyLimit] = await Promise.all([
+    usedTodayFor(userId, db),
+    dailyLimitFor(userId, db),
+  ]);
 
   return { usedToday, dailyLimit, limitReached: usedToday >= dailyLimit };
 };
@@ -80,25 +90,81 @@ export const runSwayTask = async <T extends TaskName>({
     };
   }
 
-  const { usedToday, dailyLimit } = await getUsageToday(userId);
+  // Reserve a slot atomically: parallel requests serialize on a per-user
+  // advisory lock, so N concurrent calls cannot all pass the count check
+  // before any usage row lands. The reserved row is filled in with the real
+  // result after the run; a crash between reserve and update costs one slot.
+  const reservedId = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${userId})::bigint)`,
+    );
 
-  if (usedToday >= dailyLimit) {
-    throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
-      code: "sway.dailyLimitReached",
-      message: `Daily AI limit reached (${usedToday}/${dailyLimit}). It resets tomorrow.`,
-    });
+    const [usedToday, dailyLimit] = await Promise.all([
+      usedTodayFor(userId, tx),
+      dailyLimitFor(userId, tx),
+    ]);
+
+    if (usedToday >= dailyLimit) {
+      throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
+        code: "sway.dailyLimitReached",
+        message: `Daily AI limit reached (${usedToday}/${dailyLimit}). It resets tomorrow.`,
+      });
+    }
+
+    const [reserved] = await tx
+      .insert(aiUsage)
+      .values({
+        userId,
+        task,
+        engine: "reserved",
+        model: null,
+        tokensIn: 0,
+        tokensOut: 0,
+        latencyMs: 0,
+        ok: false,
+      })
+      .returning({ id: aiUsage.id });
+
+    if (!reserved) {
+      throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, {
+        code: "sway.aiUsageFailed",
+      });
+    }
+    return reserved.id;
+  });
+
+  try {
+    const result = await runTask(task, input);
+    // Awaited so the daily limit sees this call before the next one in a loop.
+    await db
+      .update(aiUsage)
+      .set({
+        engine: result.engine,
+        model: result.model,
+        tokensIn: result.tokensIn,
+        tokensOut: result.tokensOut,
+        latencyMs: result.latencyMs,
+        ok: result.ok,
+      })
+      .where(eq(aiUsage.id, reservedId));
+
+    return {
+      data: result.data,
+      engine: result.engine,
+      model: result.model,
+      notes: result.notes,
+    };
+  } catch (error) {
+    // Unexpected failure before any model ran (e.g. input validation inside
+    // the AI package) — refund the reserved slot.
+    await db
+      .delete(aiUsage)
+      .where(eq(aiUsage.id, reservedId))
+      .catch(() => {
+        // Refund must never mask the original error.
+      });
+    throw error;
   }
-
-  const result = await runTask(task, input);
-  // Awaited so the daily limit sees this call before the next one in a loop.
-  await recordUsage(userId, task, result);
-
-  return {
-    data: result.data,
-    engine: result.engine,
-    model: result.model,
-    notes: result.notes,
-  };
 };
 
 const recordUsage = <T extends TaskName>(
