@@ -1431,6 +1431,27 @@ export const swayRouter = new Hono()
     const body = c.req.valid("json");
     await requireMatch(body.matchId, userId);
 
+    // Same content for the same match is almost always a double-submit —
+    // reject instead of accumulating identical rows.
+    const [existing] = await db
+      .select({ id: matchMemories.id })
+      .from(matchMemories)
+      .where(
+        and(
+          eq(matchMemories.userId, userId),
+          eq(matchMemories.matchId, body.matchId),
+          eq(matchMemories.content, body.content),
+        ),
+      )
+      .limit(1);
+
+    if (existing) {
+      throw new HttpException(HttpStatusCode.CONFLICT, {
+        code: "sway.duplicateMemory",
+        message: "You already saved this exact memory for this match.",
+      });
+    }
+
     const [created] = await db
       .insert(matchMemories)
       .values({
