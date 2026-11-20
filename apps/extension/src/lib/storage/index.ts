@@ -8,6 +8,7 @@ import type { WxtStorageItem } from "wxt/utils/storage";
 
 export const StorageKey = {
   THEME: "local:theme",
+  PAGE_SYNC: "local:pageSyncEnabled",
 } as const;
 
 export type StorageKey = (typeof StorageKey)[keyof typeof StorageKey];
@@ -16,6 +17,10 @@ const storage = {
   [StorageKey.THEME]: browserStorage.defineItem<ThemeConfig>(StorageKey.THEME, {
     fallback: appConfig.theme,
   }),
+  [StorageKey.PAGE_SYNC]: browserStorage.defineItem<boolean>(
+    StorageKey.PAGE_SYNC,
+    { fallback: true },
+  ),
 } as const;
 
 type Value<T extends StorageKey> =

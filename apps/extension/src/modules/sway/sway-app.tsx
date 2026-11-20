@@ -42,6 +42,8 @@ import { appConfig } from "~/config/app";
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 
+import { PageSyncCard } from "./page-sync";
+
 // The shared screens fetch through the injected client; the extension shell
 // wires the extension client (EXTENSION platform header) once at module load.
 setSwayApiClient(api);
@@ -189,6 +191,7 @@ export const SwayApp = () => {
     <SwayShellProvider value={shellValue}>
       {gate ?? (
         <>
+          <PageSyncCard />
           <nav
             aria-label={t("brand.name")}
             className="bg-background/95 sticky top-0 z-10 flex items-stretch gap-1 border-b px-2 py-2 backdrop-blur"

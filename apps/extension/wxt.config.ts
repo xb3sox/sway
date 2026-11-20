@@ -30,11 +30,18 @@ const svgJsxTransformPlugin = (): Plugin => ({
 export default defineConfig({
   manifest: async () => {
     const { appConfig } = await import("./src/config/app");
+    const { TINDER_MATCH_PATTERNS } =
+      await import("./src/modules/sway/platforms/tinder");
     const site = URL.canParse(appConfig.url) ? new URL(appConfig.url) : null;
     return {
       name: appConfig.name,
       permissions: ["storage", "cookies"],
-      host_permissions: site ? [`${site.protocol}//${site.hostname}/*`] : [],
+      // The product's own backend plus one host per supported platform
+      // adapter (assisted page access). Host permission is required for the
+      // content script to answer the side panel's read request.
+      host_permissions: site
+        ? [`${site.protocol}//${site.hostname}/*`, ...TINDER_MATCH_PATTERNS]
+        : [...TINDER_MATCH_PATTERNS],
       browser_specific_settings: {
         gecko: {
           strict_min_version: "140.0",

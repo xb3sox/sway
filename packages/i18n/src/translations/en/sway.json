@@ -264,5 +264,16 @@
     "refreshSession": "I've signed in — refresh",
     "openFullView": "Open side panel",
     "back": "Back to conversations"
+  },
+  "pageSync": {
+    "title": "Tinder sync",
+    "syncing": "Reading this page…",
+    "syncedMessages": "Synced {{count}} new message(s) with {{name}}.",
+    "upToDate": "{{name}} is up to date — nothing new to import.",
+    "unsupported": "Connected to Tinder. Open a conversation to sync it.",
+    "error": "Couldn't read this page — paste the messages manually.",
+    "resync": "Sync again",
+    "toggleAria": "Pause or resume Tinder page sync",
+    "paused": "Page sync paused"
   }
 }

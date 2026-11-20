@@ -264,5 +264,16 @@
     "refreshSession": "Ya inicié sesión — actualizar",
     "openFullView": "Abrir panel lateral",
     "back": "Volver a conversaciones"
+  },
+  "pageSync": {
+    "title": "Sincronización de Tinder",
+    "syncing": "Leyendo esta página…",
+    "syncedMessages": "Sincronizados {{count}} mensaje(s) nuevos con {{name}}.",
+    "upToDate": "{{name}} está al día — nada nuevo que importar.",
+    "unsupported": "Conectado a Tinder. Abre una conversación para sincronizarla.",
+    "error": "No se pudo leer esta página — pega los mensajes manualmente.",
+    "resync": "Sincronizar de nuevo",
+    "toggleAria": "Pausar o reanudar la sincronización de páginas de Tinder",
+    "paused": "Sincronización de páginas en pausa"
   }
 }
