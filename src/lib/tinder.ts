@@ -1,0 +1,98 @@
+/**
+ * Tinder DOM adapter. Selectors come from live recon (2026-11) and lean on
+ * stable BEM-ish blocks + ARIA, never hashed utility classes. Read-only
+ * unless an explicit swipe is requested by the engine.
+ */
+
+const COMPOSER = 'textarea[placeholder="Type a message"]';
+
+export const isConversationPage = (url: string) =>
+  /\/app\/messages\/[0-9a-fA-F]{24}/.test(url);
+
+export const isRecsPage = (url: string) =>
+  /\/app\/(recs|likes|matches)?\/?$/.test(new URL(url).pathname) ||
+  url.includes("/app/recs");
+
+/** The open thread's match name from the chat header nav. */
+export const currentMatchName = (doc: Document) => {
+  const nav = [
+    ...doc.querySelectorAll(
+      'nav[aria-label]:not([aria-label="Navigation Bar"])',
+    ),
+  ].at(-1);
+
+  return nav?.getAttribute("aria-label")?.trim() ?? "";
+};
+
+export const tinderMatchId = (url: string) =>
+  url.match(/\/app\/messages\/([0-9a-fA-F]{24})/)?.[1] ?? "";
+
+/** Extracts the visible thread of the open conversation, oldest first. */
+export const extractThread = (doc: Document) => {
+  const articles = [
+    ...doc.querySelectorAll('ol[aria-label="Messages"] div[role="article"]'),
+  ].slice(-100);
+
+  return articles.flatMap((article) => {
+    const content = article.querySelector("div.msg span.text")?.textContent?.trim();
+
+    if (!content) {
+      return [];
+    }
+
+    const marker = article.querySelector("strong.Hidden")?.textContent?.trim() ?? "";
+    const role: "me" | "them" = marker.startsWith("You")
+      ? "me"
+      : article.querySelector('[class*="msgBackground--received"]')
+        ? "them"
+        : "me";
+    const sentAt =
+      article.querySelector("time[datetime]")?.getAttribute("datetime") ??
+      undefined;
+
+    return [{ role, content, sentAt }];
+  });
+};
+
+export interface RecsProfile {
+  fingerprint: string;
+  text: string;
+}
+
+/** The discovery stack is present and a profile is showing. */
+export const hasRecsCard = (doc: Document) =>
+  /Open Profile|Super Like/.test(doc.body.innerText) &&
+  Boolean(doc.querySelector("main img"));
+
+export const recsFingerprint = (doc: Document) =>
+  (doc.querySelector("main")?.textContent ?? "").slice(0, 400);
+
+export const recsProfileText = (doc: Document) =>
+  doc.querySelector("main")?.textContent ?? "";
+
+export type SwipeDirection = "like" | "pass";
+
+/** Uses the platform's own keyboard shortcut (← Nope, → Like). */
+export const dispatchSwipe = (
+  doc: Document,
+  direction: SwipeDirection,
+): void => {
+  const key = direction === "like" ? "ArrowRight" : "ArrowLeft";
+
+  for (const type of ["keydown", "keyup"] as const) {
+    doc.dispatchEvent(
+      new KeyboardEvent(type, { key, bubbles: true, cancelable: true }),
+    );
+  }
+};
+
+export const composerRect = (doc: Document) => {
+  const composer = doc.querySelector<HTMLTextAreaElement>(COMPOSER);
+
+  if (!composer) {
+    return null;
+  }
+
+  const rect = composer.getBoundingClientRect();
+  return { top: rect.top, left: rect.left, width: rect.width };
+};
