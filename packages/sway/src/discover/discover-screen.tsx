@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
@@ -29,14 +28,9 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import { pathsConfig } from "~/config/paths";
-import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
-import { EmptyState } from "~/modules/sway/components/empty-state";
-import {
-  invalidateSway,
-  swayMutations,
-  swayQueries,
-} from "~/modules/sway/lib/api";
+import { EmptyState } from "../components/empty-state";
+import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
+import { SwayPage, useSwayShell } from "../shell";
 
 type DatingProfileData = {
   displayName: string;
@@ -63,7 +57,7 @@ const profilePayload = (
 
 export const DiscoverScreen = () => {
   const { t } = useTranslation("sway");
-  const router = useRouter();
+  const { navigate } = useSwayShell();
   const queryClient = useQueryClient();
 
   const profile = useQuery(swayQueries.profile.get());
@@ -167,9 +161,7 @@ export const DiscoverScreen = () => {
     ...swayMutations.conversations.create,
     onSuccess: (conversation) => {
       invalidateSway(queryClient);
-      router.push(
-        pathsConfig.dashboard.user.conversations.conversation(conversation.id),
-      );
+      navigate("conversations", conversation.id);
     },
     onError: () => toast.add({ title: t("errors.generic"), type: "error" }),
   });
@@ -180,7 +172,7 @@ export const DiscoverScreen = () => {
   const effectiveBio = bio ?? current?.bio ?? "";
 
   return (
-    <div className={dashboardPageClassName}>
+    <SwayPage>
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">
           {t("discover.title")}
@@ -513,6 +505,6 @@ export const DiscoverScreen = () => {
           </div>
         )}
       </section>
-    </div>
+    </SwayPage>
   );
 };

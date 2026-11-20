@@ -30,11 +30,7 @@ import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import {
-  invalidateSway,
-  swayMutations,
-  swayQueries,
-} from "~/modules/sway/lib/api";
+import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
 
 const MODES = ["ask", "auto", "off"] as const;
 

@@ -689,6 +689,9 @@ importers:
       '@workspace/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@workspace/sway':
+        specifier: workspace:*
+        version: link:../../packages/sway
       '@workspace/ui':
         specifier: workspace:*
         version: link:../../packages/ui/shared
@@ -1663,6 +1666,43 @@ importers:
         specifier: workspace:*
         version: link:../shared
     devDependencies:
+      '@workspace/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/typescript
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  packages/sway:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.102.8(react@19.3.0)
+      '@workspace/api':
+        specifier: workspace:*
+        version: link:../api
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@workspace/ui':
+        specifier: workspace:*
+        version: link:../ui/shared
+      '@workspace/ui-web':
+        specifier: workspace:*
+        version: link:../ui/web
+      hono:
+        specifier: 4.13.18
+        version: 4.13.18
+      lucide-react:
+        specifier: 1.30.0
+        version: 1.30.0(react@19.3.0)
+      react:
+        specifier: catalog:react19
+        version: 19.3.0
+    devDependencies:
+      '@types/react':
+        specifier: catalog:react19
+        version: 19.3.0
       '@workspace/tsconfig':
         specifier: workspace:*
         version: link:../../tooling/typescript

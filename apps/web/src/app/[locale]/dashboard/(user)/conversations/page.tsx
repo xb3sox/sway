@@ -1,5 +1,7 @@
+import { ConversationsScreen } from "@workspace/sway";
+
 import { getMetadata } from "~/lib/metadata";
-import { ConversationsScreen } from "~/modules/sway/conversations/conversations-screen";
+import { SwayShell } from "~/modules/sway/shell";
 
 export const generateMetadata = getMetadata({
   title: "sway:nav.conversations",
@@ -7,5 +9,9 @@ export const generateMetadata = getMetadata({
 });
 
 export default function ConversationsPage() {
-  return <ConversationsScreen />;
+  return (
+    <SwayShell>
+      <ConversationsScreen />
+    </SwayShell>
+  );
 }

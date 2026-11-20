@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
@@ -16,19 +15,18 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
-import { EmptyState } from "~/modules/sway/components/empty-state";
-import { EngineBadge } from "~/modules/sway/components/engine-badge";
-import {
-  invalidateSway,
-  swayMutations,
-  swayQueries,
-} from "~/modules/sway/lib/api";
+import { EmptyState } from "../components/empty-state";
+import { EngineBadge } from "../components/engine-badge";
+import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
+import { SwayPage } from "../shell";
 
-export const ConversationDetail = () => {
+export const ConversationDetail = ({
+  conversationId,
+}: {
+  /** The shells own routing; the selected conversation id is passed in. */
+  readonly conversationId: string;
+}) => {
   const { t } = useTranslation("sway");
-  const params = useParams<{ conversationId: string }>();
-  const conversationId = params.conversationId;
   const queryClient = useQueryClient();
 
   const detail = useQuery(swayQueries.conversations.get(conversationId));
@@ -117,7 +115,7 @@ export const ConversationDetail = () => {
   const messagesEmpty = messages.length === 0;
 
   return (
-    <div className={dashboardPageClassName}>
+    <SwayPage>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight break-words">
@@ -342,6 +340,6 @@ export const ConversationDetail = () => {
           </Button>
         </div>
       </section>
-    </div>
+    </SwayPage>
   );
 };

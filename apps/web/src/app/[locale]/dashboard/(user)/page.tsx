@@ -1,5 +1,7 @@
+import { TodayScreen } from "@workspace/sway";
+
 import { getMetadata } from "~/lib/metadata";
-import { TodayScreen } from "~/modules/sway/today/today-screen";
+import { SwayShell } from "~/modules/sway/shell";
 
 export const generateMetadata = getMetadata({
   title: "sway:nav.today",
@@ -7,5 +9,9 @@ export const generateMetadata = getMetadata({
 });
 
 export default function TodayPage() {
-  return <TodayScreen />;
+  return (
+    <SwayShell>
+      <TodayScreen />
+    </SwayShell>
+  );
 }
