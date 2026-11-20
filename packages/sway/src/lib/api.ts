@@ -6,11 +6,14 @@ import {
 
 import { handle } from "@workspace/api/utils";
 
-import { api } from "~/lib/api/client";
+import { getSwayApiClient } from "./client";
 
+import type { SwayApiClient } from "./client";
 import type { InferRequestType } from "hono/client";
 
 const KEY = "sway";
+
+type SwayRouter = SwayApiClient["sway"];
 
 /** Invalidate every SWAY query after a mutation. */
 export const invalidateSway = (
@@ -22,20 +25,20 @@ const queries = {
     list: () =>
       queryOptions({
         queryKey: [KEY, "recommendations"],
-        queryFn: () => handle(api.sway.recommendations.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.recommendations.$get)(),
       }),
   },
   matches: {
     list: () =>
       queryOptions({
         queryKey: [KEY, "matches"],
-        queryFn: () => handle(api.sway.matches.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.matches.$get)(),
       }),
     get: (id: string) =>
       queryOptions({
         queryKey: [KEY, "matches", id],
         queryFn: () =>
-          handle(api.sway.matches[":id"].$get)({
+          handle(getSwayApiClient().sway.matches[":id"].$get)({
             param: { id },
           }),
       }),
@@ -44,13 +47,13 @@ const queries = {
     list: () =>
       queryOptions({
         queryKey: [KEY, "conversations"],
-        queryFn: () => handle(api.sway.conversations.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.conversations.$get)(),
       }),
     get: (id: string) =>
       queryOptions({
         queryKey: [KEY, "conversations", id],
         queryFn: () =>
-          handle(api.sway.conversations[":id"].$get)({
+          handle(getSwayApiClient().sway.conversations[":id"].$get)({
             param: { id },
           }),
       }),
@@ -59,21 +62,21 @@ const queries = {
     list: () =>
       queryOptions({
         queryKey: [KEY, "dates"],
-        queryFn: () => handle(api.sway.dates.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.dates.$get)(),
       }),
   },
   profile: {
     get: () =>
       queryOptions({
         queryKey: [KEY, "profile"],
-        queryFn: () => handle(api.sway.profile.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.profile.$get)(),
       }),
   },
   preferences: {
     get: () =>
       queryOptions({
         queryKey: [KEY, "preferences"],
-        queryFn: () => handle(api.sway.preferences.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.preferences.$get)(),
       }),
   },
   memory: {
@@ -81,7 +84,7 @@ const queries = {
       queryOptions({
         queryKey: [KEY, "memory", matchId ?? "all"],
         queryFn: () =>
-          handle(api.sway.memory.$get)({
+          handle(getSwayApiClient().sway.memory.$get)({
             query: matchId ? { matchId } : {},
           }),
       }),
@@ -90,28 +93,28 @@ const queries = {
     get: () =>
       queryOptions({
         queryKey: [KEY, "automation"],
-        queryFn: () => handle(api.sway.automation.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.automation.$get)(),
       }),
   },
   automationRules: {
     list: () =>
       queryOptions({
         queryKey: [KEY, "automation", "rules"],
-        queryFn: () => handle(api.sway.automation.rules.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.automation.rules.$get)(),
       }),
   },
   usage: {
     today: () =>
       queryOptions({
         queryKey: [KEY, "usage"],
-        queryFn: () => handle(api.sway.usage.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.usage.$get)(),
       }),
   },
   telegram: {
     status: () =>
       queryOptions({
         queryKey: [KEY, "telegram"],
-        queryFn: () => handle(api.sway.telegram.status.$get)(),
+        queryFn: () => handle(getSwayApiClient().sway.telegram.status.$get)(),
       }),
   },
 };
@@ -122,38 +125,39 @@ const mutations = {
   onboarding: {
     complete: mutationOptions({
       mutationKey: [KEY, "onboarding"],
-      mutationFn: (json: JsonOf<typeof api.sway.onboarding.$post>) =>
-        handle(api.sway.onboarding.$post)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["onboarding"]["$post"]>) =>
+        handle(getSwayApiClient().sway.onboarding.$post)({ json }),
     }),
   },
   profile: {
     upsert: mutationOptions({
       mutationKey: [KEY, "profile"],
-      mutationFn: (json: JsonOf<typeof api.sway.profile.$put>) =>
-        handle(api.sway.profile.$put)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["profile"]["$put"]>) =>
+        handle(getSwayApiClient().sway.profile.$put)({ json }),
     }),
     analyze: mutationOptions({
       mutationKey: [KEY, "profile", "analyze"],
-      mutationFn: () => handle(api.sway.profile.analyze.$post)(),
+      mutationFn: () => handle(getSwayApiClient().sway.profile.analyze.$post)(),
     }),
     improveBio: mutationOptions({
       mutationKey: [KEY, "profile", "improve-bio"],
-      mutationFn: () => handle(api.sway.profile["improve-bio"].$post)(),
+      mutationFn: () =>
+        handle(getSwayApiClient().sway.profile["improve-bio"].$post)(),
     }),
   },
   matches: {
     create: mutationOptions({
       mutationKey: [KEY, "matches", "create"],
-      mutationFn: (json: JsonOf<typeof api.sway.matches.$post>) =>
-        handle(api.sway.matches.$post)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["matches"]["$post"]>) =>
+        handle(getSwayApiClient().sway.matches.$post)({ json }),
     }),
     updateStatus: mutationOptions({
       mutationKey: [KEY, "matches", "status"],
       mutationFn: (input: {
         id: string;
-        status: JsonOf<(typeof api.sway.matches)[":id"]["$patch"]>["status"];
+        status: JsonOf<SwayRouter["matches"][":id"]["$patch"]>["status"];
       }) =>
-        handle(api.sway.matches[":id"].$patch)({
+        handle(getSwayApiClient().sway.matches[":id"].$patch)({
           param: { id: input.id },
           json: { status: input.status },
         }),
@@ -163,7 +167,7 @@ const mutations = {
     create: mutationOptions({
       mutationKey: [KEY, "conversations", "create"],
       mutationFn: (matchId: string) =>
-        handle(api.sway.matches[":id"].conversation.$post)({
+        handle(getSwayApiClient().sway.matches[":id"].conversation.$post)({
           param: { id: matchId },
         }),
     }),
@@ -171,11 +175,9 @@ const mutations = {
       mutationKey: [KEY, "conversations", "message"],
       mutationFn: (input: {
         id: string;
-        json: JsonOf<
-          (typeof api.sway.conversations)[":id"]["messages"]["$post"]
-        >;
+        json: JsonOf<SwayRouter["conversations"][":id"]["messages"]["$post"]>;
       }) =>
-        handle(api.sway.conversations[":id"].messages.$post)({
+        handle(getSwayApiClient().sway.conversations[":id"].messages.$post)({
           param: { id: input.id },
           json: input.json,
         }),
@@ -184,11 +186,9 @@ const mutations = {
       mutationKey: [KEY, "conversations", "suggest"],
       mutationFn: (input: {
         id: string;
-        json: JsonOf<
-          (typeof api.sway.conversations)[":id"]["suggest"]["$post"]
-        >;
+        json: JsonOf<SwayRouter["conversations"][":id"]["suggest"]["$post"]>;
       }) =>
-        handle(api.sway.conversations[":id"].suggest.$post)({
+        handle(getSwayApiClient().sway.conversations[":id"].suggest.$post)({
           param: { id: input.id },
           json: input.json,
         }),
@@ -196,7 +196,7 @@ const mutations = {
     summarize: mutationOptions({
       mutationKey: [KEY, "conversations", "summarize"],
       mutationFn: (id: string) =>
-        handle(api.sway.conversations[":id"].summarize.$post)({
+        handle(getSwayApiClient().sway.conversations[":id"].summarize.$post)({
           param: { id },
         }),
     }),
@@ -204,17 +204,16 @@ const mutations = {
   recommendations: {
     refresh: mutationOptions({
       mutationKey: [KEY, "recommendations", "refresh"],
-      mutationFn: () => handle(api.sway.recommendations.refresh.$post)(),
+      mutationFn: () =>
+        handle(getSwayApiClient().sway.recommendations.refresh.$post)(),
     }),
     decide: mutationOptions({
       mutationKey: [KEY, "recommendations", "decision"],
       mutationFn: (input: {
         id: string;
-        json: JsonOf<
-          (typeof api.sway.recommendations)[":id"]["decision"]["$post"]
-        >;
+        json: JsonOf<SwayRouter["recommendations"][":id"]["decision"]["$post"]>;
       }) =>
-        handle(api.sway.recommendations[":id"].decision.$post)({
+        handle(getSwayApiClient().sway.recommendations[":id"].decision.$post)({
           param: { id: input.id },
           json: input.json,
         }),
@@ -223,16 +222,16 @@ const mutations = {
   dates: {
     create: mutationOptions({
       mutationKey: [KEY, "dates", "create"],
-      mutationFn: (json: JsonOf<typeof api.sway.dates.$post>) =>
-        handle(api.sway.dates.$post)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["dates"]["$post"]>) =>
+        handle(getSwayApiClient().sway.dates.$post)({ json }),
     }),
     update: mutationOptions({
       mutationKey: [KEY, "dates", "update"],
       mutationFn: (input: {
         id: string;
-        json: JsonOf<(typeof api.sway.dates)[":id"]["$patch"]>;
+        json: JsonOf<SwayRouter["dates"][":id"]["$patch"]>;
       }) =>
-        handle(api.sway.dates[":id"].$patch)({
+        handle(getSwayApiClient().sway.dates[":id"].$patch)({
           param: { id: input.id },
           json: input.json,
         }),
@@ -241,54 +240,58 @@ const mutations = {
   memory: {
     create: mutationOptions({
       mutationKey: [KEY, "memory", "create"],
-      mutationFn: (json: JsonOf<typeof api.sway.memory.$post>) =>
-        handle(api.sway.memory.$post)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["memory"]["$post"]>) =>
+        handle(getSwayApiClient().sway.memory.$post)({ json }),
     }),
     remove: mutationOptions({
       mutationKey: [KEY, "memory", "remove"],
       mutationFn: (id: string) =>
-        handle(api.sway.memory[":id"].$delete)({ param: { id } }),
+        handle(getSwayApiClient().sway.memory[":id"].$delete)({
+          param: { id },
+        }),
     }),
   },
   boundaries: {
     create: mutationOptions({
       mutationKey: [KEY, "boundaries", "create"],
-      mutationFn: (json: JsonOf<typeof api.sway.boundaries.$post>) =>
-        handle(api.sway.boundaries.$post)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["boundaries"]["$post"]>) =>
+        handle(getSwayApiClient().sway.boundaries.$post)({ json }),
     }),
     remove: mutationOptions({
       mutationKey: [KEY, "boundaries", "remove"],
       mutationFn: (id: string) =>
-        handle(api.sway.boundaries[":id"].$delete)({ param: { id } }),
+        handle(getSwayApiClient().sway.boundaries[":id"].$delete)({
+          param: { id },
+        }),
     }),
   },
   voice: {
     update: mutationOptions({
       mutationKey: [KEY, "voice"],
-      mutationFn: (json: JsonOf<typeof api.sway.voice.$patch>) =>
-        handle(api.sway.voice.$patch)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["voice"]["$patch"]>) =>
+        handle(getSwayApiClient().sway.voice.$patch)({ json }),
     }),
   },
   automation: {
     update: mutationOptions({
       mutationKey: [KEY, "automation", "update"],
-      mutationFn: (json: JsonOf<typeof api.sway.automation.$patch>) =>
-        handle(api.sway.automation.$patch)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["automation"]["$patch"]>) =>
+        handle(getSwayApiClient().sway.automation.$patch)({ json }),
     }),
   },
   automationRules: {
     create: mutationOptions({
       mutationKey: [KEY, "automation", "rules", "create"],
-      mutationFn: (json: JsonOf<typeof api.sway.automation.rules.$post>) =>
-        handle(api.sway.automation.rules.$post)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["automation"]["rules"]["$post"]>) =>
+        handle(getSwayApiClient().sway.automation.rules.$post)({ json }),
     }),
     update: mutationOptions({
       mutationKey: [KEY, "automation", "rules", "update"],
       mutationFn: (input: {
         id: string;
-        json: JsonOf<(typeof api.sway.automation.rules)[":id"]["$patch"]>;
+        json: JsonOf<SwayRouter["automation"]["rules"][":id"]["$patch"]>;
       }) =>
-        handle(api.sway.automation.rules[":id"].$patch)({
+        handle(getSwayApiClient().sway.automation.rules[":id"].$patch)({
           param: { id: input.id },
           json: input.json,
         }),
@@ -296,31 +299,35 @@ const mutations = {
     remove: mutationOptions({
       mutationKey: [KEY, "automation", "rules", "remove"],
       mutationFn: (id: string) =>
-        handle(api.sway.automation.rules[":id"].$delete)({ param: { id } }),
+        handle(getSwayApiClient().sway.automation.rules[":id"].$delete)({
+          param: { id },
+        }),
     }),
   },
   feedback: {
     create: mutationOptions({
       mutationKey: [KEY, "feedback", "create"],
-      mutationFn: (json: JsonOf<typeof api.sway.feedback.$post>) =>
-        handle(api.sway.feedback.$post)({ json }),
+      mutationFn: (json: JsonOf<SwayRouter["feedback"]["$post"]>) =>
+        handle(getSwayApiClient().sway.feedback.$post)({ json }),
     }),
   },
   telegram: {
     link: mutationOptions({
       mutationKey: [KEY, "telegram", "link"],
-      mutationFn: () => handle(api.sway.telegram.link.$post)(),
+      mutationFn: () => handle(getSwayApiClient().sway.telegram.link.$post)(),
     }),
     unlink: mutationOptions({
       mutationKey: [KEY, "telegram", "unlink"],
-      mutationFn: () => handle(api.sway.telegram.link.$delete)(),
+      mutationFn: () => handle(getSwayApiClient().sway.telegram.link.$delete)(),
     }),
   },
   privacy: {
     deleteData: mutationOptions({
       mutationKey: [KEY, "privacy", "delete"],
       mutationFn: () =>
-        handle(api.sway.privacy.delete.$post)({ json: { confirm: "DELETE" } }),
+        handle(getSwayApiClient().sway.privacy.delete.$post)({
+          json: { confirm: "DELETE" },
+        }),
     }),
   },
 };

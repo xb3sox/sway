@@ -9,11 +9,9 @@ import { Button } from "@workspace/ui-web/button";
 import { Card, CardContent } from "@workspace/ui-web/card";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
-import { pathsConfig } from "~/config/paths";
-import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
-import { TurboLink as Link } from "~/modules/common/turbo-link";
-import { EmptyState } from "~/modules/sway/components/empty-state";
-import { swayQueries } from "~/modules/sway/lib/api";
+import { EmptyState } from "../components/empty-state";
+import { swayQueries } from "../lib/api";
+import { SwayLink, SwayPage } from "../shell";
 
 export const ConversationsScreen = () => {
   const { t, i18n } = useTranslation("sway");
@@ -23,7 +21,7 @@ export const ConversationsScreen = () => {
   const data = conversations.data ?? [];
 
   return (
-    <div className={dashboardPageClassName}>
+    <SwayPage>
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">
           {t("conversations.title")}
@@ -45,10 +43,7 @@ export const ConversationsScreen = () => {
                 {t("conversations.startFromMatch")}
               </span>
             ) : (
-              <Button
-                size="sm"
-                render={<Link href={pathsConfig.dashboard.user.discover} />}
-              >
+              <Button size="sm" render={<SwayLink dest="discover" />}>
                 {t("discover.addMatch")}
               </Button>
             )
@@ -57,11 +52,10 @@ export const ConversationsScreen = () => {
       ) : (
         <div className="flex flex-col gap-2">
           {data.map((conversation) => (
-            <Link
+            <SwayLink
               key={conversation.id}
-              href={pathsConfig.dashboard.user.conversations.conversation(
-                conversation.id,
-              )}
+              dest="conversations"
+              conversationId={conversation.id}
             >
               <Card className="hover:bg-accent/40 transition-colors">
                 <CardContent className="flex items-center justify-between gap-3 px-4 py-3">
@@ -95,10 +89,10 @@ export const ConversationsScreen = () => {
                   </div>
                 </CardContent>
               </Card>
-            </Link>
+            </SwayLink>
           ))}
         </div>
       )}
-    </div>
+    </SwayPage>
   );
 };

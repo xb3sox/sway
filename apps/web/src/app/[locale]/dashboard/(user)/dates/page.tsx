@@ -1,5 +1,7 @@
+import { DatesScreen } from "@workspace/sway";
+
 import { getMetadata } from "~/lib/metadata";
-import { DatesScreen } from "~/modules/sway/dates/dates-screen";
+import { SwayShell } from "~/modules/sway/shell";
 
 export const generateMetadata = getMetadata({
   title: "sway:nav.dates",
@@ -7,5 +9,9 @@ export const generateMetadata = getMetadata({
 });
 
 export default function DatesPage() {
-  return <DatesScreen />;
+  return (
+    <SwayShell>
+      <DatesScreen />
+    </SwayShell>
+  );
 }

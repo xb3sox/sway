@@ -19,16 +19,10 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import { pathsConfig } from "~/config/paths";
-import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
-import { TurboLink as Link } from "~/modules/common/turbo-link";
-import { EmptyState } from "~/modules/sway/components/empty-state";
-import { EngineBadge } from "~/modules/sway/components/engine-badge";
-import {
-  invalidateSway,
-  swayMutations,
-  swayQueries,
-} from "~/modules/sway/lib/api";
+import { EmptyState } from "../components/empty-state";
+import { EngineBadge } from "../components/engine-badge";
+import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
+import { SwayLink, SwayPage } from "../shell";
 
 import type { RecommendationDecision } from "@workspace/api/schema";
 
@@ -86,7 +80,7 @@ export const TodayScreen = () => {
   );
 
   return (
-    <div className={dashboardPageClassName}>
+    <SwayPage>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -249,9 +243,7 @@ export const TodayScreen = () => {
           title={t("today.emptyTitle")}
           description={t("today.emptyDescription")}
           action={
-            <Button
-              render={<Link href={pathsConfig.dashboard.user.discover} />}
-            >
+            <Button render={<SwayLink dest="discover" />}>
               {t("today.emptyCta")}
             </Button>
           }
@@ -287,12 +279,12 @@ export const TodayScreen = () => {
           <h2 className="text-muted-foreground text-sm font-medium">
             {t("today.upcomingDates")}
           </h2>
-          <Link
-            href={pathsConfig.dashboard.user.dates}
+          <SwayLink
+            dest="dates"
             className={cn(badgeVariants({ variant: "outline" }))}
           >
             {t("dates.title")}
-          </Link>
+          </SwayLink>
         </div>
         {upcomingDates.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("today.noDates")}</p>
@@ -327,6 +319,6 @@ export const TodayScreen = () => {
           {t("settings.telegramNotConfigured")}
         </p>
       ) : null}
-    </div>
+    </SwayPage>
   );
 };

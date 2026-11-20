@@ -1,3 +1,4 @@
+/// <reference types="chrome" />
 import { PostHog } from "posthog-js/dist/module.no-external";
 import { v7 as uuidv7 } from "uuid";
 

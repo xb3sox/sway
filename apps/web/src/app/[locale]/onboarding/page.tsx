@@ -6,7 +6,7 @@ import { pathsConfig } from "~/config/paths";
 import { api } from "~/lib/api/server";
 import { getSession } from "~/lib/auth/server";
 import { getMetadata } from "~/lib/metadata";
-import { OnboardingScreen } from "~/modules/sway/onboarding/onboarding-screen";
+import { WebOnboardingScreen } from "~/modules/sway/shell";
 
 export const generateMetadata = getMetadata({
   title: "sway:onboarding.welcome",
@@ -29,5 +29,5 @@ export default async function OnboardingPage() {
     return redirect(pathsConfig.dashboard.user.index);
   }
 
-  return <OnboardingScreen />;
+  return <WebOnboardingScreen />;
 }

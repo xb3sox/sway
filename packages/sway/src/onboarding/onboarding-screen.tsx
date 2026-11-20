@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
@@ -18,8 +17,8 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import { pathsConfig } from "~/config/paths";
-import { invalidateSway, swayMutations } from "~/modules/sway/lib/api";
+import { invalidateSway, swayMutations } from "../lib/api";
+import { useSwayShell } from "../shell";
 
 type Goal = "long_term" | "casual" | "exploring" | "marriage";
 type Seeking = "women" | "men" | "everyone";
@@ -120,9 +119,15 @@ const ChoiceCard = ({
   </button>
 );
 
-export const OnboardingScreen = () => {
+export const OnboardingScreen = ({
+  /** Shells without an exit route (extension side panel) omit it; the skip
+   * button is then hidden on the first step. */
+  onExit,
+}: {
+  readonly onExit?: () => void;
+}) => {
   const { t } = useTranslation("sway");
-  const router = useRouter();
+  const { navigate } = useSwayShell();
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState(0);
@@ -142,7 +147,7 @@ export const OnboardingScreen = () => {
     ...swayMutations.onboarding.complete,
     onSuccess: () => {
       invalidateSway(queryClient);
-      router.push(pathsConfig.dashboard.user.index);
+      navigate("today");
     },
     onError: () => toast.add({ title: t("errors.generic"), type: "error" }),
   });
@@ -356,9 +361,10 @@ export const OnboardingScreen = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() =>
-                step === 0 ? router.push(pathsConfig.index) : setStep(step - 1)
-              }
+              onClick={() => (step === 0 ? onExit?.() : setStep(step - 1))}
+              className={cn({
+                invisible: step === 0 && !onExit,
+              })}
             >
               {step === 0 ? t("onboarding.skip") : t("onboarding.back")}
             </Button>

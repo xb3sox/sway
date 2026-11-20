@@ -1,5 +1,7 @@
+import { SwaySettingsScreen } from "@workspace/sway";
+
 import { getMetadata } from "~/lib/metadata";
-import { SwaySettingsScreen } from "~/modules/sway/settings/sway-settings-screen";
+import { SwayShell } from "~/modules/sway/shell";
 
 export const generateMetadata = getMetadata({
   title: "sway:settings.title",
@@ -7,5 +9,9 @@ export const generateMetadata = getMetadata({
 });
 
 export default function SwaySettingsPage() {
-  return <SwaySettingsScreen />;
+  return (
+    <SwayShell>
+      <SwaySettingsScreen />
+    </SwayShell>
+  );
 }

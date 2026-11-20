@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 
+import { handle } from "@workspace/api/utils";
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
@@ -30,11 +31,8 @@ import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
-import {
-  invalidateSway,
-  swayMutations,
-  swayQueries,
-} from "~/modules/sway/lib/api";
+import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
+import { getSwayApiClient } from "../lib/client";
 
 const MODES = ["ask", "auto", "off"] as const;
 
@@ -212,16 +210,12 @@ export const SwaySettingsScreen = () => {
   const exportData = async () => {
     setExporting(true);
     try {
-      const response = await fetch("/api/sway/privacy/export", {
-        credentials: "include",
+      // Through the injected API client — a relative /api URL would resolve
+      // against the extension origin in the side panel.
+      const dump = await handle(getSwayApiClient().sway.privacy.export.$get)();
+      const blob = new Blob([JSON.stringify(dump, null, 2)], {
+        type: "application/json",
       });
-
-      if (!response.ok) {
-        toast.add({ title: t("errors.generic"), type: "error" });
-        return;
-      }
-
-      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;

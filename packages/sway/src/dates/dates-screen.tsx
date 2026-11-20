@@ -33,13 +33,9 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
-import { dashboardPageClassName } from "~/modules/common/layout/dashboard/inset";
-import { EmptyState } from "~/modules/sway/components/empty-state";
-import {
-  invalidateSway,
-  swayMutations,
-  swayQueries,
-} from "~/modules/sway/lib/api";
+import { EmptyState } from "../components/empty-state";
+import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
+import { SwayPage } from "../shell";
 
 export const DatesScreen = () => {
   const { t, i18n } = useTranslation("sway");
@@ -85,7 +81,7 @@ export const DatesScreen = () => {
   const data = dates.data ?? [];
 
   return (
-    <div className={dashboardPageClassName}>
+    <SwayPage>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -276,6 +272,6 @@ export const DatesScreen = () => {
           ))}
         </div>
       )}
-    </div>
+    </SwayPage>
   );
 };

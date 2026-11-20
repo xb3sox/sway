@@ -1,5 +1,7 @@
+import { DiscoverScreen } from "@workspace/sway";
+
 import { getMetadata } from "~/lib/metadata";
-import { DiscoverScreen } from "~/modules/sway/discover/discover-screen";
+import { SwayShell } from "~/modules/sway/shell";
 
 export const generateMetadata = getMetadata({
   title: "sway:nav.discover",
@@ -7,5 +9,9 @@ export const generateMetadata = getMetadata({
 });
 
 export default function DiscoverPage() {
-  return <DiscoverScreen />;
+  return (
+    <SwayShell>
+      <DiscoverScreen />
+    </SwayShell>
+  );
 }

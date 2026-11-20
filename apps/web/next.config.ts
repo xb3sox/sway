@@ -18,6 +18,7 @@ const INTERNAL_PACKAGES = [
   "@workspace/monitoring-web",
   "@workspace/shared",
   "@workspace/storage",
+  "@workspace/sway",
   "@workspace/ui",
   "@workspace/ui-web",
 ];
