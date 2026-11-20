@@ -1,32 +1,27 @@
 import { expect } from "@playwright/test";
 
-import { webBaseUrl } from "../constants";
+import { e2eUser, webBaseUrl } from "../constants";
 import { test } from "../fixtures/extension";
+import { resetSwayPreferences } from "../helpers/reset-sway";
+import { LoginPage } from "../pages/login.page";
 
-// A seed user that never completed SWAY onboarding — covers the first-run
-// gate: no crash, onboarding renders, completing it lands on Today.
-const FRESH_USER = {
-  email: "me+user@turbostarter.dev",
-  password: "Pa$$w0rd",
-};
+// Covers the first-run gate: no crash, onboarding renders, completing it
+// lands on Today. Uses the suite user with preferences reset first, so the
+// spec is idempotent on persistent dev DBs (the later authenticated specs
+// run after this one and need the user onboarded, which this completes).
+const FRESH_USER = e2eUser;
 
 test("a signed-in user without preferences gets onboarding", async ({
   context,
   extensionId,
 }) => {
-  const page = await context.newPage();
-  await page.goto(`${webBaseUrl}/auth/login`);
-  await page
-    .getByRole("button", { name: "Accept All" })
-    .click({ timeout: 3_000 })
-    .catch(() => {});
-  await page.getByRole("textbox", { name: "Email" }).fill(FRESH_USER.email);
-  await page
-    .getByRole("textbox", { name: "Password" })
-    .fill(FRESH_USER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/dashboard/, { timeout: 15_000 });
-  await page.close();
+  resetSwayPreferences(FRESH_USER.email);
+
+  const login = new LoginPage(await context.newPage());
+  await login.goto();
+  await login.signIn(FRESH_USER.email, FRESH_USER.password);
+  await login.waitForDashboard();
+  await login.close();
 
   const panel = await context.newPage();
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
@@ -40,8 +35,8 @@ test("a signed-in user without preferences gets onboarding", async ({
 
   // Complete onboarding through the shared session, then the gate flips to
   // the app (Today) after the preferences query refetches.
-  const status = await panel.evaluate(async () => {
-    const response = await fetch("http://localhost:3000/api/sway/onboarding", {
+  const status = await panel.evaluate(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/sway/onboarding`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -61,7 +56,7 @@ test("a signed-in user without preferences gets onboarding", async ({
     });
 
     return response.status;
-  });
+  }, webBaseUrl);
   expect(status).toBe(200);
 
   await panel.reload();

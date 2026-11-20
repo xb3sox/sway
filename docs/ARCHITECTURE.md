@@ -62,7 +62,12 @@ The extension (apps/extension, WXT + MV3) is the primary product surface per the
 - **Options page**: the full SWAY app in a tab.
 - **Manifest minimization**: `storage`, `cookies` (locale/session), `sidePanel`; host permissions limited to the app URL; **no content scripts** (V1 is manual-paste per the plan's assisted-access modes — platform adapters are future work with per-domain matches), no newtab/devtools overrides (starter scaffolding removed).
 - **Screens are shared, not forked**: `packages/sway` screens receive navigation (SwayShellProvider) and the API client (setSwayApiClient) from each shell; the extension client sends `x-client-platform: EXTENSION`.
-- **E2E** (`apps/extension/e2e`, Playwright + `--load-extension`): sign-in gate, web-app sign-in flow with shared session, authenticated popup, side panel navigation (6 specs).
+- **Assisted page access — Tinder adapter** (first supported platform):
+  - Content script is registered **only** for tinder.com and does nothing on load; it answers exactly one explicit message (`extractPage`) from the side panel and returns the visible page context (page type, match name, bio, message thread with role attribution via the visually-hidden role markers). Strictly read-only — no clicks, no typing, no network calls; data leaves the page only on the panel's per-use request, is zod-validated as untrusted input, and flows through the same API the manual flows use.
+  - **Automatic sync** (default on, pausable from the sync card): when the focused tab is tinder.com, the side panel reads the visible conversation, find-or-creates the match, reuses the idempotent conversation endpoint, and appends only unseen messages (role+content dedupe). Re-syncs every 15s while the thread is open and on tab/URL changes; the card keeps the last outcome visible with clear status/error copy and a manual-paste fallback message. Auto-send stays impossible — applying messages remains approve/copy (plan §07).
+  - Selectors are pinned by a vitest fixture test built from the live DOM (sanitized: synthetic names/messages, no personal data) — a Tinder redesign is a single-file fix plus fixture refresh.
+  - Host permissions are limited to the app origin + tinder.com (documented for the store listing).
+- **E2E** (`apps/extension/e2e`, Playwright + `--load-extension`): 7 specs — sign-in gate, web-app sign-in flow with shared session (asserting the signed-in state), authenticated popup, side panel navigation, fresh-user onboarding gate.
 
 ## Chrome Web Store readiness
 

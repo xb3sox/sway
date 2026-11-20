@@ -11,6 +11,10 @@ const LOGIN_TABS = {
 export class LoginPage {
   constructor(private readonly page: Page) {}
 
+  close() {
+    return this.page.close();
+  }
+
   async goto() {
     await this.page.goto(`${webBaseUrl}/auth/login`);
     await expect(this.page).toHaveURL(/\/auth\/login/);
