@@ -1,9 +1,12 @@
 import { storage } from "./storage";
+
+import type { Goal } from "./storage";
 import {
   dispatchSwipe,
   hasRecsCard,
   recsFingerprint,
   recsProfileText,
+  type SwipeDirection,
 } from "./tinder";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -62,7 +65,22 @@ export const startAutoSwipe = () => {
       const boundary = settings.boundaries.find(
         (word) => word.length >= 5 && profileText.includes(word.toLowerCase()),
       );
-      const direction = boundary ? "pass" : "like";
+      const direction: SwipeDirection = boundary ? "pass" : "like";
+
+      const goal = await storage.getGoal<Goal | null>(null);
+      const goalKeywords = goal
+        ? [
+            ...new Set(
+              goal.text
+                .toLowerCase()
+                .split(/[^a-z؀-ۿ]+/)
+                .filter((word) => word.length >= 5),
+            ),
+          ].slice(0, 10)
+        : [];
+      const goalMatch = goalKeywords.find((word) =>
+        profileText.includes(word),
+      );
 
       dispatchSwipe(document, direction);
 
@@ -71,9 +89,11 @@ export const startAutoSwipe = () => {
         passed: state.passed + (direction === "pass" ? 1 : 0),
         lastAction: boundary
           ? `✗ boundary: ${boundary}`
-          : direction === "like"
-            ? "♥ liked"
-            : "✗ passed",
+          : goalMatch
+            ? `♥ liked · goal: ${goalMatch}`
+            : direction === "like"
+              ? "♥ liked"
+              : "✗ passed",
       });
 
       await sleep(2500 + Math.random() * 4000);

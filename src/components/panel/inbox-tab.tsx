@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { draftReply, generateInsight } from "@/lib/ai";
-import { TRIAGE_LABELS, TRIAGE_ORDER } from "@/lib/analyze";
+import { TRIAGE_ORDER } from "@/lib/analyze";
 import { useConversations, useGoal, useT } from "@/lib/hooks";
 import { storage } from "@/lib/storage";
 
@@ -92,7 +92,9 @@ export const InboxTab = () => {
             className="h-7 px-2.5 text-xs"
             onClick={() => setFilter(f)}
           >
-            {f === "all" ? t("inbox.filter.all") : TRIAGE_LABELS[f]}
+            {f === "all"
+              ? t("inbox.filter.all")
+              : t(`inbox.filter.${f}`)}
             <Badge variant="secondary" className="ml-1 px-1">
               {counts.get(f) ?? 0}
             </Badge>
@@ -280,7 +282,7 @@ const InboxRow = ({
                   : "secondary"
             }
           >
-            {TRIAGE_LABELS[conversation.triage.category]}
+            {t(`inbox.filter.${conversation.triage.category}`)}
           </Badge>
         </div>
         <CardDescription className="line-clamp-1 text-xs">
