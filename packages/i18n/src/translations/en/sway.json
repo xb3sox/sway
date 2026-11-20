@@ -257,5 +257,12 @@
   },
   "empty": {
     "title": "Nothing here yet"
+  },
+  "extension": {
+    "signInTitle": "Sign in to SWAY",
+    "signInDescription": "SWAY shares your session with the web app. Sign in there, then come back.",
+    "refreshSession": "I've signed in — refresh",
+    "openFullView": "Open side panel",
+    "back": "Back to conversations"
   }
 }

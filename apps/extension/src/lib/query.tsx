@@ -30,7 +30,8 @@ export function QueryClientProvider(props: { children: React.ReactNode }) {
   return (
     <TanstackQueryClientProvider client={queryClient}>
       {props.children}
-      <ReactQueryDevtools />
+      {/* DEV constant-folds in production builds and the import is dropped. */}
+      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
     </TanstackQueryClientProvider>
   );
 }

@@ -17,6 +17,11 @@ interface LayoutProps {
   readonly loadingFallback?: React.ReactNode;
   readonly errorFallback?: React.ReactNode;
   readonly className?: string;
+  /** App-like surface (side panel, SWAY views): full width, no starter
+   * chrome — callers opt into header/footer individually. */
+  readonly bare?: boolean;
+  readonly header?: boolean;
+  readonly footer?: boolean;
 }
 
 export const Layout = ({
@@ -24,6 +29,9 @@ export const Layout = ({
   className,
   loadingFallback,
   errorFallback,
+  bare = false,
+  header = !bare,
+  footer = !bare,
 }: LayoutProps) => {
   const { data: theme } = useStorage(StorageKey.THEME);
 
@@ -41,7 +49,10 @@ export const Layout = ({
       >
         <div
           id="main"
-          className="bg-background text-foreground flex min-h-screen w-full min-w-92 flex-col font-sans text-base"
+          className={cn(
+            "bg-background text-foreground flex min-h-screen w-full flex-col font-sans text-base",
+            !bare && "min-w-92",
+          )}
           data-theme={theme.color}
           style={
             {
@@ -56,13 +67,15 @@ export const Layout = ({
               <Toaster />
               <div
                 className={cn(
-                  "mx-auto flex w-full max-w-7xl grow flex-col items-center justify-between gap-16 p-4",
+                  bare
+                    ? "flex w-full grow flex-col"
+                    : "mx-auto flex w-full max-w-7xl grow flex-col items-center justify-between gap-16 p-4",
                   className,
                 )}
               >
-                <Header />
+                {header ? <Header /> : null}
                 {children}
-                <Footer />
+                {footer ? <Footer /> : null}
               </div>
             </Suspense>
           </ErrorBoundary>

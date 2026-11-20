@@ -1,6 +1,6 @@
 # SWAY — Architecture
 
-Monorepo (Turbostarter base): pnpm + Turborepo. The product is the web app; Postgres replaces the spec's Supabase with equivalent guarantees (auth + row isolation enforced server-side).
+Monorepo (Turbostarter base): pnpm + Turborepo. The product ships as the SWAY Chrome extension (side panel + popup) over the same screens as the web dashboard; Postgres replaces the spec's Supabase with equivalent guarantees (auth + row isolation enforced server-side).
 
 ```
 apps/web                Next.js 16.4 App Router (RSC-first, mobile-first responsive)
@@ -13,6 +13,7 @@ apps/web                Next.js 16.4 App Router (RSC-first, mobile-first respons
 packages/api            Hono modules — sway module owns all product endpoints
 packages/ai             @workspace/ai — provider-agnostic AI abstraction (server-only)
 packages/db             Drizzle schema + migrations (auth, billing, sway)
+packages/sway           @workspace/sway — shared SWAY screens (web + extension shells)
 packages/auth           Better Auth (email, social, passkey, OTP…)
 packages/ui(-web)       Design tokens, shadcn-style Base UI components
 packages/billing        Plans: Free / Pro / Autopilot (config-driven)
@@ -52,6 +53,23 @@ Context management: long conversations are windowed (last N messages per task; c
 - Telegram: webhook route validates `X-Telegram-Bot-Api-Secret-Token`; chat ids linked via one-time code; notifications exclude conversation content by default.
 - Data export (JSON) and full deletion (cascade) endpoints in `/api/sway/privacy`.
 
+## Chrome extension
+
+The extension (apps/extension, WXT + MV3) is the primary product surface per the plan:
+
+- **Side panel** (`sidepanel.html`): the SWAY app — session gate (no credential storage; the Better Auth session cookie is shared with the web app, attached via `credentials: "include"` + `host_permissions`), onboarding gate, and five destinations (Today, Discover, Conversations, Dates, Settings) rendered from `@workspace/sway`. Destination links switch tabs via the extension shell; conversation detail gets the id as a prop.
+- **Popup**: session state, today's Next Best Action with approve/skip, usage counter, "Open side panel" (`chrome.sidePanel.open`), dashboard link.
+- **Options page**: the full SWAY app in a tab.
+- **Manifest minimization**: `storage`, `cookies` (locale/session), `sidePanel`; host permissions limited to the app URL; **no content scripts** (V1 is manual-paste per the plan's assisted-access modes — platform adapters are future work with per-domain matches), no newtab/devtools overrides (starter scaffolding removed).
+- **Screens are shared, not forked**: `packages/sway` screens receive navigation (SwayShellProvider) and the API client (setSwayApiClient) from each shell; the extension client sends `x-client-platform: EXTENSION`.
+- **E2E** (`apps/extension/e2e`, Playwright + `--load-extension`): sign-in gate, web-app sign-in flow with shared session, authenticated popup, side panel navigation (6 specs).
+
+## Chrome Web Store readiness
+
+- Package: `pnpm --filter extension build:chrome` → `apps/extension/build/extension-1.3.3-chrome.zip` (MV3, verified build).
+- Permissions justification (submission field): `storage` (theme/locale), `cookies` (share the web session + locale), `sidePanel` (product UI); host permission is the product's own backend origin only. No host content access, no remote code, CSP-compliant bundled assets.
+- Required before submission: store listing assets (icons at 128px exist; screenshots from the side panel), privacy policy URL, `VITE_SITE_URL` pointed at the production origin, and a review of `browser_specific_settings.gecko.data_collection_permissions` for Firefox builds.
+
 ## Telegram companion
 
 `/api/sway/telegram/webhook` (set with `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET`): daily summary, new recommendations, reminders, approve/reject by id, pause automation, upcoming plans. Boundary: without a configured token the API returns a clear "not configured" state surfaced in Settings.
@@ -59,5 +77,5 @@ Context management: long conversations are windowed (last N messages per task; c
 ## Deliberate boundaries (honest scope)
 
 - **No platform scraping/automation.** Matches and conversations are user-imported (paste/import flows). Integration boundary documented in code + settings UI.
-- **Extension + native mobile** are scaffolded by the monorepo but out of scope for this iteration; the API is client-agnostic (cookie auth + typed RPC) so they can consume the same endpoints.
+- **Native mobile** is scaffolded by the monorepo but out of scope for this iteration; the API is client-agnostic (cookie auth + typed RPC) so it can consume the same endpoints.
 - **Billing providers** need real credentials; plans/pricing UI and subscription records work with the config-driven engine, checkout requires provider keys (documented in `.env.example`).

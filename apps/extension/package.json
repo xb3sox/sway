@@ -29,6 +29,7 @@
     "@workspace/monitoring-extension": "workspace:*",
     "@workspace/oxlint": "workspace:*",
     "@workspace/shared": "workspace:*",
+    "@workspace/sway": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/ui-web": "workspace:*",
     "envin": "catalog:",

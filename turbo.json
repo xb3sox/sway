@@ -55,6 +55,8 @@
     "AI_MODEL",
     "DATABASE_URL",
     "DEFAULT_LOCALE",
+    "DEV",
+    "NODE_ENV",
     "OLLAMA_BASE_URL",
     "OLLAMA_MODEL",
     "OPENAI_API_KEY",

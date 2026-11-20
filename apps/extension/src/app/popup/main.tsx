@@ -1,10 +1,10 @@
 import { Layout, render } from "~/modules/common/layout/layout";
-import { Main } from "~/modules/common/main";
+import { SwayPopup } from "~/modules/sway/sway-app";
 
 const Popup = () => {
   return (
-    <Layout>
-      <Main className="w-92 px-4" filename="app/popup" />
+    <Layout bare header className="w-92 px-4 py-3">
+      <SwayPopup />
     </Layout>
   );
 };
