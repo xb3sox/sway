@@ -3,6 +3,7 @@ import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
 
 import { ComposerHud } from "@/components/hud/composer-hud";
+import { autoSendDraft, startAutoDraft } from "@/lib/auto-draft";
 import { startAutoSwipe } from "@/lib/engine";
 import { storage } from "@/lib/storage";
 import { isConversationPage, isRecsPage } from "@/lib/tinder";
@@ -51,8 +52,14 @@ export default defineContentScript({
         } catch (error) {
           console.warn("[sway] sync failed", error);
         }
+
+        // Auto-send: when enabled, type + send the stored draft.
+        autoSendDraft(document);
       }
     })();
+
+    // Auto-draft loop: needs-reply threads get AI drafts automatically.
+    startAutoDraft();
 
     void (async () => {
       for (;;) {

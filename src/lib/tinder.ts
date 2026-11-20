@@ -96,3 +96,39 @@ export const composerRect = (doc: Document) => {
   const rect = composer.getBoundingClientRect();
   return { top: rect.top, left: rect.left, width: rect.width };
 };
+
+/**
+ * Types text into tinder's composer (React-safe) and, when send, presses
+ * Enter. Only called by the auto-send executor (off by default).
+ */
+export const typeIntoComposer = (
+  doc: Document,
+  text: string,
+  send: boolean,
+): boolean => {
+  const composer = doc.querySelector<HTMLTextAreaElement>(COMPOSER);
+
+  if (!composer) {
+    return false;
+  }
+
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLTextAreaElement.prototype,
+    "value",
+  )?.set;
+
+  setter?.call(composer, text);
+  composer.dispatchEvent(new Event("input", { bubbles: true }));
+
+  if (send) {
+    composer.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }
+
+  return true;
+};
