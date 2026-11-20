@@ -1,7 +1,5 @@
 import { expect, type Page } from "@playwright/test";
 
-import { e2eUser } from "../constants";
-
 export class PopupPage {
   constructor(
     private readonly page: Page,
@@ -17,21 +15,20 @@ export class PopupPage {
     await this.page.waitForLoadState("domcontentloaded");
   }
 
-  async waitForReady() {
-    const main = this.main();
+  /** The card CTA carries the distinct "Sign in to SWAY" accessible name;
+   * the header also renders a plain "Sign in" icon link. */
+  signInLink() {
+    return this.page.getByRole("link", { name: "Sign in to SWAY" });
+  }
 
-    await expect(main).toBeVisible();
-    await expect(main.getByRole("link", { name: "Learn more" })).toBeVisible();
-    await expect(main.getByText(/Edit .+ and save to reload\./)).toBeVisible({
+  /** The session gate must resolve into either shell state. */
+  async waitForGate() {
+    await expect(this.signInLink().or(this.openSidePanelButton())).toBeVisible({
       timeout: 15_000,
     });
   }
 
-  signInLink() {
-    return this.page.getByRole("link", { name: "Sign in" });
-  }
-
-  userMenu() {
-    return this.page.getByRole("button", { name: e2eUser.name });
+  openSidePanelButton() {
+    return this.main().getByRole("button", { name: "Open side panel" });
   }
 }

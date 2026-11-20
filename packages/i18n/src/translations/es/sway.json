@@ -257,5 +257,12 @@
   },
   "empty": {
     "title": "Aún no hay nada aquí"
+  },
+  "extension": {
+    "signInTitle": "Inicia sesión en SWAY",
+    "signInDescription": "SWAY comparte tu sesión con la app web. Inicia sesión allí y vuelve aquí.",
+    "refreshSession": "Ya inicié sesión — actualizar",
+    "openFullView": "Abrir panel lateral",
+    "back": "Volver a conversaciones"
   }
 }

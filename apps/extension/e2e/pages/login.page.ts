@@ -14,6 +14,16 @@ export class LoginPage {
   async goto() {
     await this.page.goto(`${webBaseUrl}/auth/login`);
     await expect(this.page).toHaveURL(/\/auth\/login/);
+    await this.dismissConsent();
+  }
+
+  /** The consent banner floats over the form and intercepts clicks. */
+  async dismissConsent() {
+    // Bounded: when it never renders, don't stall the page object for 30s.
+    await this.page
+      .getByRole("button", { name: "Accept All" })
+      .click({ timeout: 3_000 })
+      .catch(() => {});
   }
 
   async waitForReady() {
@@ -36,12 +46,8 @@ export class LoginPage {
   }
 
   async waitForDashboard() {
+    // The dashboard renders the SWAY sidebar, not the starter breadcrumb.
     await expect(this.page).toHaveURL(/\/dashboard/);
-    await expect(
-      this.page
-        .getByRole("navigation", { name: "breadcrumb" })
-        .getByRole("link", { name: "Home" }),
-    ).toBeVisible();
   }
 
   async requestMagicLink(email: string) {
