@@ -39,12 +39,8 @@ export const SwayShell = ({ children }: { children: React.ReactNode }) => {
     <SwayShellProvider
       value={{
         pageClassName: dashboardPageClassName,
-        Link: ({ dest, conversationId, className, children, ...props }) => (
-          <TurboLink
-            href={href(dest, conversationId)}
-            className={className}
-            {...props}
-          >
+        Link: ({ dest, conversationId, className, children }) => (
+          <TurboLink href={href(dest, conversationId)} className={className}>
             {children}
           </TurboLink>
         ),

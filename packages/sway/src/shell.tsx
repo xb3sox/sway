@@ -16,14 +16,17 @@ export type SwayDestination =
   | "settings";
 
 /**
- * Anchor-like props so shell links can sit inside `Button render={...}` and
- * receive the button's passthrough props.
+ * Shell links are element-neutral: shells render different elements (web:
+ * next/link anchor, extension: button) and own click behavior, so the
+ * contract carries only destination data. Base UI `Button render={...}`
+ * merges button props onto whatever element the shell renders.
  */
-type SwayLinkProps = {
+export type SwayLinkProps = {
   dest: SwayDestination;
   conversationId?: string;
   className?: string;
-} & Omit<React.ComponentProps<"a">, "className" | "href">;
+  children?: React.ReactNode;
+};
 
 interface SwayShellValue {
   /** Page-level column classes; shells tune width/spacing for their layout. */
@@ -77,17 +80,11 @@ export const SwayLink = ({
   conversationId,
   className,
   children,
-  ...rest
-}: SwayLinkProps & { children?: React.ReactNode }) => {
+}: SwayLinkProps) => {
   const { Link } = useSwayShell();
 
   return (
-    <Link
-      dest={dest}
-      conversationId={conversationId}
-      className={className}
-      {...rest}
-    >
+    <Link dest={dest} conversationId={conversationId} className={className}>
       {children}
     </Link>
   );
@@ -98,17 +95,15 @@ export const ButtonLink = ({
   onActivate,
   className,
   children,
-  ...rest
 }: {
   onActivate: () => void;
   className?: string;
   children?: React.ReactNode;
-} & Omit<React.ComponentProps<"button">, "className" | "onClick">) => (
+}) => (
   <button
     type="button"
     onClick={onActivate}
     className={cn("cursor-pointer", className)}
-    {...rest}
   >
     {children}
   </button>

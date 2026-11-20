@@ -1,3 +1,4 @@
+/// <reference types="chrome" />
 const TECHNICAL_AND_INTERACTION_DATA = "technicalAndInteraction";
 
 interface PermissionsWithDataCollection extends chrome.permissions.Permissions {

@@ -10,7 +10,7 @@ export {
   SwayShellProvider,
   useSwayShell,
 } from "./shell";
-export type { SwayDestination } from "./shell";
+export type { SwayDestination, SwayLinkProps } from "./shell";
 
 export { getSwayApiClient, setSwayApiClient } from "./lib/client";
 export type { SwayApiClient } from "./lib/client";
