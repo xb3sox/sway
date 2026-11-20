@@ -57,16 +57,32 @@ export const extractTinderPage = (
       ),
     ].slice(-MAX_MESSAGES);
 
-    const messages = articles
-      .map((article) => ({
-        role: articleRole(article),
-        content: text(article.querySelector("div.msg span.text")),
-      }))
-      .filter(
-        (message): message is { role: "me" | "them"; content: string } =>
-          message.content.length > 0 &&
-          (message.role === "me" || message.role === "them"),
-      );
+    const messages: Array<{
+      role: "me" | "them";
+      content: string;
+      sentAt?: string;
+    }> = [];
+    for (const article of articles) {
+      const content = text(article.querySelector("div.msg span.text"));
+
+      if (content.length === 0) {
+        continue;
+      }
+
+      const role = articleRole(article);
+
+      if (role !== "me" && role !== "them") {
+        continue;
+      }
+
+      messages.push({
+        role,
+        content,
+        sentAt:
+          article.querySelector("time[datetime]")?.getAttribute("datetime") ??
+          undefined,
+      });
+    }
 
     return {
       platform: "tinder",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 
 import { AuthProvider } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
@@ -99,15 +98,16 @@ export const LoginForm = ({
 
       {options.map((provider) => {
         const Component = LOGIN_OPTIONS_DETAILS[provider].component;
+        // No Suspense here: the options are statically imported, and a
+        // boundary only emitted a <template> server-side while the client
+        // rendered the form — a full-document hydration mismatch.
         return (
           <TabsContent key={provider} value={provider} className="mt-4 w-full">
-            <Suspense>
-              <Component
-                redirectTo={redirectTo}
-                email={email}
-                onTwoFactorRedirect={onTwoFactorRedirect}
-              />
-            </Suspense>
+            <Component
+              redirectTo={redirectTo}
+              email={email}
+              onTwoFactorRedirect={onTwoFactorRedirect}
+            />
           </TabsContent>
         );
       })}

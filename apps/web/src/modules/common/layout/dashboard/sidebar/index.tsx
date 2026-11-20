@@ -157,7 +157,7 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
                                 {item.icon}
                                 <span>{title}</span>
                                 {item.menu && (
-                                  <SidebarMenuAction>
+                                  <SidebarMenuAction aria-label={t("more")}>
                                     <Icons.ChevronRight />
                                   </SidebarMenuAction>
                                 )}

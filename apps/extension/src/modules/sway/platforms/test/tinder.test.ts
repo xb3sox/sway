@@ -44,10 +44,21 @@ describe("extractTinderPage on the live-app fixture", () => {
     expect(
       extraction.messages.every((message) => message.content.length > 0),
     ).toBe(true);
-    expect(extraction.messages.some((message) => message.role === "me")).toBe(
-      true,
-    );
-    expect(extraction.messages.some((message) => message.role === "them")).toBe(
+    // The fixture has a fixed 9-message sequence — pin the exact roles so a
+    // total role-swap regression in articleRole cannot slip through.
+    expect(extraction.messages.map((message) => message.role)).toEqual([
+      "me",
+      "them",
+      "me",
+      "me",
+      "them",
+      "me",
+      "me",
+      "me",
+      "them",
+    ]);
+    // Original chronology is preserved for the import.
+    expect(extraction.messages.every((message) => message.sentAt != null)).toBe(
       true,
     );
   });

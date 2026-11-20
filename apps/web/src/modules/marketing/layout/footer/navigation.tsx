@@ -7,6 +7,7 @@ import { isExternal } from "@workspace/shared/utils";
 import { Icons } from "@workspace/ui-web/components/icons";
 
 import { pathsConfig } from "~/config/paths";
+import { ClientOnly } from "~/modules/common/client-only";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 const links = [
@@ -82,9 +83,13 @@ export const FooterNavigation = () => {
                   className="text-muted-foreground hover:text-foreground relative text-sm transition-colors"
                 >
                   {"component" in item ? (
-                    <item.component className="cursor-pointer">
-                      {t(item.title)}
-                    </item.component>
+                    // c15t renders nothing server-side — client-only, or
+                    // hydration mismatches the whole document (#418).
+                    <ClientOnly>
+                      <item.component className="cursor-pointer">
+                        {t(item.title)}
+                      </item.component>
+                    </ClientOnly>
                   ) : (
                     <TurboLink href={item.href}>
                       {t(item.title)}

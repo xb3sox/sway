@@ -22,9 +22,10 @@ try {
 
   // 2. Login
   await page.goto(BASE + "/auth/login");
+  // The banner mounts after hydration — give it a moment before giving up.
   await page
     .getByRole("button", { name: "Accept All" })
-    .click()
+    .click({ timeout: 5000 })
     .catch(() => {});
   await page.getByRole("textbox", { name: "Email" }).fill("sara@sway.test");
   await page.getByRole("textbox", { name: "Password" }).fill("Password123!");
@@ -54,12 +55,19 @@ try {
   ok("login → dashboard", page.url().includes("/dashboard"));
   await page.screenshot({ path: `${SHOTS}/01-today.png`, fullPage: false });
 
-  // 3. Today — NBA card present
+  // 3. Today — NBA card present. The account may legitimately have nothing
+  // pending (previous runs decided everything), so generate one.
   await page
-    .waitForSelector("text=Next best action", { timeout: 15000 })
+    .waitForSelector("text=Next best action", { timeout: 5000 })
     .catch(() => {});
-  const nba = await page.getByText("Next best action").count();
-  ok("today shows NBA card", nba > 0);
+  if ((await page.getByText("Next best action").count()) === 0) {
+    await page.getByRole("button", { name: "Check for new actions" }).click();
+    await page.waitForSelector("text=Next best action", { timeout: 15000 });
+  }
+  ok(
+    "today shows NBA card",
+    (await page.getByText("Next best action").count()) > 0,
+  );
   const engineBadge = await page.getByText("Rule-based assistant").count();
   ok("engine honestly labeled", engineBadge > 0);
 

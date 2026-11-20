@@ -57,7 +57,7 @@
   "feedback": "Comentarios",
   "dashboard": "Panel",
   "platform": "Plataforma",
-  "account": "Account",
+  "account": "Cuenta",
   "continue": "Continuar",
   "cancel": "Cancelar",
   "save": "Guardar",
@@ -106,7 +106,7 @@
   "to": "Hasta",
   "sessions": "Sesiones",
   "revokeAll": "Revocar todas",
-  "leave": "Leave",
+  "leave": "Salir",
   "view": "Ver",
   "searchColumns": "Buscar columnas",
   "asc": "Asc",
@@ -262,9 +262,9 @@
     }
   },
   "goBackHome": "Volver al inicio",
-  "today": "Today",
-  "discover": "Discover",
-  "conversations": "Conversations",
-  "dates": "Dates",
+  "today": "Hoy",
+  "discover": "Descubrir",
+  "conversations": "Conversaciones",
+  "dates": "Citas",
   "sway": "SWAY"
 }

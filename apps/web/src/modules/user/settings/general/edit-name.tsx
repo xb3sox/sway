@@ -70,7 +70,10 @@ export const EditName = memo<EditNameProps>((props) => {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
+                {/* The visible "Name" is the card title, so the input needs
+                    its own programmatic label. */}
                 <Input
+                  aria-label={t("name")}
                   {...field}
                   id="user-edit-name"
                   autoComplete="name"

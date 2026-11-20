@@ -22,8 +22,8 @@
     "title": "اليوم",
     "subtitle": "خطوة واحدة واضحة.",
     "emptyTitle": "حياتك العاطفية منظمة",
-    "emptyDescription": "أضف أول Match وستخبرك SWAY بالضبط ماذا تفعل بعد ذلك.",
-    "emptyCta": "أضف Match",
+    "emptyDescription": "أضف أول ماتش وستخبرك SWAY بالضبط ماذا تفعل بعد ذلك.",
+    "emptyCta": "أضف ماتش",
     "noNewActions": "لا جديد الآن — تذكيراتك بالأسفل.",
     "nextBestAction": "الخطوة التالية الأفضل",
     "approve": "اعتماد",
@@ -56,7 +56,7 @@
     "matchesSection": "المطابقون",
     "noMatches": "لا مطابقين بعد",
     "noMatchesDescription": "الصق ملف المطابق من أي تطبيق — تجد SWAY زاوية المحادثة.",
-    "addMatch": "أضف Match",
+    "addMatch": "أضف ماتش",
     "compatibility": "التوافق",
     "sharedInterests": "اهتمامات مشتركة",
     "whyCompatible": "لماذا ترى SWAY ذلك",
@@ -64,7 +64,7 @@
     "skipMatch": "تجاهل",
     "startConversation": "ابدأ محادثة",
     "archived": "مؤرشف",
-    "importTitle": "أضف Match",
+    "importTitle": "أضف ماتش",
     "importDescription": "انسخ نص ملفهم من أي تطبيق. لا تتصل SWAY بمنصات المواعدة دون إذن.",
     "name": "الاسم",
     "platform": "المنصة",
@@ -77,8 +77,8 @@
     "title": "المحادثات",
     "subtitle": "الزخم تحت السيطرة.",
     "noConversations": "لا محادثات بعد",
-    "noConversationsDescription": "ابدأ واحدة من Match في الاستكشاف.",
-    "startFromMatch": "ابدأ من Match",
+    "noConversationsDescription": "ابدأ واحدة من ماتش في الاستكشاف.",
+    "startFromMatch": "ابدأ من ماتش",
     "addMessage": "سجّل رسالة",
     "messagePlaceholder": "الصق رسالتهم (أو رسالتك) هنا…",
     "roleThem": "هو/هي",
@@ -126,7 +126,9 @@
     "complete": "إتمام",
     "match": "المطابق",
     "chooseMatch": "اختر مطابقًا",
-    "notScheduled": "لم يُحدَّد موعد"
+    "notScheduled": "لم يُحدَّد موعد",
+    "showPast": "إظهار الخطط السابقة ({{count}})",
+    "hidePast": "إخفاء الخطط السابقة"
   },
   "onboarding": {
     "welcome": "أولًا، الأساسيات",
@@ -216,7 +218,7 @@
     "telegramLinked": "مرتبط باسم @{{username}}",
     "telegramCode": "أرسل /start {{code}} إلى البوت ثم حدّث.",
     "telegramUnlink": "إلغاء الربط",
-    "telegramNotConfigured": "اضبط TELEGRAM_BOT_TOKEN و TELEGRAM_WEBHOOK_SECRET لتمكين تيليجرام.",
+    "telegramNotConfigured": "رفيق تيليجرام غير متاح بعد — اطلب دعوة منّا.",
     "privacy": "الخصوصية",
     "exportData": "تصدير بياناتي",
     "deleteData": "حذف كل بيانات SWAY",
@@ -253,7 +255,9 @@
     "automationPaused": "الأتمتة موقوفة. فعّلها من الإعدادات.",
     "duplicate": "طُبّق هذا الإجراء مسبقًا.",
     "duplicateMemory": "هذه المعلومة موجودة بالفعل لهذه المطابقة.",
-    "providerUnavailable": "مزود الذكاء غير متاح — استُخدم المساعد القائم على القواعد."
+    "providerUnavailable": "مزود الذكاء غير متاح — استُخدم المساعد القائم على القواعد.",
+    "offline": "تعذّر الوصول إلى SWAY — تحقّق من اتصالك وحاول مرة أخرى.",
+    "retry": "حاول مجددًا"
   },
   "empty": {
     "title": "لا شيء هنا بعد"

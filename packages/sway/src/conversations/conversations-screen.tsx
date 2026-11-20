@@ -10,6 +10,7 @@ import { Card, CardContent } from "@workspace/ui-web/card";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { EmptyState } from "../components/empty-state";
+import { QueryError } from "../components/query-error";
 import { swayQueries } from "../lib/api";
 import { SwayLink, SwayPage } from "../shell";
 
@@ -33,6 +34,8 @@ export const ConversationsScreen = () => {
 
       {conversations.isPending ? (
         <Skeleton className="h-40 w-full rounded-xl" />
+      ) : conversations.isError ? (
+        <QueryError onRetry={() => conversations.refetch()} />
       ) : data.length === 0 ? (
         <EmptyState
           title={t("conversations.noConversations")}

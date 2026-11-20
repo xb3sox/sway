@@ -126,7 +126,9 @@
     "complete": "Mark completed",
     "match": "Match",
     "chooseMatch": "Choose a match",
-    "notScheduled": "No date set"
+    "notScheduled": "No date set",
+    "showPast": "Show past plans ({{count}})",
+    "hidePast": "Hide past plans"
   },
   "onboarding": {
     "welcome": "First, the basics",
@@ -216,7 +218,7 @@
     "telegramLinked": "Linked as @{{username}}",
     "telegramCode": "Send /start {{code}} to your bot, then refresh.",
     "telegramUnlink": "Unlink",
-    "telegramNotConfigured": "Set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET to enable Telegram.",
+    "telegramNotConfigured": "Telegram companion isn't set up yet — ask us for an invite.",
     "privacy": "Privacy",
     "exportData": "Export my data",
     "deleteData": "Delete all SWAY data",
@@ -253,7 +255,9 @@
     "automationPaused": "Automation is paused. Turn it on in Settings.",
     "duplicate": "That action was already applied.",
     "duplicateMemory": "This memory already exists for that match.",
-    "providerUnavailable": "AI provider unavailable — used the rule-based assistant."
+    "providerUnavailable": "AI provider unavailable — used the rule-based assistant.",
+    "offline": "Couldn't reach SWAY — check your connection and try again.",
+    "retry": "Try again"
   },
   "empty": {
     "title": "Nothing here yet"

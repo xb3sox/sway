@@ -34,6 +34,7 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { EmptyState } from "../components/empty-state";
+import { QueryError } from "../components/query-error";
 import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
 import { SwayPage } from "../shell";
 
@@ -79,6 +80,74 @@ export const DatesScreen = () => {
   });
 
   const data = dates.data ?? [];
+  // Cancelled plans are history — collapsed behind a toggle so the active
+  // plans stay scannable no matter how many past runs pile up.
+  const active = data.filter((date) => date.status !== "cancelled");
+  const past = data.filter((date) => date.status === "cancelled");
+  const [showPast, setShowPast] = useState(false);
+
+  const renderCard = (date: (typeof data)[number]) => (
+    <Card key={date.id}>
+      <CardHeader className="pb-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <CardTitle className="text-base">
+            {date.activity} · {date.matchName}
+          </CardTitle>
+          <Badge
+            className="shrink-0"
+            variant={date.status === "confirmed" ? "default" : "secondary"}
+          >
+            {t(`dates.status.${date.status}`)}
+          </Badge>
+        </div>
+        <CardDescription>
+          {date.plannedFor
+            ? new Date(date.plannedFor).toLocaleString(i18n.language)
+            : t("dates.notScheduled")}
+          {date.location ? ` · ${date.location}` : ""}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-2">
+        {date.status === "proposed" ? (
+          <Button
+            size="sm"
+            onClick={() =>
+              update.mutate({ id: date.id, json: { status: "confirmed" } })
+            }
+          >
+            {t("dates.confirm")}
+          </Button>
+        ) : null}
+        {date.status !== "cancelled" && date.status !== "completed" ? (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                update.mutate({ id: date.id, json: { status: "completed" } })
+              }
+            >
+              {t("dates.complete")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                update.mutate({ id: date.id, json: { status: "cancelled" } })
+              }
+            >
+              {t("dates.cancel")}
+            </Button>
+          </>
+        ) : null}
+        {date.invitationDraft ? (
+          <p className="text-muted-foreground w-full text-xs italic">
+            “{date.invitationDraft}”
+          </p>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
 
   return (
     <SwayPage>
@@ -190,87 +259,45 @@ export const DatesScreen = () => {
 
       {dates.isPending ? (
         <Skeleton className="h-40 w-full rounded-xl" />
+      ) : dates.isError ? (
+        <QueryError onRetry={() => dates.refetch()} />
       ) : data.length === 0 ? (
         <EmptyState
           title={t("dates.noDates")}
           description={t("dates.noDatesDescription")}
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {data.map((date) => (
-            <Card key={date.id}>
-              <CardHeader className="pb-2">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <CardTitle className="text-base">
-                    {date.activity} · {date.matchName}
-                  </CardTitle>
-                  <Badge
-                    className="shrink-0"
-                    variant={
-                      date.status === "confirmed" ? "default" : "secondary"
-                    }
-                  >
-                    {t(`dates.status.${date.status}`)}
-                  </Badge>
+        <>
+          {active.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {active.map((date) => renderCard(date))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              {t("dates.noDates")}
+            </p>
+          )}
+          {past.length > 0 ? (
+            <section className="flex flex-col gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="self-start"
+                onClick={() => setShowPast((current) => !current)}
+                aria-expanded={showPast}
+              >
+                {showPast
+                  ? t("dates.hidePast")
+                  : t("dates.showPast", { count: past.length })}
+              </Button>
+              {showPast ? (
+                <div className="grid gap-3 opacity-70 sm:grid-cols-2">
+                  {past.map((date) => renderCard(date))}
                 </div>
-                <CardDescription>
-                  {date.plannedFor
-                    ? new Date(date.plannedFor).toLocaleString(i18n.language)
-                    : t("dates.notScheduled")}
-                  {date.location ? ` · ${date.location}` : ""}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
-                {date.status === "proposed" ? (
-                  <Button
-                    size="sm"
-                    onClick={() =>
-                      update.mutate({
-                        id: date.id,
-                        json: { status: "confirmed" },
-                      })
-                    }
-                  >
-                    {t("dates.confirm")}
-                  </Button>
-                ) : null}
-                {date.status !== "cancelled" && date.status !== "completed" ? (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        update.mutate({
-                          id: date.id,
-                          json: { status: "completed" },
-                        })
-                      }
-                    >
-                      {t("dates.complete")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        update.mutate({
-                          id: date.id,
-                          json: { status: "cancelled" },
-                        })
-                      }
-                    >
-                      {t("dates.cancel")}
-                    </Button>
-                  </>
-                ) : null}
-                {date.invitationDraft ? (
-                  <p className="text-muted-foreground w-full text-xs italic">
-                    “{date.invitationDraft}”
-                  </p>
-                ) : null}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              ) : null}
+            </section>
+          ) : null}
+        </>
       )}
     </SwayPage>
   );

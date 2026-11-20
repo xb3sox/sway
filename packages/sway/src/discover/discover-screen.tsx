@@ -29,6 +29,7 @@ import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
 import { EmptyState } from "../components/empty-state";
+import { QueryError } from "../components/query-error";
 import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
 import { SwayPage, useSwayShell } from "../shell";
 
@@ -415,7 +416,9 @@ export const DiscoverScreen = () => {
           </Dialog>
         </div>
 
-        {matches.isPending ? (
+        {matches.isError ? (
+          <QueryError onRetry={() => matches.refetch()} />
+        ) : matches.isPending ? (
           <div className="bg-accent/40 h-40 animate-pulse rounded-xl" />
         ) : (matches.data ?? []).length === 0 ? (
           <EmptyState

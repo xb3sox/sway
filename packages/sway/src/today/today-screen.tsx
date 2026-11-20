@@ -21,6 +21,7 @@ import { toast } from "@workspace/ui-web/toast";
 
 import { EmptyState } from "../components/empty-state";
 import { EngineBadge } from "../components/engine-badge";
+import { QueryError } from "../components/query-error";
 import { invalidateSway, swayMutations, swayQueries } from "../lib/api";
 import { SwayLink, SwayPage } from "../shell";
 
@@ -33,6 +34,7 @@ export const TodayScreen = () => {
   const [editDraft, setEditDraft] = useState("");
 
   const recommendations = useQuery(swayQueries.recommendations.list());
+  const matches = useQuery(swayQueries.matches.list());
   const dates = useQuery(swayQueries.dates.list());
   const telegram = useQuery(swayQueries.telegram.status());
   const usage = useQuery(swayQueries.usage.today());
@@ -108,7 +110,9 @@ export const TodayScreen = () => {
         </div>
       </header>
 
-      {recommendations.isPending ? (
+      {recommendations.isError ? (
+        <QueryError onRetry={() => recommendations.refetch()} />
+      ) : recommendations.isPending ? (
         <Skeleton className="h-48 w-full rounded-xl" />
       ) : primary ? (
         <Card className="border-primary/30 shadow-sm">
@@ -228,17 +232,7 @@ export const TodayScreen = () => {
             </p>
           </CardContent>
         </Card>
-      ) : reminders.length > 0 ? (
-        // Matches exist and everything is snoozed — don't say "add your
-        // first match"; point at the reminders below instead.
-        <Card className="py-3">
-          <CardContent className="px-4">
-            <p className="text-muted-foreground text-sm">
-              {t("today.noNewActions")}
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
+      ) : (matches.data ?? []).length === 0 && reminders.length === 0 ? (
         <EmptyState
           title={t("today.emptyTitle")}
           description={t("today.emptyDescription")}
@@ -248,6 +242,16 @@ export const TodayScreen = () => {
             </Button>
           }
         />
+      ) : (
+        // The account has matches (or reminders) but nothing is actionable
+        // right now — say so honestly instead of "add your first match".
+        <Card className="py-3">
+          <CardContent className="px-4">
+            <p className="text-muted-foreground text-sm">
+              {t("today.noNewActions")}
+            </p>
+          </CardContent>
+        </Card>
       )}
 
       {reminders.length > 0 ? (

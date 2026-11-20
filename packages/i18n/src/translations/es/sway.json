@@ -126,7 +126,9 @@
     "complete": "Marcar como completada",
     "match": "Match",
     "chooseMatch": "Elige un match",
-    "notScheduled": "Fecha por definir"
+    "notScheduled": "Fecha por definir",
+    "showPast": "Mostrar planes pasados ({{count}})",
+    "hidePast": "Ocultar planes pasados"
   },
   "onboarding": {
     "welcome": "Primero, lo básico",
@@ -216,7 +218,7 @@
     "telegramLinked": "Vinculado como @{{username}}",
     "telegramCode": "Envía /start {{code}} a tu bot y luego actualiza.",
     "telegramUnlink": "Desvincular",
-    "telegramNotConfigured": "Configura TELEGRAM_BOT_TOKEN y TELEGRAM_WEBHOOK_SECRET para habilitar Telegram.",
+    "telegramNotConfigured": "El compañero de Telegram aún no está disponible — solicita una invitación.",
     "privacy": "Privacidad",
     "exportData": "Exportar mis datos",
     "deleteData": "Eliminar todos los datos de SWAY",
@@ -253,7 +255,9 @@
     "automationPaused": "La automatización está en pausa. Actívala en Ajustes.",
     "duplicate": "Esa acción ya se había aplicado.",
     "duplicateMemory": "Ese recuerdo ya existe para ese match.",
-    "providerUnavailable": "Proveedor de IA no disponible — se usó el asistente basado en reglas."
+    "providerUnavailable": "Proveedor de IA no disponible — se usó el asistente basado en reglas.",
+    "offline": "No se pudo conectar con SWAY — revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo"
   },
   "empty": {
     "title": "Aún no hay nada aquí"

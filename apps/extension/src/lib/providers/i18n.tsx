@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 
-import { I18nProvider as I18nClientProvider } from "@workspace/i18n";
+import {
+  I18nProvider as I18nClientProvider,
+  RtlLocales,
+} from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
 import { useLocale } from "~/lib/i18n";
@@ -10,7 +13,10 @@ export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (locale) {
+      // Mirror the web app's base layout: language plus direction, so RTL
+      // locales actually mirror the extension UI.
       document.documentElement.lang = locale;
+      document.documentElement.dir = RtlLocales.has(locale) ? "rtl" : "ltr";
     }
   }, [locale]);
 

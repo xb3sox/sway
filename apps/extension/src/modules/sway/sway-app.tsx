@@ -40,9 +40,9 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { appConfig } from "~/config/app";
 import { api } from "~/lib/api";
-import { authClient } from "~/lib/auth";
 
 import { PageSyncCard } from "./page-sync";
+import { useSessionRefreshOnFocus } from "./use-session-refresh";
 
 // The shared screens fetch through the injected client; the extension shell
 // wires the extension client (EXTENSION platform header) once at module load.
@@ -152,7 +152,7 @@ const createShellValue = (
 /** Side panel / options app: session gate → onboarding gate → tab frame. */
 export const SwayApp = () => {
   const { t } = useTranslation("sway");
-  const session = authClient.useSession();
+  const session = useSessionRefreshOnFocus();
   const [tab, setTab] = useState<SwayDestination>("today");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const signedIn = !!session.data?.user;
@@ -256,7 +256,7 @@ export const SwayApp = () => {
 export const SwayPopup = () => {
   const { t, i18n } = useTranslation("sway");
   const queryClient = useQueryClient();
-  const session = authClient.useSession();
+  const session = useSessionRefreshOnFocus();
   const signedIn = !!session.data?.user;
   // Disabled while signed out — no 401 retry storms, no cached gate errors
   // after the in-place refresh.

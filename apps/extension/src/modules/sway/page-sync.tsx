@@ -29,8 +29,9 @@ type SyncOutcome =
       imported: number;
       matchName: string;
       unsupported: boolean;
+      partial?: boolean;
     }
-  | { ok: false };
+  | { ok: false; detail?: string };
 
 /** Tracks the active tab of the focused window; reports tinder.com tabs. */
 const useTinderTab = () => {
@@ -136,10 +137,21 @@ export const PageSyncCard = () => {
           imported: result.created,
           matchName: result.matchName,
           unsupported: false,
+          partial: result.partial,
         };
       } catch (error) {
-        // Content script missing (stale page), message failure, or import
-        // failure — the UI offers the manual paste flows that always work.
+        // Content script missing (stale page), import failure, or a rate
+        // limit — the UI shows the matching copy; manual flows always work.
+        // handle() attaches the API error code to the thrown Error
+        // (isAPIError's zod shape does not match those thrown errors).
+        const code =
+          typeof error === "object" && error !== null && "code" in error
+            ? String(error.code)
+            : null;
+
+        if (code === "rateLimited") {
+          return { ok: false, detail: t("errors.rateLimited") };
+        }
         console.error(
           "[sway] page sync failed",
           error instanceof Error ? error.message : error,
@@ -167,20 +179,24 @@ export const PageSyncCard = () => {
 
   const failed = syncQuery.data?.ok === false;
   const synced = syncQuery.data?.ok === true ? syncQuery.data : null;
+  const failure = syncQuery.data?.ok === false ? syncQuery.data : null;
+  const rateLimited = failure?.detail != null;
   const detail = !enabled
     ? t("pageSync.paused")
     : syncQuery.isFetching
       ? t("pageSync.syncing")
-      : failed
-        ? t("pageSync.error")
-        : synced == null || synced.unsupported
-          ? t("pageSync.unsupported")
-          : t(
-              synced.imported > 0
-                ? "pageSync.syncedMessages"
-                : "pageSync.upToDate",
-              { count: synced.imported, name: synced.matchName },
-            );
+      : rateLimited
+        ? failure.detail
+        : failed
+          ? t("pageSync.error")
+          : synced == null || synced.unsupported
+            ? t("pageSync.unsupported")
+            : t(
+                synced.imported > 0 || synced.partial
+                  ? "pageSync.syncedMessages"
+                  : "pageSync.upToDate",
+                { count: synced.imported, name: synced.matchName },
+              );
 
   return (
     <section
@@ -211,7 +227,12 @@ export const PageSyncCard = () => {
               variant="ghost"
               size="icon-sm"
               aria-label={t("pageSync.resync")}
-              onClick={() => setAttempt((current) => current + 1)}
+              onClick={() => {
+                // Overlapping syncs would race the match/message imports.
+                if (!syncQuery.isFetching) {
+                  setAttempt((current) => current + 1);
+                }
+              }}
             >
               <RefreshCw />
             </Button>

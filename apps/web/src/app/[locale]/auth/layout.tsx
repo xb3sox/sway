@@ -37,6 +37,8 @@ export default async function AuthLayout({
           alt="Auth Background"
           className="h-full w-full object-cover"
           fill
+          loading="eager"
+          sizes="50vw"
         />
       </aside>
     </main>

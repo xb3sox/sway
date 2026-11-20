@@ -30,6 +30,10 @@ export const pageExtractionSchema = z.object({
       z.object({
         role: z.enum(["them", "me"]),
         content: z.string().min(1).max(4000),
+        /** Original send time when the platform exposes it (ISO string). */
+        // Mirrors the API's messageAddSchema — a non-ISO value would 422
+        // every message POST and wedge the thread's sync.
+        sentAt: z.string().datetime().optional(),
       }),
     )
     .max(200),

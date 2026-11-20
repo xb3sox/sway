@@ -9,6 +9,9 @@ export interface ImportResult {
   matchName: string;
   /** Messages newly written to SWAY. */
   created: number;
+  /** True when the batch stopped early (e.g. rate limit) — the 15s
+   * refresh or a manual resync continues where this left off. */
+  partial: boolean;
 }
 
 /**
@@ -29,7 +32,7 @@ export const importPageExtraction = async (
     matchName.length === 0 ||
     extraction.messages.length === 0
   ) {
-    return { matchName, created: 0 };
+    return { matchName, created: 0, partial: false };
   }
 
   const client = getSwayApiClient();
@@ -77,21 +80,37 @@ export const importPageExtraction = async (
   );
 
   let created = 0;
+  let partial = false;
   for (const message of extraction.messages) {
     const key = `${message.role}:${message.content}`;
     if (seen.has(key)) {
       continue;
     }
 
-    await handle(client.sway.conversations[":id"].messages.$post)({
-      param: { id: conversationId },
-      json: { role: message.role, content: message.content },
-    });
+    try {
+      await handle(client.sway.conversations[":id"].messages.$post)({
+        param: { id: conversationId },
+        json: {
+          role: message.role,
+          content: message.content,
+          // Keep original chronology across sessions.
+          ...(message.sentAt ? { sentAt: message.sentAt } : {}),
+        },
+      });
+    } catch (error) {
+      // Rate limits and transient failures stop the batch; what was
+      // written stays, and the next sync continues from the same point.
+      if (created > 0) {
+        partial = true;
+        break;
+      }
+      throw error;
+    }
     seen.add(key);
     created += 1;
   }
 
   invalidateSway(queryClient);
 
-  return { matchName, created };
+  return { matchName, created, partial };
 };
