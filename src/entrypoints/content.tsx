@@ -10,40 +10,35 @@ import { syncOpenThread } from "@/lib/tinder-sync";
 
 import "@/assets/main.css";
 
-/**
- * On tinder.com SWAY works in the background: it syncs the open thread,
- * shows drafted replies above the composer, and runs the hidden
- * auto-swipe engine (off by default, switched in settings). The side
- * panel is info + settings only — the actions happen here.
- */
+declare global {
+  interface Window {
+    __swayContent?: string;
+  }
+}
+
 export default defineContentScript({
   matches: ["https://tinder.com/*", "https://*.tinder.com/*"],
   runAt: "document_idle",
   cssInjectionMode: "ui",
 
   async main(ctx) {
-    mountComposerHud(ctx);
+    window.__swayContent = "running";
+    console.info("[sway] content script active on", location.pathname);
 
-    // Sync loop: while the user sits on a conversation, keep the thread
-    // current in storage — that drives drafts, triage, and the panel.
-    let syncing = false;
-    let lastUrl = location.href;
+    try {
+      mountComposerHud(ctx);
+    } catch (error) {
+      window.__swayContent = "hud-crashed";
+      console.error("[sway] HUD mount failed", error);
+    }
 
     void (async () => {
       for (;;) {
         await new Promise((r) => setTimeout(r, 3000));
 
-        if (location.href === lastUrl && syncing) {
+        if (!isConversationPage(location.href) || window.__swayContent !== "running") {
           continue;
         }
-
-        lastUrl = location.href;
-
-        if (!isConversationPage(location.href) || syncing) {
-          continue;
-        }
-
-        syncing = true;
 
         try {
           const result = await syncOpenThread(document, location.href);
@@ -55,50 +50,47 @@ export default defineContentScript({
           }
         } catch (error) {
           console.warn("[sway] sync failed", error);
-        } finally {
-          syncing = false;
         }
       }
     })();
 
-    // Auto-swipe engine: recs stack, storage-driven (hidden, off).
-    const armEngine = () => {
-      if (isRecsPage(location.href)) {
-        void storage.getAutoSwipe().then((state) => {
-          if (state.enabled) {
-            startAutoSwipe();
-          }
-        });
+    void (async () => {
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 4000));
+
+        if (!isRecsPage(location.href)) {
+          continue;
+        }
+
+        const state = await storage.getAutoSwipe();
+
+        if (state.enabled && !document.hidden) {
+          startAutoSwipe();
+        }
       }
-    };
-
-    armEngine();
-
-    storage.watchAutoSwipe(() => armEngine());
+    })();
   },
 });
 
-function mountComposerHud(
+async function mountComposerHud(
   ctx: Parameters<typeof createShadowRootUi>[0],
-): void {
-  void (async () => {
-    const ui = await createShadowRootUi(ctx, {
-      name: "sway-composer",
-      position: "overlay",
-      anchor: "body",
-      onMount: (container) => {
-        const app = document.createElement("div");
-        container.append(app);
+): Promise<void> {
+  const ui = await createShadowRootUi(ctx, {
+    name: "sway-composer",
+    position: "overlay",
+    anchor: "body",
+    onMount: (container) => {
+      const app = document.createElement("div");
+      container.append(app);
 
-        const root = createRoot(app);
-        root.render(<ComposerHud />);
-        return root;
-      },
-      onRemove: (root) => {
-        root?.unmount();
-      },
-    });
+      const root = createRoot(app);
+      root.render(<ComposerHud />);
+      return root;
+    },
+    onRemove: (root) => {
+      root?.unmount();
+    },
+  });
 
-    ui.mount();
-  })();
+  ui.mount();
 }
