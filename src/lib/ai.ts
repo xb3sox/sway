@@ -26,7 +26,7 @@ export interface ChatOptions {
 
 export const AI_CHAT = "sway:aiChat";
 
-export interface AiChatRequest extends ChatOptions {
+interface AiChatRequest extends ChatOptions {
   type: typeof AI_CHAT;
   provider: Exclude<Provider, "builtin">;
 }
@@ -208,8 +208,21 @@ async function postJson<T>(
  * Shared preamble: who the user is (imported profile), how they write
  * (learned from their sent messages), what worked, and hard boundaries.
  */
-export const voiceSystem = async (extra: string): Promise<string> => {
-  const [{ tone, boundaries, locale }, profile, conversations, stats] =
+const TONE = {
+  confident: "confident and smooth",
+  friendly: "friendly and casual",
+  witty: "witty and playful",
+  respectful: "respectful and balanced",
+} as const;
+
+const INTENT = {
+  casual: "something casual",
+  serious: "a serious relationship",
+  open: "open to see where it goes",
+} as const;
+
+const voiceSystem = async (extra: string): Promise<string> => {
+  const [{ tone, intent, boundaries, locale }, profile, conversations, stats] =
     await Promise.all([
       storage.getSettings(),
       storage.getProfile(),
@@ -224,7 +237,10 @@ export const voiceSystem = async (extra: string): Promise<string> => {
       ? // Bio stays out: small models quote it verbatim into openers.
         `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
       : "",
-    `Tone: ${tone}.`,
+    `The user is looking for: ${INTENT[intent] ?? INTENT.open}.`,
+    tone === "mine"
+      ? "Write exactly like the user's own examples below (length, emoji, language)."
+      : `Tone: ${TONE[tone] ?? "warm"}.`,
     memoryPrompt(conversations),
     stats.disliked.length
       ? `The user rejected these drafts — don't write like this:\n${stats.disliked.map((d) => `- ${d}`).join("\n")}`
@@ -264,6 +280,8 @@ export type DraftMode = "auto" | "date";
 export const draftFor = async (
   c: Conversation,
   mode: DraftMode = "auto",
+  /** A plan the user picked (e.g. "coffee at Bateel, Sat 4 PM"). */
+  plan?: string,
 ): Promise<{ text: string; kind?: "date" }> => {
   const proposeDate =
     mode === "date" || (c.triage?.category === "needs_reply" && dateReady(c));
@@ -271,7 +289,7 @@ export const draftFor = async (
     c.messages.length === 0
       ? `Draft ONE short, specific opener to ${c.name}, a new match. No generic "hey".`
       : proposeDate
-        ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week. Public place, low pressure.`
+        ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
         : c.triage?.category === "stale"
           ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
           : `Draft ONE short reply (1-2 sentences) to ${c.name}. Ask something that keeps the conversation going.`;

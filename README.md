@@ -10,16 +10,16 @@ pnpm test     # unit tests (triage, safety flags, merge, memory, next move, swip
 pnpm compile  # typecheck
 ```
 
-Click the toolbar icon to open the side panel, then open a chat on tinder.com — SWAY syncs it.
+Click the toolbar icon to open the side panel and follow the 5-step first run. SWAY mirrors Tinder's match/chat list and syncs each chat you open. Tester walkthrough: [TESTERS.md](./TESTERS.md).
 
-## AI setup (Settings → AI provider)
+## AI setup (Settings → AI)
 
 "Auto" tries each in order and uses the first that answers. **Test AI** confirms it works.
 
 - **Edge/Chrome built-in AI** — on-device. Edge 158+: `edge://flags` → search **Prompt API** → Enabled → restart; `edge://on-device-internals` must show performance class Medium+. First **Test** downloads the model (Aion Instruct). Chrome: Gemini Nano.
 - **Ollama** — allow extension origins, then pull a model:
   `OLLAMA_ORIGINS=chrome-extension://* ollama serve` and `ollama pull qwen2.5:7b`
-- **OpenAI-compatible** — paste a key; the endpoint permission is requested on **Test**. Free keys: tap **Groq** (`openai/gpt-oss-120b`) or **OpenRouter** (`…:free` models) in Me → AI — it fills the URL/model and opens the key page.
+- **OpenAI-compatible** — paste a key; the endpoint permission is requested on **Test**. Free keys: tap **Groq** (`openai/gpt-oss-120b`) or **OpenRouter** (`…:free` models) in Settings → AI — it fills the URL/model and opens the key page.
 - **Ollama in Docker** — publish the port to localhost and allow the extension origin, e.g. in compose: `ports: ["127.0.0.1:11434:11434"]` and `OLLAMA_ORIGINS: "chrome-extension://*"`.
 
 With no working provider SWAY drafts nothing (it never stores canned text).
@@ -27,7 +27,10 @@ With no working provider SWAY drafts nothing (it never stores canned text).
 ## Layout
 
 ```
-src/entrypoints/  background (AI proxy) · content (sync, auto-draft, auto-send, auto-swipe, HUD) · sidepanel
-src/lib/          storage · analyze (triage + safety flags) · learn (memory, next move, dates) · ai · tinder (DOM adapter) · tinder-sync · auto-draft · engine (swipe)
-src/components/   panel (onboarding, inbox, autopilot, me) · hud · ui (shadcn)
+src/entrypoints/  background (AI proxy, toolbar badge) · content (list + thread sync, drafting, send, auto-swipe) · sidepanel (shell + nav)
+src/lib/          storage (settings, actions, activity log) · journey (matches/chats/dates/insights views) · analyze (triage + scam flags)
+                  learn (memory, next moves, dates) · ai · tinder (DOM adapter) · tinder-sync · auto-draft · engine (swipe)
+src/components/   screens (first run, today, matches, chats, chat, plan date, dates, insights, settings) · panel (kit, prefs, shared) · ui (shadcn)
 ```
+
+What SWAY may do on its own is one setting, `actions`: `swipe`, `chat`, `followUp` and `askOut`, each set to auto, ask or off. The modes Autopilot, Copilot and Manual are presets of these actions. Everything the panel shows is derived from stored chats plus the activity log; there are no counters to drift.

@@ -1,0 +1,68 @@
+/**
+ * Read-only views the panel screens need, derived from stored data —
+ * nothing here is stored, so it can never drift out of sync.
+ */
+import { learnOpeners } from "./learn";
+
+import type { Activity, Conversation } from "./storage";
+
+const DAY = 86_400_000;
+
+const hasTalk = (c: Conversation) =>
+  c.messages.length > 0 || Boolean(c.preview);
+
+/** New matches: nobody wrote yet. */
+export const matchesOf = (conversations: Conversation[]) =>
+  conversations
+    .filter((c) => !hasTalk(c))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+/** Chats: at least one message. */
+export const chatsOf = (conversations: Conversation[]) =>
+  conversations.filter(hasTalk);
+
+/** Proposed or confirmed dates; past = planned day already gone. */
+export const datesOf = (conversations: Conversation[], now = Date.now()) => {
+  const dated = conversations
+    .filter((c) => c.date)
+    .sort(
+      (a, b) =>
+        (a.date!.when ? Date.parse(a.date!.when) : a.date!.at) -
+        (b.date!.when ? Date.parse(b.date!.when) : b.date!.at),
+    );
+  const isPast = (c: Conversation) =>
+    Boolean(c.date!.when) && Date.parse(c.date!.when!) < now - DAY / 4;
+
+  return {
+    upcoming: dated.filter((c) => !isPast(c)),
+    past: dated.filter(isPast).reverse(),
+  };
+};
+
+/** Real numbers for the last 7 days (activity log) + what's working (threads). */
+export const insightsOf = (
+  activity: Activity[],
+  conversations: Conversation[],
+  now = Date.now(),
+) => {
+  const recent = activity.filter((a) => a.at > now - 7 * DAY);
+  const count = (...kinds: Activity["kind"][]) =>
+    recent.filter((a) => kinds.includes(a.kind)).length;
+  const openers = learnOpeners(conversations);
+  // Oldest → newest, one bucket per day.
+  const perDay = Array.from({ length: 7 }, (_, i) => {
+    const end = now - (6 - i) * DAY;
+    return recent.filter((a) => a.at > end - DAY && a.at <= end).length;
+  });
+
+  return {
+    swiped: count("like", "pass"),
+    liked: count("like"),
+    sent: count("sent", "followUp", "invite"),
+    dates: count("date"),
+    perDay,
+    openers,
+    /** Share of the user's openers that got any reply (null: none sent yet). */
+    replyRate: openers.sent ? openers.replied / openers.sent : null,
+  };
+};

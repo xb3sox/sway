@@ -150,7 +150,13 @@ export const withTriage = (
   conversation: Omit<Conversation, "triage" | "flags">,
   now = Date.now(),
 ): Conversation => {
-  const lastInbound = conversation.messages.findLast((m) => m.role === "them");
+  // A list stub (never opened) is judged by its preview line.
+  const messages = conversation.messages.length
+    ? conversation.messages
+    : conversation.preview
+      ? [conversation.preview]
+      : [];
+  const lastInbound = messages.findLast((m) => m.role === "them");
   // The user's "it's safe" decision wins over the rules.
   const flags = conversation.safe
     ? []
@@ -158,7 +164,7 @@ export const withTriage = (
 
   return {
     ...conversation,
-    triage: triageConversation(conversation, flags, now),
+    triage: triageConversation({ ...conversation, messages }, flags, now),
     flags: flags.length > 0 ? flags : undefined,
   };
 };

@@ -104,22 +104,43 @@ export const looksConfirmed = (c: Conversation) =>
 
 export type MoveKind = "confirm" | "send" | "date" | "reply" | "revive";
 
-/** The single most valuable thing to do now, or null when all is handled. */
-export const nextMove = (
-  conversations: Conversation[],
-): { kind: MoveKind; conversation: Conversation } | null => {
-  const open = conversations.filter((c) => !c.flags?.length);
-  const pick = (kind: MoveKind, test: (c: Conversation) => boolean) => {
-    const conversation = open.find(test);
-    return conversation ? { kind, conversation } : null;
-  };
-  const needsReply = (c: Conversation) => c.triage?.category === "needs_reply";
+export interface Move {
+  kind: MoveKind;
+  conversation: Conversation;
+}
 
-  return (
-    pick("confirm", looksConfirmed) ??
-    pick("send", (c) => needsReply(c) && Boolean(c.draft)) ??
-    pick("date", (c) => needsReply(c) && dateReady(c)) ??
-    pick("reply", needsReply) ??
-    pick("revive", (c) => c.triage?.category === "stale")
-  );
-};
+const RANK: Array<[MoveKind, (c: Conversation) => boolean]> = [
+  ["confirm", looksConfirmed],
+  ["date", (c) => needsReply(c) && dateReady(c)],
+  ["send", (c) => needsReply(c) && Boolean(c.draft)],
+  ["reply", (c) => needsReply(c)],
+  ["revive", (c) => c.triage?.category === "stale"],
+];
+
+const needsReply = (c: Conversation) => c.triage?.category === "needs_reply";
+
+/**
+ * The most valuable things to do now, best first, one per chat (scams
+ * never). A ready date draft ranks as "date" so the invite comes first;
+ * chats not opened yet come after every real move.
+ */
+export const nextMoves = (conversations: Conversation[], limit = 3): Move[] =>
+  conversations
+    .filter((c) => !c.flags?.length)
+    .flatMap((conversation) => {
+      const hit = RANK.findIndex(([, test]) => test(conversation));
+      // Chats only seen in tinder's list can't be acted on yet: they go last.
+      const unread = !conversation.messages.length && conversation.preview;
+      return hit < 0
+        ? []
+        : [
+            {
+              rank: hit + (unread ? RANK.length : 0),
+              kind: RANK[hit]![0],
+              conversation,
+            },
+          ];
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, limit)
+    .map(({ kind, conversation }) => ({ kind, conversation }));

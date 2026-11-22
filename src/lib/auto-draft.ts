@@ -1,4 +1,5 @@
 import { draftFor, generateInsight } from "./ai";
+import { dateReady } from "./learn";
 import { storage } from "./storage";
 import {
   composerValue,
@@ -7,19 +8,36 @@ import {
   typeIntoComposer,
 } from "./tinder";
 
-import type { Conversation } from "./storage";
+import type { Actions, Conversation } from "./storage";
 
 const category = (c: Conversation) => c.triage?.category;
 
-/**
- * Threads that should get a draft: unflagged, not excluded, no draft yet,
- * and either their turn or gone quiet (one follow-up per quiet spell).
- */
-export const needsDraft = (c: Conversation) =>
-  !c.flags?.length &&
-  !c.excluded &&
-  !c.draft &&
-  (category(c) === "needs_reply" || (category(c) === "stale" && !c.followedUp));
+/** Known from tinder's list only: its history loads when the chat is opened. */
+export const isStub = (c: Conversation) =>
+  c.messages.length === 0 && Boolean(c.preview);
+
+/** Which permission covers the next message in this thread (null: none due). */
+export const actionFor = (c: Conversation): keyof Actions | null =>
+  category(c) === "needs_reply"
+    ? dateReady(c)
+      ? "askOut"
+      : "chat"
+    : category(c) === "stale" && !c.followedUp
+      ? "followUp"
+      : null;
+
+/** Threads SWAY should draft for: due, allowed (auto/ask), unflagged, not excluded. */
+const needsDraft = (c: Conversation, actions: Actions) => {
+  const action = actionFor(c);
+  return (
+    !isStub(c) &&
+    !c.flags?.length &&
+    !c.excluded &&
+    !c.draft &&
+    action !== null &&
+    actions[action] !== "off"
+  );
+};
 
 /** Per-match memory: profile a thread once it has enough to read. */
 const needsInsight = (c: Conversation) =>
@@ -28,11 +46,14 @@ const needsInsight = (c: Conversation) =>
   c.messages.filter((m) => m.role === "them").length >= 3;
 
 /**
- * One autopilot pass (tinder pages, every 20s, visible tab, not paused):
- * learns about matches, then drafts every thread that needs a message.
+ * One drafting pass (tinder pages, every 20s, visible tab, not paused):
+ * learns about matches, then drafts every thread whose action is allowed.
  */
 export const autoDraftTick = async () => {
-  const { paused } = await storage.getAutomation();
+  const [{ paused }, { actions }] = await Promise.all([
+    storage.getAutomation(),
+    storage.getSettings(),
+  ]);
 
   if (paused || document.hidden) {
     return;
@@ -46,57 +67,72 @@ export const autoDraftTick = async () => {
     await storage.updateConversation(c.matchId, (x) => ({ ...x, insight }));
   }
 
-  for (const c of (await storage.getConversations()).filter(needsDraft)) {
-    const { text, kind } = await draftFor(c);
+  for (const c of (await storage.getConversations()).filter((x) =>
+    needsDraft(x, actions),
+  )) {
+    const { text, kind } = await draftFor(
+      c,
+      actionFor(c) === "askOut" ? "date" : "auto",
+    );
     if (!text) return;
     await storage.setDraft(c.matchId, text, c.messages.length, kind);
   }
 };
 
+/** A panel Send older than this is dropped, never sent late. */
+const OUTBOX_TTL = 60_000;
+
 /**
- * Auto-send (off by default): sends the open thread's draft only when
- * auto-send is on, nothing is paused, the thread is unflagged and not
- * excluded, it's the user's turn (or one follow-up on a quiet thread),
- * the header matches the URL, and the user isn't typing.
+ * Sends into the open thread. Either the user tapped Send in the panel
+ * (outbox, always allowed), or the draft's action is set to auto (their
+ * turn, or one follow-up on a quiet thread, not paused). Always: the
+ * thread is unflagged, the header matches the URL, the user isn't typing.
  */
-export const autoSendTick = async (doc: Document) => {
+export const sendTick = async (doc: Document) => {
   const matchId = tinderMatchId(location.href);
 
-  if (!matchId || composerValue(doc) === null || composerValue(doc)) {
+  if (!matchId || composerValue(doc) !== "") {
     return; // no composer, or the user is typing — never overwrite them
   }
 
-  const [conversations, settings, automation] = await Promise.all([
+  const [conversations, settings, automation, outbox] = await Promise.all([
     storage.getConversations(),
     storage.getSettings(),
     storage.getAutomation(),
+    storage.getOutbox(),
   ]);
   const c = conversations.find((x) => x.matchId === matchId);
-  const followUp = c ? category(c) === "stale" && !c.followedUp : false;
+  const action = c ? actionFor(c) : null;
+  const followUp = action === "followUp";
+  const asked =
+    outbox?.matchId === matchId && Date.now() - outbox.at < OUTBOX_TTL
+      ? outbox.text
+      : null;
+  // A date draft needs askOut permission, whatever made it.
+  const allowed = c?.draft?.kind === "date" ? "askOut" : action;
+  const auto =
+    allowed &&
+    settings.actions[allowed] === "auto" &&
+    !automation.paused &&
+    !c?.excluded
+      ? c?.draft?.text
+      : null;
+  const text = asked ?? auto;
 
   if (
-    !settings.autoSend ||
-    automation.paused ||
-    !c?.draft ||
+    !c ||
+    !text ||
     c.flags?.length ||
-    c.excluded ||
-    (c.messages.at(-1)?.role === "me" && !followUp) ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
-    c.name !== currentMatchName(doc) ||
-    tinderMatchId(location.href) !== matchId ||
-    composerValue(doc) !== ""
+    c.name !== currentMatchName(doc)
   ) {
     return;
   }
 
-  // No draft clear: the next sync sees the sent message and drops it. If
-  // Enter didn't send, the text stays in the composer and blocks a retype.
-  if (typeIntoComposer(doc, c.draft.text, true)) {
-    await storage.markDraftUsed(matchId);
-    if (followUp)
-      await storage.updateConversation(matchId, (x) => ({
-        ...x,
-        followedUp: true,
-      }));
+  if (asked) await storage.setOutbox(null); // one try: never resend on a later tick
+
+  // No draft clear: the next sync sees the sent message and drops it.
+  if (typeIntoComposer(doc, text, true)) {
+    await storage.markSent(c, followUp);
   }
 };

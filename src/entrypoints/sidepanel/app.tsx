@@ -1,23 +1,65 @@
-import { Inbox, Target, User, Zap } from "lucide-react";
-import { useState } from "react";
+import {
+  BarChart3,
+  CalendarHeart,
+  Heart,
+  Home,
+  MessagesSquare,
+  Settings,
+  Target,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 
-import { AutopilotTab } from "@/components/panel/autopilot-tab";
-import { InboxTab } from "@/components/panel/inbox-tab";
-import { MeTab } from "@/components/panel/me-tab";
-import { Onboarding } from "@/components/panel/onboarding";
+import { NavContext } from "@/components/panel/kit";
 import { daysLeft } from "@/components/panel/shared";
+import { ChatScreen } from "@/components/screens/chat";
+import { Chats } from "@/components/screens/chats";
+import { Dates } from "@/components/screens/dates";
+import { FirstRun } from "@/components/screens/first-run";
+import { Insights } from "@/components/screens/insights";
+import { Matches } from "@/components/screens/matches";
+import { PlanDate } from "@/components/screens/plan-date";
+import { SettingsScreen } from "@/components/screens/settings";
+import { Today } from "@/components/screens/today";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAutomation, useGoal, useSettings, useT } from "@/lib/hooks";
-import { storage } from "@/lib/storage";
+import { useGoal, useSettings, useT } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 
+import type { Detail, Nav, Tab } from "@/components/panel/kit";
+
+const TABS = [
+  ["today", Home],
+  ["matches", Heart],
+  ["chats", MessagesSquare],
+  ["dates", CalendarHeart],
+  ["insights", BarChart3],
+] as const;
+
+/** The shell: first run, or header + one screen + bottom navigation. */
 export const App = () => {
   const { t, locale, rtl } = useT();
   const settings = useSettings();
-  const automation = useAutomation();
   const goal = useGoal();
-  const [tab, setTab] = useState("inbox");
+  const [tab, setTab] = useState<Tab>("today");
+  const [stack, setStack] = useState<Detail[]>([]);
+  const detail = stack.at(-1) ?? null;
+
+  const nav = useMemo<Nav>(
+    () => ({
+      tab,
+      detail,
+      go: (next) => {
+        setStack([]);
+        setTab(next);
+        window.scrollTo(0, 0);
+      },
+      open: (next) => {
+        setStack((s) => [...s, next]);
+        window.scrollTo(0, 0);
+      },
+      back: () => setStack((s) => s.slice(0, -1)),
+    }),
+    [tab, detail],
+  );
 
   return (
     <div
@@ -26,77 +68,91 @@ export const App = () => {
       className="bg-background text-foreground min-h-screen"
     >
       {!settings.onboarded ? (
-        <Onboarding />
+        <FirstRun />
       ) : (
-        <>
-          <header className="flex items-center gap-2 px-4 pt-4">
-            <h1 className="text-primary text-base font-semibold tracking-tight">
-              SWAY
-            </h1>
-            {goal ? (
-              <button
-                type="button"
-                onClick={() => setTab("me")}
-                className="bg-primary/10 text-primary flex items-center gap-1 rounded-full px-2 py-0.5 text-xs tabular-nums"
+        <NavContext.Provider value={nav}>
+          {detail ? null : (
+            <header className="flex items-center gap-2 px-4 pt-4 pb-3">
+              <Heart className="text-primary size-5 fill-current" aria-hidden />
+              <span className="text-base font-semibold tracking-tight">
+                Sway
+              </span>
+              {goal ? (
+                <span className="bg-primary/15 text-primary flex items-center gap-1 rounded-full px-2 py-0.5 text-xs tabular-nums">
+                  <Target className="size-3" />
+                  {t("goal.progress", {
+                    done: goal.datesDone ?? 0,
+                    target: goal.targetDates,
+                    days: daysLeft(goal.deadline),
+                  })}
+                </span>
+              ) : null}
+              <Button
+                size="icon"
+                variant="ghost"
+                className="ms-auto size-10"
+                onClick={() => nav.open({ screen: "settings" })}
+                aria-label={t("settings.title")}
+                title={t("settings.title")}
               >
-                <Target className="size-3" />
-                {t("goal.progress", {
-                  done: goal.datesDone ?? 0,
-                  target: goal.targetDates,
-                  days: daysLeft(goal.deadline),
-                })}
-              </button>
-            ) : null}
-            <Button
-              size="sm"
-              variant="ghost"
-              className="ms-auto h-7 px-2 text-xs"
-              onClick={() =>
-                void storage.setSettings({
-                  locale: locale === "ar" ? "en" : "ar",
-                })
-              }
-              aria-label="Language"
-            >
-              {locale === "ar" ? "EN" : "ع"}
-            </Button>
-            <Switch
-              checked={!automation.paused}
-              onCheckedChange={(on) =>
-                void storage.setAutomation({ paused: !on })
-              }
-              aria-label={automation.paused ? t("app.paused") : t("app.active")}
-              title={automation.paused ? t("app.paused") : t("app.active")}
-            />
-          </header>
+                <Settings />
+              </Button>
+            </header>
+          )}
 
-          <Tabs
-            value={tab}
-            onValueChange={setTab}
-            className="gap-3 px-4 pt-3 pb-6"
+          <main className={cn("px-4 pb-24", detail && "pt-3")}>
+            {detail?.screen === "chat" ? (
+              <ChatScreen key={detail.matchId} matchId={detail.matchId} />
+            ) : detail?.screen === "plan" ? (
+              <PlanDate matchId={detail.matchId} />
+            ) : detail?.screen === "settings" ? (
+              <SettingsScreen />
+            ) : tab === "today" ? (
+              <Today />
+            ) : tab === "matches" ? (
+              <Matches />
+            ) : tab === "chats" ? (
+              <Chats />
+            ) : tab === "dates" ? (
+              <Dates />
+            ) : (
+              <Insights />
+            )}
+          </main>
+
+          <nav
+            aria-label="Sway"
+            className="bg-background/95 fixed inset-x-0 bottom-0 grid h-16 grid-cols-5 border-t px-1 backdrop-blur"
           >
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="inbox">
-                <Inbox /> {t("tab.inbox")}
-              </TabsTrigger>
-              <TabsTrigger value="autopilot">
-                <Zap /> {t("tab.autopilot")}
-              </TabsTrigger>
-              <TabsTrigger value="me">
-                <User /> {t("tab.me")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="inbox">
-              <InboxTab onConnectAi={() => setTab("me")} />
-            </TabsContent>
-            <TabsContent value="autopilot">
-              <AutopilotTab />
-            </TabsContent>
-            <TabsContent value="me">
-              <MeTab />
-            </TabsContent>
-          </Tabs>
-        </>
+            {TABS.map(([value, Icon]) => {
+              const on = !detail && tab === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-current={on ? "page" : undefined}
+                  onClick={() => nav.go(value)}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                    on
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "rounded-full px-3 py-0.5",
+                      on && "bg-primary/15",
+                    )}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  {t(`tab.${value}`)}
+                </button>
+              );
+            })}
+          </nav>
+        </NavContext.Provider>
       )}
     </div>
   );

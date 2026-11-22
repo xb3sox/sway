@@ -140,20 +140,9 @@ export const dispatchSwipe = (
 export const composerValue = (doc: Document) =>
   doc.querySelector<HTMLTextAreaElement>(COMPOSER)?.value ?? null;
 
-export const composerRect = (doc: Document) => {
-  const composer = doc.querySelector<HTMLTextAreaElement>(COMPOSER);
-
-  if (!composer) {
-    return null;
-  }
-
-  const rect = composer.getBoundingClientRect();
-  return { top: rect.top, left: rect.left, width: rect.width };
-};
-
 /**
  * Types text into tinder's composer (React-safe) and, when send, presses
- * Enter. Only called by the auto-send executor (off by default).
+ * its Send button. Only called by sendTick (panel Send or autopilot).
  */
 export const typeIntoComposer = (
   doc: Document,
@@ -195,6 +184,58 @@ export const typeIntoComposer = (
 
   return true;
 };
+
+export interface ListEntry {
+  matchId: string;
+  name: string;
+  /** Last message as tinder's list shows it (chats only; new matches have none). */
+  preview?: { role: "me" | "them"; content: string };
+}
+
+/**
+ * Every match + chat tinder's sidebar lists (recon 2026-11): new matches
+ * are links labelled "Name. Start chat.", chats are labelled "Name" and
+ * carry a preview line ending in "Name’s / Your last message was: …".
+ */
+export const readMatchList = (doc: Document): ListEntry[] =>
+  [...doc.querySelectorAll<HTMLAnchorElement>('a[href^="/app/messages/"]')]
+    .map((link) => {
+      const matchId = tinderMatchId(link.href);
+      const label = link.getAttribute("aria-label")?.trim() ?? "";
+      const name = label.replace(/\. Start chat\.$/, "");
+      const host = link.querySelector('[id^="link-description-"]');
+      if (!matchId || !name || !host) return { matchId, name };
+
+      const text = [...host.childNodes]
+        .filter(
+          (n) =>
+            !(n instanceof HTMLElement && n.dataset.swayBadge !== undefined),
+        )
+        .map((n) => n.textContent ?? "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const mine = text.lastIndexOf("Your last message was:");
+      const theirs = text.lastIndexOf(`${name}’s last message was:`);
+      const cut = Math.max(mine, theirs);
+      // The description block starts with the name itself.
+      const line = (cut > 0 ? text.slice(0, cut) : text).trim();
+      const content = line.startsWith(name)
+        ? line.slice(name.length).trim()
+        : line;
+
+      return {
+        matchId,
+        name,
+        preview: content
+          ? {
+              role: mine > theirs ? ("me" as const) : ("them" as const),
+              content,
+            }
+          : undefined,
+      };
+    })
+    .filter((e) => e.matchId && e.name);
 
 export type ListBadge = {
   text: string;

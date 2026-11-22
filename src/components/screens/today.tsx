@@ -1,0 +1,271 @@
+import {
+  ArrowRight,
+  CalendarCheck,
+  CalendarHeart,
+  ExternalLink,
+  Heart,
+  MessageCircle,
+  PartyPopper,
+  Pause,
+  Play,
+  RotateCcw,
+  Send,
+  Sparkles,
+  X,
+  Zap,
+} from "lucide-react";
+import { useMemo } from "react";
+
+import {
+  Card,
+  EmptyState,
+  ModePicker,
+  Pill,
+  Row,
+  Section,
+  ago,
+  lastLine,
+  useNav,
+} from "@/components/panel/kit";
+import { openChat } from "@/components/panel/shared";
+import { Button } from "@/components/ui/button";
+import { withTriage } from "@/lib/analyze";
+import {
+  useActivity,
+  useAiOk,
+  useAutomation,
+  useAutoSwipe,
+  useConversations,
+  useProfile,
+  useSettings,
+  useT,
+  useTinderOpen,
+} from "@/lib/hooks";
+import { chatsOf, datesOf, matchesOf } from "@/lib/journey";
+import { nextMoves } from "@/lib/learn";
+import { modeOf, storage } from "@/lib/storage";
+import { cn } from "@/lib/utils";
+
+import type { Tab } from "@/components/panel/kit";
+import type { ActivityKind } from "@/lib/storage";
+
+/** Today: what SWAY is doing, what needs you, what just happened. */
+export const Today = () => {
+  const { t } = useT();
+  const nav = useNav();
+  const profile = useProfile();
+  const aiOk = useAiOk();
+  const raw = useConversations();
+  // Re-triage at render: ages move on even without a sync.
+  const conversations = useMemo(() => raw.map((c) => withTriage(c)), [raw]);
+  const moves = useMemo(() => nextMoves(conversations), [conversations]);
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12
+      ? "today.morning"
+      : hour < 18
+        ? "today.afternoon"
+        : "today.evening";
+
+  const stats: Array<[Tab, typeof Heart, number, string]> = [
+    ["matches", Heart, matchesOf(conversations).length, t("stat.matches")],
+    ["chats", MessageCircle, chatsOf(conversations).length, t("stat.chats")],
+    [
+      "dates",
+      CalendarHeart,
+      datesOf(conversations).upcoming.length,
+      t("stat.dates"),
+    ],
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold tracking-tight">
+        {t(greeting)}
+        {profile?.name ? `, ${profile.name}` : ""}
+      </h1>
+
+      <StatusCard />
+      <ModePicker compact />
+
+      <div className="grid grid-cols-3 gap-2">
+        {stats.map(([tab, Icon, n, label]) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => nav.go(tab)}
+            className="bg-card hover:bg-accent/60 flex flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors"
+          >
+            <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
+              <Icon className="text-primary size-4" /> {n}
+            </span>
+            <span className="text-muted-foreground text-xs">{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {aiOk === false ? (
+        <button
+          type="button"
+          onClick={() => nav.open({ screen: "settings" })}
+          className="bg-primary/15 text-primary flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
+        >
+          <span className="flex items-center gap-2">
+            <Zap className="size-4" /> {t("ai.banner")}
+          </span>
+          <ArrowRight className="size-4 rtl:rotate-180" />
+        </button>
+      ) : null}
+
+      <Section title={t("today.needsYou")}>
+        {moves.length ? (
+          moves.map((m) => (
+            <Row
+              key={m.conversation.matchId}
+              name={m.conversation.name}
+              title={t(`move.${m.kind}`, { name: m.conversation.name })}
+              subtitle={
+                m.conversation.draft?.text ??
+                lastLine(m.conversation, t("common.you"))
+              }
+              right={
+                m.conversation.draft ? (
+                  <Pill tone="primary">
+                    <Sparkles /> {t("chat.ready")}
+                  </Pill>
+                ) : null
+              }
+              onClick={() =>
+                nav.open({ screen: "chat", matchId: m.conversation.matchId })
+              }
+            />
+          ))
+        ) : conversations.length ? (
+          <EmptyState icon={<PartyPopper />} text={t("today.caughtUp")} />
+        ) : (
+          <EmptyState
+            icon={<MessageCircle />}
+            text={t("today.empty")}
+            action={
+              <Button size="sm" onClick={() => openChat()}>
+                <ExternalLink /> {t("common.openTinder")}
+              </Button>
+            }
+          />
+        )}
+      </Section>
+
+      <RecentActivity />
+    </div>
+  );
+};
+
+/** Mode + running/paused + one big Pause. Without a tinder tab: coaching only. */
+const StatusCard = () => {
+  const { t } = useT();
+  const { actions } = useSettings();
+  const { paused } = useAutomation();
+  const swipe = useAutoSwipe();
+  const tinder = useTinderOpen();
+  const mode = modeOf(actions);
+  const automated = Object.values(actions).some((a) => a !== "off");
+  const running = automated && !paused && tinder !== false;
+
+  if (tinder === false) {
+    return (
+      <Card className="flex items-center gap-3">
+        <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
+        <span className="flex flex-1 flex-col">
+          <span className="text-sm font-medium">{t("status.coaching")}</span>
+          <span className="text-muted-foreground text-xs">
+            {t("status.coachingDesc")}
+          </span>
+        </span>
+        <Button size="sm" onClick={() => openChat()}>
+          <ExternalLink /> {t("common.openTinder")}
+        </Button>
+      </Card>
+    );
+  }
+
+  const line =
+    paused && automated
+      ? t("status.pausedLine")
+      : actions.swipe === "auto" && swipe.status !== "idle"
+        ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipe.lastAction}` : ""}`
+        : t(`status.${mode}Line`);
+
+  return (
+    <Card
+      className={cn(
+        "flex items-center gap-3",
+        running && "border-primary/40 bg-primary/10",
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <span
+            aria-hidden
+            className={cn(
+              "size-2.5 rounded-full",
+              running ? "bg-success animate-pulse" : "bg-muted-foreground",
+            )}
+          />
+          {paused && automated
+            ? t("status.paused")
+            : t("status.on", { mode: t(`mode.${mode}`) })}
+        </span>
+        <span className="text-muted-foreground text-xs">{line}</span>
+      </span>
+      {automated ? (
+        <Button
+          variant={paused ? "default" : "outline"}
+          className="h-10 shrink-0"
+          onClick={() => void storage.setAutomation({ paused: !paused })}
+        >
+          {paused ? <Play /> : <Pause />}
+          {paused ? t("status.resume") : t("status.pause")}
+        </Button>
+      ) : null}
+    </Card>
+  );
+};
+
+const KIND_ICONS: Record<ActivityKind, typeof Heart> = {
+  like: Heart,
+  pass: X,
+  sent: Send,
+  followUp: RotateCcw,
+  invite: CalendarHeart,
+  date: CalendarCheck,
+};
+
+const RecentActivity = () => {
+  const { t } = useT();
+  const activity = useActivity();
+  if (!activity.length) return null;
+
+  return (
+    <Section title={t("today.activity")}>
+      <Card className="flex flex-col gap-2.5 py-2.5">
+        {activity.slice(0, 4).map((a) => {
+          const Icon = KIND_ICONS[a.kind];
+          return (
+            <div
+              key={`${a.at}${a.kind}`}
+              className="flex items-center gap-2.5 text-sm"
+            >
+              <Icon className="text-primary size-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                {t(`activity.${a.kind}`, { name: a.name })}
+              </span>
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {ago(a.at)}
+              </span>
+            </div>
+          );
+        })}
+      </Card>
+    </Section>
+  );
+};

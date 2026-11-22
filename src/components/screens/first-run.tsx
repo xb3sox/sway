@@ -1,0 +1,228 @@
+import {
+  ArrowRight,
+  Check,
+  ExternalLink,
+  Flame,
+  Hand,
+  Heart,
+  Loader2,
+  Lock,
+} from "lucide-react";
+import { useState } from "react";
+
+import { Card, ModePicker, Section, Segmented } from "@/components/panel/kit";
+import {
+  Boundaries,
+  IntentPicker,
+  StylePicker,
+} from "@/components/panel/prefs";
+import {
+  GoalPicker,
+  openChat,
+  openTinderProfile,
+} from "@/components/panel/shared";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { chat } from "@/lib/ai";
+import { useProfile, useSettings, useT, useTinderOpen } from "@/lib/hooks";
+import { storage } from "@/lib/storage";
+import { cn } from "@/lib/utils";
+
+const STEPS = ["welcome", "connect", "prefs", "style", "mode"] as const;
+
+/** First run: 5 short steps, taps only. Every choice can change later in Settings. */
+export const FirstRun = () => {
+  const { t } = useT();
+  const [step, setStep] = useState(0);
+  const name = STEPS[step]!;
+  const last = step === STEPS.length - 1;
+
+  const next = () => {
+    if (!last) return setStep(step + 1);
+    void storage.setSettings({ onboarded: true });
+    // Find a working AI now, so Today can say if one is missing.
+    void chat({ system: "Reply with OK.", prompt: "ping", temperature: 0 });
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col gap-5 px-5 pt-5 pb-5">
+      <div className="flex items-center gap-3">
+        <div className="flex flex-1 gap-1.5" aria-hidden>
+          {STEPS.map((s, i) => (
+            <span
+              key={s}
+              className={cn(
+                "h-1 flex-1 rounded-full transition-colors",
+                i <= step ? "bg-primary" : "bg-muted",
+              )}
+            />
+          ))}
+        </div>
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {t("onb.step", { n: step + 1, total: STEPS.length })}
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-4">
+        {name === "welcome" ? <Welcome /> : null}
+        {name === "connect" ? <Connect /> : null}
+        {name === "prefs" ? (
+          <>
+            <Title title={t("onb.prefs.title")} sub={t("onb.prefs.sub")} />
+            <Section title={t("prefs.intent")}>
+              <IntentPicker />
+            </Section>
+            <Section title={t("prefs.goal")}>
+              <GoalPicker />
+            </Section>
+            <Section title={t("prefs.boundaries")}>
+              <Boundaries />
+            </Section>
+          </>
+        ) : null}
+        {name === "style" ? (
+          <>
+            <Title title={t("style.title")} sub={t("onb.style.sub")} />
+            <StylePicker />
+          </>
+        ) : null}
+        {name === "mode" ? (
+          <>
+            <Title title={t("onb.mode.title")} sub={t("onb.mode.sub")} />
+            <ModePicker />
+          </>
+        ) : null}
+      </div>
+
+      <div className="flex gap-2">
+        {step > 0 ? (
+          <Button variant="ghost" size="lg" onClick={() => setStep(step - 1)}>
+            {t("common.back")}
+          </Button>
+        ) : null}
+        <Button size="lg" className="flex-1" onClick={next}>
+          {step === 0 ? t("onb.start") : last ? t("onb.finish") : t("onb.next")}
+          {last ? <Check /> : <ArrowRight className="rtl:rotate-180" />}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+const Title = ({ title, sub }: { title: string; sub: string }) => (
+  <div className="flex flex-col gap-1">
+    <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+    <p className="text-muted-foreground text-sm">{sub}</p>
+  </div>
+);
+
+const Welcome = () => {
+  const { t } = useT();
+  const { locale } = useSettings();
+  const promises = [
+    [Lock, "onb.private", "onb.privateDesc"],
+    [Hand, "onb.control", "onb.controlDesc"],
+    [Flame, "onb.tinder", "onb.tinderDesc"],
+  ] as const;
+
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-6">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <div className="bg-primary/20 text-primary flex size-16 items-center justify-center rounded-2xl">
+          <Heart className="size-8" />
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t("onb.welcome")}
+        </h1>
+        <p className="text-muted-foreground text-sm">{t("onb.sub")}</p>
+      </div>
+      <ul className="flex flex-col gap-3">
+        {promises.map(([Icon, title, desc]) => (
+          <li key={title} className="flex items-start gap-3">
+            <span className="bg-primary/15 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+              <Icon className="size-4" />
+            </span>
+            <span className="flex flex-col">
+              <span className="text-sm font-medium">{t(title)}</span>
+              <span className="text-muted-foreground text-xs">{t(desc)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Segmented
+        label={t("settings.language")}
+        value={locale}
+        onChange={(l) => void storage.setSettings({ locale: l })}
+        options={[
+          ["en", "English"],
+          ["ar", "العربية"],
+        ]}
+      />
+    </div>
+  );
+};
+
+/** Tinder open + profile imported (read-only, one tap). Both optional. */
+const Connect = () => {
+  const { t } = useT();
+  const tinder = useTinderOpen();
+  const profile = useProfile();
+  const [waiting, setWaiting] = useState(false);
+
+  return (
+    <>
+      <Title title={t("onb.connect.title")} sub={t("onb.connect.sub")} />
+      <Card className="flex items-center gap-3">
+        <Flame className="text-primary size-5 shrink-0" />
+        <span className="flex flex-1 flex-col">
+          <span className="text-sm font-medium">Tinder</span>
+          <span className="text-muted-foreground text-xs">
+            {tinder ? t("onb.connect.open") : t("onb.connect.closed")}
+          </span>
+        </span>
+        {tinder ? (
+          <Check
+            className="text-success size-5"
+            aria-label={t("onb.connect.open")}
+          />
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => openChat()}>
+            <ExternalLink /> {t("common.openTinder")}
+          </Button>
+        )}
+      </Card>
+      <Card className="flex flex-col gap-2">
+        <span className="text-sm font-medium">{t("onb.import.title")}</span>
+        <span className="text-muted-foreground text-xs">
+          {t("onb.import.desc")}
+        </span>
+        {profile ? (
+          <div className="flex flex-col gap-2">
+            <p className="flex items-center gap-1.5 text-sm">
+              <Check className="text-success size-4" /> {profile.name}
+              {profile.lookingFor ? ` · ${profile.lookingFor}` : ""}
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {profile.interests.map((i) => (
+                <Badge key={i} variant="secondary">
+                  {i}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              openTinderProfile();
+              setWaiting(true);
+            }}
+          >
+            {waiting ? <Loader2 className="animate-spin" /> : null}
+            {waiting ? t("onb.import.waiting") : t("onb.import.cta")}
+          </Button>
+        )}
+      </Card>
+    </>
+  );
+};
