@@ -117,6 +117,22 @@ export const SettingsScreen = () => {
 
       <Section title={t("style.title")}>
         <StylePicker />
+        <Card>
+          <label className="flex min-h-10 items-center justify-between gap-3">
+            <span className="flex flex-col">
+              <span className="text-sm font-medium">{t("style.photos")}</span>
+              <span className="text-muted-foreground text-xs">
+                {t("style.photosDesc")}
+              </span>
+            </span>
+            <Switch
+              checked={settings.usePhotos}
+              onCheckedChange={(usePhotos) =>
+                void storage.setSettings({ usePhotos })
+              }
+            />
+          </label>
+        </Card>
       </Section>
 
       <Section

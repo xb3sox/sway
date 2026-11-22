@@ -476,3 +476,27 @@ describe("sticky scam flags", () => {
     expect(withTriage({ ...c, safe: true }).flags).toBeUndefined();
   });
 });
+
+describe("pickVisionModel", () => {
+  it("finds an image-capable Ollama model, or none", async () => {
+    const { pickVisionModel } = await import("./ai");
+    expect(
+      pickVisionModel([
+        "qwen3-embedding:0.6b",
+        "qwen3:4b-instruct",
+        "qwen3.5:4b",
+      ]),
+    ).toBe("qwen3.5:4b");
+    expect(pickVisionModel(["qwen2.5vl:3b"])).toBe("qwen2.5vl:3b");
+    expect(pickVisionModel(["qwen2.5:3b-instruct"])).toBeUndefined();
+  });
+});
+
+describe("humanize spaced hyphen", () => {
+  it("turns a spaced hyphen dash into a comma, keeps real hyphens", () => {
+    expect(humanize("hey Sam - how's it going?")).toBe(
+      "hey Sam, how's it going?",
+    );
+    expect(humanize("a well-known spot")).toBe("a well-known spot");
+  });
+});

@@ -66,6 +66,7 @@ export const chat = async (input: ChatOptions): Promise<string> => {
         void storage.setAiOk(true);
         return text.trim();
       }
+      console.warn(`[sway] ${provider} answered empty`);
     } catch (error) {
       console.warn(`[sway] ${provider} unavailable`, error);
     }
@@ -74,6 +75,20 @@ export const chat = async (input: ChatOptions): Promise<string> => {
   void storage.setAiOk(false);
   return "";
 };
+
+interface VisionModelApi {
+  create: (options: { expectedInputs: Array<{ type: "image" }> }) => Promise<{
+    prompt: (
+      input: Array<{
+        role: "user";
+        content: Array<
+          { type: "text"; value: string } | { type: "image"; value: Blob }
+        >;
+      }>,
+    ) => Promise<string>;
+    destroy: () => void;
+  }>;
+}
 
 interface LanguageModelApi {
   availability: () => Promise<string>;
@@ -197,6 +212,126 @@ async function ollamaModel(settings: Settings): Promise<string> {
 }
 
 /** Prefers instruct models, never embeddings. */
+/** Installed Ollama models that accept images (by family name). */
+export const pickVisionModel = (names: string[]) =>
+  names.find((n) =>
+    /vl\b|llava|vision|qwen3\.5|gemma3|moondream|minicpm-v/i.test(n),
+  );
+
+const PHOTO_PROMPT =
+  "In under 10 words, say what is happening in this photo: place, activity, pet or object. Never describe the person's body, face or looks.";
+
+const toBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+
+/**
+ * A short, looks-free note on a match's main photo, for openers (opt-in).
+ * Panel only (it has the photo CDN permission). "" when no AI can see images.
+ */
+export const describePhoto = async (url: string): Promise<string> => {
+  if (!isExtensionPage()) return "";
+  const settings = await storage.getSettings();
+  const allow = (p: Provider) =>
+    settings.aiProvider === "auto" || settings.aiProvider === p;
+  let blob: Blob;
+  try {
+    blob = await (
+      await fetch(url, { signal: AbortSignal.timeout(10_000) })
+    ).blob();
+  } catch {
+    return "";
+  }
+
+  const lm = (globalThis as { LanguageModel?: VisionModelApi }).LanguageModel;
+  if (allow("builtin") && lm) {
+    try {
+      const session = await lm.create({ expectedInputs: [{ type: "image" }] });
+      try {
+        const text = await session.prompt([
+          {
+            role: "user",
+            content: [
+              { type: "text", value: PHOTO_PROMPT },
+              { type: "image", value: blob },
+            ],
+          },
+        ]);
+        if (text.trim()) return humanize(text);
+      } finally {
+        session.destroy();
+      }
+    } catch {
+      // This device's built-in model can't see images: try the next one.
+    }
+  }
+
+  const image = await toBase64(blob);
+  if (allow("ollama")) {
+    try {
+      const tags = (await (
+        await fetch(`${settings.ollamaUrl}/api/tags`, {
+          signal: AbortSignal.timeout(5000),
+        })
+      ).json()) as { models?: Array<{ name: string }> };
+      const model = pickVisionModel(tags.models?.map((m) => m.name) ?? []);
+      if (model) {
+        const data = await postJson<{ message?: { content?: string } }>(
+          `${settings.ollamaUrl}/api/chat`,
+          {},
+          {
+            model,
+            stream: false,
+            keep_alive: "30m",
+            messages: [
+              { role: "user", content: PHOTO_PROMPT, images: [image] },
+            ],
+          },
+        );
+        if (data.message?.content?.trim())
+          return humanize(data.message.content);
+      }
+    } catch {
+      // Ollama down or no vision model.
+    }
+  }
+
+  if (allow("openai") && settings.openaiKey) {
+    try {
+      const data = await postJson<{
+        choices?: Array<{ message?: { content?: string } }>;
+      }>(
+        `${settings.openaiBaseUrl}/chat/completions`,
+        { Authorization: `Bearer ${settings.openaiKey}` },
+        {
+          model: settings.openaiModel,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: PHOTO_PROMPT },
+                {
+                  type: "image_url",
+                  image_url: { url: `data:${blob.type};base64,${image}` },
+                },
+              ],
+            },
+          ],
+        },
+      );
+      const text = data.choices?.[0]?.message?.content ?? "";
+      if (text.trim()) return humanize(text);
+    } catch {
+      // Model can't take images.
+    }
+  }
+  return "";
+};
+
 export const pickChatModel = (names: string[]) => {
   const chat = names.filter((n) => !/embed/i.test(n));
   return chat.find((n) => /instruct/i.test(n)) ?? chat[0];
@@ -297,7 +432,7 @@ export const humanize = (text: string) => {
   let emoji = 0;
   return [
     ...text
-      .replace(/\s*[—–]\s*/g, ", ")
+      .replace(/\s*[—–]\s*|\s+-\s+/g, ", ")
       .replace(/[‘’]/g, "'")
       .replace(/[“”]/g, '"')
       .replace(/!{2,}/g, "!"),
@@ -318,11 +453,25 @@ export type DraftMode = "auto" | "date";
  * proposal, everything else a reply. Per-match facts come from the insight.
  */
 export const draftFor = async (
-  c: Conversation,
+  thread: Conversation,
   mode: DraftMode = "auto",
   /** A plan the user picked (e.g. "coffee at Bateel, Sat 4 PM"). */
   plan?: string,
 ): Promise<{ text: string; kind?: "date" }> => {
+  let c = thread;
+  // Opt-in: an opener may mention what their photo shows (described once, cached).
+  if (
+    !c.messages.length &&
+    c.photo &&
+    !c.photoNote &&
+    (await storage.getSettings()).usePhotos
+  ) {
+    const photoNote = await describePhoto(c.photo);
+    if (photoNote) {
+      c = { ...c, photoNote };
+      await storage.updateConversation(c.matchId, (x) => ({ ...x, photoNote }));
+    }
+  }
   const proposeDate =
     mode === "date" || (c.triage?.category === "needs_reply" && dateReady(c));
   const task =
@@ -333,9 +482,14 @@ export const draftFor = async (
         : c.triage?.category === "stale"
           ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
           : `Draft ONE short reply (1-2 sentences) to ${c.name}. Ask something that keeps the conversation going.`;
-  const facts = c.insight
-    ? `What you know about ${c.name}: ${c.insight.summary} Interests: ${c.insight.interests.join(", ")}.`
-    : "";
+  const facts = [
+    c.insight
+      ? `What you know about ${c.name}: ${c.insight.summary} Interests: ${c.insight.interests.join(", ")}.`
+      : "",
+    c.photoNote && !c.messages.length
+      ? `Their main photo shows: ${c.photoNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
+      : "",
+  ].join(" ");
 
   const raw = await chat({
     system: await voiceSystem(
@@ -352,8 +506,11 @@ export const draftFor = async (
   const text = cleanLine(raw);
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
+  const risky = detectFlags(text);
+  if (risky.length) console.warn("[sway] draft dropped:", risky, text);
+  else if (!text) console.warn("[sway] empty draft from", JSON.stringify(raw));
   return {
-    text: detectFlags(text).length ? "" : text,
+    text: risky.length ? "" : text,
     kind: proposeDate && c.messages.length > 0 ? "date" : undefined,
   };
 };

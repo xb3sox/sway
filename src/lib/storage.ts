@@ -55,6 +55,8 @@ export interface Settings {
   actions: Actions;
   /** Max auto-swipes per day. */
   autoSwipeCap: number;
+  /** Opt-in: a match's main photo informs openers (never judges looks). */
+  usePhotos: boolean;
 }
 
 export interface Goal {
@@ -108,6 +110,8 @@ export interface Conversation {
   preview?: Message;
   /** Profile photo URL from tinder's list (shown as the avatar, never downloaded). */
   photo?: string;
+  /** What their main photo shows (place, activity), for openers. Opt-in. */
+  photoNote?: string;
   updatedAt: number;
   /** Local, deterministic triage — recomputed on every sync. */
   triage?: Triage;
@@ -152,6 +156,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   actions: MODES.copilot,
   autoSwipeCap: 50,
+  usePhotos: false,
 };
 
 export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {

@@ -59,6 +59,9 @@ const en = {
   "intent.serious": "Relationship",
   "intent.open": "Open",
   "style.title": "Chat style",
+  "style.photos": "Use photos for openers",
+  "style.photosDesc":
+    "SWAY looks at a new match's main photo (a hike, a pet, a place) to write a better first message. It goes only to your AI and never judges looks. Needs an AI that can see images, e.g. Ollama qwen3.5.",
   "style.mine": "My style",
   "style.mineDesc": "Learns from the messages you send",
   "style.confident": "Confident & smooth",
@@ -327,6 +330,9 @@ const ar: Record<TranslationKey, string> = {
   "intent.serious": "علاقة جادة",
   "intent.open": "منفتح",
   "style.title": "أسلوب الكتابة",
+  "style.photos": "استخدم الصور في الرسالة الأولى",
+  "style.photosDesc":
+    "ينظر SWAY إلى الصورة الرئيسية للتطابق الجديد (رحلة، حيوان أليف، مكان) ليكتب رسالة أولى أفضل. تُرسل فقط إلى الذكاء الاصطناعي الذي اخترته ولا تُستخدم للحكم على المظهر. يحتاج ذكاءً يرى الصور مثل Ollama qwen3.5.",
   "style.mine": "أسلوبي",
   "style.mineDesc": "يتعلم من رسائلك المرسلة",
   "style.confident": "واثق وسلس",
