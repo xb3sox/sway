@@ -4,7 +4,8 @@ import { storage } from "./storage";
 import type { Conversation, Insight, Provider, Settings } from "./storage";
 
 /**
- * AI chain: Edge/Chrome built-in → Ollama → OpenAI-compatible. The user
+ * AI chain: Ollama → OpenAI-compatible → Edge/Chrome built-in (strongest
+ * configured model first; built-in is the free fallback). The user
  * picks "auto" (first that answers) or pins one provider. No canned
  * fallback: when nothing answers, chat() returns "" and callers show that
  * — a fake draft must never be stored or auto-sent.
@@ -45,7 +46,7 @@ export const chat = async (input: ChatOptions): Promise<string> => {
   const settings = await storage.getSettings();
   const order: Provider[] =
     settings.aiProvider === "auto"
-      ? ["builtin", "ollama", "openai"]
+      ? ["ollama", "openai", "builtin"]
       : [settings.aiProvider];
 
   for (const provider of order) {

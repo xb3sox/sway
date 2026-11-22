@@ -21,5 +21,5 @@ Judging people on looks, body or ethnicity; pushing chats off-app; undisclosed c
 ## How it works
 
 - **Sync**: the content script reads the open Tinder thread into `chrome.storage`; triage is deterministic and local.
-- **AI**: browser built-in AI → Ollama → OpenAI-compatible key. No AI, no draft — never canned text.
+- **AI**: Ollama → OpenAI-compatible key → browser built-in AI (best configured first). No AI, no draft — never canned text.
 - **Data**: `chrome.storage` only. Nothing leaves the device except calls to the AI provider you configured.
