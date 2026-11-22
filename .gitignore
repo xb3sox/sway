@@ -7,5 +7,4 @@ node_modules/
 *.log
 .DS_Store
 .playwright-cli/
-.turbo/
 /ui/
