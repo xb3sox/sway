@@ -268,3 +268,18 @@ describe("dates + next move", () => {
     expect(nextMove([scam])).toBeNull();
   });
 });
+
+describe("pickChatModel", () => {
+  it("prefers an installed instruct model and skips embeddings", async () => {
+    const { pickChatModel } = await import("./ai");
+    expect(
+      pickChatModel([
+        "qwen3-embedding:0.6b",
+        "qwen3.5:4b",
+        "qwen3:4b-instruct-2507-q4_K_M",
+        "qwen2.5:0.5b",
+      ]),
+    ).toBe("qwen3:4b-instruct-2507-q4_K_M");
+    expect(pickChatModel(["qwen3-embedding:0.6b"])).toBeUndefined();
+  });
+});

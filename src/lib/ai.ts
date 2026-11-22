@@ -134,15 +134,11 @@ export async function runNetwork(
   const temperature = options.temperature ?? 0.8;
 
   if (provider === "ollama") {
+    const model = await ollamaModel(settings);
     const data = await postJson<{ message?: { content?: string } }>(
       `${settings.ollamaUrl}/api/chat`,
       {},
-      {
-        model: settings.ollamaModel,
-        messages,
-        stream: false,
-        options: { temperature },
-      },
+      { model, messages, stream: false, options: { temperature } },
     );
     return data.message?.content ?? "";
   }
@@ -160,6 +156,34 @@ export async function runNetwork(
   );
   return data.choices?.[0]?.message?.content ?? "";
 }
+
+/**
+ * The configured Ollama model if installed; otherwise the first installed
+ * chat model (embedding models skipped), saved so the user never types it.
+ */
+async function ollamaModel(settings: Settings): Promise<string> {
+  const response = await fetch(`${settings.ollamaUrl}/api/tags`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error(`ollama ${response.status}`);
+
+  const names =
+    (
+      (await response.json()) as { models?: Array<{ name: string }> }
+    ).models?.map((m) => m.name) ?? [];
+  if (names.includes(settings.ollamaModel)) return settings.ollamaModel;
+
+  const pick = pickChatModel(names);
+  if (!pick) throw new Error("ollama: no chat model installed");
+  await storage.setSettings({ ollamaModel: pick });
+  return pick;
+}
+
+/** Prefers instruct models, never embeddings. */
+export const pickChatModel = (names: string[]) => {
+  const chat = names.filter((n) => !/embed/i.test(n));
+  return chat.find((n) => /instruct/i.test(n)) ?? chat[0];
+};
 
 async function postJson<T>(
   url: string,
