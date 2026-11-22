@@ -219,7 +219,16 @@ export const pickVisionModel = (names: string[]) =>
   );
 
 const PHOTO_PROMPT =
-  "In under 10 words, say what is happening in this photo: place, activity, pet or object. Never describe the person's body, face or looks.";
+  "In under 10 words, name the place, activity, pet or object in this photo. Never describe the person. If it's only a person (selfie, portrait, posing), answer NONE.";
+
+/** About the person, not the scene: openers must never comment on looks. */
+const LOOKS =
+  /\b(none|person|people|woman|women|man|men|girl|guy|lady|selfie|portrait|pos(e|es|ing)|wear(s|ing)?|hair|dreadlocks|face|body|smil(e|es|ing)|beautiful|pretty|cute|bed|bedroom|sex\w*|fuck\w*|nude|naked|bikini|lingerie|shirtless)\b/i;
+
+/** The model's photo answer as a note, or "" when it's about looks, sexual,
+ * or too thin to build an opener on (under 3 words). */
+export const photoNoteOf = (text: string) =>
+  LOOKS.test(text) || text.trim().split(/\s+/).length < 3 ? "" : humanize(text);
 
 const toBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -261,7 +270,7 @@ export const describePhoto = async (url: string): Promise<string> => {
             ],
           },
         ]);
-        if (text.trim()) return humanize(text);
+        if (text.trim()) return photoNoteOf(text);
       } finally {
         session.destroy();
       }
@@ -295,7 +304,7 @@ export const describePhoto = async (url: string): Promise<string> => {
           },
         );
         if (data.message?.content?.trim())
-          return humanize(data.message.content);
+          return photoNoteOf(data.message.content);
       }
     } catch {
       // Ollama down or no vision model.
@@ -326,7 +335,7 @@ export const describePhoto = async (url: string): Promise<string> => {
         },
       );
       const text = data.choices?.[0]?.message?.content ?? "";
-      if (text.trim()) return humanize(text);
+      if (text.trim()) return photoNoteOf(text);
     } catch {
       // Model can't take images.
     }
@@ -344,12 +353,28 @@ const notePhoto = (matchId: string, url: string) => {
     job = describePhoto(url).then(async (photoNote) => {
       if (photoNote)
         await storage.updateConversation(matchId, (x) => ({ ...x, photoNote }));
-      else describing.delete(matchId); // nothing learned: allow a retry later
-      return photoNote;
+      return photoNote; // "" stays cached: no retry this session (vision is slow)
     });
     describing.set(matchId, job);
   }
   return job;
+};
+
+let prefetching = false;
+/** Opt-in: describes the newest matches' photos in the background (one at a
+ * time, only the 5 newest), so their first opener already knows the photo. */
+export const prefetchPhotoNotes = async (matches: Conversation[]) => {
+  if (prefetching || !(await storage.getSettings()).usePhotos) return;
+  prefetching = true;
+  try {
+    for (const c of matches
+      .filter((x) => x.photo)
+      .slice(0, 5)
+      .filter((x) => !x.photoNote))
+      await notePhoto(c.matchId, c.photo!);
+  } finally {
+    prefetching = false;
+  }
 };
 
 export const pickChatModel =(names: string[]) => {

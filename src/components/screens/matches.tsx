@@ -1,9 +1,10 @@
 import { ExternalLink, Heart, Sparkles } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { EmptyState, Pill, Row, ago, useNav } from "@/components/panel/kit";
 import { openChat } from "@/components/panel/shared";
 import { Button } from "@/components/ui/button";
+import { prefetchPhotoNotes } from "@/lib/ai";
 import { useConversations, useT } from "@/lib/hooks";
 import { matchesOf } from "@/lib/journey";
 
@@ -13,6 +14,7 @@ export const Matches = () => {
   const nav = useNav();
   const conversations = useConversations();
   const matches = useMemo(() => matchesOf(conversations), [conversations]);
+  useEffect(() => void prefetchPhotoNotes(matches), [matches]);
 
   if (!matches.length) {
     return (

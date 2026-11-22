@@ -24,7 +24,7 @@ Click the toolbar icon to open the side panel and follow the 5-step first run. S
 
 With no working provider SWAY drafts nothing (it never stores canned text).
 
-**Use photos for openers** (Settings → Chat style, off by default) sends a new match's main photo to your AI once, to note what it shows (a place, an activity, a pet). That note is used for the opener only, never to judge looks. It needs an AI that can see images: an Ollama vision model such as `qwen3.5:4b`, or a vision-capable OpenAI-compatible model.
+**Use photos for openers** (Settings → Chat style, off by default) sends a new match's main photo to your AI once, to note what it shows (a place, an activity, a pet). That note is used for the opener only, never to judge looks: a note about the person (a selfie, a portrait) is thrown away, so most openers come without one. SWAY notes the 5 newest matches' photos in the background while you're on Matches, and an opener never waits more than 8 seconds for a note. It needs an AI that can see images: an Ollama vision model such as `qwen3.5:4b`, or a vision-capable OpenAI-compatible model.
 
 ## Layout
 

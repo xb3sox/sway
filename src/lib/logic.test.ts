@@ -1,4 +1,4 @@
-import { humanize } from "./ai";
+import { humanize, photoNoteOf } from "./ai";
 import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
@@ -551,5 +551,23 @@ describe("serial", () => {
     });
     await Promise.all([bump(), bump(), boom.catch(() => {}), bump()]);
     expect(value).toBe(3);
+  });
+});
+
+describe("photoNoteOf", () => {
+  it("keeps scenes, drops anything about the person", () => {
+    expect(photoNoteOf("Hiking a mountain trail at sunset")).toBe(
+      "Hiking a mountain trail at sunset",
+    );
+    expect(photoNoteOf("Book and doll on floral background")).not.toBe("");
+    for (const t of [
+      "NONE",
+      "A woman posing for a close-up portrait photo indoors.",
+      "Selfie taken on a white bed with pillows.",
+      "A person with dreadlocks wearing a graphic shirt indoors.",
+      "BED",
+      "candlelit forest, searching for fuck.",
+    ])
+      expect(photoNoteOf(t)).toBe("");
   });
 });
