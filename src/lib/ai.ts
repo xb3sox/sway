@@ -377,11 +377,18 @@ export const prefetchPhotoNotes = async (matches: Conversation[]) => {
   }
 };
 
-/** Words that make a text read like AI (the voice rules ban them). */
+/** A draft SWAY must not show: AI words, looks, made-up photos, off-app. */
 export const isSlop = (text: string) =>
-  /\b(delve|vibes?|journey|resonates?|genuinely|absolutely|certainly|i'?d love to|hey there|i hope)\b/i.test(
-    text,
-  );
+  [
+    // Reads like AI.
+    /\b(delve|vibes?|journey|resonates?|genuinely|absolutely|certainly|i'?d love to|hey there|i hope)\b/i,
+    // Comments on looks (never).
+    /\b(you look|you'?re (so )?(pretty|beautiful|cute|hot|gorgeous|stunning|sexy)|your (smile|eyes|body|face|lips)|gorgeous|sexy|stunning)\b/i,
+    // Made-up media: small models invent photos and videos they never saw.
+    /\b((saw|seen|watched) (your|the|a|that) [\w ]{0,20}(photo|pic|pics|video|post)|(photo|pic|video) you posted|(saw|seen) you (posted|shared)|(share|sharing|send|sent) (you )?(this|a) [\w ]{0,15}(photo|pic))\b/i,
+    // Off Tinder.
+    /\b(call|text) me\b/i,
+  ].some((r) => r.test(text));
 
 /** AI-sounding words slip past the prompt on small models: one more try,
  * then nothing rather than a draft that reads like AI. */

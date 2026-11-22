@@ -579,6 +579,23 @@ describe("isSlop", () => {
     expect(isSlop("ok that trail looks unreal, where was that?")).toBe(false);
     expect(isSlop("haha connecting flights are the worst")).toBe(false);
   });
+  it("catches looks, made-up photos and off-app asks (real bad drafts)", () => {
+    for (const bad of [
+      "hey zarina. just wanted to say hi. you look nice on the match. what are you into?",
+      "what's the story behind your smile today? 😏",
+      "i saw the photo you posted on the beach and it made me smile",
+      "i thought i'd share this quick photo from a lake",
+      "i saw you posted a video of the lake and it was beautiful",
+      "would you like to join me for a coffee tomorrow? just call me after.",
+    ])
+      expect(isSlop(bad), bad).toBe(true);
+    for (const ok of [
+      "Hey Smile 👋 How’s the weekend? 😊",
+      "that trail looks unreal, where was that?",
+      "what did you eat this week? 🥔",
+    ])
+      expect(isSlop(ok), ok).toBe(false);
+  });
 });
 
 describe("withoutSlop", () => {

@@ -1,7 +1,7 @@
 import { defineBackground } from "wxt/utils/define-background";
 import { z } from "zod";
 
-import { AI_CHAT, MAX_PROMPT, MAX_SYSTEM, runNetwork } from "@/lib/ai";
+import { AI_CHAT, MAX_PROMPT, MAX_SYSTEM, isSlop, runNetwork } from "@/lib/ai";
 import { withTriage } from "@/lib/analyze";
 import { nextMoves } from "@/lib/learn";
 import { KEYS, storage } from "@/lib/storage";
@@ -33,6 +33,19 @@ export default defineBackground(() => {
     .catch((error) => console.error("[sway] panel behavior", error));
 
   void updateBadge();
+
+  // Drafts saved by older builds can break today's rules (looks, made-up
+  // photos, AI words): drop them on update so they're drafted again.
+  chrome.runtime.onInstalled.addListener(
+    () =>
+      void storage.updateConversations((list) =>
+        list.some((c) => c.draft && isSlop(c.draft.text))
+          ? list.map((c) =>
+              c.draft && isSlop(c.draft.text) ? { ...c, draft: undefined } : c,
+            )
+          : list,
+      ),
+  );
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[KEYS.conversations]) void updateBadge();
   });
