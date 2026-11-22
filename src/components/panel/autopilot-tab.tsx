@@ -185,6 +185,9 @@ export const AutopilotTab = () => {
   );
 };
 
+/** One-tap common deal-breakers (matched as words in profiles and respected by drafts). */
+const SUGGESTED = ["smoker", "married", "long distance", "no kids"];
+
 /** Deal-breakers as removable chips; type one word, Enter adds it. */
 const Boundaries = ({ value }: { value: string[] }) => {
   const { t } = useT();
@@ -211,6 +214,18 @@ const Boundaries = ({ value }: { value: string[] }) => {
           ))}
         </div>
       ) : null}
+      <div className="flex flex-wrap gap-1.5">
+        {SUGGESTED.filter((b) => !value.includes(b)).map((b) => (
+          <button
+            key={b}
+            type="button"
+            className="text-muted-foreground hover:text-foreground hover:border-primary rounded-full border border-dashed px-2.5 py-0.5 text-xs"
+            onClick={() => patch({ boundaries: [...value, b] })}
+          >
+            + {b}
+          </button>
+        ))}
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();

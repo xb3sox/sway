@@ -60,6 +60,7 @@ const en = {
   "inbox.dateConfirmed": "Date set",
   "inbox.scam": "Likely scam",
   "inbox.safe": "It's safe",
+  "inbox.scamTip": "Don't share money, codes or personal info.",
   "inbox.pauseChat": "Pause autopilot here",
   "inbox.resumeChat": "Resume autopilot here",
   "insight.title": "About them",
@@ -110,7 +111,7 @@ const en = {
   "me.langAr": "Arabic",
   "me.langMix": "Arabic + English",
   "me.langEn": "English",
-  "me.openers": "Openers answered",
+  "me.openers": "Openers that got replies",
   "me.ai": "AI",
   "me.advanced": "Advanced",
   "settings.ai.auto": "Auto (best available)",
@@ -125,15 +126,16 @@ const en = {
   "settings.test": "Test",
   "settings.testing": "Testing…",
   "settings.testOk": "AI ready",
+  "settings.keyHint": "No key? Free options are under Advanced.",
 } as const;
 
 export type TranslationKey = keyof typeof en;
 
 const ar: Record<TranslationKey, string> = {
-  "app.active": "الطيار الآلي يعمل",
+  "app.active": "الوضع التلقائي يعمل",
   "app.paused": "متوقف",
   "tab.inbox": "الرسائل",
-  "tab.autopilot": "الطيار الآلي",
+  "tab.autopilot": "تلقائي",
   "tab.me": "أنا",
   "ai.none": "لا يوجد ذكاء اصطناعي متصل.",
   "ai.banner": "اربط الذكاء الاصطناعي للحصول على ردود",
@@ -170,7 +172,7 @@ const ar: Record<TranslationKey, string> = {
   "move.go": "يلا",
   "inbox.filter.all": "الكل",
   "inbox.filter.needs_reply": "رد",
-  "inbox.filter.stale": "هادئة",
+  "inbox.filter.stale": "خاملة",
   "inbox.filter.awaiting": "دورهم",
   "inbox.filter.dead": "منتهية",
   "inbox.filter.flagged": "احتيال؟",
@@ -189,8 +191,9 @@ const ar: Record<TranslationKey, string> = {
   "inbox.dateConfirmed": "الموعد ثابت",
   "inbox.scam": "احتيال محتمل",
   "inbox.safe": "آمن",
-  "inbox.pauseChat": "أوقف الطيار الآلي هنا",
-  "inbox.resumeChat": "شغّل الطيار الآلي هنا",
+  "inbox.scamTip": "لا تشارك فلوس أو رموز أو معلومات شخصية.",
+  "inbox.pauseChat": "أوقف التلقائي هنا",
+  "inbox.resumeChat": "شغّل التلقائي هنا",
   "insight.title": "عنهم",
   "insight.dateIdeas": "أفكار للموعد",
   "insight.redFlags": "انتبه",
@@ -217,7 +220,7 @@ const ar: Record<TranslationKey, string> = {
   "tone.thoughtful": "عميق",
   "auto.swipe": "السحب",
   "auto.swipeOn": "سحب تلقائي",
-  "auto.swipeDesc": "يعجب ويتخطى الممنوعات والاحتيال.",
+  "auto.swipeDesc": "يعجب ويتخطى المرفوض والاحتيال.",
   "auto.cap": "لكل جلسة",
   "auto.boundaries": "خطوط حمراء",
   "auto.boundaryAdd": "أضف، مثال: مدخّن",
@@ -254,6 +257,7 @@ const ar: Record<TranslationKey, string> = {
   "settings.test": "اختبار",
   "settings.testing": "جارٍ الاختبار…",
   "settings.testOk": "الذكاء الاصطناعي جاهز",
+  "settings.keyHint": "ما عندك مفتاح؟ الخيارات المجانية في «متقدم».",
 };
 
 export type Locale = "en" | "ar";

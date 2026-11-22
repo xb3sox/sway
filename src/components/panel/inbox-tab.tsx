@@ -310,14 +310,12 @@ const RowDetail = ({ conversation: c }: { conversation: Conversation }) => {
 
   if (flagged) {
     return (
-      <CardContent className="flex items-center justify-between gap-2 border-t px-3 py-2.5">
-        <span className="text-destructive flex items-center gap-1.5 text-xs font-medium">
-          <ShieldAlert className="size-4" /> {t("inbox.scam")}
-        </span>
+      <CardContent className="flex flex-col gap-2 border-t px-3 py-2.5">
+        <p className="text-muted-foreground text-xs">{t("inbox.scamTip")}</p>
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 text-xs"
+          className="h-7 self-end text-xs"
           onClick={() =>
             void storage.updateConversation(c.matchId, (x) => ({
               ...x,
@@ -404,19 +402,18 @@ const RowDetail = ({ conversation: c }: { conversation: Conversation }) => {
           </Button>
         ) : null}
         <Button
-          size="icon"
+          size="sm"
           variant="ghost"
-          className="ms-auto size-7"
+          className="text-muted-foreground ms-auto h-7 text-xs"
           onClick={() =>
             void storage.updateConversation(c.matchId, (x) => ({
               ...x,
               excluded: !x.excluded,
             }))
           }
-          aria-label={c.excluded ? t("inbox.resumeChat") : t("inbox.pauseChat")}
-          title={c.excluded ? t("inbox.resumeChat") : t("inbox.pauseChat")}
         >
           {c.excluded ? <BotOff /> : <Bot />}
+          {c.excluded ? t("inbox.resumeChat") : t("inbox.pauseChat")}
         </Button>
       </div>
 

@@ -202,6 +202,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
         />
       ) : null}
 
+      {p === "auto" ? (
+        <p className="text-muted-foreground -mt-1 text-xs">
+          {t("settings.keyHint")}
+        </p>
+      ) : null}
+
       <Collapsible>
         <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs [&[data-state=open]>svg]:rotate-180">
           {t("me.advanced")}{" "}
