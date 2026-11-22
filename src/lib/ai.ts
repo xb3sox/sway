@@ -86,8 +86,12 @@ interface LanguageModelApi {
 async function runBuiltin(options: ChatOptions): Promise<string> {
   const lm = (globalThis as { LanguageModel?: LanguageModelApi }).LanguageModel;
 
-  if (!lm || (await lm.availability()) !== "available") {
-    throw new Error("built-in AI unavailable");
+  const availability = await lm?.availability();
+
+  // "downloadable"/"downloading": create() fetches the model (first use only,
+  // needs a user click — the panel's Test button). Background loops skip it.
+  if (!lm || availability === "unavailable" || (availability !== "available" && !isExtensionPage())) {
+    throw new Error(`built-in AI ${availability ?? "missing"}`);
   }
 
   const session = await lm.create({

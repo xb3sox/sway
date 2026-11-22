@@ -16,7 +16,7 @@ Click the toolbar icon to open the side panel, then open a chat on tinder.com �
 
 "Auto" tries each in order and uses the first that answers. **Test AI** confirms it works.
 
-- **Edge/Chrome built-in AI** — on-device. Edge: enable `edge://flags/#edge-llm-prompt-api-for-phi-mini`. Chrome: Gemini Nano (Prompt API).
+- **Edge/Chrome built-in AI** — on-device. Edge 158+: `edge://flags` → search **Prompt API** → Enabled → restart; `edge://on-device-internals` must show performance class Medium+. First **Test** downloads the model (Aion Instruct). Chrome: Gemini Nano.
 - **Ollama** — allow extension origins, then pull a model:
   `OLLAMA_ORIGINS=chrome-extension://* ollama serve` and `ollama pull qwen2.5:7b`
 - **OpenAI-compatible** — paste a key; the endpoint permission is requested on **Test AI**.
