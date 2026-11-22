@@ -11,6 +11,7 @@ import { pathsConfig } from "~/config/paths";
 import { api } from "~/lib/api/server";
 import { getSession } from "~/lib/auth/server";
 import { getQueryClient } from "~/lib/query/server";
+import { getSidebarDefaultOpen } from "~/lib/sidebar";
 import { billing } from "~/modules/billing/lib/api";
 import { DashboardActionBar } from "~/modules/common/layout/dashboard/action-bar";
 import { DashboardInset } from "~/modules/common/layout/dashboard/inset";
@@ -66,13 +67,13 @@ const menu = [
   },
 ];
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
       <Suspense fallback={<DashboardSidebarSkeleton />}>
         <AuthenticatedSidebar />
       </Suspense>
