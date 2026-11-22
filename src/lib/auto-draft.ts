@@ -8,7 +8,7 @@ import {
   typeIntoComposer,
 } from "./tinder";
 
-import type { Actions, Activity, Conversation } from "./storage";
+import type { Actions, Activity, Conversation, Outbox } from "./storage";
 
 const category = (c: Conversation) => c.triage?.category;
 
@@ -97,6 +97,26 @@ export const sentRecently = (
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
 
+export type SendStatus = "sending" | "sent" | "failed" | null;
+
+/** What the panel shows after Send, derived from the outbox + activity log. */
+export const sendStatus = (
+  outbox: Outbox | null,
+  activity: Activity[],
+  c: Pick<Conversation, "matchId" | "name">,
+  now = Date.now(),
+): SendStatus => {
+  if (outbox?.matchId === c.matchId && now - outbox.at < SEND_GAP)
+    return outbox.failed || now - outbox.at >= OUTBOX_TTL
+      ? "failed"
+      : "sending";
+  return activity.some(
+    (a) => a.name === c.name && a.via === "panel" && now - a.at < 2 * 60_000,
+  )
+    ? "sent"
+    : null;
+};
+
 /**
  * Sends into the open thread. Either the user tapped Send in the panel
  * (outbox, always allowed), or the draft's action is set to auto (their
@@ -122,7 +142,9 @@ export const sendTick = async (doc: Document) => {
   const action = c ? actionFor(c) : null;
   const followUp = action === "followUp";
   const asked =
-    outbox?.matchId === matchId && Date.now() - outbox.at < OUTBOX_TTL
+    outbox?.matchId === matchId &&
+    !outbox.failed &&
+    Date.now() - outbox.at < OUTBOX_TTL
       ? outbox.text
       : null;
   // A date draft needs askOut permission, whatever made it.
@@ -155,5 +177,7 @@ export const sendTick = async (doc: Document) => {
   await new Promise((r) => setTimeout(r, 1500));
   if (composerValue(doc) === "")
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
+  else if (outbox && asked)
+    await storage.setOutbox({ ...outbox, failed: true });
   else console.warn("[sway] send not confirmed by tinder");
 };

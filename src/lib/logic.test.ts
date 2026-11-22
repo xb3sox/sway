@@ -2,7 +2,7 @@ import { humanize } from "./ai";
 import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
-import { actionFor, sentRecently } from "./auto-draft";
+import { actionFor, sendStatus, sentRecently } from "./auto-draft";
 import { decideSwipe, swipedToday } from "./engine";
 import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
 import {
@@ -498,5 +498,41 @@ describe("humanize spaced hyphen", () => {
       "hey Sam, how's it going?",
     );
     expect(humanize("a well-known spot")).toBe("a well-known spot");
+  });
+});
+
+describe("sendStatus", () => {
+  const c = { matchId: "m", name: "Sam" };
+  it("sending, failed, sent, none", () => {
+    expect(
+      sendStatus({ matchId: "m", text: "hi", at: NOW - 5_000 }, [], c, NOW),
+    ).toBe("sending");
+    expect(
+      sendStatus({ matchId: "m", text: "hi", at: NOW - 70_000 }, [], c, NOW),
+    ).toBe("failed");
+    expect(
+      sendStatus(
+        { matchId: "m", text: "hi", at: NOW, failed: true },
+        [],
+        c,
+        NOW,
+      ),
+    ).toBe("failed");
+    expect(
+      sendStatus(
+        null,
+        [{ kind: "sent", name: "Sam", at: NOW - 30_000, via: "panel" }],
+        c,
+        NOW,
+      ),
+    ).toBe("sent");
+    expect(
+      sendStatus(
+        null,
+        [{ kind: "sent", name: "Sam", at: NOW - 30_000, via: "auto" }],
+        c,
+        NOW,
+      ),
+    ).toBeNull();
   });
 });

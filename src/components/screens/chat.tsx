@@ -1,6 +1,8 @@
 import {
   Brain,
   CalendarCheck,
+  Check,
+  CircleAlert,
   CalendarHeart,
   ExternalLink,
   Loader2,
@@ -11,7 +13,7 @@ import {
   Sparkles,
   ThumbsDown,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   Avatar,
@@ -29,8 +31,14 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { draftFor, generateInsight } from "@/lib/ai";
 import { withTriage } from "@/lib/analyze";
-import { isStub, sentRecently } from "@/lib/auto-draft";
-import { useActivity, useConversations, useSettings, useT } from "@/lib/hooks";
+import { isStub, sendStatus, sentRecently } from "@/lib/auto-draft";
+import {
+  useActivity,
+  useConversations,
+  useOutbox,
+  useSettings,
+  useT,
+} from "@/lib/hooks";
 import { dateReady, looksConfirmed } from "@/lib/learn";
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -162,7 +170,10 @@ const Thread = ({ c }: { c: Conversation }) => {
           </Button>
         </Card>
       ) : flagged ? null : (
-        <Suggestion c={c} />
+        <>
+          <SendState c={c} />
+          <Suggestion c={c} />
+        </>
       )}
 
       {!stub && !flagged && confirmable ? (
@@ -218,6 +229,42 @@ const Thread = ({ c }: { c: Conversation }) => {
 };
 
 /** SWAY's next message: edit, redo, reject, or send. */
+/** After Send: sending, then sent or not sent (icon + text). */
+const SendState = ({ c }: { c: Conversation }) => {
+  const { t } = useT();
+  const status = sendStatus(useOutbox(), useActivity(), c);
+  const [, tick] = useState(0);
+  // Re-check while sending, so an expired send turns into "not sent".
+  useEffect(() => {
+    if (status !== "sending") return;
+    const id = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(id);
+  }, [status]);
+  if (!status) return null;
+  return (
+    <p
+      role="status"
+      className={cn(
+        "flex items-center gap-1.5 text-xs",
+        status === "failed"
+          ? "text-destructive"
+          : status === "sent"
+            ? "text-success"
+            : "text-muted-foreground",
+      )}
+    >
+      {status === "sending" ? (
+        <Loader2 className="size-3.5 animate-spin" />
+      ) : status === "sent" ? (
+        <Check className="size-3.5" />
+      ) : (
+        <CircleAlert className="size-3.5" />
+      )}
+      {t(`chat.status.${status}`)}
+    </p>
+  );
+};
+
 const Suggestion = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const justSent = sentRecently(useActivity(), c.name);

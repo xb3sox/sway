@@ -15,6 +15,7 @@ import type {
   Goal,
   Profile,
   Activity,
+  Outbox,
   Settings,
 } from "./storage";
 
@@ -71,6 +72,7 @@ export const useAutomation = () =>
 const NO_ACTIVITY: Activity[] = [];
 export const useActivity = () =>
   useWatch<Activity[]>(KEYS.activity, NO_ACTIVITY);
+export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
 /** null = no AI call made yet; false = last call found no provider. */
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);

@@ -175,6 +175,9 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   }, []);
 
   const p = settings.aiProvider;
+  // First run: once an AI answers, the key fields are just noise.
+  const showKey =
+    (p === "auto" || p === "openai") && !(autoTest && test === "ok");
   const blur =
     (key: keyof Settings) => (e: React.FocusEvent<HTMLInputElement>) =>
       patch({ [key]: e.target.value.trim().replace(/\/$/, "") });
@@ -208,7 +211,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
         </Button>
       </div>
 
-      {p === "auto" || p === "openai" ? (
+      {showKey ? (
         <Field
           id="ai-key"
           type="password"
@@ -221,7 +224,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
         />
       ) : null}
 
-      {p === "auto" || p === "openai" ? (
+      {showKey ? (
         <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-muted-foreground">{t("settings.freeKey")}</span>
           {FREE_PROVIDERS.map((f) => (

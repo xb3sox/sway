@@ -40,6 +40,8 @@ const en = {
     "Read once, so drafts sound like you. Nothing changes on Tinder.",
   "onb.import.cta": "Open my Tinder profile",
   "onb.import.waiting": "Waiting for your profile…",
+  "onb.import.stuck":
+    "Didn't load. Try again, or skip: you can import later in Settings.",
   "onb.prefs.title": "What are you looking for?",
   "onb.prefs.sub": "SWAY uses this to choose and to write.",
   "onb.style.sub": "How should SWAY write for you?",
@@ -164,6 +166,9 @@ const en = {
   "chat.send": "Send",
   "chat.sendInvite": "Send invitation",
   "chat.sendNote": "Opens the chat in Tinder and sends it.",
+  "chat.status.sending": "Sending in Tinder…",
+  "chat.status.sent": "Sent",
+  "chat.status.failed": "Not sent. Open the chat in Tinder and try again.",
   "chat.justSent":
     "Just sent. SWAY waits 10 minutes before sending to {name} again.",
   "chat.planDate": "Plan a date",
@@ -312,6 +317,8 @@ const ar: Record<TranslationKey, string> = {
     "نقرأه مرة واحدة لتكون الرسائل بأسلوبك. لا يتغير شيء في تيندر.",
   "onb.import.cta": "افتح ملفي في تيندر",
   "onb.import.waiting": "بانتظار ملفك…",
+  "onb.import.stuck":
+    "لم يتم التحميل. حاول مرة أخرى، أو تخطَّ: يمكنك الاستيراد لاحقاً من الإعدادات.",
   "onb.prefs.title": "وش تدور؟",
   "onb.prefs.sub": "SWAY يستخدم هذا للاختيار والكتابة.",
   "onb.style.sub": "كيف يكتب SWAY عنك؟",
@@ -429,6 +436,9 @@ const ar: Record<TranslationKey, string> = {
   "chat.send": "أرسل",
   "chat.sendInvite": "أرسل الدعوة",
   "chat.sendNote": "يفتح المحادثة في تيندر ويرسلها.",
+  "chat.status.sending": "جارٍ الإرسال في تيندر…",
+  "chat.status.sent": "تم الإرسال",
+  "chat.status.failed": "لم يُرسل. افتح المحادثة في تيندر وحاول مرة أخرى.",
   "chat.justSent":
     "تم الإرسال للتو. ينتظر SWAY ١٠ دقائق قبل الإرسال إلى {name} مرة أخرى.",
   "chat.planDate": "خطط لموعد",

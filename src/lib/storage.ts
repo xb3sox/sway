@@ -212,6 +212,8 @@ export interface Outbox {
   matchId: string;
   text: string;
   at: number;
+  /** Tinder didn't take it: shown as "not sent", never retried. */
+  failed?: boolean;
 }
 
 export const storage = {
@@ -224,6 +226,9 @@ export const storage = {
   getConversations: () => get<Conversation[]>(KEYS.conversations, []),
   setConversations: (conversations: Conversation[]) =>
     set(KEYS.conversations, conversations),
+  // shortcut: conversations are one list, read-modify-written by the panel and
+  // tinder tabs; a write landing in the ms between another's get and set is
+  // lost. Upgrade: make the background the single writer if that shows up.
   /** Fresh read-modify-write of one thread (keeps concurrent writers' changes). */
   updateConversation: async (
     matchId: string,

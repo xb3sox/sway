@@ -17,13 +17,13 @@ import {
   StylePicker,
 } from "@/components/panel/prefs";
 import {
+  AiSetup,
   GoalPicker,
   openChat,
   openTinderProfile,
 } from "@/components/panel/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { chat } from "@/lib/ai";
 import { useProfile, useSettings, useT, useTinderOpen } from "@/lib/hooks";
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -40,8 +40,6 @@ export const FirstRun = () => {
   const next = () => {
     if (!last) return setStep(step + 1);
     void storage.setSettings({ onboarded: true });
-    // Find a working AI now, so Today can say if one is missing.
-    void chat({ system: "Reply with OK.", prompt: "ping", temperature: 0 });
   };
 
   return (
@@ -168,6 +166,7 @@ const Connect = () => {
   const tinder = useTinderOpen();
   const profile = useProfile();
   const [waiting, setWaiting] = useState(false);
+  const [stuck, setStuck] = useState(false);
 
   return (
     <>
@@ -216,12 +215,27 @@ const Connect = () => {
             onClick={() => {
               openTinderProfile();
               setWaiting(true);
+              setStuck(false);
+              // Never wait forever: Tinder closed or the page didn't load.
+              setTimeout(() => {
+                setWaiting(false);
+                setStuck(true);
+              }, 20_000);
             }}
           >
             {waiting ? <Loader2 className="animate-spin" /> : null}
             {waiting ? t("onb.import.waiting") : t("onb.import.cta")}
           </Button>
         )}
+        {stuck && !profile ? (
+          <span className="text-muted-foreground text-xs">
+            {t("onb.import.stuck")}
+          </span>
+        ) : null}
+      </Card>
+      <Card className="flex flex-col gap-2">
+        <span className="text-sm font-medium">{t("settings.ai")}</span>
+        <AiSetup autoTest />
       </Card>
     </>
   );
