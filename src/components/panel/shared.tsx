@@ -311,9 +311,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
  */
 const openTinder = async (path: string) => {
   const url = `https://tinder.com${path}`;
-  const [tab] = await chrome.tabs.query({
-    url: ["https://tinder.com/*", "https://*.tinder.com/*"],
-  });
+  // Tinder allows one active tab: reuse the one used last (a full load reclaims it).
+  const [tab] = (
+    await chrome.tabs.query({
+      url: ["https://tinder.com/*", "https://*.tinder.com/*"],
+    })
+  ).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
 
   if (tab?.id === undefined) {
     await chrome.tabs.create({ url });
