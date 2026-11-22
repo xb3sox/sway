@@ -126,7 +126,7 @@ const en = {
   "settings.test": "Test",
   "settings.testing": "Testing…",
   "settings.testOk": "AI ready",
-  "settings.keyHint": "No key? Free options are under Advanced.",
+  "settings.freeKey": "Free key:",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -257,7 +257,7 @@ const ar: Record<TranslationKey, string> = {
   "settings.test": "اختبار",
   "settings.testing": "جارٍ الاختبار…",
   "settings.testOk": "الذكاء الاصطناعي جاهز",
-  "settings.keyHint": "ما عندك مفتاح؟ الخيارات المجانية في «متقدم».",
+  "settings.freeKey": "مفتاح مجاني:",
 };
 
 export type Locale = "en" | "ar";

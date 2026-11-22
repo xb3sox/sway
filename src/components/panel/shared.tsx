@@ -105,6 +105,25 @@ export const GoalPicker = () => {
 
 const patch = (value: Partial<Settings>) => void storage.setSettings(value);
 
+/**
+ * Free OpenAI-compatible tiers (checked 2026-11). One tap fills base URL +
+ * model and opens the key page. shortcut: model ids drift, editable under Advanced.
+ */
+const FREE_PROVIDERS = [
+  {
+    name: "Groq",
+    baseUrl: "https://api.groq.com/openai/v1",
+    model: "openai/gpt-oss-120b",
+    signup: "https://console.groq.com/keys",
+  },
+  {
+    name: "OpenRouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "meta-llama/llama-3.3-70b-instruct:free",
+    signup: "https://openrouter.ai/settings/keys",
+  },
+];
+
 const Field = ({
   id,
   label,
@@ -202,10 +221,23 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
         />
       ) : null}
 
-      {p === "auto" ? (
-        <p className="text-muted-foreground -mt-1 text-xs">
-          {t("settings.keyHint")}
-        </p>
+      {p === "auto" || p === "openai" ? (
+        <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-muted-foreground">{t("settings.freeKey")}</span>
+          {FREE_PROVIDERS.map((f) => (
+            <button
+              key={f.name}
+              type="button"
+              className="hover:border-primary rounded-full border px-2.5 py-0.5"
+              onClick={() => {
+                patch({ openaiBaseUrl: f.baseUrl, openaiModel: f.model });
+                void chrome.tabs.create({ url: f.signup });
+              }}
+            >
+              {f.name}
+            </button>
+          ))}
+        </div>
       ) : null}
 
       <Collapsible>
