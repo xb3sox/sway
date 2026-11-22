@@ -498,7 +498,11 @@ export const draftFor = async (
     // The last message is restated so small on-device models stay on topic.
     prompt:
       c.messages.length === 0
-        ? `Their name: ${c.name}`
+        ? `Their name: ${c.name}${
+            c.photoNote
+              ? `\nTheir main photo shows: ${c.photoNote}\nWrite an opener that asks one specific question about that photo.`
+              : ""
+          }`
         : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message. Keep the chat on Tinder: no phone numbers or other apps.`,
     temperature: 0.8,
   });
