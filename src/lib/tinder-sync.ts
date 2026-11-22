@@ -140,9 +140,7 @@ export const syncMatchList = async (doc: Document, now = Date.now()) => {
   const entries = readMatchList(doc);
   if (!entries.length) return;
 
-  const stored = await storage.getConversations();
-  const next = mergeList(stored, entries, now);
-  if (next !== stored) await storage.setConversations(next);
+  await storage.updateConversations((stored) => mergeList(stored, entries, now));
 };
 
 /** Pure: same array back when nothing changed (no write). */

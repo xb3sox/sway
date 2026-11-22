@@ -224,34 +224,30 @@ export const storage = {
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
   clearGoal: () => chrome.storage.local.remove(KEYS.goal),
   getConversations: () => get<Conversation[]>(KEYS.conversations, []),
-  setConversations: (conversations: Conversation[]) =>
-    set(KEYS.conversations, conversations),
-  // shortcut: conversations are one list, read-modify-written by the panel and
-  // tinder tabs; a write landing in the ms between another's get and set is
-  // lost. Upgrade: make the background the single writer if that shows up.
-  /** Fresh read-modify-write of one thread (keeps concurrent writers' changes). */
-  updateConversation: async (
+  /** Serialized read-modify-write of the whole list (same array back = no write). */
+  updateConversations: (next: (list: Conversation[]) => Conversation[]) =>
+    serial(async () => {
+      const list = await get<Conversation[]>(KEYS.conversations, []);
+      const updated = next(list);
+      if (updated !== list) await set(KEYS.conversations, updated);
+    }),
+  /** Read-modify-write of one thread. */
+  updateConversation: (
     matchId: string,
     patch: (c: Conversation) => Conversation,
-  ) => {
-    const conversations = await get<Conversation[]>(KEYS.conversations, []);
-    await set(
-      KEYS.conversations,
-      conversations.map((c) => (c.matchId === matchId ? patch(c) : c)),
-    );
-  },
-  /** Insert-or-update one thread on a fresh read (sync uses this). */
-  upsertConversation: async (
+  ) =>
+    storage.updateConversations((list) =>
+      list.map((c) => (c.matchId === matchId ? patch(c) : c)),
+    ),
+  /** Insert-or-update one thread (sync uses this). */
+  upsertConversation: (
     matchId: string,
     next: (c: Conversation | undefined) => Conversation,
-  ) => {
-    const conversations = await get<Conversation[]>(KEYS.conversations, []);
-    const updated = next(conversations.find((c) => c.matchId === matchId));
-    await set(KEYS.conversations, [
-      ...conversations.filter((c) => c.matchId !== matchId),
-      updated,
-    ]);
-  },
+  ) =>
+    storage.updateConversations((list) => [
+      ...list.filter((c) => c.matchId !== matchId),
+      next(list.find((c) => c.matchId === matchId)),
+    ]),
   /** Saves a draft only if the thread hasn't moved on since it was drafted. */
   setDraft: (
     matchId: string,
@@ -286,19 +282,17 @@ export const storage = {
     }));
   },
   getActivity: () => get<Activity[]>(KEYS.activity, []),
-  logActivity: async (
-    kind: ActivityKind,
-    name: string,
-    via?: Activity["via"],
-  ) =>
-    set(
-      KEYS.activity,
-      appendActivity(await get<Activity[]>(KEYS.activity, []), {
-        kind,
-        name,
-        at: Date.now(),
-        ...(via && { via }),
-      }),
+  logActivity: (kind: ActivityKind, name: string, via?: Activity["via"]) =>
+    serial(async () =>
+      set(
+        KEYS.activity,
+        appendActivity(await get<Activity[]>(KEYS.activity, []), {
+          kind,
+          name,
+          at: Date.now(),
+          ...(via && { via }),
+        }),
+      ),
     ),
   /** The user planned a date in SWAY (day, time, place) — kept on the thread. */
   planDate: (matchId: string, when: string, place: string) =>
@@ -311,10 +305,12 @@ export const storage = {
   getStats: () => getMerged(KEYS.stats, DEFAULT_STATS),
   /** Rejects the thread's draft: remembered (last 5) so future drafts avoid it. */
   dislikeDraft: async (matchId: string, text: string) => {
-    const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
-    await set(KEYS.stats, {
-      ...stats,
-      disliked: [...stats.disliked, text].slice(-5),
+    await serial(async () => {
+      const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
+      await set(KEYS.stats, {
+        ...stats,
+        disliked: [...stats.disliked, text].slice(-5),
+      });
     });
     await storage.updateConversation(matchId, (c) => ({
       ...c,
@@ -331,9 +327,11 @@ export const storage = {
     });
     if (!name) return;
     await storage.logActivity("date", name);
-    const goal = await storage.getGoal();
-    if (goal)
-      await storage.setGoal({ ...goal, datesDone: (goal.datesDone ?? 0) + 1 });
+    await serial(async () => {
+      const goal = await storage.getGoal();
+      if (goal)
+        await storage.setGoal({ ...goal, datesDone: (goal.datesDone ?? 0) + 1 });
+    });
   },
   getProfile: () => get<Profile | null>(KEYS.profile, null),
   setProfile: (profile: Profile) => set(KEYS.profile, profile),
@@ -365,10 +363,23 @@ async function set(key: string, value: unknown): Promise<void> {
   await chrome.storage.local.set({ [key]: value });
 }
 
-async function merge<T extends object>(
+function merge<T extends object>(
   key: string,
   patch: Partial<T>,
   defaults: T,
 ): Promise<void> {
-  await set(key, { ...(await getMerged(key, defaults)), ...patch });
+  return serial(async () =>
+    set(key, { ...(await getMerged(key, defaults)), ...patch }),
+  );
+}
+
+// shortcut: one queue per JS context (panel, tinder tab), so a context never
+// loses its own writes; two contexts writing the same key in the same ms can
+// still collide. Upgrade: route writes through the background if that shows up.
+let queue: Promise<unknown> = Promise.resolve();
+/** Runs read-modify-writes one at a time. Callers must not nest serial(). */
+export function serial<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => undefined);
+  return run;
 }

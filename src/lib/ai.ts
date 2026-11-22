@@ -287,6 +287,8 @@ export const describePhoto = async (url: string): Promise<string> => {
             model,
             stream: false,
             keep_alive: "30m",
+            // Thinking models (qwen3.5) spend the whole answer thinking: off.
+            think: false,
             messages: [
               { role: "user", content: PHOTO_PROMPT, images: [image] },
             ],
@@ -332,7 +334,25 @@ export const describePhoto = async (url: string): Promise<string> => {
   return "";
 };
 
-export const pickChatModel = (names: string[]) => {
+const PHOTO_BUDGET = 8000;
+const describing = new Map<string, Promise<string>>();
+
+/** Describes a match's photo once (in-flight calls shared) and caches the note. */
+const notePhoto = (matchId: string, url: string) => {
+  let job = describing.get(matchId);
+  if (!job) {
+    job = describePhoto(url).then(async (photoNote) => {
+      if (photoNote)
+        await storage.updateConversation(matchId, (x) => ({ ...x, photoNote }));
+      else describing.delete(matchId); // nothing learned: allow a retry later
+      return photoNote;
+    });
+    describing.set(matchId, job);
+  }
+  return job;
+};
+
+export const pickChatModel =(names: string[]) => {
   const chat = names.filter((n) => !/embed/i.test(n));
   return chat.find((n) => /instruct/i.test(n)) ?? chat[0];
 };
@@ -466,11 +486,13 @@ export const draftFor = async (
     !c.photoNote &&
     (await storage.getSettings()).usePhotos
   ) {
-    const photoNote = await describePhoto(c.photo);
-    if (photoNote) {
-      c = { ...c, photoNote };
-      await storage.updateConversation(c.matchId, (x) => ({ ...x, photoNote }));
-    }
+    // Vision is slow on local models (~20s warm): never hold the draft for it.
+    // A late note is still cached, so the next draft of this opener uses it.
+    const photoNote = await Promise.race([
+      notePhoto(c.matchId, c.photo),
+      new Promise<string>((r) => setTimeout(r, PHOTO_BUDGET, "")),
+    ]);
+    if (photoNote) c = { ...c, photoNote };
   }
   const proposeDate =
     mode === "date" || (c.triage?.category === "needs_reply" && dateReady(c));
@@ -500,7 +522,7 @@ export const draftFor = async (
       c.messages.length === 0
         ? `Their name: ${c.name}${
             c.photoNote
-              ? `\nTheir main photo shows: ${c.photoNote}\nWrite an opener that asks one specific question about that photo.`
+              ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
               : ""
           }`
         : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message. Keep the chat on Tinder: no phone numbers or other apps.`,

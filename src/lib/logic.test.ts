@@ -13,7 +13,7 @@ import {
   nextMoves,
 } from "./learn";
 import { parseProfileText, tinderMatchId } from "./tinder";
-import { MODES, modeOf } from "./storage";
+import { MODES, modeOf, serial } from "./storage";
 import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
 
 import type { Conversation, Message } from "./storage";
@@ -534,5 +534,22 @@ describe("sendStatus", () => {
         NOW,
       ),
     ).toBeNull();
+  });
+});
+
+describe("serial", () => {
+  it("runs read-modify-writes one at a time, even after a failure", async () => {
+    let value = 0;
+    const bump = () =>
+      serial(async () => {
+        const read = value;
+        await new Promise((r) => setTimeout(r, 5));
+        value = read + 1;
+      });
+    const boom = serial(async () => {
+      throw new Error("x");
+    });
+    await Promise.all([bump(), bump(), boom.catch(() => {}), bump()]);
+    expect(value).toBe(3);
   });
 });
