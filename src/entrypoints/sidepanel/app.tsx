@@ -1,46 +1,41 @@
-import { useEffect, useState } from "react";
-
 import { InboxTab } from "@/components/panel/inbox-tab";
 import { SettingsTab } from "@/components/panel/settings-tab";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Toaster } from "@/components/ui/sonner";
-import { useT } from "@/lib/hooks";
-import { getLocale, isRtl } from "@/lib/i18n";
+import { useAutomation, useT } from "@/lib/hooks";
+import { storage } from "@/lib/storage";
 
 export const App = () => {
   const { t, locale, rtl } = useT();
-  const [htmlLocale, setHtmlLocale] = useState<"en" | "ar">("en");
-
-  useEffect(() => {
-    void getLocale().then((current) => setHtmlLocale(current === "ar" ? "ar" : "en"));
-  }, []);
-
-  useEffect(() => {
-    setHtmlLocale(locale);
-  }, [locale]);
+  const automation = useAutomation();
 
   return (
-    <div
-      dir={isRtl(htmlLocale) ? "rtl" : "ltr"}
-      lang={htmlLocale}
-      className="flex min-h-[600px] flex-col"
-    >
-      <Toaster position="bottom-center" />
-      <header className="px-4 pt-4">
-        <p className="text-primary text-sm font-semibold tracking-tight">SWAY</p>
-        <p className="text-muted-foreground text-[10px]">{t("app.tagline")}</p>
+    <div dir={rtl ? "rtl" : "ltr"} lang={locale} className="bg-background text-foreground min-h-screen">
+      <header className="flex items-center justify-between px-4 pt-4">
+        <div>
+          <h1 className="text-primary text-base font-semibold tracking-tight">SWAY</h1>
+          <p className="text-muted-foreground text-xs">{t("app.tagline")}</p>
+        </div>
+        <label className="flex items-center gap-2 text-xs">
+          <span className={automation.paused ? "text-destructive" : "text-muted-foreground"}>
+            {automation.paused ? t("app.paused") : t("app.active")}
+          </span>
+          <Switch
+            checked={!automation.paused}
+            onCheckedChange={(on) => void storage.setAutomation({ paused: !on })}
+          />
+        </label>
       </header>
 
-      <Tabs defaultValue="inbox" className="mt-2 flex flex-1 flex-col gap-3 px-4 pb-4">
+      <Tabs defaultValue="inbox" className="gap-3 px-4 pt-3 pb-6">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="inbox">{t("inbox.title")}</TabsTrigger>
           <TabsTrigger value="settings">{t("settings.title")}</TabsTrigger>
         </TabsList>
-
-        <TabsContent value="inbox" className="mt-0">
+        <TabsContent value="inbox">
           <InboxTab />
         </TabsContent>
-        <TabsContent value="settings" className="mt-0">
+        <TabsContent value="settings">
           <SettingsTab />
         </TabsContent>
       </Tabs>

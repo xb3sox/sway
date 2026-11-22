@@ -1,24 +1,15 @@
-import { detectFlags, triageConversation } from "./analyze";
+import { withTriage } from "./analyze";
 import { storage } from "./storage";
 import { currentMatchName, extractThread, tinderMatchId } from "./tinder";
 
-import type { Conversation, Triage } from "./storage";
-
-export interface SyncResult {
-  matchId: string;
-  name: string;
-  imported: number;
-}
+import type { Conversation } from "./storage";
 
 /**
- * Syncs the currently open tinder thread into local storage: upserts the
- * match + conversation, detects scam markers on their messages, and
- * recomputes triage.
+ * Syncs the open tinder thread into local storage: merges new messages,
+ * recomputes flags + triage, and drops a draft that new messages made
+ * stale. Returns how many messages were new.
  */
-export const syncOpenThread = async (
-  doc: Document,
-  url: string,
-): Promise<SyncResult | null> => {
+export const syncOpenThread = async (doc: Document, url: string) => {
   const matchId = tinderMatchId(url);
   const name = currentMatchName(doc);
 
@@ -26,65 +17,104 @@ export const syncOpenThread = async (
     return null;
   }
 
-  const messages = extractThread(doc);
-  const [matches, conversations] = await Promise.all([
-    storage.getMatches(),
-    storage.getConversations(),
-  ]);
+  const existing = (await storage.getConversations()).find(
+    (c) => c.matchId === matchId,
+  );
 
-  if (!matches.some((m) => m.id === matchId)) {
-    await storage.setMatches([
-      ...matches,
-      { id: matchId, name, platform: "tinder", lastSyncedAt: Date.now() },
-    ]);
+  // SPA navigation: URL already points at the new thread but the DOM still
+  // shows the old one — never merge one person's messages into another's.
+  if (existing && existing.name !== name) {
+    return null;
   }
 
-  const existing = conversations.find((c) => c.matchId === matchId);
-  const known = new Set(
-    (existing?.messages ?? []).map((m) => `${m.role}:${m.content}`),
+  const visible = extractThread(doc);
+  const preview = mergeThread(existing, { matchId, name }, visible);
+  const imported = preview.messages.length - (existing?.messages.length ?? 0);
+
+  if (
+    existing &&
+    imported === 0 &&
+    existing.triage?.category === preview.triage?.category
+  ) {
+    return { matchId, name, imported }; // nothing changed — skip the write
+  }
+
+  // Merge again on a fresh read so concurrent draft/insight writes survive.
+  await storage.upsertConversation(matchId, (fresh) =>
+    mergeThread(fresh, { matchId, name }, visible),
   );
 
-  const merged = [
-    ...(existing?.messages ?? []),
-    ...messages.filter((m) => !known.has(`${m.role}:${m.content}`)),
-  ];
-
-  const conversation = withTriage({
-    matchId,
-    name,
-    messages: merged,
-    updatedAt: Date.now(),
-    flags: existing?.flags,
-  });
-
-  await storage.setConversations([
-    ...conversations.filter((c) => c.matchId !== matchId),
-    conversation,
-  ]);
-
-  return {
-    matchId,
-    name,
-    imported: merged.length - (existing?.messages.length ?? 0),
-  };
+  return { matchId, name, imported };
 };
 
-/** Recomputes triage + flags for a conversation (deterministic, local). */
-export const withTriage = (
-  conversation: Omit<Conversation, "triage">,
+/** Pure merge: appends unseen messages, keeps insight, invalidates stale drafts. */
+export const mergeThread = (
+  existing: Conversation | undefined,
+  identity: { matchId: string; name: string },
+  visible: Conversation["messages"],
+  now = Date.now(),
 ): Conversation => {
-  const flags = detectFlags(
-    conversation.messages
-      .filter((m) => m.role === "them")
-      .map((m) => m.content)
-      .join("\n"),
+  const before = existing?.messages ?? [];
+  const messages = mergeMessages(before, visible);
+  const changed = messages.length !== before.length;
+
+  return withTriage(
+    {
+      ...existing,
+      ...identity,
+      messages,
+      updatedAt: changed ? now : (existing?.updatedAt ?? now),
+      // A draft was written for the old thread — new messages make it wrong.
+      draft: changed ? undefined : existing?.draft,
+    },
+    now,
   );
+};
 
-  const triage: Triage = triageConversation(conversation, flags);
+type Messages = Conversation["messages"];
 
-  return {
-    ...conversation,
-    triage,
-    flags: flags.length > 0 ? flags : undefined,
-  };
+const same = (a: Messages[number], b: Messages[number]) =>
+  a.role === b.role && a.content === b.content;
+
+/** Index where `needle` occurs contiguously in `hay`, or -1. */
+const indexOfRun = (hay: Messages, needle: Messages) => {
+  for (let i = 0; i + needle.length <= hay.length; i++) {
+    if (needle.every((m, j) => same(m, hay[i + j]!))) return i;
+  }
+  return -1;
+};
+
+/**
+ * Stitches the visible window onto the stored thread by overlap, so a
+ * repeated message ("haha" twice) is kept, not deduped away.
+ */
+export const mergeMessages = (
+  stored: Messages,
+  visible: Messages,
+): Messages => {
+  if (visible.length === 0 || indexOfRun(stored, visible) >= 0) return stored;
+  if (indexOfRun(visible, stored) >= 0) return visible; // scrolled up: superset
+
+  // Window ends inside the stored head (scrolled to the top): prepend older ones.
+  for (let k = Math.min(stored.length, visible.length) - 1; k > 0; k--) {
+    if (
+      stored
+        .slice(0, k)
+        .every((m, j) => same(m, visible[visible.length - k + j]!))
+    ) {
+      return [...visible.slice(0, visible.length - k), ...stored];
+    }
+  }
+
+  for (let k = Math.min(stored.length, visible.length) - 1; k > 0; k--) {
+    if (
+      visible
+        .slice(0, k)
+        .every((m, j) => same(m, stored[stored.length - k + j]!))
+    ) {
+      return [...stored, ...visible.slice(k)];
+    }
+  }
+
+  return [...stored, ...visible];
 };

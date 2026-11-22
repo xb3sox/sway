@@ -1,22 +1,39 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { isRtl, translatorFor, type Locale } from "./i18n";
-import { storage } from "./storage";
+import { isRtl, translatorFor } from "./i18n";
+import {
+  DEFAULT_AUTO_SWIPE,
+  DEFAULT_AUTOMATION,
+  DEFAULT_SETTINGS,
+  KEYS,
+} from "./storage";
 
 import type {
+  AutomationState,
   AutoSwipeState,
   Conversation,
   Goal,
   Settings,
 } from "./storage";
 
-/** Subscribes to a chrome.storage-backed value. */
+/** Subscribes to a chrome.storage value; objects are merged over their defaults. */
 function useWatch<T>(key: string, fallback: T): T {
   const [value, setValue] = useState<T>(fallback);
 
   useEffect(() => {
+    const apply = (raw: unknown) =>
+      setValue(
+        raw === undefined || raw === null
+          ? fallback
+          : fallback && typeof fallback === "object" && !Array.isArray(fallback)
+            ? { ...fallback, ...(raw as object) }
+            : (raw as T),
+      );
+
+    // A change event that lands first is newer than the initial read.
+    let changed = false;
     void chrome.storage.local.get(key).then((result) => {
-      setValue((result[key] as T | undefined) ?? fallback);
+      if (!changed) apply(result[key]);
     });
 
     const listener = (
@@ -24,51 +41,32 @@ function useWatch<T>(key: string, fallback: T): T {
       area: string,
     ) => {
       if (area === "local" && changes[key]) {
-        setValue(changes[key]?.newValue as T);
+        changed = true;
+        apply(changes[key]?.newValue);
       }
     };
 
     chrome.storage.onChanged.addListener(listener);
     return () => chrome.storage.onChanged.removeListener(listener);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fallback is a stable module constant
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fallback is a module constant
   }, [key]);
 
   return value;
 }
 
-export const useSettings = (): Settings =>
-  useWatch<Settings>("settings", {
-    aiProvider: "auto",
-    ollamaUrl: "http://localhost:11434",
-    ollamaModel: "qwen2.5:7b",
-    openaiBaseUrl: "https://api.openai.com/v1",
-    openaiKey: "",
-    openaiModel: "gpt-4o-mini",
-    locale: "en",
-    voice: { tone: "warm", formality: "casual", humor: "light", emoji: "occasional" },
-    boundaries: [],
-    autoSend: false,
-    autoSwipeCap: 50,
-  });
+const NO_CONVERSATIONS: Conversation[] = [];
 
-export const useGoal = (): Goal | null => useWatch<Goal | null>("goal", null);
-
-export const useConversations = (): Conversation[] =>
-  useWatch<Conversation[]>("conversations", []);
-
-export const useAutoSwipe = (): AutoSwipeState =>
-  useWatch<AutoSwipeState>("autoSwipe", {
-    enabled: false,
-    liked: 0,
-    passed: 0,
-    cap: 50,
-    lastAction: null,
-    status: "idle",
-  });
+export const useSettings = () => useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
+export const useGoal = () => useWatch<Goal | null>(KEYS.goal, null);
+export const useConversations = () =>
+  useWatch<Conversation[]>(KEYS.conversations, NO_CONVERSATIONS);
+export const useAutoSwipe = () =>
+  useWatch<AutoSwipeState>(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE);
+export const useAutomation = () =>
+  useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
 
 export const useT = () => {
-  const settings = useSettings();
-  const locale = (settings.locale === "ar" ? "ar" : "en") as Locale;
+  const { locale } = useSettings();
   const t = useMemo(() => translatorFor(locale), [locale]);
   return { t, locale, rtl: isRtl(locale) };
 };

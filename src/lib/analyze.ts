@@ -1,117 +1,94 @@
-import type { Conversation, Message, Triage, TriageCategory } from "./storage";
+import type { Conversation, Triage, TriageCategory } from "./storage";
 
 /**
  * Deterministic analysis — free, instant, offline. Scam detection and
  * thread triage never need an AI call; AI is reserved for understanding
  * people and drafting.
+ *
+ * Detection runs on the LAST INBOUND message only: numbers exchanged later
+ * in a legit conversation are not a scam signal. Patterns cover English
+ * and Arabic.
  */
 
 const SCAM_PATTERNS: Array<{ marker: string; re: RegExp }> = [
-  { marker: "phone number", re: /(\+?\d[\d\s().-]{7,}\d)/ },
-  { marker: "snapchat push", re: /\bsnap(?:chat)?\b.*@|@.*\bsnap(?:chat)?\b/i },
-  { marker: "instagram push", re: /\binsta(?:gram)?\b.*@|@.*\binsta(?:gram)?\b/i },
-  { marker: "telegram push", re: /\btelegram\b|\btg\b.*@|@.*\btg\b/i },
-  { marker: "whatsapp push", re: /\bwhats\s?app\b/i },
+  // 8+ digits with at most one separator between them (dates are stripped first).
+  { marker: "phone number", re: /(?:\+?\d[\s().-]?){7,}\d/ },
+  { marker: "snapchat push", re: /\bsnap(?:chat)?\b[^.]{0,24}(@|\badd\b|\buser\b|اسمي)|@\w+\s*\bsnap/i },
+  { marker: "instagram push", re: /\binsta(?:gram)?\b[^.]{0,24}(@|\badd\b|\bfollow\b|اسمي)|@\w+\s*\binsta/i },
+  { marker: "telegram push", re: /\btelegram\b[^.]{0,24}(@|\badd\b|\bjoin\b|اسمي)|@\w+\s*\btelegram/i },
+  { marker: "whatsapp push", re: /\bwhats\s?app\b[^.]{0,24}(@|\badd\b|\bchat\b|\bmessage\b)|كلمني[^.]{0,16}واتس|واتساب[^.]{0,24}(@|رقمي)/i },
   { marker: "crypto talk", re: /\b(?:crypto|bitcoin|usdt|binance|trading signals?)\b/i },
-  { marker: "investment pitch", re: /\b(?:invest|profit|earnings?|portfolio)\b.*\b(?:weekly|daily|guaranteed)\b/i },
-  { marker: "external link", re: /https?:\/\/|\.com\b|\bbit\.ly\b/i },
+  { marker: "investment pitch", re: /\b(?:invest|profit|earnings?|portfolio)\b[^.]{0,40}\b(?:weekly|daily|guaranteed)\b/i },
+  { marker: "external link", re: /https?:\/\/|\bbit\.ly\b/i },
 ];
 
-/** Scam markers found in a text (profile bio or inbound message). */
-export const detectFlags = (text: string): string[] =>
-  SCAM_PATTERNS.filter((p) => p.re.test(text)).map((p) => p.marker);
+const DATE = /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g;
 
-const HOUR = 3600_000;
-const DAY = 24 * HOUR;
+/** Arabic-Indic digits → ASCII, dates removed, so one phone rule fits all. */
+const normalize = (text: string) =>
+  text
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(DATE, " ");
 
-/** Threads quieter than this are considered stale candidates for revival. */
-const STALE_AFTER = 3 * DAY;
-const DEAD_AFTER = 10 * DAY;
+/** Scam markers found in a text (the last inbound message). */
+export const detectFlags = (text: string): string[] => {
+  const clean = normalize(text);
 
-const lastMessage = (messages: Message[]): Message | null =>
-  messages.at(-1) ?? null;
-
-const theirMessageCount = (messages: Message[]) =>
-  messages.filter((m) => m.role === "them").length;
-
-const messageAgeHours = (message: Message | null, now: number): number => {
-  if (!message?.sentAt) {
-    return 0; // unknown age — treat as fresh
-  }
-
-  const sent = Date.parse(message.sentAt);
-
-  return Number.isNaN(sent) ? 0 : Math.max(0, (now - sent) / HOUR);
+  return SCAM_PATTERNS.filter((p) => p.re.test(clean)).map((p) => p.marker);
 };
+
+const DAY = 86_400_000;
+/** Quiet this long after my message → revive (if they were engaged). */
+const STALE_AFTER = 3 * DAY;
+/** Quiet this long and they never engaged → dead. */
+const DEAD_AFTER = 10 * DAY;
 
 /**
  * Classifies a conversation into the one next action. Scam flags always
- * win — a flagged thread is never worth replying to.
+ * win — a flagged thread is never worth replying to. New matches need an
+ * opener, so they count as needs_reply.
  */
 export const triageConversation = (
-  conversation: Conversation,
+  conversation: Pick<Conversation, "name" | "messages">,
   flags: string[],
   now = Date.now(),
 ): Triage => {
   const at = now;
-  const base = { at };
+  const { messages, name } = conversation;
+  const last = messages.at(-1);
 
   if (flags.length > 0) {
-    return { ...base, category: "flagged", reason: flags.join(", ") };
+    return { at, category: "flagged", reason: flags.join(", ") };
   }
 
-  const { messages } = conversation;
-  const last = lastMessage(messages);
-
-  if (messages.length === 0 || !last) {
-    return { ...base, category: "dead", reason: "No messages yet" };
+  if (!last) {
+    return { at, category: "needs_reply", reason: "New match — open with something" };
   }
 
-  const ageHours = messageAgeHours(last, now);
-  const lastWasThem = last.role === "them";
+  const sent = last.sentAt ? Date.parse(last.sentAt) : Number.NaN;
+  // Unknown age counts as fresh: never call a thread stale on a guess.
+  const age = Number.isNaN(sent) ? 0 : Math.max(0, now - sent);
+  const days = Math.round(age / DAY);
 
-  if (lastWasThem) {
+  if (last.role === "them") {
     return {
-      ...base,
+      at,
       category: "needs_reply",
-      reason: `${conversation.name} replied${ageHours > 24 ? ` ${Math.round(ageHours / 24)}d ago` : " recently"} — draft your answer`,
+      reason: `${name} replied ${days >= 1 ? `${days}d ago` : "recently"} — your turn`,
     };
   }
 
-  // Last message is mine — are they gone, or just slow?
-  const promising = theirMessageCount(messages) >= 2;
+  const engaged = messages.filter((m) => m.role === "them").length >= 2;
 
-  if (ageHours >= DEAD_AFTER) {
-    return promising
-      ? {
-          ...base,
-          category: "stale",
-          reason: `Silent ${Math.round(ageHours / 24)} days after your reply — revive it`,
-        }
-      : { ...base, category: "dead", reason: "Conversation went nowhere" };
+  if (age >= STALE_AFTER && engaged) {
+    return { at, category: "stale", reason: `Quiet ${days} days — worth a revival` };
   }
 
-  if (ageHours >= STALE_AFTER && promising) {
-    return {
-      ...base,
-      category: "stale",
-      reason: `Quiet ${Math.round(ageHours / 24)} days — send a revival opener`,
-    };
+  if (age >= DEAD_AFTER) {
+    return { at, category: "dead", reason: "Went nowhere" };
   }
 
-  return {
-    ...base,
-    category: "awaiting",
-    reason: `Waiting on ${conversation.name}`,
-  };
-};
-
-export const TRIAGE_LABELS: Record<TriageCategory, string> = {
-  needs_reply: "Needs your reply",
-  awaiting: "Waiting on them",
-  stale: "Revive",
-  dead: "Dead chat",
-  flagged: "Flagged",
+  return { at, category: "awaiting", reason: `Waiting on ${name}` };
 };
 
 export const TRIAGE_ORDER: TriageCategory[] = [
@@ -121,3 +98,18 @@ export const TRIAGE_ORDER: TriageCategory[] = [
   "dead",
   "flagged",
 ];
+
+/** Recomputes flags (on the last inbound message) + triage. */
+export const withTriage = (
+  conversation: Omit<Conversation, "triage" | "flags">,
+  now = Date.now(),
+): Conversation => {
+  const lastInbound = conversation.messages.findLast((m) => m.role === "them");
+  const flags = detectFlags(lastInbound?.content ?? "");
+
+  return {
+    ...conversation,
+    triage: triageConversation(conversation, flags, now),
+    flags: flags.length > 0 ? flags : undefined,
+  };
+};

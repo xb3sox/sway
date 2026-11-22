@@ -1,133 +1,80 @@
-import { chat, voiceSystem } from "@/lib/ai";
-import { storage } from "@/lib/storage";
-import { detectFlags } from "@/lib/analyze";
-import { currentMatchName } from "@/lib/tinder";
+import { draftFor } from "./ai";
+import { storage } from "./storage";
+import {
+  composerValue,
+  currentMatchName,
+  tinderMatchId,
+  typeIntoComposer,
+} from "./tinder";
+
+import type { Conversation } from "./storage";
+
+/** Threads that should get a draft: their turn, unflagged, no draft yet. */
+export const needsDraft = (c: Conversation) =>
+  !c.flags?.length && !c.draft && c.triage?.category === "needs_reply";
 
 /**
- * Background auto-draft loop (runs on tinder pages): for every synced
- * thread that needs a reply and has no fresh draft, draft one with the
- * AI chain (built-in/Ollama work from content scripts). Runs every 20s.
+ * One auto-draft pass (runs on tinder pages every 20s): drafts every
+ * thread that needs a reply with the AI chain. Skipped while paused.
  */
-let stop: (() => void) | null = null;
+export const autoDraftTick = async () => {
+  const { paused } = await storage.getAutomation();
 
-export const startAutoDraft = () => {
-  if (stop) {
-    return stop;
+  if (paused || document.hidden) {
+    return;
   }
 
-  let cancelled = false;
+  for (const conversation of (await storage.getConversations()).filter(
+    needsDraft,
+  )) {
+    const text = await draftFor(conversation);
 
-  void (async () => {
-    for (;;) {
-      if (cancelled || document.hidden) {
-        await sleep(8000);
-        continue;
-      }
-
-      try {
-        const [settings, conversations] = await Promise.all([
-          storage.getSettings(),
-          storage.getConversations(),
-        ]);
-        const automation = await storage.getAutomation();
-
-        if (automation.paused) {
-          await sleep(10000);
-          continue;
-        }
-
-        const needsDraft = conversations.filter((c) => {
-          if (c.flags?.length) return false;
-          if (c.draft) return false;
-          const last = c.messages.at(-1);
-          return c.triage?.category === "needs_reply" && last?.role === "them";
-        });
-
-        for (const conversation of needsDraft) {
-          if (cancelled) return;
-
-          const draft = await chat({
-            system: await voiceSystem(
-              `Draft ONE short reply (1-2 sentences) to ${conversation.name}. Move toward meeting in real life when natural. Output only the reply.`,
-            ),
-            prompt: conversation.messages
-              .slice(-10)
-              .map((m) => `${m.role === "me" ? "User" : conversation.name}: ${m.content}`)
-              .join("\n"),
-            temperature: 0.9,
-          });
-
-          const text = draft.trim().split("\n")[0]?.trim();
-
-          if (text) {
-            await storage.setDraft(conversation.matchId, text);
-          }
-        }
-      } catch (error) {
-        console.warn("[sway] auto-draft failed", error);
-      }
-
-      await sleep(20_000);
+    if (!text) {
+      return; // no AI provider answered — try again next tick
     }
-  })();
 
-  stop = () => {
-    cancelled = true;
-    stop = null;
-  };
-
-  return stop;
+    await storage.setDraft(
+      conversation.matchId,
+      text,
+      conversation.messages.length,
+    );
+  }
 };
 
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 /**
- * Auto-send executor: when autoSend is on and a draft exists for the OPEN
- * thread, types it into tinder's composer and sends — max one per tick.
+ * Auto-send (off by default): sends the open thread's draft only when
+ * auto-send is on, nothing is paused, the thread is still unflagged and
+ * waiting on the user, and the user isn't typing in the composer.
  */
-export const autoSendDraft = (doc: Document): boolean => {
-  const composer = doc.querySelector<HTMLTextAreaElement>(
-    'textarea[placeholder="Type a message"]',
-  );
+export const autoSendTick = async (doc: Document) => {
+  const matchId = tinderMatchId(location.href);
 
-  if (!composer) {
-    return false;
+  if (!matchId || composerValue(doc) === null || composerValue(doc)) {
+    return; // no composer, or the user is typing — never overwrite them
   }
 
-  const name = currentMatchName(doc);
+  const [conversations, settings, automation] = await Promise.all([
+    storage.getConversations(),
+    storage.getSettings(),
+    storage.getAutomation(),
+  ]);
+  const conversation = conversations.find((c) => c.matchId === matchId);
 
-  if (!name) {
-    return false;
+  if (
+    !settings.autoSend ||
+    automation.paused ||
+    !conversation?.draft ||
+    conversation.flags?.length ||
+    conversation.messages.at(-1)?.role === "me" ||
+    // SPA navigation: the URL can switch before the DOM — the header must match too.
+    conversation.name !== currentMatchName(doc) ||
+    tinderMatchId(location.href) !== matchId ||
+    composerValue(doc) !== ""
+  ) {
+    return;
   }
 
-  // Read synchronously into a flag — the actual send happens async.
-  void (async () => {
-    const [conversations, settings] = await Promise.all([
-      storage.getConversations(),
-      storage.getSettings(),
-    ]);
-
-    const conversation = conversations.find(
-      (c) => c.name.trim().toLowerCase() === name.toLowerCase(),
-    );
-    const draft = conversation?.draft;
-
-    if (!draft || settings.autoSend === false) {
-      return;
-    }
-
-    const { typeIntoComposer } = await import("./tinder");
-
-    if (typeIntoComposer(doc, draft.text, true)) {
-      await storage.setConversations(
-        conversations.map((c) =>
-          c.matchId === conversation.matchId ? { ...c, draft: undefined } : c,
-        ),
-      );
-    }
-  })();
-
-  return true;
+  // No draft clear here: the next sync sees the sent message and drops it.
+  // If Enter didn't send, the text stays in the composer and blocks a retype.
+  typeIntoComposer(doc, conversation.draft.text, true);
 };

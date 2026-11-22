@@ -1,7 +1,13 @@
-import { Copy, RefreshCw, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-
-import { cn } from "@/lib/utils";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Minus,
+  Plus,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,482 +18,482 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { draftReply, generateInsight } from "@/lib/ai";
-import { TRIAGE_ORDER } from "@/lib/analyze";
+import { draftFor, generateInsight } from "@/lib/ai";
+import { TRIAGE_ORDER, withTriage } from "@/lib/analyze";
 import { useConversations, useGoal, useT } from "@/lib/hooks";
 import { storage } from "@/lib/storage";
+import { cn } from "@/lib/utils";
 
-import type { Conversation, Goal, Insight, TriageCategory } from "@/lib/storage";
+import type { Conversation, Goal, TriageCategory } from "@/lib/storage";
 
-const FILTERS: Array<"all" | TriageCategory> = [
-  "all",
-  "needs_reply",
-  "stale",
-  "awaiting",
-  "flagged",
-];
+const FILTERS = ["all", "needs_reply", "stale", "awaiting", "flagged"] as const;
+
+type Filter = (typeof FILTERS)[number];
 
 /**
- * The AI-triaged inbox. SWAY drafts replies for every thread that needs
- * one — the panel shows the result; the user copies it into tinder and
- * sends. Tapping a row shows the AI profile of that match.
+ * The triaged inbox: one row per thread, sorted by the next action.
+ * Opening a row shows the draft (copy / regenerate) and the AI profile.
  */
 export const InboxTab = () => {
   const { t } = useT();
   const goal = useGoal();
   const conversations = useConversations();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<string | null>(null);
 
+  // Re-triage at render: ages move on even when no sync happened.
   const triaged = useMemo(
     () =>
-      [...conversations]
-        .map((c) => ({
-          ...c,
-          triage: c.triage ?? {
-            category: "awaiting" as TriageCategory,
-            reason: "",
-            at: 0,
-          },
-        }))
+      conversations
+        .map((c) => withTriage(c))
         .sort(
           (a, b) =>
-            TRIAGE_ORDER.indexOf(a.triage.category) -
-              TRIAGE_ORDER.indexOf(b.triage.category) ||
+            TRIAGE_ORDER.indexOf(a.triage!.category) -
+              TRIAGE_ORDER.indexOf(b.triage!.category) ||
             b.updatedAt - a.updatedAt,
         ),
     [conversations],
   );
 
+  const count = (f: Filter) =>
+    f === "all"
+      ? triaged.length
+      : triaged.filter((c) => c.triage!.category === f).length;
   const visible = triaged.filter(
-    (c) => filter === "all" || c.triage.category === filter,
+    (c) => filter === "all" || c.triage!.category === filter,
   );
-
-  const counts = useMemo(() => {
-    const map = new Map<TriageCategory | "all", number>();
-
-    map.set("all", triaged.length);
-
-    for (const c of triaged) {
-      map.set(c.triage.category, (map.get(c.triage.category) ?? 0) + 1);
-    }
-
-    return map;
-  }, [triaged]);
-
-  const selectedConversation = triaged.find((c) => c.matchId === selected) ?? null;
 
   return (
     <div className="flex flex-col gap-3">
       <GoalCard goal={goal} />
-      <div className="flex flex-wrap gap-1.5">
-        {FILTERS.map((f) => (
-          <Button
-            key={f}
-            size="sm"
-            variant={filter === f ? "default" : "outline"}
-            className="h-7 px-2.5 text-xs"
-            onClick={() => setFilter(f)}
-          >
-            {f === "all"
-              ? t("inbox.filter.all")
-              : t(`inbox.filter.${f}`)}
-            <Badge variant="secondary" className="ml-1 px-1">
-              {counts.get(f) ?? 0}
-            </Badge>
-          </Button>
-        ))}
-      </div>
 
-      <ScrollArea className="h-[430px] pr-2">
-        <div className="flex flex-col gap-2">
-          {visible.length === 0 ? (
-            <p className="text-muted-foreground p-4 text-center text-xs">
-              {t("chats.empty")}
+      {triaged.length > 0 ? (
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="group"
+          aria-label={t("inbox.title")}
+        >
+          {FILTERS.filter(
+            (f) => f === "all" || f === filter || count(f) > 0,
+          ).map((f) => (
+            <Button
+              key={f}
+              size="sm"
+              variant={filter === f ? "default" : "outline"}
+              className="h-7 gap-1 px-2.5 text-xs"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+            >
+              {t(`inbox.filter.${f}`)}
+              <span className="opacity-70 tabular-nums">{count(f)}</span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      {visible.length === 0 ? (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+            <p className="text-muted-foreground text-sm">
+              {triaged.length === 0 ? t("inbox.empty") : t("inbox.emptyFilter")}
             </p>
-          ) : (
-            visible.map((conversation) => (
+            {triaged.length === 0 ? (
+              <Button size="sm" variant="outline" asChild>
+                <a
+                  href="https://tinder.com/app/messages"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink /> {t("inbox.openTinder")}
+                </a>
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {visible.map((c) => (
+            <li key={c.matchId}>
               <InboxRow
-                key={conversation.matchId}
-                conversation={conversation}
-                open={selected === conversation.matchId}
+                conversation={c}
+                open={selected === c.matchId}
                 onToggle={() =>
-                  setSelected(
-                    selected === conversation.matchId
-                      ? null
-                      : conversation.matchId,
-                  )
+                  setSelected(selected === c.matchId ? null : c.matchId)
                 }
               />
-            ))
-          )}
-        </div>
-      </ScrollArea>
-
-      {selectedConversation ? (
-        <MatchInsightCard conversation={selectedConversation} />
-      ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 };
 
+const daysLeft = (goal: Goal) =>
+  Math.max(0, Math.ceil((Date.parse(goal.deadline) - Date.now()) / 86_400_000));
+
 const GoalCard = ({ goal }: { goal: Goal | null }) => {
   const { t } = useT();
-  const [text, setText] = useState(goal?.text ?? "");
-  const [target, setTarget] = useState(goal?.targetDates?.toString() ?? "2");
-  const [deadline, setDeadline] = useState(goal?.deadline?.slice(0, 10) ?? "");
-
-  const daysLeft = goal
-    ? Math.max(
-        0,
-        Math.ceil((Date.parse(goal.deadline) - Date.now()) / 86_400_000),
-      )
-    : 0;
-
-  const save = () => {
-    if (!text.trim() || !deadline) {
-      return;
-    }
-
-    void storage.setGoal({
-      text: text.trim(),
-      targetDates: Math.max(1, Number(target) || 1),
-      deadline: new Date(deadline).toISOString(),
-      createdAt: Date.now(),
-    });
-  };
+  const [text, setText] = useState("");
+  const [target, setTarget] = useState("2");
+  const [deadline, setDeadline] = useState("");
+  const [editing, setEditing] = useState(false);
 
   if (goal) {
+    const done = goal.datesDone ?? 0;
+    const bump = (by: number) =>
+      void storage.setGoal({ ...goal, datesDone: Math.max(0, done + by) });
+
     return (
-      <Card className="border-primary/30">
-        <CardHeader className="p-3 pb-1">
-          <CardTitle className="text-sm">{t("today.goalTitle")}</CardTitle>
-          <CardDescription>{goal.text}</CardDescription>
+      <Card className="border-primary/30 gap-2 py-3">
+        <CardHeader className="px-3">
+          <CardDescription className="text-xs">
+            {t("goal.title")}
+          </CardDescription>
+          <CardTitle className="text-sm leading-snug">{goal.text}</CardTitle>
         </CardHeader>
-        <CardContent className="flex items-center justify-between p-3 pt-0 text-xs">
-          <span className="text-muted-foreground">
-            {t("today.progress", {
-              done: 0,
-              target: goal.targetDates,
-              days: daysLeft,
-            })}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-2 text-[10px]"
-            onClick={() => storage.clearGoal()}
+        <CardContent className="flex flex-col gap-2 px-3">
+          <div
+            className="bg-muted h-1.5 overflow-hidden rounded-full"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={goal.targetDates}
+            aria-valuenow={done}
           >
-            {t("today.clearGoal")}
-          </Button>
+            <div
+              className="bg-primary h-full rounded-full transition-[width]"
+              style={{
+                width: `${Math.min(100, (done / goal.targetDates) * 100)}%`,
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground tabular-nums">
+              {t("goal.progress", {
+                done,
+                target: goal.targetDates,
+                days: daysLeft(goal),
+              })}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                size="icon"
+                variant="outline"
+                className="size-6"
+                aria-label={t("goal.less")}
+                onClick={() => bump(-1)}
+                disabled={done === 0}
+              >
+                <Minus />
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-6 px-2 text-xs"
+                onClick={() => bump(1)}
+              >
+                <Plus /> {t("goal.addDate")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 px-2 text-xs"
+                onClick={() => void storage.clearGoal()}
+              >
+                {t("goal.clear")}
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     );
   }
 
+  const valid = text.trim() && deadline;
+
+  if (!editing) {
+    return (
+      <Button
+        variant="outline"
+        className="text-muted-foreground h-9 justify-start border-dashed text-xs"
+        onClick={() => setEditing(true)}
+      >
+        <Plus /> {t("goal.none")}
+      </Button>
+    );
+  }
+
   return (
-    <Card>
-      <CardHeader className="p-3 pb-2">
-        <CardTitle className="text-sm">{t("today.goalTitle")}</CardTitle>
-        <CardDescription>{t("today.noGoal")}</CardDescription>
+    <Card className="gap-2 py-3">
+      <CardHeader className="px-3">
+        <CardTitle className="text-sm">{t("goal.title")}</CardTitle>
+        <CardDescription className="text-xs">{t("goal.none")}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2 p-3 pt-0">
-        <Input
-          value={text}
-          placeholder={t("today.goalPlaceholder")}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <div className="flex gap-2">
-          <div className="flex-1">
-            <Label className="text-[10px]">{t("today.targetDates")}</Label>
-            <Input
-              type="number"
-              min={1}
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-            />
+      <CardContent className="px-3">
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid) return;
+            void storage.setGoal({
+              text: text.trim(),
+              targetDates: Math.max(1, Number(target) || 1),
+              datesDone: 0,
+              deadline: new Date(deadline).toISOString(),
+              createdAt: Date.now(),
+            });
+          }}
+        >
+          <Input
+            aria-label={t("goal.title")}
+            value={text}
+            placeholder={t("goal.placeholder")}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <div className="flex flex-1 flex-col gap-1">
+              <Label htmlFor="goal-target" className="text-xs">
+                {t("goal.target")}
+              </Label>
+              <Input
+                id="goal-target"
+                type="number"
+                min={1}
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-1 flex-col gap-1">
+              <Label htmlFor="goal-deadline" className="text-xs">
+                {t("goal.deadline")}
+              </Label>
+              <Input
+                id="goal-deadline"
+                type="date"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+              />
+            </div>
           </div>
-          <div className="flex-1">
-            <Label className="text-[10px]">{t("today.deadline")}</Label>
-            <Input
-              type="date"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-            />
-          </div>
-        </div>
-        <Button size="sm" onClick={save} disabled={!text.trim() || !deadline}>
-          {t("today.setGoal")}
-        </Button>
+          <Button size="sm" type="submit" disabled={!valid}>
+            {t("goal.set")}
+          </Button>
+        </form>
       </CardContent>
     </Card>
   );
 };
 
+const BADGE: Record<
+  TriageCategory,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
+  needs_reply: "default",
+  stale: "outline",
+  awaiting: "secondary",
+  dead: "secondary",
+  flagged: "destructive",
+};
+
 const InboxRow = ({
-  conversation,
+  conversation: c,
   open,
   onToggle,
 }: {
-  conversation: Conversation & {
-    triage: { category: TriageCategory; reason: string };
-  };
+  conversation: Conversation;
   open: boolean;
   onToggle: () => void;
 }) => {
   const { t } = useT();
-  const [drafting, setDrafting] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const last = conversation.messages.at(-1);
-  const flagged = (conversation.flags?.length ?? 0) > 0;
-
-  const draft = async () => {
-    setDrafting(true);
-
-    try {
-      const reply = await draftReply({
-        name: conversation.name,
-        messages: conversation.messages,
-      });
-
-      await storage.setDraft(conversation.matchId, reply);
-    } finally {
-      setDrafting(false);
-    }
-  };
+  const category = c.triage!.category;
+  const last = c.messages.at(-1);
 
   return (
     <Card
       className={cn(
+        "gap-0 py-0 transition-colors",
         open && "border-primary/40",
-        "cursor-pointer",
       )}
-      onClick={onToggle}
     >
-      <CardHeader className="p-3 pb-1">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="truncate text-sm">
-            {conversation.name}
-          </CardTitle>
-          <Badge
-            variant={
-              conversation.triage.category === "needs_reply"
-                ? "default"
-                : conversation.triage.category === "flagged"
-                  ? "destructive"
-                  : "secondary"
-            }
-          >
-            {t(`inbox.filter.${conversation.triage.category}`)}
-          </Badge>
-        </div>
-        <CardDescription className="line-clamp-1 text-xs">
+      <button
+        type="button"
+        className="hover:bg-accent/50 focus-visible:ring-ring/50 flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:ring-[3px]"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <span className="flex w-full items-center justify-between gap-2">
+          <span className="truncate text-sm font-medium">{c.name}</span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            {c.draft ? (
+              <Sparkles
+                className="text-primary size-3.5"
+                aria-label={t("inbox.draftReady")}
+              />
+            ) : null}
+            <Badge variant={BADGE[category]}>
+              {t(`inbox.filter.${category}`)}
+            </Badge>
+          </span>
+        </span>
+        <span className="text-muted-foreground line-clamp-1 text-xs">
           {last
-            ? `${last.role === "me" ? "You: " : ""}${last.content}`
-            : conversation.triage.reason}
-        </CardDescription>
-      </CardHeader>
+            ? `${last.role === "me" ? t("inbox.you") : ""}${last.content}`
+            : c.triage!.reason}
+        </span>
+      </button>
 
-      {open ? (
-        <CardContent className="flex flex-col gap-2 pb-3">
-          <p className="text-muted-foreground text-xs">
-            {conversation.triage.reason}
-          </p>
-
-          {flagged ? (
-            <p className="text-destructive text-xs">
-              {t("inbox.filter.flagged")}: {conversation.flags?.join(", ")}
-            </p>
-          ) : null}
-
-          {conversation.draft ? (
-            <div className="bg-accent/60 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5">
-              <span className="truncate text-xs">
-                “{conversation.draft.text}”
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-6 px-2 text-[10px]"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void navigator.clipboard.writeText(conversation.draft!.text);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                }}
-              >
-                <Copy className="size-3" />
-                {copied ? t("chats.copied") : t("chats.copy")}
-              </Button>
-            </div>
-          ) : conversation.triage.category === "needs_reply" ||
-            conversation.triage.category === "stale" ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs"
-              disabled={drafting}
-              onClick={(e) => {
-                e.stopPropagation();
-                void draft();
-              }}
-            >
-              <RefreshCw className={drafting ? "animate-spin" : ""} />
-              {drafting ? t("inbox.generatingDraft") : t("chats.generate")}
-            </Button>
-          ) : null}
-        </CardContent>
-      ) : null}
+      {open ? <RowDetail conversation={c} /> : null}
     </Card>
   );
 };
 
-const InsightBody = ({
-  insight,
-}: {
-  insight: Insight;
-}) => (
-  <div className="bg-accent/40 flex flex-col gap-1.5 rounded-lg p-2.5 text-xs">
-    <p>{insight.summary}</p>
-    {insight.vibe ? (
-      <p className="text-muted-foreground italic">{insight.vibe}</p>
-    ) : null}
-    {insight.interests.length > 0 ? (
-      <div className="flex flex-wrap gap-1">
-        {insight.interests.map((interest) => (
-          <Badge key={interest} variant="secondary" className="px-1.5 text-[10px]">
-            {interest}
-          </Badge>
-        ))}
-      </div>
-    ) : null}
-    {insight.dateIdeas.length > 0 ? (
-      <div>
-        <p className="font-medium">Date ideas</p>
-        <ul className="text-muted-foreground list-inside list-disc">
-          {insight.dateIdeas.map((idea) => (
-            <li key={idea}>{idea}</li>
-          ))}
-        </ul>
-      </div>
-    ) : null}
-    {insight.redFlags.length > 0 ? (
-      <p className="text-destructive">Red flags: {insight.redFlags.join(", ")}</p>
-    ) : null}
-  </div>
-);
-
-/** AI profile of the selected match, generated on open. */
-const MatchInsightCard = ({
-  conversation,
-}: {
-  conversation: Conversation;
-}) => {
+const RowDetail = ({ conversation: c }: { conversation: Conversation }) => {
   const { t } = useT();
-  const [insight, setInsight] = useState<Insight | null>(
-    conversation.insight ?? null,
-  );
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<"draft" | "insight" | null>(null);
   const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const flagged = Boolean(c.flags?.length);
 
-  const generate = async () => {
-    setLoading(true);
+  const run = async (kind: "draft" | "insight") => {
+    setBusy(kind);
     setFailed(false);
 
     try {
-      const result = await generateInsight({
-        name: conversation.name,
-        bio: conversation.messages
-          .filter((m) => m.role === "them")
-          .map((m) => m.content)
-          .join("\n"),
-        messages: conversation.messages,
-      });
-
-      if (result) {
-        setInsight(result);
-        await storage.setInsight(conversation.matchId, conversation.name, {
-          ...result,
-          at: Date.now(),
-        });
+      if (kind === "draft") {
+        const text = await draftFor(c);
+        if (text) await storage.setDraft(c.matchId, text, c.messages.length);
+        else setFailed(true);
       } else {
-        setFailed(true);
+        const insight = await generateInsight(c);
+        if (insight)
+          await storage.updateConversation(c.matchId, (x) => ({
+            ...x,
+            insight,
+          }));
+        else setFailed(true);
       }
-    } catch {
-      setFailed(true);
     } finally {
-      setLoading(false);
+      setBusy(null);
     }
   };
 
-  useEffect(() => {
-    setInsight(conversation.insight ?? null);
-    setFailed(false);
-  }, [conversation.matchId]);
+  const copy = async (text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
 
   return (
-    <Card>
-      <CardHeader className="pb-1">
-        <CardTitle className="flex items-center gap-1.5 text-sm">
-          <Sparkles className="size-3.5" /> {t("inbox.insightTitle")}
-        </CardTitle>
-        {insight?.vibe ? (
-          <CardDescription className="italic">{insight.vibe}</CardDescription>
-        ) : null}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        {insight ? (
-          <>
-            <p className="text-xs">{insight.summary}</p>
-            {insight.interests.length > 0 ? (
-              <div className="flex flex-wrap gap-1">
-                {insight.interests.map((interest) => (
-                  <Badge
-                    key={interest}
-                    variant="secondary"
-                    className="px-1.5 text-[10px]"
-                  >
-                    {interest}
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
-            {insight.dateIdeas.length > 0 ? (
-              <div className="text-xs">
-                <p className="font-medium">Date ideas</p>
-                <ul className="text-muted-foreground list-inside list-disc">
-                  {insight.dateIdeas.map((idea) => (
-                    <li key={idea}>{idea}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            {insight.redFlags.length > 0 ? (
-              <p className="text-destructive text-xs">
-                Red flags: {insight.redFlags.join(", ")}
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">
-              {failed ? t("chats.noSuggestions") : ""}
-            </span>
-            <Button size="sm" variant="outline" onClick={() => void generate()}>
-              <RefreshCw className="size-3" /> {t("inbox.generateInsight")}
+    <CardContent className="flex flex-col gap-3 border-t px-3 py-3">
+      {c.messages.length > 0 ? (
+        <p className="text-muted-foreground text-xs">{c.triage!.reason}</p>
+      ) : null}
+
+      {flagged ? (
+        <p className="bg-destructive/10 text-destructive rounded-md px-2.5 py-1.5 text-xs">
+          {t("inbox.flaggedNote", { flags: c.flags!.join(", ") })}
+        </p>
+      ) : null}
+
+      {!flagged && c.draft ? (
+        <div className="bg-accent/60 flex flex-col gap-2 rounded-lg p-2.5">
+          <p className="text-sm leading-snug">{c.draft.text}</p>
+          <div className="flex gap-1.5">
+            <Button
+              size="sm"
+              className="h-7 text-xs"
+              onClick={() => void copy(c.draft!.text)}
+            >
+              {copied ? <Check /> : <Copy />}{" "}
+              {copied ? t("inbox.copied") : t("inbox.copy")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 text-xs"
+              disabled={busy !== null}
+              onClick={() => void run("draft")}
+            >
+              <RefreshCw className={cn(busy === "draft" && "animate-spin")} />{" "}
+              {t("inbox.regenerate")}
             </Button>
           </div>
-        )}
-        {!insight && !failed ? (
-          <p className="text-muted-foreground text-xs">
-            {loading ? t("inbox.generatingDraft") : t("inbox.generateInsight") + " →"}
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
+        </div>
+      ) : !flagged && c.triage!.category !== "dead" ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 text-xs"
+          disabled={busy !== null}
+          onClick={() => void run("draft")}
+        >
+          <Sparkles className={cn(busy === "draft" && "animate-pulse")} />
+          {busy === "draft" ? t("inbox.drafting") : t("inbox.draft")}
+        </Button>
+      ) : null}
+
+      {c.messages.length > 0 ? (
+        <section
+          className="flex flex-col gap-2"
+          aria-label={t("insight.title")}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold">{t("insight.title")}</h3>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-2 text-xs"
+              disabled={busy !== null}
+              onClick={() => void run("insight")}
+            >
+              <RefreshCw className={cn(busy === "insight" && "animate-spin")} />
+              {c.insight ? t("insight.refresh") : t("insight.generate")}
+            </Button>
+          </div>
+          {c.insight ? (
+            <div className="flex flex-col gap-2 text-xs">
+              {c.insight.vibe ? (
+                <p className="text-primary font-medium">{c.insight.vibe}</p>
+              ) : null}
+              <p className="leading-relaxed">{c.insight.summary}</p>
+              {c.insight.interests.length > 0 ? (
+                <div className="flex flex-wrap gap-1">
+                  {c.insight.interests.map((interest) => (
+                    <Badge key={interest} variant="secondary">
+                      {interest}
+                    </Badge>
+                  ))}
+                </div>
+              ) : null}
+              {c.insight.dateIdeas.length > 0 ? (
+                <div>
+                  <p className="font-medium">{t("insight.dateIdeas")}</p>
+                  <ul className="text-muted-foreground list-inside list-disc">
+                    {c.insight.dateIdeas.map((idea) => (
+                      <li key={idea}>{idea}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {c.insight.redFlags.length > 0 ? (
+                <p className="text-destructive">
+                  {t("insight.redFlags")}: {c.insight.redFlags.join(", ")}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-xs">{t("insight.hint")}</p>
+          )}
+        </section>
+      ) : null}
+
+      {failed ? (
+        <p className="text-destructive text-xs" role="alert">
+          {t("ai.none")}
+        </p>
+      ) : null}
+    </CardContent>
   );
 };

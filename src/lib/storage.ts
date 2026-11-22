@@ -3,12 +3,13 @@
 export interface AutomationState {
   /** Master switch — pauses everything (drafts, swipes, sending). */
   paused: boolean;
-  autoSwipeEnabled: boolean;
 }
+
+export type Provider = "builtin" | "ollama" | "openai";
 
 export interface Settings {
   /** AI provider preference: auto tries built-in → ollama → openai. */
-  aiProvider: "auto" | "builtin" | "ollama" | "openai";
+  aiProvider: "auto" | Provider;
   ollamaUrl: string;
   ollamaModel: string;
   openaiBaseUrl: string;
@@ -29,16 +30,10 @@ export interface Settings {
 export interface Goal {
   text: string;
   targetDates: number;
+  /** Dates the user logged so far (tapped "+1 date"). */
+  datesDone?: number;
   deadline: string; // ISO date
   createdAt: number;
-}
-
-export interface Match {
-  /** tinder match id from the thread URL — stable identity. */
-  id: string;
-  name: string;
-  platform: "tinder";
-  lastSyncedAt: number;
 }
 
 export interface Message {
@@ -69,28 +64,19 @@ export interface Insight {
   at: number;
 }
 
-export interface MatchInsight {
-  summary: string;
-  interests: string[];
-  vibe: string;
-  dateIdeas: string[];
-  redFlags: string[];
-  at: number;
-}
-
 export interface Conversation {
+  /** tinder match id from the thread URL — stable identity. */
   matchId: string;
   name: string;
   messages: Message[];
-  summary?: string;
   updatedAt: number;
   /** Local, deterministic triage — recomputed on every sync. */
   triage?: Triage;
-  /** Scam markers detected in the profile or inbound messages. */
+  /** Scam markers detected in the last inbound message. */
   flags?: string[];
   /** AI profile — generated on demand in the panel. */
   insight?: Insight;
-  /** Latest drafted reply, ready to copy into tinder. */
+  /** Latest drafted reply — dropped when new messages arrive. */
   draft?: { text: string; at: number };
 }
 
@@ -98,9 +84,8 @@ export interface AutoSwipeState {
   enabled: boolean;
   liked: number;
   passed: number;
-  cap: number;
   lastAction: string | null;
-  status: "idle" | "running" | "cap" | "noProfiles" | "hidden" | "paused";
+  status: "idle" | "running" | "cap" | "noProfiles" | "paused";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -121,109 +106,76 @@ export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
   enabled: false,
   liked: 0,
   passed: 0,
-  cap: 50,
   lastAction: null,
   status: "idle",
 };
 
-const KEYS = {
+export const DEFAULT_AUTOMATION: AutomationState = { paused: false };
+
+export const KEYS = {
   settings: "settings",
   goal: "goal",
-  matches: "matches",
   conversations: "conversations",
   autoSwipe: "autoSwipe",
-  suggestion: "suggestion",
-  suggestRequest: "suggestRequest",
   automation: "automation",
-  insights: "insights",
 } as const;
 
-export type Insights = Record<string, { name: string; insight: MatchInsight; at: number }>;
-
 export const storage = {
-  getSettings: async (): Promise<Settings> => {
-    const [saved, all] = await Promise.all([
-      chrome.storage.local.get(KEYS.settings),
-      chrome.storage.local.get(null),
-    ]);
-    return { ...DEFAULT_SETTINGS, ...(saved[KEYS.settings] as Settings | undefined), ...pickLocal(all) };
-  },
+  getSettings: () => getMerged(KEYS.settings, DEFAULT_SETTINGS),
   setSettings: (patch: Partial<Settings>) =>
     merge(KEYS.settings, patch, DEFAULT_SETTINGS),
-  getGoal: <T extends Goal | null>(fallback: T): Promise<T> =>
-    get(KEYS.goal, fallback),
+  getGoal: () => get<Goal | null>(KEYS.goal, null),
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
   clearGoal: () => chrome.storage.local.remove(KEYS.goal),
-  getMatches: async (): Promise<Match[]> => get(KEYS.matches, []),
-  setMatches: (matches: Match[]) => set(KEYS.matches, matches),
-  getConversations: async (): Promise<Conversation[]> =>
-    get(KEYS.conversations, []),
+  getConversations: () => get<Conversation[]>(KEYS.conversations, []),
   setConversations: (conversations: Conversation[]) =>
     set(KEYS.conversations, conversations),
-  getAutoSwipe: (): Promise<AutoSwipeState> =>
-    get(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
+  /** Fresh read-modify-write of one thread (keeps concurrent writers' changes). */
+  updateConversation: async (
+    matchId: string,
+    patch: (c: Conversation) => Conversation,
+  ) => {
+    const conversations = await get<Conversation[]>(KEYS.conversations, []);
+    await set(
+      KEYS.conversations,
+      conversations.map((c) => (c.matchId === matchId ? patch(c) : c)),
+    );
+  },
+  /** Insert-or-update one thread on a fresh read (sync uses this). */
+  upsertConversation: async (
+    matchId: string,
+    next: (c: Conversation | undefined) => Conversation,
+  ) => {
+    const conversations = await get<Conversation[]>(KEYS.conversations, []);
+    const updated = next(conversations.find((c) => c.matchId === matchId));
+    await set(KEYS.conversations, [
+      ...conversations.filter((c) => c.matchId !== matchId),
+      updated,
+    ]);
+  },
+  /** Saves a draft only if the thread hasn't moved on since it was drafted. */
+  setDraft: (matchId: string, text: string, forMessageCount: number) =>
+    storage.updateConversation(matchId, (c) =>
+      c.messages.length === forMessageCount && !c.flags?.length
+        ? { ...c, draft: { text, at: Date.now() } }
+        : c,
+    ),
+  getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
-  watchAutoSwipe: (cb: (state: AutoSwipeState) => void) =>
-    watch(KEYS.autoSwipe, (value: unknown) => cb(value as AutoSwipeState)),
-  setDraft: (matchId: string, text: string) =>
-    (async () => {
-      const conversations = await get(KEYS.conversations, [] as Conversation[]);
-      await set(
-        KEYS.conversations,
-        conversations.map((c) =>
-          c.matchId === matchId ? { ...c, draft: { text, at: Date.now() } } : c,
-        ),
-      );
-    })(),
-  setSuggestion: (value: {
-    matchName: string;
-    suggestions: Array<{ text: string; language?: string }>;
-    engine: string;
-    generatedAt: number;
-    unknown?: boolean;
-  }) => set(KEYS.suggestion, value),
-  getSuggestion: () =>
-    get(KEYS.suggestion, {
-      matchName: "",
-      suggestions: [],
-      engine: "",
-      generatedAt: 0,
-    }),
-  setSuggestRequest: (matchName: string) =>
-    set(KEYS.suggestRequest, { matchName, requestedAt: Date.now() }),
-  watchSuggestRequest: (cb: () => void) =>
-    watch(KEYS.suggestRequest, () => cb()),
-  getAutomation: (): Promise<AutomationState> =>
-    get(KEYS.automation, { paused: false, autoSwipeEnabled: false }),
+  getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
   setAutomation: (patch: Partial<AutomationState>) =>
-    merge(KEYS.automation, patch, {
-      paused: false,
-      autoSwipeEnabled: false,
-    }),
-  watchAutomation: (cb: (state: AutomationState) => void) =>
-    watch(KEYS.automation, (value: unknown) =>
-      cb(value as AutomationState),
-    ),
-  getInsights: async (): Promise<Insights> => get(KEYS.insights, {}),
-  setInsight: (matchId: string, name: string, insight: MatchInsight) =>
-    (async () => {
-      const insights = await get<Insights>(KEYS.insights, {});
-      await set(KEYS.insights, {
-        ...insights,
-        [matchId]: { name, insight, at: Date.now() },
-      });
-    })(),
+    merge(KEYS.automation, patch, DEFAULT_AUTOMATION),
 };
-
-function pickLocal(all: Record<string, unknown>): Partial<Settings> {
-  // Settings saved under the merged key win; other roots are separate keys.
-  return (all[KEYS.settings] as Partial<Settings> | undefined) ?? {};
-}
 
 async function get<T>(key: string, fallback: T): Promise<T> {
   const result = await chrome.storage.local.get(key);
   return (result[key] as T | undefined) ?? fallback;
+}
+
+/** Saved object over defaults, so new fields get their default value. */
+async function getMerged<T extends object>(key: string, defaults: T): Promise<T> {
+  return { ...defaults, ...(await get<Partial<T>>(key, {})) };
 }
 
 async function set(key: string, value: unknown): Promise<void> {
@@ -235,20 +187,5 @@ async function merge<T extends object>(
   patch: Partial<T>,
   defaults: T,
 ): Promise<void> {
-  const current = await get<T>(key, defaults);
-  await set(key, { ...defaults, ...current, ...patch });
-}
-
-function watch(key: string, cb: (value: unknown) => void): () => void {
-  const listener = (
-    changes: Record<string, chrome.storage.StorageChange>,
-    area: string,
-  ) => {
-    if (area === "local" && changes[key]) {
-      cb(changes[key]?.newValue);
-    }
-  };
-
-  chrome.storage.onChanged.addListener(listener);
-  return () => chrome.storage.onChanged.removeListener(listener);
+  await set(key, { ...(await getMerged(key, defaults)), ...patch });
 }

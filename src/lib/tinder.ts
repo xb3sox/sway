@@ -7,11 +7,10 @@
 const COMPOSER = 'textarea[placeholder="Type a message"]';
 
 export const isConversationPage = (url: string) =>
-  /\/app\/messages\/[0-9a-fA-F]{24}/.test(url);
+  /\/app\/messages\/[0-9a-fA-F]{24,}/.test(url);
 
 export const isRecsPage = (url: string) =>
-  /\/app\/(recs|likes|matches)?\/?$/.test(new URL(url).pathname) ||
-  url.includes("/app/recs");
+  new URL(url).pathname.startsWith("/app/recs");
 
 /** The open thread's match name from the chat header nav. */
 export const currentMatchName = (doc: Document) => {
@@ -25,7 +24,7 @@ export const currentMatchName = (doc: Document) => {
 };
 
 export const tinderMatchId = (url: string) =>
-  url.match(/\/app\/messages\/([0-9a-fA-F]{24})/)?.[1] ?? "";
+  url.match(/\/app\/messages\/([0-9a-fA-F]{24,})/)?.[1] ?? "";
 
 /** Extracts the visible thread of the open conversation, oldest first. */
 export const extractThread = (doc: Document) => {
@@ -54,11 +53,6 @@ export const extractThread = (doc: Document) => {
   });
 };
 
-export interface RecsProfile {
-  fingerprint: string;
-  text: string;
-}
-
 /** The discovery stack is present and a profile is showing. */
 export const hasRecsCard = (doc: Document) =>
   /Open Profile|Super Like/.test(doc.body.innerText) &&
@@ -85,6 +79,10 @@ export const dispatchSwipe = (
     );
   }
 };
+
+/** Composer text, or null when no composer is on screen. */
+export const composerValue = (doc: Document) =>
+  doc.querySelector<HTMLTextAreaElement>(COMPOSER)?.value ?? null;
 
 export const composerRect = (doc: Document) => {
   const composer = doc.querySelector<HTMLTextAreaElement>(COMPOSER);

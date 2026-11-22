@@ -1,102 +1,73 @@
-import { Copy, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Copy, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { storage } from "@/lib/storage";
-import { composerRect, currentMatchName } from "@/lib/tinder";
+import { useConversations, useT } from "@/lib/hooks";
+import { composerRect, tinderMatchId } from "@/lib/tinder";
 
 /**
- * Conversation HUD: a clean card above tinder's composer showing SWAY's
- * drafted reply for the open thread (the engine drafts in the background;
- * the user reviews, taps copy, and sends it themselves).
+ * Card above tinder's composer: the open thread's draft (copy, then send
+ * yourself) or a scam warning. Hidden otherwise.
  */
 export const ComposerHud = () => {
-  const [conversations, setConversations] = useState<
-    Array<{ matchId: string; name: string; messages: Array<{ role: string }>; draft?: { text: string; at: number } }>
-  >([]);
-  const [anchor, setAnchor] = useState<{
-    top: number;
-    left: number;
-    width: number;
-  } | null>(null);
+  const { t, rtl } = useT();
+  const conversations = useConversations();
+  const [anchor, setAnchor] = useState<ReturnType<typeof composerRect>>(null);
+  const [matchId, setMatchId] = useState("");
   const [copied, setCopied] = useState(false);
-  const [name, setName] = useState("");
 
-  useEffect(() => {
-    void storage.getConversations().then(setConversations);
-
-    const listener = (
-      changes: Record<string, chrome.storage.StorageChange>,
-      area: string,
-    ) => {
-      if (area === "local" && changes.conversations) {
-        void storage.getConversations().then(setConversations);
-      }
-    };
-
-    chrome.storage.onChanged.addListener(listener);
-    return () => chrome.storage.onChanged.removeListener(listener);
-  }, []);
-
-  // Track the composer position + the open thread's name.
+  // tinder is a SPA: poll the composer position + open thread.
   useEffect(() => {
     const place = () => {
       setAnchor(composerRect(document));
-      setName(currentMatchName(document));
+      setMatchId(tinderMatchId(location.href));
     };
-
     place();
     const interval = setInterval(place, 700);
-
     return () => clearInterval(interval);
   }, []);
 
-  const draft = useMemo(() => {
-    const match = conversations.find((c) => c.name === name);
+  const conversation = conversations.find((c) => c.matchId === matchId);
 
-    return match?.draft ?? null;
-  }, [conversations, name]);
+  const flagged = Boolean(conversation?.flags?.length);
+  const draft = flagged ? null : conversation?.draft;
 
-  if (!anchor) {
+  // Only speak when there's something to act on — no idle chrome over tinder.
+  if (!anchor || !matchId || (!flagged && !draft)) {
     return null;
   }
 
-  const copy = async () => {
-    if (!draft) {
-      return;
-    }
-
-    await navigator.clipboard.writeText(draft.text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
   return (
     <div
-      className="bg-background/95 border-primary/25 text-foreground fixed z-[2147483646] flex flex-col gap-1.5 rounded-xl border p-2.5 shadow-lg backdrop-blur"
-      style={{ top: anchor.top - 58, left: anchor.left, width: anchor.width }}
+      dir={rtl ? "rtl" : "ltr"}
+      className="bg-background/95 border-primary/25 text-foreground fixed z-[2147483646] flex items-center gap-2 rounded-xl border px-2.5 py-2 shadow-lg backdrop-blur"
+      style={{ top: anchor.top - 52, left: anchor.left, width: anchor.width }}
       data-testid="sway-composer-hud"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-primary flex items-center gap-1 text-xs font-semibold">
-          <Sparkles aria-hidden className="size-3.5" /> SWAY
+      <Sparkles aria-hidden className="text-primary size-3.5 shrink-0" />
+      {flagged ? (
+        <span className="text-destructive truncate text-xs">
+          {t("inbox.flaggedNote", { flags: conversation!.flags!.join(", ") })}
         </span>
-        <span className="text-muted-foreground truncate text-[10px]">{name}</span>
-      </div>
-
-      {draft ? (
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs">“{draft.text}”</span>
-          <Button size="sm" variant="outline" className="h-6 px-2 text-[10px]" onClick={() => void copy()}>
-            <Copy className="size-3" />
-            {copied ? "Copied" : "Copy"}
+      ) : draft ? (
+        <>
+          <span className="flex-1 truncate text-xs" title={draft.text}>{draft.text}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-6 shrink-0 px-2 text-xs"
+            onClick={() =>
+              void navigator.clipboard.writeText(draft.text).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              })
+            }
+          >
+            {copied ? <Check /> : <Copy />}
+            {copied ? t("inbox.copied") : t("inbox.copy")}
           </Button>
-        </div>
-      ) : (
-        <span className="text-muted-foreground text-[10px]">
-          SWAY is reading this chat — a draft will appear here.
-        </span>
-      )}
+        </>
+      ) : null}
     </div>
   );
 };

@@ -4,8 +4,29 @@ AI dating companion as a Chrome/Edge extension. Fully local. See [PRD.md](./PRD.
 
 ```bash
 pnpm install
-pnpm dev     # load the unpacked extension from .output/chrome-mv3
-pnpm build   # production build
+pnpm dev      # dev build with reload — load .output/chrome-mv3 as an unpacked extension
+pnpm build    # production build
+pnpm test     # unit tests (triage, scam flags, thread merge, swipe decision)
+pnpm compile  # typecheck
 ```
 
-Set your AI provider in Settings → AI: Chrome/Edge built-in AI, Ollama (localhost:11434), or an OpenAI-compatible key.
+Click the toolbar icon to open the side panel, then open a chat on tinder.com — SWAY syncs it.
+
+## AI setup (Settings → AI provider)
+
+"Auto" tries each in order and uses the first that answers. **Test AI** confirms it works.
+
+- **Edge/Chrome built-in AI** — on-device. Edge: enable `edge://flags/#edge-llm-prompt-api-for-phi-mini`. Chrome: Gemini Nano (Prompt API).
+- **Ollama** — allow extension origins, then pull a model:
+  `OLLAMA_ORIGINS=chrome-extension://* ollama serve` and `ollama pull qwen2.5:7b`
+- **OpenAI-compatible** — paste a key; the endpoint permission is requested on **Test AI**.
+
+With no working provider SWAY drafts nothing (it never stores canned text).
+
+## Layout
+
+```
+src/entrypoints/  background (AI proxy) · content (sync, auto-draft, auto-send, auto-swipe, HUD) · sidepanel
+src/lib/          storage · analyze (triage + scam flags) · ai · tinder (DOM adapter) · tinder-sync · auto-draft · engine (swipe)
+src/components/   panel (inbox, settings) · hud · ui (shadcn)
+```
