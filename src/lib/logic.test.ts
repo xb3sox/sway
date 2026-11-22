@@ -2,7 +2,7 @@ import { humanize } from "./ai";
 import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
-import { actionFor } from "./auto-draft";
+import { actionFor, sentRecently } from "./auto-draft";
 import { decideSwipe, swipedToday } from "./engine";
 import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
 import {
@@ -450,5 +450,19 @@ describe("list photo sync", () => {
     expect(next[0]?.photo).toBe("https://x/1.jpg");
     expect(next[0]?.messages).toEqual(opened.messages);
     expect(mergeList(next, entries, NOW)).toBe(next);
+  });
+});
+
+describe("send safety net", () => {
+  it("blocks a second send to the same chat within 10 minutes", () => {
+    const log = [
+      { kind: "sent" as const, name: "Stacy", at: NOW - 4 * 60_000 },
+    ];
+    expect(sentRecently(log, "Stacy", NOW)).toBe(true);
+    expect(sentRecently(log, "Jany", NOW)).toBe(false);
+    expect(sentRecently(log, "Stacy", NOW + 7 * 60_000)).toBe(false);
+    expect(
+      sentRecently([{ kind: "like", name: "Stacy", at: NOW }], "Stacy", NOW),
+    ).toBe(false);
   });
 });

@@ -161,6 +161,8 @@ const en = {
   "chat.send": "Send",
   "chat.sendInvite": "Send invitation",
   "chat.sendNote": "Opens the chat in Tinder and sends it.",
+  "chat.justSent":
+    "Just sent. SWAY waits 10 minutes before sending to {name} again.",
   "chat.planDate": "Plan a date",
   "chat.dateReady": "good moment",
   "chat.saidYes": "Did {name} say yes to the date?",
@@ -421,6 +423,8 @@ const ar: Record<TranslationKey, string> = {
   "chat.send": "أرسل",
   "chat.sendInvite": "أرسل الدعوة",
   "chat.sendNote": "يفتح المحادثة في تيندر ويرسلها.",
+  "chat.justSent":
+    "تم الإرسال للتو. ينتظر SWAY ١٠ دقائق قبل الإرسال إلى {name} مرة أخرى.",
   "chat.planDate": "خطط لموعد",
   "chat.dateReady": "وقت مناسب",
   "chat.saidYes": "هل وافق {name} على الموعد؟",

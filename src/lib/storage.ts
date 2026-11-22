@@ -174,6 +174,8 @@ export interface Activity {
   kind: ActivityKind;
   name: string;
   at: number;
+  /** Sends only: what triggered it (a panel tap or an auto permission). */
+  via?: "panel" | "auto";
 }
 
 const ACTIVITY_MAX = 300;
@@ -253,11 +255,16 @@ export const storage = {
         : c,
     ),
   /** A draft was sent (panel or autopilot): logged; a date draft proposes a date. */
-  markSent: async (c: Conversation, followUp: boolean) => {
+  markSent: async (
+    c: Conversation,
+    followUp: boolean,
+    via: "panel" | "auto",
+  ) => {
     const invite = c.draft?.kind === "date";
     await storage.logActivity(
       invite ? "invite" : followUp ? "followUp" : "sent",
       c.name,
+      via,
     );
     await storage.updateConversation(c.matchId, (x) => ({
       ...x,
@@ -269,13 +276,18 @@ export const storage = {
     }));
   },
   getActivity: () => get<Activity[]>(KEYS.activity, []),
-  logActivity: async (kind: ActivityKind, name: string) =>
+  logActivity: async (
+    kind: ActivityKind,
+    name: string,
+    via?: Activity["via"],
+  ) =>
     set(
       KEYS.activity,
       appendActivity(await get<Activity[]>(KEYS.activity, []), {
         kind,
         name,
         at: Date.now(),
+        ...(via && { via }),
       }),
     ),
   /** The user planned a date in SWAY (day, time, place) — kept on the thread. */

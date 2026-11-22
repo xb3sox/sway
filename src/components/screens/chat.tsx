@@ -29,8 +29,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { draftFor, generateInsight } from "@/lib/ai";
 import { withTriage } from "@/lib/analyze";
-import { isStub } from "@/lib/auto-draft";
-import { useConversations, useSettings, useT } from "@/lib/hooks";
+import { isStub, sentRecently } from "@/lib/auto-draft";
+import { useActivity, useConversations, useSettings, useT } from "@/lib/hooks";
 import { dateReady, looksConfirmed } from "@/lib/learn";
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -220,6 +220,7 @@ const Thread = ({ c }: { c: Conversation }) => {
 /** SWAY's next message: edit, redo, reject, or send. */
 const Suggestion = ({ c }: { c: Conversation }) => {
   const { t } = useT();
+  const justSent = sentRecently(useActivity(), c.name);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState(c.draft?.text ?? "");
@@ -313,14 +314,16 @@ const Suggestion = ({ c }: { c: Conversation }) => {
         </Button>
         <Button
           className="h-10 flex-1"
-          disabled={!text.trim()}
+          disabled={!text.trim() || justSent}
           onClick={() => void sendNow(c, text.trim())}
         >
           <SendHorizontal className="rtl:rotate-180" />
           {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}
         </Button>
       </div>
-      <p className="text-muted-foreground text-[11px]">{t("chat.sendNote")}</p>
+      <p className="text-muted-foreground text-[11px]">
+        {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
+      </p>
       {failed ? (
         <p className="text-destructive text-xs">{t("ai.none")}</p>
       ) : null}

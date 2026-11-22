@@ -8,7 +8,7 @@ import {
   typeIntoComposer,
 } from "./tinder";
 
-import type { Actions, Conversation } from "./storage";
+import type { Actions, Activity, Conversation } from "./storage";
 
 const category = (c: Conversation) => c.triage?.category;
 
@@ -79,6 +79,21 @@ export const autoDraftTick = async () => {
   }
 };
 
+const SEND_GAP = 10 * 60_000;
+
+/** Safety net: at most one SWAY send per chat every 10 minutes, whatever asked. */
+export const sentRecently = (
+  activity: Activity[],
+  name: string,
+  now = Date.now(),
+) =>
+  activity.some(
+    (a) =>
+      a.name === name &&
+      (a.kind === "sent" || a.kind === "followUp" || a.kind === "invite") &&
+      now - a.at < SEND_GAP,
+  );
+
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
 
@@ -95,12 +110,14 @@ export const sendTick = async (doc: Document) => {
     return; // no composer, or the user is typing — never overwrite them
   }
 
-  const [conversations, settings, automation, outbox] = await Promise.all([
-    storage.getConversations(),
-    storage.getSettings(),
-    storage.getAutomation(),
-    storage.getOutbox(),
-  ]);
+  const [conversations, settings, automation, outbox, activity] =
+    await Promise.all([
+      storage.getConversations(),
+      storage.getSettings(),
+      storage.getAutomation(),
+      storage.getOutbox(),
+      storage.getActivity(),
+    ]);
   const c = conversations.find((x) => x.matchId === matchId);
   const action = c ? actionFor(c) : null;
   const followUp = action === "followUp";
@@ -123,6 +140,7 @@ export const sendTick = async (doc: Document) => {
     !c ||
     !text ||
     c.flags?.length ||
+    sentRecently(activity, c.name) ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
     c.name !== currentMatchName(doc)
   ) {
@@ -133,6 +151,6 @@ export const sendTick = async (doc: Document) => {
 
   // No draft clear: the next sync sees the sent message and drops it.
   if (typeIntoComposer(doc, text, true)) {
-    await storage.markSent(c, followUp);
+    await storage.markSent(c, followUp, asked ? "panel" : "auto");
   }
 };
