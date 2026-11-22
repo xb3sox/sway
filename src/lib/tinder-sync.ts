@@ -68,7 +68,8 @@ export const mergeThread = (
       ...existing,
       ...identity,
       messages,
-      preview: undefined, // the real thread replaces the list preview
+      // The real thread replaces the list preview (kept for text-less threads, e.g. GIFs only).
+      preview: messages.length ? undefined : existing?.preview,
       updatedAt: changed ? now : (existing?.updatedAt ?? now),
       // A draft was written for the old thread — new messages make it wrong.
       draft: changed ? undefined : existing?.draft,

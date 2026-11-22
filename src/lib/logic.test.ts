@@ -395,3 +395,25 @@ describe("list sync", () => {
     expect(mergeList(next, [{ matchId: "b", name: "Nora" }], NOW)).toBe(next);
   });
 });
+
+describe("thread sync vs list preview", () => {
+  it("keeps the list preview when the opened thread has no text (GIFs only)", () => {
+    const stub = convo([], {
+      matchId: "g",
+      preview: { role: "me", content: "You sent a GIF" },
+    });
+    const synced = mergeThread(stub, { matchId: "g", name: "Sam" }, [], NOW);
+    expect(synced.preview?.content).toBe("You sent a GIF");
+    expect(
+      mergeList(
+        [synced],
+        [{ matchId: "g", name: "Sam", preview: synced.preview }],
+        NOW,
+      ),
+    ).toEqual([synced]);
+    expect(
+      mergeThread(stub, { matchId: "g", name: "Sam" }, [them("hi")], NOW)
+        .preview,
+    ).toBeUndefined();
+  });
+});
