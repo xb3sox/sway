@@ -82,6 +82,11 @@ export const ComposerHud = () => {
   const toggle = (patch: { safe?: boolean; excluded?: boolean }) =>
     void storage.updateConversation(c.matchId, (x) => ({ ...x, ...patch }));
 
+  // Tinder sets html{font-size:10px}; our rem-based UI would shrink to 62.5%.
+  // zoom restores real sizes; positions are divided by it (zoom scales them too).
+  const z =
+    16 / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+
   return (
     <div
       dir={rtl ? "rtl" : "ltr"}
@@ -90,9 +95,10 @@ export const ComposerHud = () => {
         flagged ? "border-destructive/40" : "border-primary/25",
       )}
       style={{
-        bottom: window.innerHeight - anchor.top + 4,
-        left: anchor.left,
-        width: anchor.width,
+        zoom: z,
+        bottom: (window.innerHeight - anchor.top + 4) / z,
+        left: anchor.left / z,
+        width: anchor.width / z,
       }}
       data-testid="sway-composer-hud"
     >

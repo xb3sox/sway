@@ -55,6 +55,10 @@ describe("detectFlags", () => {
     ["ممكن تحويل بسيط", "money"],
     ["why won't you answer me", "pressure"],
     ["check https://bit.ly/abc", "link"],
+    // Real tinder list previews (preview + its screen-reader suffix).
+    ["056.834.6598  Jojo’s last message was: 056.8", "phone"],
+    ["+66 61 931 9495 My WhatsApp Nipaporn’s last message", "phone"],
+    ["Hi dating available 0562173057 Fay’s last message", "phone"],
   ])("flags %s", (text, code) => {
     expect(detectFlags(text)).toContain(code);
   });
@@ -66,6 +70,8 @@ describe("detectFlags", () => {
     "I love snapping photos",
     "I'm at work right now",
     "hey how was your week",
+    "You sent a GIF Your last message was: You sent a GIF",
+    "ع ذوقك Your last message was: ع ذوقك",
   ])("does not flag %s", (text) => {
     expect(detectFlags(text)).toEqual([]);
   });
