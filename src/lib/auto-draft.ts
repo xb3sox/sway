@@ -193,9 +193,13 @@ export const followOpening = async (doc: Document) => {
     await storage.setOpening(null); // landed: done
     return;
   }
-  doc
-    .querySelector<HTMLAnchorElement>(
-      `a[href$="/app/messages/${CSS.escape(opening.matchId)}"]`,
-    )
-    ?.click();
+  const link = doc.querySelector<HTMLAnchorElement>(
+    `a[href$="/app/messages/${CSS.escape(opening.matchId)}"]`,
+  );
+  if (link) link.click();
+  // Sidebar on its Matches list: switch to Messages, the link shows next tick.
+  else
+    [...doc.querySelectorAll<HTMLElement>('[role="tab"]')]
+      .find((t) => /^messages$/i.test(t.innerText.trim()))
+      ?.click();
 };
