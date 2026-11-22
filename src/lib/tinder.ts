@@ -214,7 +214,7 @@ const BADGE_COLORS = {
  */
 export const decorateMatchList = (
   doc: Document,
-  badgeFor: (matchId: string) => ListBadge,
+  badgeFor: (matchId: string, preview: string) => ListBadge,
 ) => {
   for (const link of doc.querySelectorAll<HTMLAnchorElement>(
     'a[href^="/app/messages/"]',
@@ -222,8 +222,13 @@ export const decorateMatchList = (
     const host = link.querySelector('[id^="link-description-"]');
     if (!host) continue;
 
-    const badge = badgeFor(tinderMatchId(link.href));
     let el = host.querySelector<HTMLSpanElement>("[data-sway-badge]");
+    // Preview text without our own badge: lets unsynced chats be scanned too.
+    const preview = [...host.childNodes]
+      .filter((n) => n !== el)
+      .map((n) => n.textContent ?? "")
+      .join(" ");
+    const badge = badgeFor(tinderMatchId(link.href), preview);
 
     if (!badge) {
       el?.remove();

@@ -6,7 +6,7 @@ import { ComposerHud } from "@/components/hud/composer-hud";
 import { autoDraftTick, autoSendTick } from "@/lib/auto-draft";
 import { startAutoSwipe } from "@/lib/engine";
 import { storage } from "@/lib/storage";
-import { withTriage } from "@/lib/analyze";
+import { detectFlags, withTriage } from "@/lib/analyze";
 import { translatorFor } from "@/lib/i18n";
 import {
   decorateMatchList,
@@ -72,9 +72,13 @@ export default defineContentScript({
         conversations.map((c) => [c.matchId, withTriage(c)]),
       );
 
-      decorateMatchList(document, (id) => {
+      decorateMatchList(document, (id, preview) => {
         const c = byId.get(id);
-        if (!c) return null;
+        // Not synced yet: scan tinder's preview line, warn before you open it.
+        if (!c)
+          return detectFlags(preview).length
+            ? { text: `🛡 ${t("inbox.scam")}`, tone: "danger" }
+            : null;
         if (c.flags?.length)
           return { text: `🛡 ${t("inbox.scam")}`, tone: "danger" };
         if (c.date?.stage === "confirmed")

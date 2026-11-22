@@ -90,7 +90,7 @@ export const ComposerHud = () => {
         flagged ? "border-destructive/40" : "border-primary/25",
       )}
       style={{
-        bottom: window.innerHeight - anchor.top + 8,
+        bottom: window.innerHeight - anchor.top + 4,
         left: anchor.left,
         width: anchor.width,
       }}
@@ -120,7 +120,7 @@ export const ComposerHud = () => {
           {c.draft ? (
             <div className="flex items-start gap-2">
               <Sparkles className="text-primary mt-0.5 size-3.5 shrink-0" />
-              <p className="line-clamp-3 flex-1 text-sm leading-snug">
+              <p className="line-clamp-3 flex-1 text-[15px] leading-snug">
                 {c.draft.text}
               </p>
             </div>
@@ -128,14 +128,14 @@ export const ComposerHud = () => {
 
           <div className="flex flex-wrap items-center gap-1.5">
             {c.draft ? (
-              <Button size="sm" className="h-7 text-xs" onClick={send}>
+              <Button className="h-9 px-4 font-semibold" onClick={send}>
                 <SendHorizontal className="rtl:rotate-180" /> {t("hud.send")}
               </Button>
             ) : (
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs"
+                className="h-8 text-xs"
                 disabled={busy}
                 onClick={() => void draft()}
               >
@@ -170,7 +170,7 @@ export const ComposerHud = () => {
               <Button
                 size="sm"
                 variant={looksConfirmed(c) ? "default" : "outline"}
-                className="h-7 text-xs"
+                className="h-8 text-xs"
                 onClick={() => void storage.confirmDate(c.matchId)}
               >
                 <CalendarCheck /> {t("inbox.confirmDate")}
@@ -184,7 +184,7 @@ export const ComposerHud = () => {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs"
+                className="h-8 text-xs"
                 disabled={busy}
                 onClick={() => void draft("date")}
               >
@@ -226,7 +226,7 @@ const IconButton = ({
   <Button
     size="icon"
     variant="ghost"
-    className={cn("size-7", className)}
+    className={cn("size-8", className)}
     aria-label={label}
     title={label}
     {...props}

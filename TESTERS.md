@@ -16,12 +16,12 @@
 
 ## 3. Use it for one week
 - Open tinder.com/app/messages — SWAY syncs chats as you open them.
-- Follow the **Next move** card. Copy drafts, edit if needed, send.
+- Tap **Next move** (or any chat) in the panel — it opens in Tinder. Above the message box: the draft + **Send** (one tap fills and sends), 🔄 new, 👎 not my style, 📅 ask out.
 - 👎 **Not my style** when a draft feels off — SWAY learns.
 - Tap **Date confirmed** when someone says yes.
 
 ## 4. Safety
-- 🛡️ Red rows = likely scam (numbers, WhatsApp/Telegram pushes, money). SWAY never drafts or sends there.
+- 🛡️ **Likely scam** badges show right in Tinder's chat list (numbers, WhatsApp/Telegram pushes, money) — even before you open the chat. SWAY never drafts or sends there.
 - ⚡ Auto-send / auto-swipe are **off** by default. Tinder may restrict automation — use at your own risk.
 - 🔒 Everything stays in your browser, except calls to the AI you chose.
 
