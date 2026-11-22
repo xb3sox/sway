@@ -90,7 +90,11 @@ async function runBuiltin(options: ChatOptions): Promise<string> {
 
   // "downloadable"/"downloading": create() fetches the model (first use only,
   // needs a user click — the panel's Test button). Background loops skip it.
-  if (!lm || availability === "unavailable" || (availability !== "available" && !isExtensionPage())) {
+  if (
+    !lm ||
+    availability === "unavailable" ||
+    (availability !== "available" && !isExtensionPage())
+  ) {
     throw new Error(`built-in AI ${availability ?? "missing"}`);
   }
 
@@ -191,7 +195,8 @@ export const voiceSystem = async (extra: string): Promise<string> => {
     "You are SWAY, a dating companion helping the user in a real conversation.",
     "Never be manipulative, never claim to know what the other person feels. Sound human, never like a bot.",
     profile
-      ? `About the user: looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}; bio: ${profile.bio || "n/a"}.`
+      ? // Bio stays out: small models quote it verbatim into openers.
+        `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
       : "",
     `Tone: ${tone}.`,
     memoryPrompt(conversations),
@@ -247,13 +252,14 @@ export const draftFor = async (
 
   const raw = await chat({
     system: await voiceSystem(
-      `${facts}\n${task} Output only the message text — no quotes, no explanation.`,
+      `${facts}\n${task} Use plain, everyday words like a real text message — no poetic metaphors. Output only the message text — no quotes, no explanation.`,
     ),
+    // The last message is restated so small on-device models stay on topic.
     prompt:
       c.messages.length === 0
         ? `Their name: ${c.name}`
-        : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nDraft the user's next message.`,
-    temperature: 0.9,
+        : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message.`,
+    temperature: 0.8,
   });
 
   return {

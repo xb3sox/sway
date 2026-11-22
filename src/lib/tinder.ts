@@ -58,8 +58,9 @@ export const extractThread = (doc: Document) => {
 
 /** The discovery stack is present and a profile is showing. */
 export const hasRecsCard = (doc: Document) =>
-  /Open Profile|Super Like/.test(doc.body.innerText) &&
-  Boolean(doc.querySelector("main img"));
+  /Open Profile|Super Like/i.test(doc.body.innerText) &&
+  // Card photos render as CSS backgrounds (2026-11), older builds used <img>.
+  Boolean(doc.querySelector('main img, main [style*="background-image"]'));
 
 export const recsFingerprint = (doc: Document) =>
   (doc.querySelector("main")?.textContent ?? "").slice(0, 400);
@@ -174,13 +175,22 @@ export const typeIntoComposer = (
   composer.dispatchEvent(new Event("input", { bubbles: true }));
 
   if (send) {
-    composer.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Enter",
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
+    // tinder ignores synthetic Enter (2026-11); its form's Send button works.
+    const button = composer
+      .closest("form")
+      ?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+    if (button) {
+      button.click();
+    } else {
+      composer.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }
   }
 
   return true;
