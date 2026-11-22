@@ -315,9 +315,11 @@ export const storage = {
   confirmDate: async (matchId: string) => {
     let name = "";
     await storage.updateConversation(matchId, (c) => {
+      if (c.date?.stage === "confirmed") return c; // counted once
       name = c.name;
       return { ...c, date: { ...c.date, stage: "confirmed", at: Date.now() } };
     });
+    if (!name) return;
     await storage.logActivity("date", name);
     const goal = await storage.getGoal();
     if (goal)

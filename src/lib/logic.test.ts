@@ -98,10 +98,10 @@ describe("triage", () => {
     expect(triage([me("hi"), me("hello?", daysAgo(11))])).toBe("dead"));
   it("unknown age counts as fresh", () =>
     expect(triage([them("a"), them("b"), me("c")])).toBe("awaiting"));
-  it("flags only the last inbound message", () =>
-    expect(
-      convo([them("0501234567"), them("ok see you")]).flags,
-    ).toBeUndefined());
+  it("keeps an earlier scam flag (sticky until 'safe')", () =>
+    expect(convo([them("0501234567"), them("ok see you")]).flags).toEqual([
+      "phone",
+    ]));
   it("the user's 'safe' decision clears flags", () => {
     expect(convo([them("send money pls")]).triage?.category).toBe("flagged");
     expect(
@@ -464,5 +464,15 @@ describe("send safety net", () => {
     expect(
       sentRecently([{ kind: "like", name: "Stacy", at: NOW }], "Stacy", NOW),
     ).toBe(false);
+  });
+});
+
+describe("sticky scam flags", () => {
+  it("keeps a flag from an earlier message after a normal reply", () => {
+    const c = withTriage(
+      convo([them("whatsapp me 0501234567"), them("how are you?")]),
+    );
+    expect(c.flags).toContain("phone");
+    expect(withTriage({ ...c, safe: true }).flags).toBeUndefined();
   });
 });

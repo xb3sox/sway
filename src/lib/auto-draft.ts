@@ -150,7 +150,10 @@ export const sendTick = async (doc: Document) => {
   if (asked) await storage.setOutbox(null); // one try: never resend on a later tick
 
   // No draft clear: the next sync sees the sent message and drops it.
-  if (typeIntoComposer(doc, text, true)) {
+  if (!typeIntoComposer(doc, text, true)) return;
+  // Tinder empties its composer once a message is sent; only then log it.
+  await new Promise((r) => setTimeout(r, 1500));
+  if (composerValue(doc) === "")
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
-  }
+  else console.warn("[sway] send not confirmed by tinder");
 };

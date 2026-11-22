@@ -145,7 +145,7 @@ export const TRIAGE_ORDER: TriageCategory[] = [
   "dead",
 ];
 
-/** Recomputes flags (on the last inbound message) + triage. */
+/** Recomputes flags (any inbound message: a scam ask stays flagged) + triage. */
 export const withTriage = (
   conversation: Omit<Conversation, "triage" | "flags">,
   now = Date.now(),
@@ -156,11 +156,16 @@ export const withTriage = (
     : conversation.preview
       ? [conversation.preview]
       : [];
-  const lastInbound = messages.findLast((m) => m.role === "them");
   // The user's "it's safe" decision wins over the rules.
   const flags = conversation.safe
     ? []
-    : detectFlags(lastInbound?.content ?? "");
+    : [
+        ...new Set(
+          messages
+            .filter((m) => m.role === "them")
+            .flatMap((m) => detectFlags(m.content)),
+        ),
+      ];
 
   return {
     ...conversation,

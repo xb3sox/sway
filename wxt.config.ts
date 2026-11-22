@@ -11,6 +11,8 @@ export default defineConfig({
     host_permissions: [
       "https://tinder.com/*",
       "https://*.tinder.com/*",
+      // Match photos (Tinder CDN), read only for opt-in photo openers.
+      "https://images-ssl.gotndr1.com/*",
       "http://localhost:11434/*",
     ],
     // Cloud AI endpoints the user configures — requested at settings-save
