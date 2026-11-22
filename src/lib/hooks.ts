@@ -5,6 +5,7 @@ import {
   DEFAULT_AUTO_SWIPE,
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
+  DEFAULT_STATS,
   KEYS,
 } from "./storage";
 
@@ -15,6 +16,7 @@ import type {
   Goal,
   Profile,
   Settings,
+  Stats,
 } from "./storage";
 
 /** Subscribes to a chrome.storage value; objects are merged over their defaults. */
@@ -67,6 +69,7 @@ export const useAutoSwipe = () =>
 export const useAutomation = () =>
   useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
 
+export const useStats = () => useWatch<Stats>(KEYS.stats, DEFAULT_STATS);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
 /** null = no AI call made yet; false = last call found no provider. */
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);

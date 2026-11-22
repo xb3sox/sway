@@ -12,7 +12,8 @@ One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side pa
 4. **Next best move** — one card, one action: confirm a date → send a ready reply → ask someone out → reply → revive.
 5. **Date assistant** — warm chats get an "Ask out" draft with a concrete plan from their interests; a "yes" reply surfaces "Date confirmed", which counts toward your goal.
 6. **Safety** — flags phone numbers, off-app pushes (Snapchat/Instagram/Telegram/WhatsApp), money requests, crypto/investment pitches, pressure and links, in English and Arabic. Flagged chats go on top, never get drafts or auto-sends; you can mark one safe.
-7. **Autopilot (opt-in)** — auto-send (second-tap confirm), smart auto-swipe (likes; passes deal-breakers and scam bios; human-paced; session cap), per-chat pause, master pause.
+7. **Learning from outcomes** — "Not my style" on a draft regenerates it and is remembered (last 5 rejections steer future drafts); the Impact card counts confirmed dates, drafts used and minutes saved — the validation metrics for early testers.
+8. **Autopilot (opt-in)** — auto-send (second-tap confirm), smart auto-swipe (likes; passes deal-breakers and scam bios; human-paced; session cap), per-chat pause, master pause.
 
 ## Not doing
 

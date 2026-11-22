@@ -209,11 +209,12 @@ async function postJson<T>(
  * (learned from their sent messages), what worked, and hard boundaries.
  */
 export const voiceSystem = async (extra: string): Promise<string> => {
-  const [{ tone, boundaries, locale }, profile, conversations] =
+  const [{ tone, boundaries, locale }, profile, conversations, stats] =
     await Promise.all([
       storage.getSettings(),
       storage.getProfile(),
       storage.getConversations(),
+      storage.getStats(),
     ]);
 
   return [
@@ -225,6 +226,9 @@ export const voiceSystem = async (extra: string): Promise<string> => {
       : "",
     `Tone: ${tone}.`,
     memoryPrompt(conversations),
+    stats.disliked.length
+      ? `The user rejected these drafts — don't write like this:\n${stats.disliked.map((d) => `- ${d}`).join("\n")}`
+      : "",
     locale === "ar"
       ? "Write in Arabic, in the same dialect the match uses (e.g. Gulf), natural and short."
       : "Reply in the language and dialect of the conversation (English, Arabic or mixed).",

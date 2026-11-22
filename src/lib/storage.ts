@@ -122,6 +122,14 @@ export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
   status: "idle",
 };
 
+export interface Stats {
+  draftsUsed: number;
+  /** Last drafts the user rejected — the AI is told not to write like this. */
+  disliked: string[];
+}
+
+export const DEFAULT_STATS: Stats = { draftsUsed: 0, disliked: [] };
+
 export const DEFAULT_AUTOMATION: AutomationState = { paused: false };
 
 export const KEYS = {
@@ -133,6 +141,8 @@ export const KEYS = {
   profile: "profile",
   /** Last AI call result — drives the "connect AI" banner. */
   aiOk: "aiOk",
+  /** Outcome counters + rejected drafts (learning from corrections). */
+  stats: "stats",
 } as const;
 
 export const storage = {
@@ -181,12 +191,28 @@ export const storage = {
         : c,
     ),
   /** The user used a draft (copied or auto-sent): a date draft means a date was proposed. */
-  markDraftUsed: (matchId: string) =>
-    storage.updateConversation(matchId, (c) =>
+  markDraftUsed: async (matchId: string) => {
+    const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
+    await set(KEYS.stats, { ...stats, draftsUsed: stats.draftsUsed + 1 });
+    await storage.updateConversation(matchId, (c) =>
       c.draft?.kind === "date" && !c.date
         ? { ...c, date: { stage: "proposed", at: Date.now() } }
         : c,
-    ),
+    );
+  },
+  getStats: () => getMerged(KEYS.stats, DEFAULT_STATS),
+  /** Rejects the thread's draft: remembered (last 5) so future drafts avoid it. */
+  dislikeDraft: async (matchId: string, text: string) => {
+    const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
+    await set(KEYS.stats, {
+      ...stats,
+      disliked: [...stats.disliked, text].slice(-5),
+    });
+    await storage.updateConversation(matchId, (c) => ({
+      ...c,
+      draft: undefined,
+    }));
+  },
   /** Date confirmed: advance the thread and count it toward the goal. */
   confirmDate: async (matchId: string) => {
     await storage.updateConversation(matchId, (c) => ({

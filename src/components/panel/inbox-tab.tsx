@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  ThumbsDown,
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -360,6 +361,22 @@ const RowDetail = ({ conversation: c }: { conversation: Conversation }) => {
               title={t("inbox.regenerate")}
             >
               <RefreshCw className={cn(busy && "animate-spin")} />
+            </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              className="size-8"
+              disabled={busy}
+              // Learn from the correction, then try again.
+              onClick={() =>
+                void storage
+                  .dislikeDraft(c.matchId, c.draft!.text)
+                  .then(() => draft())
+              }
+              aria-label={t("inbox.dislike")}
+              title={t("inbox.dislike")}
+            >
+              <ThumbsDown />
             </Button>
           </div>
         </div>
