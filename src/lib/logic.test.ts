@@ -1,4 +1,4 @@
-import { humanize, photoNoteOf } from "./ai";
+import { humanize, isSlop, photoNoteOf } from "./ai";
 import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
@@ -569,5 +569,14 @@ describe("photoNoteOf", () => {
       "candlelit forest, searching for fuck.",
     ])
       expect(photoNoteOf(t)).toBe("");
+  });
+});
+
+describe("isSlop", () => {
+  it("catches AI-sounding words, not normal texts", () => {
+    expect(isSlop("what's the vibe of that number? 😏")).toBe(true);
+    expect(isSlop("I'd love to hear more")).toBe(true);
+    expect(isSlop("ok that trail looks unreal, where was that?")).toBe(false);
+    expect(isSlop("haha connecting flights are the worst")).toBe(false);
   });
 });

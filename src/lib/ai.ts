@@ -377,7 +377,13 @@ export const prefetchPhotoNotes = async (matches: Conversation[]) => {
   }
 };
 
-export const pickChatModel =(names: string[]) => {
+/** Words that make a text read like AI (the voice rules ban them). */
+export const isSlop = (text: string) =>
+  /\b(delve|vibes?|journey|resonates?|genuinely|absolutely|certainly|i'?d love to|hey there|i hope)\b/i.test(
+    text,
+  );
+
+export const pickChatModel = (names: string[]) => {
   const chat = names.filter((n) => !/embed/i.test(n));
   return chat.find((n) => /instruct/i.test(n)) ?? chat[0];
 };
@@ -538,28 +544,37 @@ export const draftFor = async (
       : "",
   ].join(" ");
 
-  const raw = await chat({
-    system: await voiceSystem(
-      `${facts}\n${task} Use plain, everyday words like a real text message — no poetic metaphors. Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder. Output only the message text — no quotes, no explanation.`,
-    ),
-    // The last message is restated so small on-device models stay on topic.
-    prompt:
-      c.messages.length === 0
-        ? `Their name: ${c.name}${
-            c.photoNote
-              ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
-              : ""
-          }`
-        : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message. Keep the chat on Tinder: no phone numbers or other apps.`,
-    temperature: 0.8,
-  });
+  const ask = async () =>
+    cleanLine(
+      await chat({
+        system: await voiceSystem(
+          `${facts}\n${task} Use plain, everyday words like a real text message — no poetic metaphors. Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder. Output only the message text — no quotes, no explanation.`,
+        ),
+        // The last message is restated so small on-device models stay on topic.
+        prompt:
+          c.messages.length === 0
+            ? `Their name: ${c.name}${
+                c.photoNote
+                  ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
+                  : ""
+              }`
+            : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message. Keep the chat on Tinder: no phone numbers or other apps.`,
+        temperature: 0.8,
+      }),
+    );
 
-  const text = cleanLine(raw);
+  // AI-sounding words slip past the prompt on small models: one more try.
+  let text = await ask();
+  if (isSlop(text)) {
+    console.warn("[sway] slop draft, retrying:", text);
+    text = await ask();
+    if (isSlop(text)) text = "";
+  }
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = detectFlags(text);
   if (risky.length) console.warn("[sway] draft dropped:", risky, text);
-  else if (!text) console.warn("[sway] empty draft from", JSON.stringify(raw));
+  else if (!text) console.warn("[sway] no usable draft for", c.name);
   return {
     text: risky.length ? "" : text,
     kind: proposeDate && c.messages.length > 0 ? "date" : undefined,

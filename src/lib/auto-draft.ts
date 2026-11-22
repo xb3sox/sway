@@ -181,3 +181,23 @@ export const sendTick = async (doc: Document) => {
     await storage.setOutbox({ ...outbox, failed: true });
   else console.warn("[sway] send not confirmed by tinder");
 };
+
+/**
+ * Tinder can land a direct /app/messages/<id> link on another chat. While a
+ * panel Send waits, click that match in tinder's own list (an SPA hop) instead.
+ */
+export const followOutbox = async (doc: Document) => {
+  const outbox = await storage.getOutbox();
+  if (
+    !outbox ||
+    outbox.failed ||
+    Date.now() - outbox.at >= OUTBOX_TTL ||
+    tinderMatchId(location.href) === outbox.matchId
+  )
+    return;
+  doc
+    .querySelector<HTMLAnchorElement>(
+      `a[href$="/app/messages/${CSS.escape(outbox.matchId)}"]`,
+    )
+    ?.click();
+};

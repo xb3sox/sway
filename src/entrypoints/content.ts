@@ -1,6 +1,6 @@
 import { defineContentScript } from "wxt/utils/define-content-script";
 
-import { autoDraftTick, sendTick } from "@/lib/auto-draft";
+import { autoDraftTick, followOutbox, sendTick } from "@/lib/auto-draft";
 import { startAutoSwipe } from "@/lib/engine";
 import { storage } from "@/lib/storage";
 import { detectFlags, withTriage } from "@/lib/analyze";
@@ -42,6 +42,7 @@ export default defineContentScript({
 
     // Mirror tinder's match/chat list, then badge it: scam / draft ready / date.
     every(2000, "list", async () => {
+      await followOutbox(document);
       await syncMatchList(document);
       const [conversations, { locale }] = await Promise.all([
         storage.getConversations(),
