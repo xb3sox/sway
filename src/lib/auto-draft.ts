@@ -197,9 +197,12 @@ export const followOpening = async (doc: Document) => {
     `a[href$="/app/messages/${CSS.escape(opening.matchId)}"]`,
   );
   if (link) link.click();
-  // Sidebar on its Matches list: switch to Messages, the link shows next tick.
-  else
-    [...doc.querySelectorAll<HTMLElement>('[role="tab"]')]
-      .find((t) => /^messages$/i.test(t.innerText.trim()))
-      ?.click();
+  // Sidebar on its Matches list: switch to Messages (the 2nd tab in any
+  // language), the link shows next tick.
+  else {
+    const tabs = [...doc.querySelectorAll<HTMLElement>('[role="tab"]')];
+    (
+      tabs.find((t) => /^messages$/i.test(t.innerText.trim())) ?? tabs[1]
+    )?.click();
+  }
 };

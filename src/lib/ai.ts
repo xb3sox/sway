@@ -383,6 +383,16 @@ export const isSlop = (text: string) =>
     text,
   );
 
+/** AI-sounding words slip past the prompt on small models: one more try,
+ * then nothing rather than a draft that reads like AI. */
+export const withoutSlop = async (ask: () => Promise<string>) => {
+  const first = await ask();
+  if (!isSlop(first)) return first;
+  console.warn("[sway] slop draft, retrying:", first);
+  const second = await ask();
+  return isSlop(second) ? "" : second;
+};
+
 export const pickChatModel = (names: string[]) => {
   const chat = names.filter((n) => !/embed/i.test(n));
   return chat.find((n) => /instruct/i.test(n)) ?? chat[0];
@@ -563,13 +573,7 @@ export const draftFor = async (
       }),
     );
 
-  // AI-sounding words slip past the prompt on small models: one more try.
-  let text = await ask();
-  if (isSlop(text)) {
-    console.warn("[sway] slop draft, retrying:", text);
-    text = await ask();
-    if (isSlop(text)) text = "";
-  }
+  const text = await withoutSlop(ask);
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = detectFlags(text);

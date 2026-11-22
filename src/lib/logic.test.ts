@@ -1,4 +1,4 @@
-import { humanize, isSlop, photoNoteOf } from "./ai";
+import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
@@ -578,5 +578,28 @@ describe("isSlop", () => {
     expect(isSlop("I'd love to hear more")).toBe(true);
     expect(isSlop("ok that trail looks unreal, where was that?")).toBe(false);
     expect(isSlop("haha connecting flights are the worst")).toBe(false);
+  });
+});
+
+describe("withoutSlop", () => {
+  const asker = (...replies: string[]) => {
+    let n = 0;
+    const ask = async () => replies[n++] ?? "";
+    return { ask, calls: () => n };
+  };
+  it("keeps a clean first draft (one call)", async () => {
+    const a = asker("how was the hike?");
+    expect(await withoutSlop(a.ask)).toBe("how was the hike?");
+    expect(a.calls()).toBe(1);
+  });
+  it("redrafts once when the first has AI words", async () => {
+    const a = asker("love the vibe", "how was the hike?");
+    expect(await withoutSlop(a.ask)).toBe("how was the hike?");
+    expect(a.calls()).toBe(2);
+  });
+  it("gives up after two slop drafts", async () => {
+    const a = asker("love the vibe", "what a journey", "never asked");
+    expect(await withoutSlop(a.ask)).toBe("");
+    expect(a.calls()).toBe(2);
   });
 });
