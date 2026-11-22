@@ -417,3 +417,14 @@ describe("thread sync vs list preview", () => {
     ).toBeUndefined();
   });
 });
+
+describe("draft safety guard", () => {
+  it("flags off-app drafts so draftFor drops them", () => {
+    expect(
+      detectFlags("I could start a text conversation on WhatsApp right now"),
+    ).not.toEqual([]);
+    expect(
+      detectFlags("Hey Stacy! I'd rather keep chatting here on Tinder 🙂"),
+    ).toEqual([]);
+  });
+});

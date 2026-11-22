@@ -1,3 +1,4 @@
+import { detectFlags } from "./analyze";
 import { dateReady, memoryPrompt } from "./learn";
 import { storage } from "./storage";
 
@@ -36,6 +37,8 @@ const isExtensionPage = () => location.protocol === "chrome-extension:";
 /** Background proxy limits — chat() trims to fit (oldest context goes first). */
 export const MAX_SYSTEM = 8_000;
 export const MAX_PROMPT = 24_000;
+/** Per-provider wait; covers a cold Ollama model load (~1 min on CPU). */
+const AI_TIMEOUT = 120_000;
 
 export const chat = async (input: ChatOptions): Promise<string> => {
   const options = {
@@ -46,7 +49,8 @@ export const chat = async (input: ChatOptions): Promise<string> => {
   const settings = await storage.getSettings();
   const order: Provider[] =
     settings.aiProvider === "auto"
-      ? ["ollama", "openai", "builtin"]
+      ? // On-device first: fastest to answer, free, and nothing leaves the browser.
+        ["builtin", "ollama", "openai"]
       : [settings.aiProvider];
 
   for (const provider of order) {
@@ -104,7 +108,13 @@ async function runBuiltin(options: ChatOptions): Promise<string> {
   });
 
   try {
-    return await session.prompt(options.prompt);
+    // On-device prompt has no timeout of its own and can hang; never wait forever.
+    return await Promise.race([
+      session.prompt(options.prompt),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("built-in AI timeout")), AI_TIMEOUT),
+      ),
+    ]);
   } finally {
     session.destroy();
   }
@@ -138,7 +148,14 @@ export async function runNetwork(
     const data = await postJson<{ message?: { content?: string } }>(
       `${settings.ollamaUrl}/api/chat`,
       {},
-      { model, messages, stream: false, options: { temperature } },
+      // keep_alive: the model stays loaded between drafts (a cold load takes ~1 min).
+      {
+        model,
+        messages,
+        stream: false,
+        keep_alive: "30m",
+        options: { temperature },
+      },
     );
     return data.message?.content ?? "";
   }
@@ -194,7 +211,7 @@ async function postJson<T>(
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(AI_TIMEOUT),
   });
 
   if (!response.ok) {
@@ -299,18 +316,21 @@ export const draftFor = async (
 
   const raw = await chat({
     system: await voiceSystem(
-      `${facts}\n${task} Use plain, everyday words like a real text message — no poetic metaphors. Output only the message text — no quotes, no explanation.`,
+      `${facts}\n${task} Use plain, everyday words like a real text message — no poetic metaphors. Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder. Output only the message text — no quotes, no explanation.`,
     ),
     // The last message is restated so small on-device models stay on topic.
     prompt:
       c.messages.length === 0
         ? `Their name: ${c.name}`
-        : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message.`,
+        : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message. Keep the chat on Tinder: no phone numbers or other apps.`,
     temperature: 0.8,
   });
 
+  const text = cleanLine(raw);
+  // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
+  // An off-app or risky draft is dropped, never shown or sent.
   return {
-    text: cleanLine(raw),
+    text: detectFlags(text).length ? "" : text,
     kind: proposeDate && c.messages.length > 0 ? "date" : undefined,
   };
 };
