@@ -50,7 +50,7 @@ export const decideSwipe = (
 let running = false;
 
 /**
- * Auto-swipe engine (off by default): paced via tinder's own keyboard
+ * Auto-swipe engine (autopilot mode only): paced via tinder's own keyboard
  * shortcuts with human-like random delays, session-capped, waits on
  * hidden tabs and the master pause, stops when the stack runs dry.
  */
@@ -72,7 +72,7 @@ export const startAutoSwipe = async () => {
         storage.getProfile(),
       ]);
 
-      if (!state.enabled) {
+      if (settings.mode !== "autopilot") {
         await storage.setAutoSwipe({ status: "idle" });
         return;
       }

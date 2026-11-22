@@ -309,7 +309,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
  * Shows a tinder page in the user's existing tinder tab (focusing it), or
  * opens one. The panel controls; the actions happen in tinder.
  */
-export const openTinder = async (path: string) => {
+const openTinder = async (path: string) => {
   const url = `https://tinder.com${path}`;
   const [tab] = await chrome.tabs.query({
     url: ["https://tinder.com/*", "https://*.tinder.com/*"],

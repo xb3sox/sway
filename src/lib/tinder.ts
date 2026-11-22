@@ -140,20 +140,9 @@ export const dispatchSwipe = (
 export const composerValue = (doc: Document) =>
   doc.querySelector<HTMLTextAreaElement>(COMPOSER)?.value ?? null;
 
-export const composerRect = (doc: Document) => {
-  const composer = doc.querySelector<HTMLTextAreaElement>(COMPOSER);
-
-  if (!composer) {
-    return null;
-  }
-
-  const rect = composer.getBoundingClientRect();
-  return { top: rect.top, left: rect.left, width: rect.width };
-};
-
 /**
  * Types text into tinder's composer (React-safe) and, when send, presses
- * Enter. Only called by the auto-send executor (off by default).
+ * its Send button. Only called by sendTick (panel Send or autopilot).
  */
 export const typeIntoComposer = (
   doc: Document,

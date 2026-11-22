@@ -1,12 +1,13 @@
-import { Bot, Brain, RefreshCw, Target, TrendingUp, User } from "lucide-react";
+import { Bot, Brain, RefreshCw, SlidersHorizontal, Target, User } from "lucide-react";
 import { useMemo } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useConversations, useProfile, useStats, useT } from "@/lib/hooks";
+import { useConversations, useProfile, useT } from "@/lib/hooks";
 import { learnOpeners, learnStyle } from "@/lib/learn";
 
+import { Rules } from "./rules";
 import { AiSetup, GoalPicker, openTinderProfile } from "./shared";
 
 import type { ReactNode } from "react";
@@ -33,17 +34,13 @@ const Section = ({
   </Card>
 );
 
-/** Who you are (imported), your goal, what SWAY learned, and the AI. */
+/** Who you are (imported), your goal, SWAY's rules, what it learned, the AI. */
 export const MeTab = () => {
   const { t } = useT();
   const profile = useProfile();
   const conversations = useConversations();
   const style = useMemo(() => learnStyle(conversations), [conversations]);
   const openers = useMemo(() => learnOpeners(conversations), [conversations]);
-  const stats = useStats();
-  const dates = conversations.filter(
-    (c) => c.date?.stage === "confirmed",
-  ).length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -85,29 +82,15 @@ export const MeTab = () => {
         )}
       </Section>
 
-      <Section icon={<TrendingUp className="size-4" />} title={t("me.impact")}>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {(
-            [
-              [dates, t("me.dates")],
-              [stats.draftsUsed, t("me.draftsUsed")],
-              // shortcut: ~2 min per message written by hand; tune once testers report real numbers.
-              [stats.draftsUsed * 2, t("me.timeSaved")],
-            ] as const
-          ).map(([n, label]) => (
-            <div
-              key={label}
-              className="bg-muted/50 flex flex-col rounded-lg py-2"
-            >
-              <span className="text-lg font-semibold tabular-nums">{n}</span>
-              <span className="text-muted-foreground text-xs">{label}</span>
-            </div>
-          ))}
-        </div>
-      </Section>
-
       <Section icon={<Target className="size-4" />} title={t("me.goal")}>
         <GoalPicker />
+      </Section>
+
+      <Section
+        icon={<SlidersHorizontal className="size-4" />}
+        title={t("me.rules")}
+      >
+        <Rules />
       </Section>
 
       <Section icon={<Brain className="size-4" />} title={t("me.memory")}>

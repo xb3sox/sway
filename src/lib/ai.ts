@@ -26,7 +26,7 @@ export interface ChatOptions {
 
 export const AI_CHAT = "sway:aiChat";
 
-export interface AiChatRequest extends ChatOptions {
+interface AiChatRequest extends ChatOptions {
   type: typeof AI_CHAT;
   provider: Exclude<Provider, "builtin">;
 }
@@ -208,7 +208,7 @@ async function postJson<T>(
  * Shared preamble: who the user is (imported profile), how they write
  * (learned from their sent messages), what worked, and hard boundaries.
  */
-export const voiceSystem = async (extra: string): Promise<string> => {
+const voiceSystem = async (extra: string): Promise<string> => {
   const [{ tone, boundaries, locale }, profile, conversations, stats] =
     await Promise.all([
       storage.getSettings(),

@@ -1,23 +1,28 @@
-import { Inbox, Target, User, Zap } from "lucide-react";
+import { Home, MessagesSquare, Target, User } from "lucide-react";
 import { useState } from "react";
 
-import { AutopilotTab } from "@/components/panel/autopilot-tab";
-import { InboxTab } from "@/components/panel/inbox-tab";
+import { ChatsTab } from "@/components/panel/chats-tab";
+import { HomeTab } from "@/components/panel/home-tab";
 import { MeTab } from "@/components/panel/me-tab";
 import { Onboarding } from "@/components/panel/onboarding";
 import { daysLeft } from "@/components/panel/shared";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAutomation, useGoal, useSettings, useT } from "@/lib/hooks";
+import { useGoal, useSettings, useT } from "@/lib/hooks";
 import { storage } from "@/lib/storage";
 
+const TABS = [
+  ["home", Home],
+  ["chats", MessagesSquare],
+  ["me", User],
+] as const;
+
+/** The control center: header, three tabs, bottom navigation. */
 export const App = () => {
   const { t, locale, rtl } = useT();
   const settings = useSettings();
-  const automation = useAutomation();
   const goal = useGoal();
-  const [tab, setTab] = useState("inbox");
+  const [tab, setTab] = useState("home");
 
   return (
     <div
@@ -28,8 +33,8 @@ export const App = () => {
       {!settings.onboarded ? (
         <Onboarding />
       ) : (
-        <>
-          <header className="flex items-center gap-2 px-4 pt-4">
+        <Tabs value={tab} onValueChange={setTab} className="gap-0">
+          <header className="flex items-center gap-2 px-4 pt-4 pb-3">
             <h1 className="text-primary text-base font-semibold tracking-tight">
               SWAY
             </h1>
@@ -56,47 +61,36 @@ export const App = () => {
                   locale: locale === "ar" ? "en" : "ar",
                 })
               }
-              aria-label="Language"
+              aria-label="Language / اللغة"
             >
-              {locale === "ar" ? "EN" : "ع"}
+              {locale === "ar" ? "English" : "عربي"}
             </Button>
-            <Switch
-              checked={!automation.paused}
-              onCheckedChange={(on) =>
-                void storage.setAutomation({ paused: !on })
-              }
-              aria-label={automation.paused ? t("app.paused") : t("app.active")}
-              title={automation.paused ? t("app.paused") : t("app.active")}
-            />
           </header>
 
-          <Tabs
-            value={tab}
-            onValueChange={setTab}
-            className="gap-3 px-4 pt-3 pb-6"
-          >
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="inbox">
-                <Inbox /> {t("tab.inbox")}
-              </TabsTrigger>
-              <TabsTrigger value="autopilot">
-                <Zap /> {t("tab.autopilot")}
-              </TabsTrigger>
-              <TabsTrigger value="me">
-                <User /> {t("tab.me")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="inbox">
-              <InboxTab onConnectAi={() => setTab("me")} />
+          <div className="px-4 pb-24">
+            <TabsContent value="home">
+              <HomeTab onConnectAi={() => setTab("me")} />
             </TabsContent>
-            <TabsContent value="autopilot">
-              <AutopilotTab />
+            <TabsContent value="chats">
+              <ChatsTab />
             </TabsContent>
             <TabsContent value="me">
               <MeTab />
             </TabsContent>
-          </Tabs>
-        </>
+          </div>
+
+          <TabsList className="bg-background/95 fixed inset-x-0 bottom-0 grid w-full group-data-[orientation=horizontal]/tabs:h-16 grid-cols-3 rounded-none border-t p-1.5 backdrop-blur">
+            {TABS.map(([value, Icon]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="h-full flex-col gap-0.5 text-xs"
+              >
+                <Icon /> {t(`tab.${value}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       )}
     </div>
   );

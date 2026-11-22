@@ -7,6 +7,8 @@ export interface AutomationState {
 
 export type Provider = "builtin" | "ollama" | "openai";
 
+export type Mode = "manual" | "copilot" | "autopilot";
+
 export interface Settings {
   /** AI provider preference: auto tries built-in → ollama → openai. */
   aiProvider: "auto" | Provider;
@@ -21,7 +23,11 @@ export interface Settings {
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
-  autoSend: boolean;
+  /**
+   * manual: drafts only when asked. copilot: drafts every chat, you send.
+   * autopilot: also sends and swipes (cap, deal-breakers, scam guards).
+   */
+  mode: Mode;
   autoSwipeCap: number;
 }
 
@@ -92,7 +98,6 @@ export interface Conversation {
 }
 
 export interface AutoSwipeState {
-  enabled: boolean;
   liked: number;
   passed: number;
   lastAction: string | null;
@@ -110,12 +115,11 @@ export const DEFAULT_SETTINGS: Settings = {
   tone: "warm",
   boundaries: [],
   onboarded: false,
-  autoSend: false,
+  mode: "copilot",
   autoSwipeCap: 50,
 };
 
 export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
-  enabled: false,
   liked: 0,
   passed: 0,
   lastAction: null,
@@ -143,7 +147,15 @@ export const KEYS = {
   aiOk: "aiOk",
   /** Outcome counters + rejected drafts (learning from corrections). */
   stats: "stats",
+  /** A message the user tapped Send on in the panel, for the tinder tab to send. */
+  outbox: "outbox",
 } as const;
+
+export interface Outbox {
+  matchId: string;
+  text: string;
+  at: number;
+}
 
 export const storage = {
   getSettings: () => getMerged(KEYS.settings, DEFAULT_SETTINGS),
@@ -190,7 +202,7 @@ export const storage = {
         ? { ...c, draft: { text, at: Date.now(), kind } }
         : c,
     ),
-  /** The user used a draft (copied or auto-sent): a date draft means a date was proposed. */
+  /** A draft was sent (from the panel or by autopilot): a date draft means a date was proposed. */
   markDraftUsed: async (matchId: string) => {
     const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
     await set(KEYS.stats, { ...stats, draftsUsed: stats.draftsUsed + 1 });
@@ -229,6 +241,8 @@ export const storage = {
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
+  getOutbox: () => get<Outbox | null>(KEYS.outbox, null),
+  setOutbox: (outbox: Outbox | null) => set(KEYS.outbox, outbox),
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
   setAutomation: (patch: Partial<AutomationState>) =>
     merge(KEYS.automation, patch, DEFAULT_AUTOMATION),

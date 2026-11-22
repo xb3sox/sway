@@ -7,7 +7,7 @@ import {
   learnOpeners,
   learnStyle,
   looksConfirmed,
-  nextMove,
+  nextMoves,
 } from "./learn";
 import { parseProfileText, tinderMatchId } from "./tinder";
 import { mergeMessages, mergeThread } from "./tinder-sync";
@@ -260,7 +260,7 @@ describe("dates + next move", () => {
       ),
     ).toBe(true));
 
-  it("picks the most valuable move", () => {
+  it("ranks the most valuable moves, one per chat, never scams", () => {
     const quiet = convo([them("a"), them("b"), me("c", daysAgo(5))], {
       matchId: "q",
     });
@@ -268,10 +268,13 @@ describe("dates + next move", () => {
     const date = convo(warm, { matchId: "d" });
     const scam = convo([them("send money")], { matchId: "s" });
 
-    expect(nextMove([quiet, reply, scam])?.kind).toBe("reply");
-    expect(nextMove([quiet, reply, date])?.conversation.matchId).toBe("d");
-    expect(nextMove([quiet])?.kind).toBe("revive");
-    expect(nextMove([scam])).toBeNull();
+    const ids = (cs: Conversation[]) =>
+      nextMoves(cs).map((m) => `${m.kind}:${m.conversation.matchId}`);
+
+    expect(ids([quiet, reply, scam])).toEqual(["reply:r", "revive:q"]);
+    expect(ids([quiet, reply, date])).toEqual(["date:d", "reply:r", "revive:q"]);
+    expect(nextMoves([quiet, reply, date], 1)).toHaveLength(1);
+    expect(ids([scam])).toEqual([]);
   });
 });
 

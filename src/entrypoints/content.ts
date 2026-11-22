@@ -1,9 +1,6 @@
-import { createRoot } from "react-dom/client";
-import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
 
-import { ComposerHud } from "@/components/hud/composer-hud";
-import { autoDraftTick, autoSendTick } from "@/lib/auto-draft";
+import { autoDraftTick, sendTick } from "@/lib/auto-draft";
 import { startAutoSwipe } from "@/lib/engine";
 import { storage } from "@/lib/storage";
 import { detectFlags, withTriage } from "@/lib/analyze";
@@ -16,8 +13,6 @@ import {
   parseProfileText,
 } from "@/lib/tinder";
 import { syncOpenThread } from "@/lib/tinder-sync";
-
-import "@/assets/main.css";
 
 /** Runs `tick` every `ms`, forever, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
@@ -34,29 +29,13 @@ const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
 export default defineContentScript({
   matches: ["https://tinder.com/*", "https://*.tinder.com/*"],
   runAt: "document_idle",
-  cssInjectionMode: "ui",
 
-  async main(ctx) {
-    const ui = await createShadowRootUi(ctx, {
-      name: "sway-composer",
-      position: "overlay",
-      anchor: "body",
-      onMount: (container) => {
-        const root = createRoot(
-          container.appendChild(document.createElement("div")),
-        );
-        root.render(<ComposerHud />);
-        return root;
-      },
-      onRemove: (root) => root?.unmount(),
-    });
-    ui.mount();
-
-    // Sync the open thread, then let auto-send act on the fresh state.
-    every(3000, "sync", async () => {
+  main() {
+    // Sync the open thread, then send (panel Send / autopilot) on fresh state.
+    every(1500, "sync", async () => {
       if (!isConversationPage(location.href)) return;
       await syncOpenThread(document, location.href);
-      await autoSendTick(document);
+      await sendTick(document);
     });
 
     every(20_000, "auto-draft", autoDraftTick);
@@ -108,7 +87,10 @@ export default defineContentScript({
 
     // Watchdog: (re)starts the swipe engine whenever it's enabled on recs.
     every(4000, "auto-swipe", async () => {
-      if (isRecsPage(location.href) && (await storage.getAutoSwipe()).enabled) {
+      if (
+        isRecsPage(location.href) &&
+        (await storage.getSettings()).mode === "autopilot"
+      ) {
         void startAutoSwipe();
       }
     });
