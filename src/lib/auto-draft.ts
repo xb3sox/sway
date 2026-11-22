@@ -183,21 +183,19 @@ export const sendTick = async (doc: Document) => {
 };
 
 /**
- * Tinder can land a direct /app/messages/<id> link on another chat. While a
- * panel Send waits, click that match in tinder's own list (an SPA hop) instead.
+ * Tinder can land a direct /app/messages/<id> link on another chat. For 30s
+ * after the panel opens a chat, click that match in tinder's own list instead.
  */
-export const followOutbox = async (doc: Document) => {
-  const outbox = await storage.getOutbox();
-  if (
-    !outbox ||
-    outbox.failed ||
-    Date.now() - outbox.at >= OUTBOX_TTL ||
-    tinderMatchId(location.href) === outbox.matchId
-  )
+export const followOpening = async (doc: Document) => {
+  const opening = await storage.getOpening();
+  if (!opening || Date.now() - opening.at >= 30_000) return;
+  if (tinderMatchId(location.href) === opening.matchId) {
+    await storage.setOpening(null); // landed: done
     return;
+  }
   doc
     .querySelector<HTMLAnchorElement>(
-      `a[href$="/app/messages/${CSS.escape(outbox.matchId)}"]`,
+      `a[href$="/app/messages/${CSS.escape(opening.matchId)}"]`,
     )
     ?.click();
 };

@@ -330,8 +330,10 @@ const openTinder = async (path: string) => {
   await chrome.windows.update(tab.windowId, { focused: true });
 };
 
-export const openChat = (matchId?: string) =>
+export const openChat = (matchId?: string) => {
+  if (matchId) void storage.setOpening({ matchId, at: Date.now() });
   void openTinder(matchId ? `/app/messages/${matchId}` : "/app/messages");
+};
 
 /** Opens the user's own tinder profile; the content script imports it. */
 export const openTinderProfile = () => void openTinder("/app/profile");

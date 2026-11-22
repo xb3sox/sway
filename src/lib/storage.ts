@@ -204,6 +204,8 @@ export const KEYS = {
   stats: "stats",
   /** A message the user tapped Send on in the panel, for the tinder tab to send. */
   outbox: "outbox",
+  /** The chat the panel just opened, so the tinder tab can correct a bad landing. */
+  opening: "opening",
   /** What happened, newest first (Recent activity, Insights, daily swipe cap). */
   activity: "activity",
 } as const;
@@ -214,6 +216,11 @@ export interface Outbox {
   at: number;
   /** Tinder didn't take it: shown as "not sent", never retried. */
   failed?: boolean;
+}
+
+export interface Opening {
+  matchId: string;
+  at: number;
 }
 
 export const storage = {
@@ -330,7 +337,10 @@ export const storage = {
     await serial(async () => {
       const goal = await storage.getGoal();
       if (goal)
-        await storage.setGoal({ ...goal, datesDone: (goal.datesDone ?? 0) + 1 });
+        await storage.setGoal({
+          ...goal,
+          datesDone: (goal.datesDone ?? 0) + 1,
+        });
     });
   },
   getProfile: () => get<Profile | null>(KEYS.profile, null),
@@ -341,6 +351,8 @@ export const storage = {
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
   getOutbox: () => get<Outbox | null>(KEYS.outbox, null),
   setOutbox: (outbox: Outbox | null) => set(KEYS.outbox, outbox),
+  getOpening: () => get<Opening | null>(KEYS.opening, null),
+  setOpening: (opening: Opening | null) => set(KEYS.opening, opening),
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
   setAutomation: (patch: Partial<AutomationState>) =>
     merge(KEYS.automation, patch, DEFAULT_AUTOMATION),
