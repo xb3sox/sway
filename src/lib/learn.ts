@@ -121,14 +121,25 @@ const needsReply = (c: Conversation) => c.triage?.category === "needs_reply";
 
 /**
  * The most valuable things to do now, best first, one per chat (scams
- * never). A ready date draft ranks as "date" so the invite comes first.
+ * never). A ready date draft ranks as "date" so the invite comes first;
+ * chats not opened yet come after every real move.
  */
 export const nextMoves = (conversations: Conversation[], limit = 3): Move[] =>
   conversations
     .filter((c) => !c.flags?.length)
     .flatMap((conversation) => {
       const hit = RANK.findIndex(([, test]) => test(conversation));
-      return hit < 0 ? [] : [{ rank: hit, kind: RANK[hit]![0], conversation }];
+      // Chats only seen in tinder's list can't be acted on yet: they go last.
+      const unread = !conversation.messages.length && conversation.preview;
+      return hit < 0
+        ? []
+        : [
+            {
+              rank: hit + (unread ? RANK.length : 0),
+              kind: RANK[hit]![0],
+              conversation,
+            },
+          ];
     })
     .sort((a, b) => a.rank - b.rank)
     .slice(0, limit)

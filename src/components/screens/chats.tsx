@@ -1,0 +1,145 @@
+import {
+  Bot,
+  CalendarCheck,
+  ExternalLink,
+  MessageCircle,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+
+import {
+  EmptyState,
+  Pill,
+  Row,
+  Segmented,
+  ago,
+  flagText,
+  lastLine,
+  useNav,
+} from "@/components/panel/kit";
+import { openChat } from "@/components/panel/shared";
+import { Button } from "@/components/ui/button";
+import { TRIAGE_ORDER, withTriage } from "@/lib/analyze";
+import { actionFor } from "@/lib/auto-draft";
+import { useConversations, useSettings, useT } from "@/lib/hooks";
+import { chatsOf } from "@/lib/journey";
+
+import type { Conversation } from "@/lib/storage";
+
+const FILTERS = {
+  all: () => true,
+  yourTurn: (c: Conversation) => c.triage?.category === "needs_reply",
+  waiting: (c: Conversation) => c.triage?.category === "awaiting",
+  quiet: (c: Conversation) =>
+    c.triage?.category === "stale" || c.triage?.category === "dead",
+  scam: (c: Conversation) => c.triage?.category === "flagged",
+} as const;
+type Filter = keyof typeof FILTERS;
+
+/** Every chat, scams first, then whose turn it is. */
+export const Chats = () => {
+  const { t } = useT();
+  const nav = useNav();
+  const { actions } = useSettings();
+  const raw = useConversations();
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const chats = useMemo(
+    () =>
+      chatsOf(raw)
+        .map((c) => withTriage(c))
+        .sort(
+          (a, b) =>
+            TRIAGE_ORDER.indexOf(a.triage!.category) -
+              TRIAGE_ORDER.indexOf(b.triage!.category) ||
+            b.updatedAt - a.updatedAt,
+        ),
+    [raw],
+  );
+
+  if (!chats.length) {
+    return (
+      <EmptyState
+        icon={<MessageCircle />}
+        text={t("chats.empty")}
+        action={
+          <Button size="sm" onClick={() => openChat()}>
+            <ExternalLink /> {t("common.openTinder")}
+          </Button>
+        }
+      />
+    );
+  }
+
+  const count = (f: Filter) => chats.filter(FILTERS[f]).length;
+  const visible = chats.filter(FILTERS[filter]);
+  // SWAY sends in this chat on its own (the action due here is set to auto).
+  const handled = (c: Conversation) => {
+    const action = actionFor(c);
+    return (
+      !c.excluded && !c.flags?.length && action && actions[action] === "auto"
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Segmented
+        label={t("tab.chats")}
+        value={filter}
+        onChange={setFilter}
+        options={(Object.keys(FILTERS) as Filter[])
+          .filter((f) => f === "all" || f === filter || count(f) > 0)
+          .map((f) => [
+            f,
+            <>
+              {f === "scam" ? <ShieldAlert /> : null}
+              {t(`chats.${f}`)}
+              {f !== "all" ? (
+                <span className="opacity-70">{count(f)}</span>
+              ) : null}
+            </>,
+          ])}
+      />
+      <div className="flex flex-col gap-2">
+        {visible.map((c) => (
+          <Row
+            key={c.matchId}
+            name={c.name}
+            flagged={Boolean(c.flags?.length)}
+            title={
+              <span className="flex items-center gap-1.5">
+                <span className="truncate">{c.name}</span>
+                {handled(c) ? (
+                  <Pill tone="primary">
+                    <Bot /> AI
+                  </Pill>
+                ) : null}
+                {c.date ? (
+                  <Pill tone="success">
+                    <CalendarCheck /> {t(`date.${c.date.stage}`)}
+                  </Pill>
+                ) : null}
+              </span>
+            }
+            subtitle={
+              c.flags?.length ? flagText(c, t) : lastLine(c, t("common.you"))
+            }
+            right={
+              c.draft ? (
+                <Pill tone="primary">
+                  <Sparkles /> {t("chat.ready")}
+                </Pill>
+              ) : c.messages.at(-1)?.sentAt ? (
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {ago(Date.parse(c.messages.at(-1)!.sentAt!))}
+                </span>
+              ) : null
+            }
+            onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};

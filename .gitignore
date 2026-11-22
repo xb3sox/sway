@@ -8,4 +8,4 @@ node_modules/
 .DS_Store
 .playwright-cli/
 .turbo/
-ui/
+/ui/

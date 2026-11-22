@@ -12,7 +12,7 @@ import {
   isRecsPage,
   parseProfileText,
 } from "@/lib/tinder";
-import { syncOpenThread } from "@/lib/tinder-sync";
+import { syncMatchList, syncOpenThread } from "@/lib/tinder-sync";
 
 /** Runs `tick` every `ms`, forever, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
@@ -40,8 +40,9 @@ export default defineContentScript({
 
     every(20_000, "auto-draft", autoDraftTick);
 
-    // Badges in tinder's own chat list: scam / draft ready / date.
-    every(2000, "list badges", async () => {
+    // Mirror tinder's match/chat list, then badge it: scam / draft ready / date.
+    every(2000, "list", async () => {
+      await syncMatchList(document);
       const [conversations, { locale }] = await Promise.all([
         storage.getConversations(),
         storage.getSettings(),
@@ -85,11 +86,11 @@ export default defineContentScript({
       await storage.setProfile({ ...parsed, importedAt: Date.now() });
     });
 
-    // Watchdog: (re)starts the swipe engine whenever it's enabled on recs.
+    // Watchdog: (re)starts the swipe engine whenever auto-swipe is on, on recs.
     every(4000, "auto-swipe", async () => {
       if (
         isRecsPage(location.href) &&
-        (await storage.getSettings()).mode === "autopilot"
+        (await storage.getSettings()).actions.swipe === "auto"
       ) {
         void startAutoSwipe();
       }

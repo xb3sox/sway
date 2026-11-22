@@ -7,7 +7,7 @@ import {
   recsProfileText,
 } from "./tinder";
 
-import type { Profile, Settings } from "./storage";
+import type { Activity, Profile, Settings } from "./storage";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,11 +47,19 @@ export const decideSwipe = (
   };
 };
 
+/** Auto-swipes since local midnight (the cap is per day). */
+export const swipedToday = (activity: Activity[], now = Date.now()) => {
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  return activity.filter(
+    (a) => a.at >= midnight && (a.kind === "like" || a.kind === "pass"),
+  ).length;
+};
+
 let running = false;
 
 /**
- * Auto-swipe engine (autopilot mode only): paced via tinder's own keyboard
- * shortcuts with human-like random delays, session-capped, waits on
+ * Auto-swipe engine (actions.swipe = auto): paced via tinder's own keyboard
+ * shortcuts with human-like random delays, capped per day, waits on
  * hidden tabs and the master pause, stops when the stack runs dry.
  */
 export const startAutoSwipe = async () => {
@@ -65,14 +73,14 @@ export const startAutoSwipe = async () => {
 
   try {
     for (;;) {
-      const [state, settings, automation, profile] = await Promise.all([
-        storage.getAutoSwipe(),
+      const [settings, automation, profile, activity] = await Promise.all([
         storage.getSettings(),
         storage.getAutomation(),
         storage.getProfile(),
+        storage.getActivity(),
       ]);
 
-      if (settings.mode !== "autopilot") {
+      if (settings.actions.swipe !== "auto") {
         await storage.setAutoSwipe({ status: "idle" });
         return;
       }
@@ -83,7 +91,7 @@ export const startAutoSwipe = async () => {
         continue;
       }
 
-      if (state.liked + state.passed >= settings.autoSwipeCap) {
+      if (swipedToday(activity) >= settings.autoSwipeCap) {
         await storage.setAutoSwipe({ status: "cap" });
         return;
       }
@@ -100,12 +108,8 @@ export const startAutoSwipe = async () => {
       );
 
       dispatchSwipe(document, direction);
-      await storage.setAutoSwipe({
-        status: "running",
-        liked: state.liked + (direction === "like" ? 1 : 0),
-        passed: state.passed + (direction === "pass" ? 1 : 0),
-        lastAction: label,
-      });
+      await storage.logActivity(direction, label);
+      await storage.setAutoSwipe({ status: "running", lastAction: label });
 
       await sleep(2500 + Math.random() * 4000);
 

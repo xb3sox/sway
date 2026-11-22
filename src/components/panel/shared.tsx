@@ -242,7 +242,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
 
       <Collapsible>
         <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs [&[data-state=open]>svg]:rotate-180">
-          {t("me.advanced")}{" "}
+          {t("common.advanced")}{" "}
           <ChevronDown className="size-3.5 transition-transform" />
         </CollapsibleTrigger>
         <CollapsibleContent className="flex flex-col gap-2 pt-2">
@@ -252,7 +252,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
               patch({ aiProvider: v as Settings["aiProvider"] })
             }
           >
-            <SelectTrigger className="w-full" aria-label={t("me.ai")}>
+            <SelectTrigger className="w-full" aria-label={t("settings.ai")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

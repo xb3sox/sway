@@ -2,7 +2,21 @@ import { defineBackground } from "wxt/utils/define-background";
 import { z } from "zod";
 
 import { AI_CHAT, MAX_PROMPT, MAX_SYSTEM, runNetwork } from "@/lib/ai";
-import { storage } from "@/lib/storage";
+import { withTriage } from "@/lib/analyze";
+import { nextMoves } from "@/lib/learn";
+import { KEYS, storage } from "@/lib/storage";
+
+/** Toolbar badge = chats that need the user now (opened chats only). */
+const updateBadge = async () => {
+  const conversations = (await storage.getConversations()).map((c) =>
+    withTriage(c),
+  );
+  const n = nextMoves(conversations, Infinity).filter(
+    (m) => m.conversation.messages.length > 0,
+  ).length;
+  await chrome.action.setBadgeBackgroundColor({ color: "#8b5cf6" });
+  await chrome.action.setBadgeText({ text: n ? String(n) : "" });
+};
 
 const aiChatRequest = z.object({
   type: z.literal(AI_CHAT),
@@ -17,6 +31,11 @@ export default defineBackground(() => {
   chrome.sidePanel
     .setPanelBehavior({ openPanelOnActionClick: true })
     .catch((error) => console.error("[sway] panel behavior", error));
+
+  void updateBadge();
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[KEYS.conversations]) void updateBadge();
+  });
 
   // AI proxy for content scripts: tinder's page context blocks provider
   // fetches (CORS/CSP); the background holds the host permissions.

@@ -1,6 +1,11 @@
 import { withTriage } from "./analyze";
 import { storage } from "./storage";
-import { currentMatchName, extractThread, tinderMatchId } from "./tinder";
+import {
+  currentMatchName,
+  extractThread,
+  readMatchList,
+  tinderMatchId,
+} from "./tinder";
 
 import type { Conversation } from "./storage";
 
@@ -63,6 +68,7 @@ export const mergeThread = (
       ...existing,
       ...identity,
       messages,
+      preview: undefined, // the real thread replaces the list preview
       updatedAt: changed ? now : (existing?.updatedAt ?? now),
       // A draft was written for the old thread — new messages make it wrong.
       draft: changed ? undefined : existing?.draft,
@@ -122,4 +128,51 @@ export const mergeMessages = (
   }
 
   return [...stored, ...visible];
+};
+
+/**
+ * Mirrors tinder's sidebar list: unknown matches/chats become stubs (name +
+ * last-message preview) so Matches and Chats are complete before any chat
+ * is opened. Opened threads own their messages; only stubs get previews.
+ */
+export const syncMatchList = async (doc: Document, now = Date.now()) => {
+  const entries = readMatchList(doc);
+  if (!entries.length) return;
+
+  const stored = await storage.getConversations();
+  const next = mergeList(stored, entries, now);
+  if (next !== stored) await storage.setConversations(next);
+};
+
+/** Pure: same array back when nothing changed (no write). */
+export const mergeList = (
+  stored: Conversation[],
+  entries: ReturnType<typeof readMatchList>,
+  now = Date.now(),
+): Conversation[] => {
+  const byId = new Map(stored.map((c) => [c.matchId, c]));
+  let changed = false;
+
+  for (const e of entries) {
+    const c = byId.get(e.matchId);
+    if (c && (c.messages.length || c.preview?.content === e.preview?.content))
+      continue;
+    changed = true;
+    byId.set(
+      e.matchId,
+      withTriage(
+        {
+          ...c,
+          matchId: e.matchId,
+          name: e.name,
+          messages: [],
+          preview: e.preview,
+          updatedAt: c && !e.preview ? c.updatedAt : now,
+        },
+        now,
+      ),
+    );
+  }
+
+  return changed ? [...byId.values()] : stored;
 };

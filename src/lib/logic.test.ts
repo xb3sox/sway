@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
-import { decideSwipe } from "./engine";
+import { actionFor } from "./auto-draft";
+import { decideSwipe, swipedToday } from "./engine";
+import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
 import {
   dateReady,
   learnOpeners,
@@ -10,7 +12,8 @@ import {
   nextMoves,
 } from "./learn";
 import { parseProfileText, tinderMatchId } from "./tinder";
-import { mergeMessages, mergeThread } from "./tinder-sync";
+import { MODES, modeOf } from "./storage";
+import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
 
 import type { Conversation, Message } from "./storage";
 
@@ -272,7 +275,11 @@ describe("dates + next move", () => {
       nextMoves(cs).map((m) => `${m.kind}:${m.conversation.matchId}`);
 
     expect(ids([quiet, reply, scam])).toEqual(["reply:r", "revive:q"]);
-    expect(ids([quiet, reply, date])).toEqual(["date:d", "reply:r", "revive:q"]);
+    expect(ids([quiet, reply, date])).toEqual([
+      "date:d",
+      "reply:r",
+      "revive:q",
+    ]);
     expect(nextMoves([quiet, reply, date], 1)).toHaveLength(1);
     expect(ids([scam])).toEqual([]);
   });
@@ -290,5 +297,101 @@ describe("pickChatModel", () => {
       ]),
     ).toBe("qwen3:4b-instruct-2507-q4_K_M");
     expect(pickChatModel(["qwen3-embedding:0.6b"])).toBeUndefined();
+  });
+});
+
+describe("journey", () => {
+  it("keeps the activity log newest first and capped", async () => {
+    const { appendActivity } = await import("./storage");
+    let log: Parameters<typeof appendActivity>[0] = [];
+    for (let i = 0; i < 305; i++)
+      log = appendActivity(log, { kind: "like", name: String(i), at: i });
+    expect(log).toHaveLength(300);
+    expect(log[0]!.name).toBe("304");
+  });
+
+  it("counts today's swipes for the daily cap", () => {
+    const at = (h: number) => new Date(2026, 10, 22, h).getTime();
+    expect(
+      swipedToday(
+        [
+          { kind: "like", name: "", at: at(9) },
+          { kind: "pass", name: "", at: at(8) },
+          { kind: "sent", name: "", at: at(8) },
+          { kind: "like", name: "", at: at(-2) },
+        ],
+        at(12),
+      ),
+    ).toBe(2);
+  });
+
+  it("modes are presets of actions; anything else is custom", () => {
+    expect(modeOf(MODES.autopilot)).toBe("autopilot");
+    expect(modeOf({ ...MODES.copilot, askOut: "off" })).toBe("custom");
+  });
+
+  it("picks the action that covers the next message", () => {
+    expect(actionFor(convo([me("hi"), them("hey")]))).toBe("chat");
+    expect(actionFor(convo([them("a"), them("b"), me("c", daysAgo(5))]))).toBe(
+      "followUp",
+    );
+    expect(actionFor(convo([them("a"), me("c", daysAgo(1))]))).toBeNull();
+  });
+
+  it("splits matches, chats and dates", () => {
+    const fresh = convo([], { matchId: "n" });
+    const talk = convo([them("hey")], { matchId: "t" });
+    const soon = convo([them("x")], {
+      matchId: "s",
+      date: { stage: "confirmed", at: 0, when: daysAgo(-2) },
+    });
+    const gone = convo([them("x")], {
+      matchId: "g",
+      date: { stage: "confirmed", at: 0, when: daysAgo(3) },
+    });
+    expect(matchesOf([fresh, talk]).map((c) => c.matchId)).toEqual(["n"]);
+    expect(chatsOf([fresh, talk]).map((c) => c.matchId)).toEqual(["t"]);
+    const dates = datesOf([soon, gone, talk], NOW);
+    expect(dates.upcoming.map((c) => c.matchId)).toEqual(["s"]);
+    expect(dates.past.map((c) => c.matchId)).toEqual(["g"]);
+  });
+
+  it("insights are real counts from the last 7 days", () => {
+    const i = insightsOf(
+      [
+        { kind: "like", name: "", at: NOW - 1000 },
+        { kind: "pass", name: "", at: NOW - 2000 },
+        { kind: "invite", name: "", at: NOW - 3000 },
+        { kind: "like", name: "", at: NOW - 9 * 86_400_000 },
+      ],
+      [convo([me("hi"), them("yo")])],
+      NOW,
+    );
+    expect([i.swiped, i.liked, i.sent, i.replyRate]).toEqual([2, 1, 1, 1]);
+    expect(i.perDay.at(-1)).toBe(3);
+  });
+});
+
+describe("list sync", () => {
+  it("adds new matches and unopened chats as stubs, never touches synced threads", () => {
+    const synced = convo([me("hi"), them("hey")], { matchId: "a" });
+    const next = mergeList(
+      [synced],
+      [
+        { matchId: "a", name: "Sam", preview: { role: "them", content: "x" } },
+        { matchId: "b", name: "Nora" },
+        {
+          matchId: "c",
+          name: "Stacy",
+          preview: { role: "them", content: "Whatsapp 0593866854" },
+        },
+      ],
+      NOW,
+    );
+    const byId = new Map(next.map((c) => [c.matchId, c]));
+    expect(byId.get("a")).toBe(synced);
+    expect(matchesOf(next).map((c) => c.matchId)).toEqual(["b"]);
+    expect(byId.get("c")!.triage?.category).toBe("flagged");
+    expect(mergeList(next, [{ matchId: "b", name: "Nora" }], NOW)).toBe(next);
   });
 });

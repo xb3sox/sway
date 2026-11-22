@@ -5,7 +5,6 @@ import {
   DEFAULT_AUTO_SWIPE,
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
-  DEFAULT_STATS,
   KEYS,
 } from "./storage";
 
@@ -15,8 +14,8 @@ import type {
   Conversation,
   Goal,
   Profile,
+  Activity,
   Settings,
-  Stats,
 } from "./storage";
 
 /** Subscribes to a chrome.storage value; objects are merged over their defaults. */
@@ -69,7 +68,9 @@ export const useAutoSwipe = () =>
 export const useAutomation = () =>
   useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
 
-export const useStats = () => useWatch<Stats>(KEYS.stats, DEFAULT_STATS);
+const NO_ACTIVITY: Activity[] = [];
+export const useActivity = () =>
+  useWatch<Activity[]>(KEYS.activity, NO_ACTIVITY);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
 /** null = no AI call made yet; false = last call found no provider. */
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);
@@ -78,4 +79,32 @@ export const useT = () => {
   const { locale } = useSettings();
   const t = useMemo(() => translatorFor(locale), [locale]);
   return { t, locale, rtl: isRtl(locale) };
+};
+
+const isTinder = (url?: string) =>
+  /^https:\/\/([\w-]+\.)?tinder\.com\//.test(url ?? "");
+
+/**
+ * Is a tinder tab open in this browser? Automation runs there; without
+ * one SWAY is coaching-only. (Tab URLs are only visible for tinder — the
+ * host permission — so this needs no "tabs" permission.)
+ */
+export const useTinderOpen = () => {
+  const [open, setOpen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const check = () =>
+      void chrome.tabs
+        .query({ url: ["https://tinder.com/*", "https://*.tinder.com/*"] })
+        .then((tabs) => setOpen(tabs.some((tab) => isTinder(tab.url))));
+    check();
+    chrome.tabs.onUpdated.addListener(check);
+    chrome.tabs.onRemoved.addListener(check);
+    return () => {
+      chrome.tabs.onUpdated.removeListener(check);
+      chrome.tabs.onRemoved.removeListener(check);
+    };
+  }, []);
+
+  return open;
 };

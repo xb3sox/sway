@@ -9,6 +9,32 @@ export type Provider = "builtin" | "ollama" | "openai";
 
 export type Mode = "manual" | "copilot" | "autopilot";
 
+/** auto = SWAY does it · ask = SWAY prepares it, you approve · off = never. */
+export type Level = "auto" | "ask" | "off";
+
+/** What SWAY may do on its own. A mode is just a preset of these. */
+export interface Actions {
+  swipe: "auto" | "off";
+  /** First messages and replies. */
+  chat: Level;
+  followUp: Level;
+  askOut: Level;
+}
+
+export const MODES: Record<Mode, Actions> = {
+  manual: { swipe: "off", chat: "off", followUp: "off", askOut: "off" },
+  copilot: { swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" },
+  autopilot: { swipe: "auto", chat: "auto", followUp: "auto", askOut: "ask" },
+};
+
+/** The preset these actions match, or "custom". */
+export const modeOf = (actions: Actions): Mode | "custom" =>
+  (Object.keys(MODES) as Mode[]).find((m) =>
+    (Object.keys(actions) as (keyof Actions)[]).every(
+      (k) => MODES[m][k] === actions[k],
+    ),
+  ) ?? "custom";
+
 export interface Settings {
   /** AI provider preference: auto tries built-in → ollama → openai. */
   aiProvider: "auto" | Provider;
@@ -18,16 +44,16 @@ export interface Settings {
   openaiKey: string;
   openaiModel: string;
   locale: "en" | "ar";
-  /** The rest of the voice (length, emoji, language) is learned from sent messages. */
-  tone: "warm" | "playful" | "direct" | "thoughtful";
+  /** Chat style; "mine" = copy the user's own messages (learned). */
+  tone: "mine" | "confident" | "friendly" | "witty" | "respectful";
+  /** What the user is looking for. */
+  intent: "casual" | "serious" | "open";
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
-  /**
-   * manual: drafts only when asked. copilot: drafts every chat, you send.
-   * autopilot: also sends and swipes (cap, deal-breakers, scam guards).
-   */
-  mode: Mode;
+  /** Per-action permissions; the engine reads only these. */
+  actions: Actions;
+  /** Max auto-swipes per day. */
   autoSwipeCap: number;
 }
 
@@ -78,6 +104,8 @@ export interface Conversation {
   matchId: string;
   name: string;
   messages: Message[];
+  /** Tinder list's last message, kept until the thread is opened and synced. */
+  preview?: Message;
   updatedAt: number;
   /** Local, deterministic triage — recomputed on every sync. */
   triage?: Triage;
@@ -88,7 +116,13 @@ export interface Conversation {
   /** Latest drafted reply — dropped when new messages arrive. */
   draft?: { text: string; at: number; kind?: "date" };
   /** Date journey: a plan was proposed, then confirmed by the user. */
-  date?: { stage: "proposed" | "confirmed"; at: number };
+  date?: {
+    stage: "proposed" | "confirmed";
+    at: number;
+    /** Planned day + time (ISO) and place, when planned in SWAY. */
+    when?: string;
+    place?: string;
+  };
   /** The user reviewed the scam flags and marked the thread safe. */
   safe?: boolean;
   /** The user turned autopilot off for this thread. */
@@ -98,8 +132,6 @@ export interface Conversation {
 }
 
 export interface AutoSwipeState {
-  liked: number;
-  passed: number;
   lastAction: string | null;
   status: "idle" | "running" | "cap" | "noProfiles" | "paused";
 }
@@ -112,27 +144,41 @@ export const DEFAULT_SETTINGS: Settings = {
   openaiKey: "",
   openaiModel: "gpt-4o-mini",
   locale: "en",
-  tone: "warm",
+  tone: "mine",
+  intent: "open",
   boundaries: [],
   onboarded: false,
-  mode: "copilot",
+  actions: MODES.copilot,
   autoSwipeCap: 50,
 };
 
 export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
-  liked: 0,
-  passed: 0,
   lastAction: null,
   status: "idle",
 };
 
 export interface Stats {
-  draftsUsed: number;
   /** Last drafts the user rejected — the AI is told not to write like this. */
   disliked: string[];
 }
 
-export const DEFAULT_STATS: Stats = { draftsUsed: 0, disliked: [] };
+export const DEFAULT_STATS: Stats = { disliked: [] };
+
+export type ActivityKind =
+  "like" | "pass" | "sent" | "followUp" | "invite" | "date";
+
+/** One thing SWAY or the user did — the source of Recent activity + Insights. */
+export interface Activity {
+  kind: ActivityKind;
+  name: string;
+  at: number;
+}
+
+const ACTIVITY_MAX = 300;
+
+/** Newest first, capped. Pure, so it's testable. */
+export const appendActivity = (log: Activity[], entry: Activity) =>
+  [entry, ...log].slice(0, ACTIVITY_MAX);
 
 export const DEFAULT_AUTOMATION: AutomationState = { paused: false };
 
@@ -149,6 +195,8 @@ export const KEYS = {
   stats: "stats",
   /** A message the user tapped Send on in the panel, for the tinder tab to send. */
   outbox: "outbox",
+  /** What happened, newest first (Recent activity, Insights, daily swipe cap). */
+  activity: "activity",
 } as const;
 
 export interface Outbox {
@@ -202,16 +250,40 @@ export const storage = {
         ? { ...c, draft: { text, at: Date.now(), kind } }
         : c,
     ),
-  /** A draft was sent (from the panel or by autopilot): a date draft means a date was proposed. */
-  markDraftUsed: async (matchId: string) => {
-    const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
-    await set(KEYS.stats, { ...stats, draftsUsed: stats.draftsUsed + 1 });
-    await storage.updateConversation(matchId, (c) =>
-      c.draft?.kind === "date" && !c.date
-        ? { ...c, date: { stage: "proposed", at: Date.now() } }
-        : c,
+  /** A draft was sent (panel or autopilot): logged; a date draft proposes a date. */
+  markSent: async (c: Conversation, followUp: boolean) => {
+    const invite = c.draft?.kind === "date";
+    await storage.logActivity(
+      invite ? "invite" : followUp ? "followUp" : "sent",
+      c.name,
     );
+    await storage.updateConversation(c.matchId, (x) => ({
+      ...x,
+      followedUp: followUp || x.followedUp,
+      date:
+        invite && x.date?.stage !== "confirmed"
+          ? { ...x.date, stage: "proposed", at: Date.now() }
+          : x.date,
+    }));
   },
+  getActivity: () => get<Activity[]>(KEYS.activity, []),
+  logActivity: async (kind: ActivityKind, name: string) =>
+    set(
+      KEYS.activity,
+      appendActivity(await get<Activity[]>(KEYS.activity, []), {
+        kind,
+        name,
+        at: Date.now(),
+      }),
+    ),
+  /** The user planned a date in SWAY (day, time, place) — kept on the thread. */
+  planDate: (matchId: string, when: string, place: string) =>
+    storage.updateConversation(matchId, (c) => ({
+      ...c,
+      date: { stage: c.date?.stage ?? "proposed", at: Date.now(), when, place },
+    })),
+  /** Wipes everything SWAY stored; the panel returns to first run. */
+  clearAll: () => chrome.storage.local.clear(),
   getStats: () => getMerged(KEYS.stats, DEFAULT_STATS),
   /** Rejects the thread's draft: remembered (last 5) so future drafts avoid it. */
   dislikeDraft: async (matchId: string, text: string) => {
@@ -227,10 +299,12 @@ export const storage = {
   },
   /** Date confirmed: advance the thread and count it toward the goal. */
   confirmDate: async (matchId: string) => {
-    await storage.updateConversation(matchId, (c) => ({
-      ...c,
-      date: { stage: "confirmed", at: Date.now() },
-    }));
+    let name = "";
+    await storage.updateConversation(matchId, (c) => {
+      name = c.name;
+      return { ...c, date: { ...c.date, stage: "confirmed", at: Date.now() } };
+    });
+    await storage.logActivity("date", name);
     const goal = await storage.getGoal();
     if (goal)
       await storage.setGoal({ ...goal, datesDone: (goal.datesDone ?? 0) + 1 });
