@@ -33,13 +33,16 @@ export const extractThread = (doc: Document) => {
   ].slice(-100);
 
   return articles.flatMap((article) => {
-    const content = article.querySelector("div.msg span.text")?.textContent?.trim();
+    const content = article
+      .querySelector("div.msg span.text")
+      ?.textContent?.trim();
 
     if (!content) {
       return [];
     }
 
-    const marker = article.querySelector("strong.Hidden")?.textContent?.trim() ?? "";
+    const marker =
+      article.querySelector("strong.Hidden")?.textContent?.trim() ?? "";
     const role: "me" | "them" = marker.startsWith("You")
       ? "me"
       : article.querySelector('[class*="msgBackground--received"]')
@@ -63,6 +66,58 @@ export const recsFingerprint = (doc: Document) =>
 
 export const recsProfileText = (doc: Document) =>
   doc.querySelector("main")?.textContent ?? "";
+
+export const isOwnProfilePage = (url: string) =>
+  new URL(url).pathname.startsWith("/app/profile");
+
+/** Section headings on tinder profiles (own page and match cards). */
+const SECTION = new Set([
+  "Looking for",
+  "About me",
+  "Essentials",
+  "Basics",
+  "Lifestyle",
+  "Interests",
+  "My anthem",
+  "My top artists",
+  "Going Out",
+  "Edit Info",
+  "People would describe me as…",
+  "Message me if you also love…",
+  "Life’s too short to…",
+]);
+
+const isBoundary = (line: string) =>
+  SECTION.has(line) || /^View all|% complete\)$/.test(line);
+
+/**
+ * Parses a tinder profile from its visible text (main.innerText): the
+ * first line is "Name" + age, sections follow their heading line.
+ * English tinder UI only — other UI languages yield empty sections.
+ */
+export const parseProfileText = (text: string) => {
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const section = (heading: string) => {
+    const start = lines.indexOf(heading);
+    if (start < 0) return [];
+    const out: string[] = [];
+    for (const line of lines.slice(start + 1)) {
+      if (isBoundary(line)) break;
+      out.push(line);
+    }
+    return out;
+  };
+
+  return {
+    name: (lines[0] ?? "").replace(/\s*\d+$/, ""),
+    lookingFor: section("Looking for").find((l) => /\p{L}/u.test(l)) ?? "",
+    bio: section("About me").join(" ").slice(0, 500),
+    interests: section("Interests").slice(0, 12),
+  };
+};
 
 export type SwipeDirection = "like" | "pass";
 

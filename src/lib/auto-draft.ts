@@ -1,4 +1,4 @@
-import { draftFor } from "./ai";
+import { draftFor, generateInsight } from "./ai";
 import { storage } from "./storage";
 import {
   composerValue,
@@ -9,13 +9,27 @@ import {
 
 import type { Conversation } from "./storage";
 
-/** Threads that should get a draft: their turn, unflagged, no draft yet. */
-export const needsDraft = (c: Conversation) =>
-  !c.flags?.length && !c.draft && c.triage?.category === "needs_reply";
+const category = (c: Conversation) => c.triage?.category;
 
 /**
- * One auto-draft pass (runs on tinder pages every 20s): drafts every
- * thread that needs a reply with the AI chain. Skipped while paused.
+ * Threads that should get a draft: unflagged, not excluded, no draft yet,
+ * and either their turn or gone quiet (one follow-up per quiet spell).
+ */
+export const needsDraft = (c: Conversation) =>
+  !c.flags?.length &&
+  !c.excluded &&
+  !c.draft &&
+  (category(c) === "needs_reply" || (category(c) === "stale" && !c.followedUp));
+
+/** Per-match memory: profile a thread once it has enough to read. */
+const needsInsight = (c: Conversation) =>
+  !c.insight &&
+  !c.flags?.length &&
+  c.messages.filter((m) => m.role === "them").length >= 3;
+
+/**
+ * One autopilot pass (tinder pages, every 20s, visible tab, not paused):
+ * learns about matches, then drafts every thread that needs a message.
  */
 export const autoDraftTick = async () => {
   const { paused } = await storage.getAutomation();
@@ -24,27 +38,26 @@ export const autoDraftTick = async () => {
     return;
   }
 
-  for (const conversation of (await storage.getConversations()).filter(
-    needsDraft,
-  )) {
-    const text = await draftFor(conversation);
+  const conversations = await storage.getConversations();
 
-    if (!text) {
-      return; // no AI provider answered — try again next tick
-    }
+  for (const c of conversations.filter(needsInsight).slice(0, 2)) {
+    const insight = await generateInsight(c);
+    if (!insight) return; // no AI — try again next tick
+    await storage.updateConversation(c.matchId, (x) => ({ ...x, insight }));
+  }
 
-    await storage.setDraft(
-      conversation.matchId,
-      text,
-      conversation.messages.length,
-    );
+  for (const c of (await storage.getConversations()).filter(needsDraft)) {
+    const { text, kind } = await draftFor(c);
+    if (!text) return;
+    await storage.setDraft(c.matchId, text, c.messages.length, kind);
   }
 };
 
 /**
  * Auto-send (off by default): sends the open thread's draft only when
- * auto-send is on, nothing is paused, the thread is still unflagged and
- * waiting on the user, and the user isn't typing in the composer.
+ * auto-send is on, nothing is paused, the thread is unflagged and not
+ * excluded, it's the user's turn (or one follow-up on a quiet thread),
+ * the header matches the URL, and the user isn't typing.
  */
 export const autoSendTick = async (doc: Document) => {
   const matchId = tinderMatchId(location.href);
@@ -58,23 +71,32 @@ export const autoSendTick = async (doc: Document) => {
     storage.getSettings(),
     storage.getAutomation(),
   ]);
-  const conversation = conversations.find((c) => c.matchId === matchId);
+  const c = conversations.find((x) => x.matchId === matchId);
+  const followUp = c ? category(c) === "stale" && !c.followedUp : false;
 
   if (
     !settings.autoSend ||
     automation.paused ||
-    !conversation?.draft ||
-    conversation.flags?.length ||
-    conversation.messages.at(-1)?.role === "me" ||
+    !c?.draft ||
+    c.flags?.length ||
+    c.excluded ||
+    (c.messages.at(-1)?.role === "me" && !followUp) ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
-    conversation.name !== currentMatchName(doc) ||
+    c.name !== currentMatchName(doc) ||
     tinderMatchId(location.href) !== matchId ||
     composerValue(doc) !== ""
   ) {
     return;
   }
 
-  // No draft clear here: the next sync sees the sent message and drops it.
-  // If Enter didn't send, the text stays in the composer and blocks a retype.
-  typeIntoComposer(doc, conversation.draft.text, true);
+  // No draft clear: the next sync sees the sent message and drops it. If
+  // Enter didn't send, the text stays in the composer and blocks a retype.
+  if (typeIntoComposer(doc, c.draft.text, true)) {
+    await storage.markDraftUsed(matchId);
+    if (followUp)
+      await storage.updateConversation(matchId, (x) => ({
+        ...x,
+        followedUp: true,
+      }));
+  }
 };

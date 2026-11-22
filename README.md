@@ -6,7 +6,7 @@ AI dating companion as a Chrome/Edge extension. Fully local. See [PRD.md](./PRD.
 pnpm install
 pnpm dev      # dev build with reload — load .output/chrome-mv3 as an unpacked extension
 pnpm build    # production build
-pnpm test     # unit tests (triage, scam flags, thread merge, swipe decision)
+pnpm test     # unit tests (triage, safety flags, merge, memory, next move, swipe)
 pnpm compile  # typecheck
 ```
 
@@ -27,6 +27,6 @@ With no working provider SWAY drafts nothing (it never stores canned text).
 
 ```
 src/entrypoints/  background (AI proxy) · content (sync, auto-draft, auto-send, auto-swipe, HUD) · sidepanel
-src/lib/          storage · analyze (triage + scam flags) · ai · tinder (DOM adapter) · tinder-sync · auto-draft · engine (swipe)
-src/components/   panel (inbox, settings) · hud · ui (shadcn)
+src/lib/          storage · analyze (triage + safety flags) · learn (memory, next move, dates) · ai · tinder (DOM adapter) · tinder-sync · auto-draft · engine (swipe)
+src/components/   panel (onboarding, inbox, autopilot, me) · hud · ui (shadcn)
 ```

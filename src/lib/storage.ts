@@ -16,13 +16,11 @@ export interface Settings {
   openaiKey: string;
   openaiModel: string;
   locale: "en" | "ar";
-  voice: {
-    tone: "warm" | "playful" | "direct" | "thoughtful";
-    formality: "casual" | "balanced" | "polished";
-    humor: "light" | "dry" | "goofy";
-    emoji: "never" | "occasional" | "often";
-  };
+  /** The rest of the voice (length, emoji, language) is learned from sent messages. */
+  tone: "warm" | "playful" | "direct" | "thoughtful";
   boundaries: string[];
+  /** First-run setup finished. */
+  onboarded: boolean;
   autoSend: boolean;
   autoSwipeCap: number;
 }
@@ -36,6 +34,15 @@ export interface Goal {
   createdAt: number;
 }
 
+/** The user's own tinder profile, imported read-only from /app/profile. */
+export interface Profile {
+  name: string;
+  lookingFor: string;
+  bio: string;
+  interests: string[];
+  importedAt: number;
+}
+
 export interface Message {
   role: "me" | "them";
   content: string;
@@ -43,11 +50,7 @@ export interface Message {
 }
 
 export type TriageCategory =
-  | "needs_reply"
-  | "awaiting"
-  | "stale"
-  | "dead"
-  | "flagged";
+  "needs_reply" | "awaiting" | "stale" | "dead" | "flagged";
 
 export interface Triage {
   category: TriageCategory;
@@ -77,7 +80,15 @@ export interface Conversation {
   /** AI profile — generated on demand in the panel. */
   insight?: Insight;
   /** Latest drafted reply — dropped when new messages arrive. */
-  draft?: { text: string; at: number };
+  draft?: { text: string; at: number; kind?: "date" };
+  /** Date journey: a plan was proposed, then confirmed by the user. */
+  date?: { stage: "proposed" | "confirmed"; at: number };
+  /** The user reviewed the scam flags and marked the thread safe. */
+  safe?: boolean;
+  /** The user turned autopilot off for this thread. */
+  excluded?: boolean;
+  /** SWAY already sent one follow-up in this quiet spell. */
+  followedUp?: boolean;
 }
 
 export interface AutoSwipeState {
@@ -96,8 +107,9 @@ export const DEFAULT_SETTINGS: Settings = {
   openaiKey: "",
   openaiModel: "gpt-4o-mini",
   locale: "en",
-  voice: { tone: "warm", formality: "casual", humor: "light", emoji: "occasional" },
+  tone: "warm",
   boundaries: [],
+  onboarded: false,
   autoSend: false,
   autoSwipeCap: 50,
 };
@@ -118,6 +130,9 @@ export const KEYS = {
   conversations: "conversations",
   autoSwipe: "autoSwipe",
   automation: "automation",
+  profile: "profile",
+  /** Last AI call result — drives the "connect AI" banner. */
+  aiOk: "aiOk",
 } as const;
 
 export const storage = {
@@ -154,12 +169,37 @@ export const storage = {
     ]);
   },
   /** Saves a draft only if the thread hasn't moved on since it was drafted. */
-  setDraft: (matchId: string, text: string, forMessageCount: number) =>
+  setDraft: (
+    matchId: string,
+    text: string,
+    forMessageCount: number,
+    kind?: "date",
+  ) =>
     storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at: Date.now() } }
+        ? { ...c, draft: { text, at: Date.now(), kind } }
         : c,
     ),
+  /** The user used a draft (copied or auto-sent): a date draft means a date was proposed. */
+  markDraftUsed: (matchId: string) =>
+    storage.updateConversation(matchId, (c) =>
+      c.draft?.kind === "date" && !c.date
+        ? { ...c, date: { stage: "proposed", at: Date.now() } }
+        : c,
+    ),
+  /** Date confirmed: advance the thread and count it toward the goal. */
+  confirmDate: async (matchId: string) => {
+    await storage.updateConversation(matchId, (c) => ({
+      ...c,
+      date: { stage: "confirmed", at: Date.now() },
+    }));
+    const goal = await storage.getGoal();
+    if (goal)
+      await storage.setGoal({ ...goal, datesDone: (goal.datesDone ?? 0) + 1 });
+  },
+  getProfile: () => get<Profile | null>(KEYS.profile, null),
+  setProfile: (profile: Profile) => set(KEYS.profile, profile),
+  setAiOk: (ok: boolean) => set(KEYS.aiOk, ok),
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
@@ -174,7 +214,10 @@ async function get<T>(key: string, fallback: T): Promise<T> {
 }
 
 /** Saved object over defaults, so new fields get their default value. */
-async function getMerged<T extends object>(key: string, defaults: T): Promise<T> {
+async function getMerged<T extends object>(
+  key: string,
+  defaults: T,
+): Promise<T> {
   return { ...defaults, ...(await get<Partial<T>>(key, {})) };
 }
 

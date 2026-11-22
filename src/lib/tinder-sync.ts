@@ -66,6 +66,11 @@ export const mergeThread = (
       updatedAt: changed ? now : (existing?.updatedAt ?? now),
       // A draft was written for the old thread — new messages make it wrong.
       draft: changed ? undefined : existing?.draft,
+      // They answered: a new quiet spell may get its own follow-up.
+      followedUp:
+        changed && messages.at(-1)?.role === "them"
+          ? undefined
+          : existing?.followedUp,
     },
     now,
   );

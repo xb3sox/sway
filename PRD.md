@@ -1,24 +1,25 @@
 # SWAY — PRD
 
-One AI companion in your browser. Chrome/Edge extension. Fully local. Clean and simple.
+One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Fully local, Arabic + English.
 
-## Your pains → what SWAY does
+**North star:** more confirmed dates, less effort.
 
-1. **"I manage conversations manually"** → SWAY triages every thread — needs reply / waiting on them / going stale / dead — drafts the reply in your voice (above tinder's chat box and in the panel), and shows the one next action. You review, tap copy, send.
-2. **"I check every match and profile to understand the person"** → SWAY builds an AI profile per match on demand: who they are, interests, vibe, date ideas, red flags — from the actual conversation.
-3. **"I have dead chats that could be dates"** → SWAY finds stale threads with date potential and drafts a revival opener.
-4. **"Fake accounts and number spam"** → SWAY flags profiles with phone numbers and scam patterns (snap/insta/telegram push, crypto talk) and flags inbound spam messages, so they never waste your time.
+## Features
+
+1. **Smart onboarding (no typing)** — language → import your goal ("Looking for") and interests from your own Tinder profile (read-only) → goal in two taps (dates × timeframe) → AI check.
+2. **Personal memory** — learned from your synced chats, never uploaded: your style (length, emoji, language), openers that got replies, and per-match facts (auto-generated "About them"). Every draft uses all three.
+3. **Smart conversations** — drafts in your voice for every chat that needs one; opener for new matches; one follow-up for quiet chats. Editable before you copy.
+4. **Next best move** — one card, one action: confirm a date → send a ready reply → ask someone out → reply → revive.
+5. **Date assistant** — warm chats get an "Ask out" draft with a concrete plan from their interests; a "yes" reply surfaces "Date confirmed", which counts toward your goal.
+6. **Safety** — flags phone numbers, off-app pushes (Snapchat/Instagram/Telegram/WhatsApp), money requests, crypto/investment pitches, pressure and links, in English and Arabic. Flagged chats go on top, never get drafts or auto-sends; you can mark one safe.
+7. **Autopilot (opt-in)** — auto-send (second-tap confirm), smart auto-swipe (likes; passes deal-breakers and scam bios; human-paced; session cap), per-chat pause, master pause.
+
+## Not doing
+
+Judging people on looks, body or ethnicity; pushing chats off-app; undisclosed claims that automation is safe. Tinder may restrict automation — SWAY says so where it matters.
 
 ## How it works
 
-- **Sync**: open tinder.com — SWAY reads what's visible (threads, profiles) into local storage.
-- **Triage**: every thread is classified locally; the Inbox shows the one next action per thread.
-- **AI**: Chrome/Edge built-in AI → Ollama → OpenAI-compatible key. No canned fallback — no AI, no draft. Voice and boundaries shape every draft.
-- **Goal**: one goal (e.g. 2 dates by a deadline); log dates with +1 to track progress.
-- **Auto-swipe**: hidden, off by default, paced and capped, respects your boundaries.
-- **You always send** — drafts are copied to the clipboard; auto-send stays off unless you opt in, and never fires in a flagged thread, while you're typing, or with a draft made stale by new messages.
-- **Master pause** in the panel header stops all automation.
-
-## Data & privacy
-
-`chrome.storage` only. Nothing leaves the device except AI calls to the providers you configured.
+- **Sync**: the content script reads the open Tinder thread into `chrome.storage`; triage is deterministic and local.
+- **AI**: browser built-in AI → Ollama → OpenAI-compatible key. No AI, no draft — never canned text.
+- **Data**: `chrome.storage` only. Nothing leaves the device except calls to the AI provider you configured.

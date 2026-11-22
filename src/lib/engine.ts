@@ -1,38 +1,49 @@
+import { detectFlags } from "./analyze";
 import { storage } from "./storage";
-import { dispatchSwipe, hasRecsCard, recsFingerprint, recsProfileText } from "./tinder";
+import {
+  dispatchSwipe,
+  hasRecsCard,
+  recsFingerprint,
+  recsProfileText,
+} from "./tinder";
 
-import type { Goal, Settings } from "./storage";
+import type { Profile, Settings } from "./storage";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Words of 5+ letters from the goal — a profile mentioning one is a goal match. */
-const goalKeywords = (goal: Goal | null) =>
-  goal
-    ? [...new Set(goal.text.toLowerCase().split(/[^a-z؀-ۿ]+/))]
-        .filter((word) => word.length >= 5)
-        .slice(0, 10)
-    : [];
-
-/** Swipe decision for one profile: boundaries pass, everything else likes. */
+/**
+ * Smart swipe decision for one card. Passes on the user's boundaries and
+ * on bios that push off-app/money (scam patterns); likes everyone else,
+ * labelling shared interests. No judging on looks, body or ethnicity.
+ */
 export const decideSwipe = (
   profileText: string,
   boundaries: Settings["boundaries"],
-  goal: Goal | null,
+  me: Pick<Profile, "interests"> | null,
 ) => {
   const text = profileText.toLowerCase();
   const boundary = boundaries.find(
-    (word) => word.trim().length >= 3 && text.includes(word.trim().toLowerCase()),
+    (word) =>
+      word.trim().length >= 3 && text.includes(word.trim().toLowerCase()),
   );
 
   if (boundary) {
-    return { direction: "pass" as const, label: `✗ boundary: ${boundary}` };
+    return { direction: "pass" as const, label: `✗ ${boundary}` };
   }
 
-  const goalMatch = goalKeywords(goal).find((word) => text.includes(word));
+  const scam = detectFlags(profileText).find((f) => f !== "link");
+
+  if (scam) {
+    return { direction: "pass" as const, label: `✗ ${scam}`, scam };
+  }
+
+  const shared = (me?.interests ?? []).filter((i) =>
+    text.includes(i.toLowerCase()),
+  );
 
   return {
     direction: "like" as const,
-    label: goalMatch ? `♥ liked · goal: ${goalMatch}` : "♥ liked",
+    label: shared.length ? `♥ ${shared.slice(0, 2).join(", ")}` : "♥",
   };
 };
 
@@ -40,8 +51,8 @@ let running = false;
 
 /**
  * Auto-swipe engine (off by default): paced via tinder's own keyboard
- * shortcuts, session-capped, waits on hidden tabs and the master pause,
- * stops when the stack runs dry. The content-script watchdog re-arms it.
+ * shortcuts with human-like random delays, session-capped, waits on
+ * hidden tabs and the master pause, stops when the stack runs dry.
  */
 export const startAutoSwipe = async () => {
   if (running) {
@@ -54,11 +65,11 @@ export const startAutoSwipe = async () => {
 
   try {
     for (;;) {
-      const [state, settings, automation, goal] = await Promise.all([
+      const [state, settings, automation, profile] = await Promise.all([
         storage.getAutoSwipe(),
         storage.getSettings(),
         storage.getAutomation(),
-        storage.getGoal(),
+        storage.getProfile(),
       ]);
 
       if (!state.enabled) {
@@ -85,7 +96,7 @@ export const startAutoSwipe = async () => {
       const { direction, label } = decideSwipe(
         recsProfileText(document),
         settings.boundaries,
-        goal,
+        profile,
       );
 
       dispatchSwipe(document, direction);

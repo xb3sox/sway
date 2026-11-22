@@ -10,19 +10,56 @@ import type { Conversation, Triage, TriageCategory } from "./storage";
  * and Arabic.
  */
 
-const SCAM_PATTERNS: Array<{ marker: string; re: RegExp }> = [
+/** Flag codes are stable ids; the UI translates them (`flag.<code>`). */
+export type FlagCode =
+  | "phone"
+  | "snapchat"
+  | "instagram"
+  | "telegram"
+  | "whatsapp"
+  | "crypto"
+  | "investment"
+  | "money"
+  | "pressure"
+  | "link";
+
+const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp }> = [
   // 8+ digits with at most one separator between them (dates are stripped first).
-  { marker: "phone number", re: /(?:\+?\d[\s().-]?){7,}\d/ },
-  { marker: "snapchat push", re: /\bsnap(?:chat)?\b[^.]{0,24}(@|\badd\b|\buser\b|اسمي)|@\w+\s*\bsnap/i },
-  { marker: "instagram push", re: /\binsta(?:gram)?\b[^.]{0,24}(@|\badd\b|\bfollow\b|اسمي)|@\w+\s*\binsta/i },
-  { marker: "telegram push", re: /\btelegram\b[^.]{0,24}(@|\badd\b|\bjoin\b|اسمي)|@\w+\s*\btelegram/i },
-  { marker: "whatsapp push", re: /\bwhats\s?app\b[^.]{0,24}(@|\badd\b|\bchat\b|\bmessage\b)|كلمني[^.]{0,16}واتس|واتساب[^.]{0,24}(@|رقمي)/i },
-  { marker: "crypto talk", re: /\b(?:crypto|bitcoin|usdt|binance|trading signals?)\b/i },
-  { marker: "investment pitch", re: /\b(?:invest|profit|earnings?|portfolio)\b[^.]{0,40}\b(?:weekly|daily|guaranteed)\b/i },
-  { marker: "external link", re: /https?:\/\/|\bbit\.ly\b/i },
+  { code: "phone", re: /(?:\+?\d[\s().-]?){7,}\d/ },
+  {
+    code: "snapchat",
+    re: /\bsnap(?:chat)?\b[^.]{0,24}(@|\badd\b|\buser\b|اسمي)|@\w+\s*\bsnap|سناب/i,
+  },
+  {
+    code: "instagram",
+    re: /\binsta(?:gram)?\b[^.]{0,24}(@|\badd\b|\bfollow\b|اسمي)|@\w+\s*\binsta|انستا/i,
+  },
+  {
+    code: "telegram",
+    re: /\btelegram\b[^.]{0,24}(@|\badd\b|\bjoin\b|اسمي)|@\w+\s*\btelegram|تيليجرام|تلغرام/i,
+  },
+  { code: "whatsapp", re: /\bwhats\s?app\b|واتس/i },
+  {
+    code: "crypto",
+    re: /\b(?:crypto|bitcoin|usdt|binance|forex|trading signals?)\b|كريبتو|بيتكوين/i,
+  },
+  {
+    code: "investment",
+    re: /\b(?:invest|profit|earnings?|portfolio)\b[^.]{0,40}\b(?:weekly|daily|guaranteed)\b|استثمار|أرباح/i,
+  },
+  {
+    code: "money",
+    re: /\b(?:send|lend|need|borrow)\b[^.]{0,24}\b(?:money|cash|\$\s?\d+)|\bgift ?cards?\b|\bwestern union\b|\bpaypal\b|\bcash ?app\b|حوال[ةه]|فلوس|سلف[ةه]?|تحويل/i,
+  },
+  {
+    code: "pressure",
+    re: /\bwhy (?:won'?t|don'?t) you\b|\bprove (?:it|you)\b|\bdon'?t you trust\b|\bhurry\b|اثبت|ليش ما ترد/i,
+  },
+  { code: "link", re: /https?:\/\/|\bbit\.ly\b/i },
 ];
 
-const DATE = /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g;
+const DATE =
+  /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g;
 
 /** Arabic-Indic digits → ASCII, dates removed, so one phone rule fits all. */
 const normalize = (text: string) =>
@@ -30,11 +67,11 @@ const normalize = (text: string) =>
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(DATE, " ");
 
-/** Scam markers found in a text (the last inbound message). */
-export const detectFlags = (text: string): string[] => {
+/** Scam/safety flags found in a text (the last inbound message, or a bio). */
+export const detectFlags = (text: string): FlagCode[] => {
   const clean = normalize(text);
 
-  return SCAM_PATTERNS.filter((p) => p.re.test(clean)).map((p) => p.marker);
+  return SCAM_PATTERNS.filter((p) => p.re.test(clean)).map((p) => p.code);
 };
 
 const DAY = 86_400_000;
@@ -62,7 +99,11 @@ export const triageConversation = (
   }
 
   if (!last) {
-    return { at, category: "needs_reply", reason: "New match — open with something" };
+    return {
+      at,
+      category: "needs_reply",
+      reason: "New match — open with something",
+    };
   }
 
   const sent = last.sentAt ? Date.parse(last.sentAt) : Number.NaN;
@@ -81,7 +122,11 @@ export const triageConversation = (
   const engaged = messages.filter((m) => m.role === "them").length >= 2;
 
   if (age >= STALE_AFTER && engaged) {
-    return { at, category: "stale", reason: `Quiet ${days} days — worth a revival` };
+    return {
+      at,
+      category: "stale",
+      reason: `Quiet ${days} days — worth a revival`,
+    };
   }
 
   if (age >= DEAD_AFTER) {
@@ -91,12 +136,13 @@ export const triageConversation = (
   return { at, category: "awaiting", reason: `Waiting on ${name}` };
 };
 
+/** Safety first: flagged threads sit on top so they are never missed. */
 export const TRIAGE_ORDER: TriageCategory[] = [
+  "flagged",
   "needs_reply",
   "stale",
   "awaiting",
   "dead",
-  "flagged",
 ];
 
 /** Recomputes flags (on the last inbound message) + triage. */
@@ -105,7 +151,10 @@ export const withTriage = (
   now = Date.now(),
 ): Conversation => {
   const lastInbound = conversation.messages.findLast((m) => m.role === "them");
-  const flags = detectFlags(lastInbound?.content ?? "");
+  // The user's "it's safe" decision wins over the rules.
+  const flags = conversation.safe
+    ? []
+    : detectFlags(lastInbound?.content ?? "");
 
   return {
     ...conversation,

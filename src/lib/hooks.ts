@@ -13,6 +13,7 @@ import type {
   AutoSwipeState,
   Conversation,
   Goal,
+  Profile,
   Settings,
 } from "./storage";
 
@@ -56,7 +57,8 @@ function useWatch<T>(key: string, fallback: T): T {
 
 const NO_CONVERSATIONS: Conversation[] = [];
 
-export const useSettings = () => useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
+export const useSettings = () =>
+  useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
 export const useGoal = () => useWatch<Goal | null>(KEYS.goal, null);
 export const useConversations = () =>
   useWatch<Conversation[]>(KEYS.conversations, NO_CONVERSATIONS);
@@ -64,6 +66,10 @@ export const useAutoSwipe = () =>
   useWatch<AutoSwipeState>(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE);
 export const useAutomation = () =>
   useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
+
+export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
+/** null = no AI call made yet; false = last call found no provider. */
+export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);
 
 export const useT = () => {
   const { locale } = useSettings();

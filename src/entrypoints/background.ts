@@ -29,7 +29,9 @@ export default defineBackground(() => {
 
     void storage
       .getSettings()
-      .then((settings) => runNetwork(request.data.provider, request.data, settings))
+      .then((settings) =>
+        runNetwork(request.data.provider, request.data, settings),
+      )
       .then(
         (text) => reply({ text }),
         (error: unknown) => reply({ error: String(error) }),

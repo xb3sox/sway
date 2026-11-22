@@ -1,3 +1,4 @@
+import { dateReady, memoryPrompt } from "./learn";
 import { storage } from "./storage";
 
 import type { Conversation, Insight, Provider, Settings } from "./storage";
@@ -57,6 +58,7 @@ export const chat = async (input: ChatOptions): Promise<string> => {
             : await proxy({ type: AI_CHAT, provider, ...options });
 
       if (text.trim()) {
+        void storage.setAiOk(true);
         return text.trim();
       }
     } catch (error) {
@@ -64,6 +66,7 @@ export const chat = async (input: ChatOptions): Promise<string> => {
     }
   }
 
+  void storage.setAiOk(false);
   return "";
 };
 
@@ -73,7 +76,10 @@ interface LanguageModelApi {
     initialPrompts: Array<{ role: "system"; content: string }>;
     temperature?: number;
     topK?: number;
-  }) => Promise<{ prompt: (text: string) => Promise<string>; destroy: () => void }>;
+  }) => Promise<{
+    prompt: (text: string) => Promise<string>;
+    destroy: () => void;
+  }>;
 }
 
 /** One fresh session per call — a shared session would leak context between threads. */
@@ -97,9 +103,7 @@ async function runBuiltin(options: ChatOptions): Promise<string> {
 
 async function proxy(request: AiChatRequest): Promise<string> {
   const response = (await chrome.runtime.sendMessage(request)) as
-    | { text: string }
-    | { error: string }
-    | undefined;
+    { text: string } | { error: string } | undefined;
 
   if (!response || "error" in response) {
     throw new Error(response?.error ?? "AI proxy rejected the request");
@@ -167,17 +171,29 @@ async function postJson<T>(
   return (await response.json()) as T;
 }
 
-/** Shared voice/boundary preamble built from the user's settings. */
+/**
+ * Shared preamble: who the user is (imported profile), how they write
+ * (learned from their sent messages), what worked, and hard boundaries.
+ */
 export const voiceSystem = async (extra: string): Promise<string> => {
-  const { voice, boundaries, locale } = await storage.getSettings();
+  const [{ tone, boundaries, locale }, profile, conversations] =
+    await Promise.all([
+      storage.getSettings(),
+      storage.getProfile(),
+      storage.getConversations(),
+    ]);
 
   return [
     "You are SWAY, a dating companion helping the user in a real conversation.",
-    "Never be manipulative, never claim to know what the other person feels.",
-    `Write like the user: ${voice.tone} tone, ${voice.formality} formality, ${voice.humor} humor, ${voice.emoji} emoji.`,
+    "Never be manipulative, never claim to know what the other person feels. Sound human, never like a bot.",
+    profile
+      ? `About the user: looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}; bio: ${profile.bio || "n/a"}.`
+      : "",
+    `Tone: ${tone}.`,
+    memoryPrompt(conversations),
     locale === "ar"
-      ? "Write in Arabic (natural, not formal)."
-      : "Match the language of the conversation (English or Arabic).",
+      ? "Write in Arabic, in the same dialect the match uses (e.g. Gulf), natural and short."
+      : "Reply in the language and dialect of the conversation (English, Arabic or mixed).",
     boundaries.length > 0
       ? `Hard boundaries that must be respected: ${boundaries.join("; ")}.`
       : "",
@@ -200,20 +216,35 @@ const cleanLine = (raw: string) =>
     .replace(/^["“«]|["”»]$/g, "")
     .trim();
 
+export type DraftMode = "auto" | "date";
+
 /**
  * The next message in the user's voice. New matches get an opener, quiet
- * threads a revival, everything else a reply.
+ * threads a revival, warm threads (or mode "date") a concrete date
+ * proposal, everything else a reply. Per-match facts come from the insight.
  */
-export const draftFor = async (c: Conversation): Promise<string> => {
+export const draftFor = async (
+  c: Conversation,
+  mode: DraftMode = "auto",
+): Promise<{ text: string; kind?: "date" }> => {
+  const proposeDate =
+    mode === "date" || (c.triage?.category === "needs_reply" && dateReady(c));
   const task =
     c.messages.length === 0
       ? `Draft ONE short, specific opener to ${c.name}, a new match. No generic "hey".`
-      : c.triage?.category === "stale"
-        ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
-        : `Draft ONE short reply (1-2 sentences) to ${c.name}. Move toward meeting in real life when the moment is right.`;
+      : proposeDate
+        ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week. Public place, low pressure.`
+        : c.triage?.category === "stale"
+          ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
+          : `Draft ONE short reply (1-2 sentences) to ${c.name}. Ask something that keeps the conversation going.`;
+  const facts = c.insight
+    ? `What you know about ${c.name}: ${c.insight.summary} Interests: ${c.insight.interests.join(", ")}.`
+    : "";
 
   const raw = await chat({
-    system: await voiceSystem(`${task} Output only the message text — no quotes, no explanation.`),
+    system: await voiceSystem(
+      `${facts}\n${task} Output only the message text — no quotes, no explanation.`,
+    ),
     prompt:
       c.messages.length === 0
         ? `Their name: ${c.name}`
@@ -221,7 +252,10 @@ export const draftFor = async (c: Conversation): Promise<string> => {
     temperature: 0.9,
   });
 
-  return cleanLine(raw);
+  return {
+    text: cleanLine(raw),
+    kind: proposeDate && c.messages.length > 0 ? "date" : undefined,
+  };
 };
 
 const asObject = <T>(raw: string): T | null => {
@@ -229,7 +263,9 @@ const asObject = <T>(raw: string): T | null => {
   const end = raw.lastIndexOf("}");
 
   try {
-    return JSON.parse(start >= 0 && end > start ? raw.slice(start, end + 1) : raw) as T;
+    return JSON.parse(
+      start >= 0 && end > start ? raw.slice(start, end + 1) : raw,
+    ) as T;
   } catch {
     return null;
   }
@@ -241,7 +277,9 @@ const strings = (value: unknown, max: number): string[] =>
     : [];
 
 /** AI profile of a match from the conversation: who they are, interests, vibe, date ideas. */
-export const generateInsight = async (c: Conversation): Promise<Insight | null> => {
+export const generateInsight = async (
+  c: Conversation,
+): Promise<Insight | null> => {
   const raw = await chat({
     system: await voiceSystem(
       "Return ONLY a JSON object with keys: summary (2 sentences about who they are), interests (array of concrete interests they mentioned), vibe (2-4 words describing their energy), dateIdeas (2-3 concrete date ideas fitting their interests), redFlags (array — scam patterns, inconsistency, pushiness; empty if none). Never invent facts that are not in the messages.",

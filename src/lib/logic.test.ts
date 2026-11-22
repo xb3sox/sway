@@ -2,26 +2,61 @@ import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
 import { decideSwipe } from "./engine";
+import {
+  dateReady,
+  learnOpeners,
+  learnStyle,
+  looksConfirmed,
+  nextMove,
+} from "./learn";
+import { parseProfileText, tinderMatchId } from "./tinder";
 import { mergeMessages, mergeThread } from "./tinder-sync";
 
-import type { Message } from "./storage";
+import type { Conversation, Message } from "./storage";
 
-const me = (content: string, sentAt?: string): Message => ({ role: "me", content, sentAt });
-const them = (content: string, sentAt?: string): Message => ({ role: "them", content, sentAt });
+const me = (content: string, sentAt?: string): Message => ({
+  role: "me",
+  content,
+  sentAt,
+});
+const them = (content: string, sentAt?: string): Message => ({
+  role: "them",
+  content,
+  sentAt,
+});
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
+const convo = (
+  messages: Message[],
+  extra: Partial<Conversation> = {},
+): Conversation =>
+  withTriage(
+    {
+      matchId: extra.matchId ?? "m",
+      name: "Sam",
+      updatedAt: 0,
+      messages,
+      ...extra,
+    },
+    NOW,
+  );
 
 describe("detectFlags", () => {
   it.each([
-    ["call me 0501234567", "phone number"],
-    ["+971 50 123 4567", "phone number"],
-    ["رقمي ٠٥٠١٢٣٤٥٦٧", "phone number"],
-    ["add me on snap @lily22", "snapchat push"],
-    ["let's talk on telegram @x", "telegram push"],
-    ["I do bitcoin trading signals", "crypto talk"],
-    ["check https://bit.ly/abc", "external link"],
-  ])("flags %s", (text, marker) => {
-    expect(detectFlags(text)).toContain(marker);
+    ["call me 0501234567", "phone"],
+    ["+971 50 123 4567", "phone"],
+    ["رقمي ٠٥٠١٢٣٤٥٦٧", "phone"],
+    ["add me on snap @lily22", "snapchat"],
+    ["let's talk on telegram @x", "telegram"],
+    ["text me on whatsapp", "whatsapp"],
+    ["I do bitcoin trading signals", "crypto"],
+    ["can you send me money for the ticket", "money"],
+    ["buy me a gift card", "money"],
+    ["ممكن تحويل بسيط", "money"],
+    ["why won't you answer me", "pressure"],
+    ["check https://bit.ly/abc", "link"],
+  ])("flags %s", (text, code) => {
+    expect(detectFlags(text)).toContain(code);
   });
 
   it.each([
@@ -29,76 +64,207 @@ describe("detectFlags", () => {
     "I'm 28 and 175cm",
     "running v1.2.3.4",
     "I love snapping photos",
+    "I'm at work right now",
     "hey how was your week",
   ])("does not flag %s", (text) => {
     expect(detectFlags(text)).toEqual([]);
   });
 });
 
-describe("triageConversation", () => {
+describe("triage", () => {
   const triage = (messages: Message[]) =>
     triageConversation({ name: "Sam", messages }, [], NOW).category;
 
   it("new match needs an opener", () => expect(triage([])).toBe("needs_reply"));
-  it("their turn needs a reply", () => expect(triage([me("hi"), them("hey!")])).toBe("needs_reply"));
-  it("fresh wait is awaiting", () => expect(triage([them("a"), them("b"), me("c", daysAgo(1))])).toBe("awaiting"));
+  it("their turn needs a reply", () =>
+    expect(triage([me("hi"), them("hey!")])).toBe("needs_reply"));
+  it("fresh wait is awaiting", () =>
+    expect(triage([them("a"), them("b"), me("c", daysAgo(1))])).toBe(
+      "awaiting",
+    ));
   it("engaged + quiet 4 days is stale", () =>
     expect(triage([them("a"), them("b"), me("c", daysAgo(4))])).toBe("stale"));
   it("never engaged + quiet 11 days is dead", () =>
     expect(triage([me("hi"), me("hello?", daysAgo(11))])).toBe("dead"));
-  it("unknown age counts as fresh", () => expect(triage([them("a"), them("b"), me("c")])).toBe("awaiting"));
-  it("flags win", () =>
-    expect(triageConversation({ name: "Sam", messages: [them("x")] }, ["crypto talk"], NOW).category).toBe("flagged"));
-  it("withTriage flags only the last inbound message", () => {
-    const c = withTriage({ matchId: "1", name: "Sam", updatedAt: 0, messages: [them("0501234567"), them("ok see you")] }, NOW);
-    expect(c.flags).toBeUndefined();
+  it("unknown age counts as fresh", () =>
+    expect(triage([them("a"), them("b"), me("c")])).toBe("awaiting"));
+  it("flags only the last inbound message", () =>
+    expect(
+      convo([them("0501234567"), them("ok see you")]).flags,
+    ).toBeUndefined());
+  it("the user's 'safe' decision clears flags", () => {
+    expect(convo([them("send money pls")]).triage?.category).toBe("flagged");
+    expect(
+      convo([them("send money pls")], { safe: true }).triage?.category,
+    ).toBe("needs_reply");
   });
 });
 
 describe("mergeMessages", () => {
   it("appends the new tail by overlap and keeps repeats", () => {
-    const stored = [me("lol"), them("haha")];
-    const visible = [them("haha"), me("x"), them("haha")];
-    expect(mergeMessages(stored, visible).map((m) => m.content)).toEqual(["lol", "haha", "x", "haha"]);
+    expect(
+      mergeMessages(
+        [me("lol"), them("haha")],
+        [them("haha"), me("x"), them("haha")],
+      ).map((m) => m.content),
+    ).toEqual(["lol", "haha", "x", "haha"]);
   });
   it("no change when the window is already stored", () => {
     const stored = [me("a"), them("b"), me("c")];
     expect(mergeMessages(stored, [them("b")])).toBe(stored);
   });
-  it("takes a superset window (scrolled up)", () => {
-    expect(mergeMessages([them("b")], [me("a"), them("b")]).length).toBe(2);
-  });
+  it("takes a superset window (scrolled up)", () =>
+    expect(mergeMessages([them("b")], [me("a"), them("b")]).length).toBe(2));
+  it("prepends older messages when the window ends inside the stored head", () =>
+    expect(
+      mergeMessages([them("b"), me("c")], [me("a"), them("b")]).map(
+        (m) => m.content,
+      ),
+    ).toEqual(["a", "b", "c"]));
 });
 
 describe("mergeThread", () => {
-  const base = { matchId: "1", name: "Sam", updatedAt: 1, messages: [them("hi")], draft: { text: "hey", at: 1 } };
-  it("drops the draft when new messages arrive", () => {
-    expect(mergeThread(base, base, [them("hi"), them("you there?")], NOW).draft).toBeUndefined();
+  const base = {
+    matchId: "1",
+    name: "Sam",
+    updatedAt: 1,
+    messages: [them("hi")],
+    draft: { text: "hey", at: 1 },
+    followedUp: true,
+  };
+  it("drops the draft and resets follow-up when they write", () => {
+    const merged = mergeThread(
+      base,
+      base,
+      [them("hi"), them("you there?")],
+      NOW,
+    );
+    expect(merged.draft).toBeUndefined();
+    expect(merged.followedUp).toBeUndefined();
   });
-  it("keeps the draft when nothing changed", () => {
-    expect(mergeThread(base, base, [them("hi")], NOW).draft?.text).toBe("hey");
-  });
+  it("keeps the draft when nothing changed", () =>
+    expect(mergeThread(base, base, [them("hi")], NOW).draft?.text).toBe("hey"));
 });
 
 describe("decideSwipe", () => {
-  const goal = { text: "find someone into hiking", targetDates: 1, deadline: "", createdAt: 0 };
   it("passes on a boundary, even a short one", () =>
-    expect(decideSwipe("Loves to smoke weed", ["weed"], null).direction).toBe("pass"));
-  it("likes and labels a goal match", () =>
-    expect(decideSwipe("Weekend hiking addict", [], goal).label).toContain("hiking"));
-  it("likes by default", () => expect(decideSwipe("hello", [], null).direction).toBe("like"));
+    expect(decideSwipe("Loves to smoke weed", ["weed"], null).direction).toBe(
+      "pass",
+    ));
+  it("passes on a scam bio", () =>
+    expect(decideSwipe("add me on telegram @cash", [], null).direction).toBe(
+      "pass",
+    ));
+  it("likes and labels shared interests", () =>
+    expect(
+      decideSwipe("Weekend Travel addict", [], { interests: ["Travel"] }).label,
+    ).toContain("Travel"));
+  it("likes by default", () =>
+    expect(decideSwipe("hello", [], null).direction).toBe("like"));
 });
 
-describe("tinderMatchId", () => {
-  it("keeps the full 48-char match id (two user ids)", async () => {
-    const { tinderMatchId } = await import("./tinder");
+describe("tinder adapter", () => {
+  it("keeps the full 48-char match id (two user ids)", () => {
     const id = "614d3af97781dd0100876a90697fd15741aac4855a9ce68f";
     expect(tinderMatchId(`https://tinder.com/app/messages/${id}`)).toBe(id);
   });
+
+  it("parses the own-profile page text", () => {
+    const text = [
+      "Sam32",
+      "Looking for",
+      "😍",
+      "Long-term, open to short",
+      "About me",
+      "Coffee, books and long walks.",
+      "Essentials",
+      "177 cm",
+      "Interests",
+      "Travel",
+      "Reading",
+      "Foodie",
+      "My anthem",
+      "luther",
+      "View all 20",
+      "Edit Info",
+      "(90% complete)",
+    ].join("\n");
+    expect(parseProfileText(text)).toEqual({
+      name: "Sam",
+      lookingFor: "Long-term, open to short",
+      bio: "Coffee, books and long walks.",
+      interests: ["Travel", "Reading", "Foodie"],
+    });
+  });
 });
 
-describe("mergeMessages head overlap", () => {
-  it("prepends older messages when the window ends inside the stored head", () => {
-    expect(mergeMessages([them("b"), me("c")], [me("a"), them("b")]).map((m) => m.content)).toEqual(["a", "b", "c"]);
+describe("memory", () => {
+  const threads = [
+    convo([me("Pizza or sushi? 🍕"), them("sushi!")], { matchId: "a" }),
+    convo([me("Hey"), me("hello?")], { matchId: "b" }),
+    convo(
+      [
+        me("Best trip you've taken lately?"),
+        them("Bali"),
+        me("Nice, solo or with friends?"),
+        me("I'm planning one too"),
+      ],
+      { matchId: "c" },
+    ),
+  ];
+
+  it("learns which openers got replies", () => {
+    expect(learnOpeners(threads)).toEqual({
+      sent: 3,
+      replied: 2,
+      winners: ["Pizza or sushi? 🍕", "Best trip you've taken lately?"],
+    });
+  });
+
+  it("learns the user's style from sent messages", () => {
+    const style = learnStyle(threads)!;
+    expect(style.sample).toBe(6);
+    expect(style.emojiShare).toBeCloseTo(1 / 6);
+    expect(style.arabicShare).toBe(0);
+  });
+});
+
+describe("dates + next move", () => {
+  const warm = [
+    me("a"),
+    them("b"),
+    me("c"),
+    them("d"),
+    me("e"),
+    them("f"),
+    me("g"),
+    them("so what do you do for fun?"),
+  ];
+
+  it("a warm thread is ready for a date", () =>
+    expect(dateReady(convo(warm))).toBe(true));
+  it("a short thread is not", () =>
+    expect(dateReady(convo(warm.slice(-3)))).toBe(false));
+  it("reads a yes after a proposal", () =>
+    expect(
+      looksConfirmed(
+        convo([...warm, me("coffee thursday?"), them("yes sounds good")], {
+          date: { stage: "proposed", at: 0 },
+        }),
+      ),
+    ).toBe(true));
+
+  it("picks the most valuable move", () => {
+    const quiet = convo([them("a"), them("b"), me("c", daysAgo(5))], {
+      matchId: "q",
+    });
+    const reply = convo([me("hi"), them("hey")], { matchId: "r" });
+    const date = convo(warm, { matchId: "d" });
+    const scam = convo([them("send money")], { matchId: "s" });
+
+    expect(nextMove([quiet, reply, scam])?.kind).toBe("reply");
+    expect(nextMove([quiet, reply, date])?.conversation.matchId).toBe("d");
+    expect(nextMove([quiet])?.kind).toBe("revive");
+    expect(nextMove([scam])).toBeNull();
   });
 });

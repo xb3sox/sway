@@ -6,7 +6,12 @@ import { ComposerHud } from "@/components/hud/composer-hud";
 import { autoDraftTick, autoSendTick } from "@/lib/auto-draft";
 import { startAutoSwipe } from "@/lib/engine";
 import { storage } from "@/lib/storage";
-import { isConversationPage, isRecsPage } from "@/lib/tinder";
+import {
+  isConversationPage,
+  isOwnProfilePage,
+  isRecsPage,
+  parseProfileText,
+} from "@/lib/tinder";
 import { syncOpenThread } from "@/lib/tinder-sync";
 
 import "@/assets/main.css";
@@ -16,7 +21,9 @@ const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
   void (async () => {
     for (;;) {
       await new Promise((r) => setTimeout(r, ms));
-      await tick().catch((error) => console.warn(`[sway] ${name} failed`, error));
+      await tick().catch((error) =>
+        console.warn(`[sway] ${name} failed`, error),
+      );
     }
   })();
 };
@@ -32,7 +39,9 @@ export default defineContentScript({
       position: "overlay",
       anchor: "body",
       onMount: (container) => {
-        const root = createRoot(container.appendChild(document.createElement("div")));
+        const root = createRoot(
+          container.appendChild(document.createElement("div")),
+        );
         root.render(<ComposerHud />);
         return root;
       },
@@ -48,6 +57,23 @@ export default defineContentScript({
     });
 
     every(20_000, "auto-draft", autoDraftTick);
+
+    // Onboarding import: the user's own profile page → goal + preferences (read-only).
+    every(2000, "profile import", async () => {
+      if (!isOwnProfilePage(location.href)) return;
+      const parsed = parseProfileText(
+        document.querySelector("main")?.innerText ?? "",
+      );
+      const saved = await storage.getProfile();
+      if (!parsed.lookingFor && !parsed.interests.length) return; // page still loading
+      if (
+        saved &&
+        JSON.stringify({ ...saved, importedAt: 0 }) ===
+          JSON.stringify({ ...parsed, importedAt: 0 })
+      )
+        return;
+      await storage.setProfile({ ...parsed, importedAt: Date.now() });
+    });
 
     // Watchdog: (re)starts the swipe engine whenever it's enabled on recs.
     every(4000, "auto-swipe", async () => {
