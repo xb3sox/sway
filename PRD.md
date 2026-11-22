@@ -24,3 +24,9 @@ Judging people on looks, body or ethnicity; pushing chats off-app; undisclosed c
 - **Sync**: the content script reads the open Tinder thread into `chrome.storage`; triage is deterministic and local.
 - **AI**: Ollama → OpenAI-compatible key → browser built-in AI (best configured first). No AI, no draft — never canned text.
 - **Data**: `chrome.storage` only. Nothing leaves the device except calls to the AI provider you configured.
+
+## Architecture decision (2026-11-22)
+
+- **Now:** local-first extension only — no backend. Ship to 30–50 testers (see TESTERS.md); measure confirmed dates, trust, time saved.
+- **Paid tier (later):** TurboStarter (already owned) for auth, Stripe and Postgres sync. No Supabase, Workflow SDK, Dexie, vector DB or agent frameworks until a metric demands it.
+- **Autopilot:** stays opt-in and local; no "authorized" Tinder API exists to sell it on.

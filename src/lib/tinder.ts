@@ -195,3 +195,48 @@ export const typeIntoComposer = (
 
   return true;
 };
+
+export type ListBadge = {
+  text: string;
+  tone: "danger" | "primary" | "success";
+} | null;
+
+const BADGE_COLORS = {
+  danger: "#ef4444",
+  primary: "#8b5cf6",
+  success: "#10b981",
+} as const;
+
+/**
+ * Puts a small SWAY badge on each chat in tinder's own message list
+ * (scam / draft ready / date), so the list itself shows what needs you.
+ * Idempotent: one badge per link, updated in place.
+ */
+export const decorateMatchList = (
+  doc: Document,
+  badgeFor: (matchId: string) => ListBadge,
+) => {
+  for (const link of doc.querySelectorAll<HTMLAnchorElement>(
+    'a[href^="/app/messages/"]',
+  )) {
+    const host = link.querySelector('[id^="link-description-"]');
+    if (!host) continue;
+
+    const badge = badgeFor(tinderMatchId(link.href));
+    let el = host.querySelector<HTMLSpanElement>("[data-sway-badge]");
+
+    if (!badge) {
+      el?.remove();
+      continue;
+    }
+
+    if (!el) {
+      el = doc.createElement("span");
+      el.dataset.swayBadge = "";
+      host.prepend(el);
+    }
+
+    if (el.textContent !== badge.text) el.textContent = badge.text;
+    el.style.cssText = `display:inline-block;margin-bottom:2px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:16px;color:#fff;background:${BADGE_COLORS[badge.tone]}`;
+  }
+};

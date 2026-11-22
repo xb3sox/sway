@@ -6,7 +6,10 @@ import { ComposerHud } from "@/components/hud/composer-hud";
 import { autoDraftTick, autoSendTick } from "@/lib/auto-draft";
 import { startAutoSwipe } from "@/lib/engine";
 import { storage } from "@/lib/storage";
+import { withTriage } from "@/lib/analyze";
+import { translatorFor } from "@/lib/i18n";
 import {
+  decorateMatchList,
   isConversationPage,
   isOwnProfilePage,
   isRecsPage,
@@ -57,6 +60,30 @@ export default defineContentScript({
     });
 
     every(20_000, "auto-draft", autoDraftTick);
+
+    // Badges in tinder's own chat list: scam / draft ready / date.
+    every(2000, "list badges", async () => {
+      const [conversations, { locale }] = await Promise.all([
+        storage.getConversations(),
+        storage.getSettings(),
+      ]);
+      const t = translatorFor(locale);
+      const byId = new Map(
+        conversations.map((c) => [c.matchId, withTriage(c)]),
+      );
+
+      decorateMatchList(document, (id) => {
+        const c = byId.get(id);
+        if (!c) return null;
+        if (c.flags?.length)
+          return { text: `🛡 ${t("inbox.scam")}`, tone: "danger" };
+        if (c.date?.stage === "confirmed")
+          return { text: `📅 ${t("inbox.dateConfirmed")}`, tone: "success" };
+        if (c.draft)
+          return { text: `✨ ${t("inbox.draftReady")}`, tone: "primary" };
+        return null;
+      });
+    });
 
     // Onboarding import: the user's own profile page → goal + preferences (read-only).
     every(2000, "profile import", async () => {

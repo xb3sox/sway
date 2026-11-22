@@ -305,6 +305,27 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   );
 };
 
+/**
+ * Shows a tinder page in the user's existing tinder tab (focusing it), or
+ * opens one. The panel controls; the actions happen in tinder.
+ */
+export const openTinder = async (path: string) => {
+  const url = `https://tinder.com${path}`;
+  const [tab] = await chrome.tabs.query({
+    url: ["https://tinder.com/*", "https://*.tinder.com/*"],
+  });
+
+  if (tab?.id === undefined) {
+    await chrome.tabs.create({ url });
+    return;
+  }
+
+  await chrome.tabs.update(tab.id, { url, active: true });
+  await chrome.windows.update(tab.windowId, { focused: true });
+};
+
+export const openChat = (matchId?: string) =>
+  void openTinder(matchId ? `/app/messages/${matchId}` : "/app/messages");
+
 /** Opens the user's own tinder profile; the content script imports it. */
-export const openTinderProfile = () =>
-  void chrome.tabs.create({ url: "https://tinder.com/app/profile" });
+export const openTinderProfile = () => void openTinder("/app/profile");
