@@ -1,3 +1,4 @@
+import { humanize } from "./ai";
 import { describe, expect, it } from "vitest";
 
 import { detectFlags, triageConversation, withTriage } from "./analyze";
@@ -426,5 +427,28 @@ describe("draft safety guard", () => {
     expect(
       detectFlags("Hey Stacy! I'd rather keep chatting here on Tinder 🙂"),
     ).toEqual([]);
+  });
+});
+
+describe("humanize", () => {
+  it("removes AI tells", () => {
+    expect(humanize("Hey — how’s your week going?? 😊😊✨")).toBe(
+      "Hey, how's your week going?? 😊",
+    );
+    expect(humanize("That sounds fun!! – coffee Sat?")).toBe(
+      "That sounds fun!, coffee Sat?",
+    );
+    expect(humanize("haha same 🙂")).toBe("haha same 🙂");
+  });
+});
+
+describe("list photo sync", () => {
+  it("adds the photo to stubs and opened threads, and is idempotent", () => {
+    const opened = convo([them("hi")], { matchId: "p" });
+    const entries = [{ matchId: "p", name: "Sam", photo: "https://x/1.jpg" }];
+    const next = mergeList([opened], entries, NOW);
+    expect(next[0]?.photo).toBe("https://x/1.jpg");
+    expect(next[0]?.messages).toEqual(opened.messages);
+    expect(mergeList(next, entries, NOW)).toBe(next);
   });
 });

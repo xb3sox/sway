@@ -106,6 +106,8 @@ export interface Conversation {
   messages: Message[];
   /** Tinder list's last message, kept until the thread is opened and synced. */
   preview?: Message;
+  /** Profile photo URL from tinder's list (shown as the avatar, never downloaded). */
+  photo?: string;
   updatedAt: number;
   /** Local, deterministic triage — recomputed on every sync. */
   triage?: Triage;

@@ -156,7 +156,16 @@ export const mergeList = (
 
   for (const e of entries) {
     const c = byId.get(e.matchId);
-    if (c && (c.messages.length || c.preview?.content === e.preview?.content))
+    const photo = e.photo ?? c?.photo;
+    // Opened threads own their messages: only the photo may change.
+    if (c?.messages.length) {
+      if (c.photo !== photo) {
+        changed = true;
+        byId.set(e.matchId, { ...c, photo });
+      }
+      continue;
+    }
+    if (c && c.preview?.content === e.preview?.content && c.photo === photo)
       continue;
     changed = true;
     byId.set(
@@ -168,6 +177,7 @@ export const mergeList = (
           name: e.name,
           messages: [],
           preview: e.preview,
+          photo,
           updatedAt: c && !e.preview ? c.updatedAt : now,
         },
         now,

@@ -123,6 +123,7 @@ export const Today = () => {
             <Row
               key={m.conversation.matchId}
               name={m.conversation.name}
+              photo={m.conversation.photo}
               title={t(`move.${m.kind}`, { name: m.conversation.name })}
               subtitle={
                 m.conversation.draft?.text ??

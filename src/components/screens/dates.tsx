@@ -51,7 +51,7 @@ export const Dates = () => {
           return (
             <Card key={c.matchId} className="flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <Avatar name={c.name} />
+                <Avatar name={c.name} photo={c.photo} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium">
                     {t("dates.with", { name: c.name })}

@@ -250,6 +250,8 @@ const voiceSystem = async (extra: string): Promise<string> => {
   return [
     "You are SWAY, a dating companion helping the user in a real conversation.",
     "Never be manipulative, never claim to know what the other person feels. Sound human, never like a bot.",
+    // Anti-slop: what makes a draft read like AI instead of a real text.
+    "Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.",
     profile
       ? // Bio stays out: small models quote it verbatim into openers.
         `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
@@ -282,10 +284,31 @@ const transcript = (c: Conversation, last: number) =>
 
 /** First line, without the quotes or "User:" prefix models like to add. */
 const cleanLine = (raw: string) =>
-  (raw.trim().split("\n")[0] ?? "")
-    .replace(/^(user|me)\s*:\s*/i, "")
-    .replace(/^["“«]|["”»]$/g, "")
+  humanize(
+    (raw.trim().split("\n")[0] ?? "")
+      .replace(/^(user|me)\s*:\s*/i, "")
+      .replace(/^["“«]|["”»]$/g, ""),
+  );
+
+const EMOJI = /\p{Extended_Pictographic}/u;
+
+/** Strips AI tells no texter types: dashes, curly quotes, "!!", emoji runs. */
+export const humanize = (text: string) => {
+  let emoji = 0;
+  return [
+    ...text
+      .replace(/\s*[—–]\s*/g, ", ")
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/!{2,}/g, "!"),
+  ]
+    .filter((ch) => !EMOJI.test(ch) || ++emoji <= 1)
+    .join("")
+    .replace(/\s+([,.!?])/g, "$1")
+    .replace(/,\s*,/g, ",")
+    .replace(/\s{2,}/g, " ")
     .trim();
+};
 
 export type DraftMode = "auto" | "date";
 

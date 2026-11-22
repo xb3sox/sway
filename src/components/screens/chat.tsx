@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 
 import {
+  Avatar,
   Card,
   EmptyState,
   ScreenHeader,
@@ -55,7 +56,17 @@ export const ChatScreen = ({ matchId }: { matchId: string }) => {
   return (
     <div className="flex flex-col gap-3">
       <ScreenHeader
-        title={c.name}
+        title={
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Avatar
+              name={c.name}
+              photo={c.photo}
+              flagged={Boolean(c.flags?.length)}
+              className="size-8"
+            />
+            <span className="truncate">{c.name}</span>
+          </span>
+        }
         right={
           <Button
             size="icon"

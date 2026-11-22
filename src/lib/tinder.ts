@@ -190,6 +190,8 @@ export interface ListEntry {
   name: string;
   /** Last message as tinder's list shows it (chats only; new matches have none). */
   preview?: { role: "me" | "them"; content: string };
+  /** Profile photo URL (the list renders it as a CSS background). */
+  photo?: string;
 }
 
 /**
@@ -204,7 +206,12 @@ export const readMatchList = (doc: Document): ListEntry[] =>
       const label = link.getAttribute("aria-label")?.trim() ?? "";
       const name = label.replace(/\. Start chat\.$/, "");
       const host = link.querySelector('[id^="link-description-"]');
-      if (!matchId || !name || !host) return { matchId, name };
+      const photo =
+        link
+          .querySelector<HTMLElement>('[style*="background-image"]')
+          ?.style.backgroundImage.match(/url\("?(https:[^")]+)/)?.[1] ??
+        undefined;
+      if (!matchId || !name || !host) return { matchId, name, photo };
 
       const text = [...host.childNodes]
         .filter(
@@ -227,6 +234,7 @@ export const readMatchList = (doc: Document): ListEntry[] =>
       return {
         matchId,
         name,
+        photo,
         preview: content
           ? {
               role: mine > theirs ? ("me" as const) : ("them" as const),

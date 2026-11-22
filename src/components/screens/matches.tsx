@@ -37,6 +37,7 @@ export const Matches = () => {
         <Row
           key={c.matchId}
           name={c.name}
+          photo={c.photo}
           title={c.name}
           subtitle={
             c.draft?.text ?? t("matches.sayHi", { when: ago(c.updatedAt) })

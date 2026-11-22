@@ -106,6 +106,7 @@ export const Chats = () => {
           <Row
             key={c.matchId}
             name={c.name}
+            photo={c.photo}
             flagged={Boolean(c.flags?.length)}
             title={
               <span className="flex items-center gap-1.5">

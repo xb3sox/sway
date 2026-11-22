@@ -68,28 +68,50 @@ export const ScreenHeader = ({
 
 // ── Display bits. ───────────────────────────────────────────────────────
 
+/** Profile photo when tinder gave one, else the initial; scams get a shield. */
 export const Avatar = ({
   name,
+  photo,
   flagged,
   className,
 }: {
   name: string;
+  photo?: string;
   flagged?: boolean;
   className?: string;
-}) => (
-  <span
-    aria-hidden
-    className={cn(
-      "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-      flagged
-        ? "bg-destructive/15 text-destructive"
-        : "bg-primary/20 text-primary",
-      className,
-    )}
-  >
-    {flagged ? <ShieldAlert className="size-4" /> : name.slice(0, 1)}
-  </span>
-);
+}) => {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
+        flagged
+          ? "bg-destructive/15 text-destructive"
+          : "bg-primary/20 text-primary",
+        className,
+      )}
+    >
+      {photo && !broken ? (
+        <img
+          src={photo}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+          className="size-full object-cover"
+        />
+      ) : flagged ? (
+        <ShieldAlert className="size-4" />
+      ) : (
+        name.slice(0, 1)
+      )}
+      {flagged && photo && !broken ? (
+        <ShieldAlert className="bg-destructive absolute -end-0.5 -bottom-0.5 size-4 rounded-full p-0.5 text-white" />
+      ) : null}
+    </span>
+  );
+};
 
 export const Section = ({
   title,
@@ -139,6 +161,7 @@ export const EmptyState = ({
 /** A tappable row: avatar, title, subtitle, right side, chevron. */
 export const Row = ({
   name,
+  photo,
   title,
   subtitle,
   right,
@@ -146,6 +169,7 @@ export const Row = ({
   onClick,
 }: {
   name: string;
+  photo?: string;
   title: ReactNode;
   subtitle?: ReactNode;
   right?: ReactNode;
@@ -160,7 +184,7 @@ export const Row = ({
       flagged && "border-destructive/40",
     )}
   >
-    <Avatar name={name} flagged={flagged} />
+    <Avatar name={name} photo={photo} flagged={flagged} />
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="truncate text-sm font-medium">{title}</span>
       {subtitle ? (
