@@ -39,11 +39,15 @@ const needsDraft = (c: Conversation, actions: Actions) => {
   );
 };
 
-/** Per-match memory: profile a thread once it has enough to read. */
-const needsInsight = (c: Conversation) =>
-  !c.insight &&
+/** Notes are refreshed once the chat grew by this many messages. */
+const REFRESH_AFTER = 6;
+
+/** Per-match memory: notes from their first message, refreshed as it grows. */
+export const needsInsight = (c: Conversation) =>
   !c.flags?.length &&
-  c.messages.filter((m) => m.role === "them").length >= 3;
+  c.messages.some((m) => m.role === "them") &&
+  (!c.insight ||
+    c.messages.length - (c.insight.messages ?? 0) >= REFRESH_AFTER);
 
 /**
  * One drafting pass (tinder pages, every 20s, visible tab, not paused):
@@ -62,9 +66,15 @@ export const autoDraftTick = async () => {
   const conversations = await storage.getConversations();
 
   for (const c of conversations.filter(needsInsight).slice(0, 2)) {
-    const insight = await generateInsight(c);
-    if (!insight) return; // no AI — try again next tick
-    await storage.updateConversation(c.matchId, (x) => ({ ...x, insight }));
+    const result = await generateInsight(c);
+    if ("error" in result) {
+      if (result.error === "noAi") return; // try again next tick
+      continue;
+    }
+    await storage.updateConversation(c.matchId, (x) => ({
+      ...x,
+      insight: result.insight,
+    }));
   }
 
   for (const c of (await storage.getConversations()).filter((x) =>

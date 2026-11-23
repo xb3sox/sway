@@ -212,16 +212,23 @@
     "handle": "SWAY handles this chat",
     "handleDesc": "Off = SWAY never sends here on its own.",
     "scamTip": "Don't send money, codes or personal info. Don't move to other apps.",
-    "safe": "It's safe"
+    "safe": "It's safe",
+    "dateWait": {
+      "waiting": "wait for {{name}} to reply",
+      "slow": "replies are slow, keep chatting first",
+      "oneSided": "you're carrying it, let {{name}} catch up",
+      "lowEnergy": "energy is low, build it up first"
+    }
   },
   "memory": {
     "none": "SWAY hasn't read {{name}} yet.",
-    "tooEarly": "Too early — SWAY learns after a few messages.",
+    "tooEarly": "SWAY starts notes once {{name}} replies.",
     "learn": "Learn about {{name}}",
     "interests": "Interests",
     "dateIdeas": "Date ideas",
     "redFlags": "Watch out",
-    "refresh": "Read again"
+    "refresh": "Read again",
+    "unreadable": "The AI answered but the notes didn't come out right. Try again, or pick a stronger AI in Settings."
   },
   "flag": {
     "phone": "Shares a number",

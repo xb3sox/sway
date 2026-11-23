@@ -31,9 +31,10 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
-import { dateReady, looksConfirmed } from "~/modules/sway/lib/learn";
+import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
 import { storage } from "~/modules/sway/lib/storage";
 
+import type { DateReadiness } from "~/modules/sway/lib/learn";
 import type { Conversation } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
@@ -100,6 +101,7 @@ const Thread = ({ c }: { c: Conversation }) => {
   const flagged = Boolean(c.flags?.length);
   const stub = isStub(c);
   const confirmable = looksConfirmed(c) || c.date?.stage === "proposed";
+  const readiness = dateReadiness(c);
 
   return (
     <>
@@ -184,13 +186,17 @@ const Thread = ({ c }: { c: Conversation }) => {
       c.date?.stage !== "confirmed" &&
       c.messages.length ? (
         <Button
-          variant={dateReady(c) ? "secondary" : "ghost"}
+          variant={readiness === "ready" ? "secondary" : "ghost"}
           onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
         >
           <Icons.CalendarHeart /> {t("chat.planDate")}
-          {dateReady(c) ? (
+          {readiness === "ready" ? (
             <span className="text-success text-xs">
               · {t("chat.dateReady")}
+            </span>
+          ) : isWait(readiness) ? (
+            <span className="text-muted-foreground text-xs">
+              · {t(`chat.dateWait.${readiness}`, { name: c.name })}
             </span>
           ) : null}
         </Button>
@@ -377,36 +383,43 @@ const Suggestion = ({ c }: { c: Conversation }) => {
 const Memory = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<"noAi" | "unreadable" | null>(null);
   const insight = c.insight;
+  const canLearn = c.messages.some((m) => m.role === "them");
 
   const learn = async () => {
     setBusy(true);
-    setFailed(false);
+    setError(null);
     try {
-      const next = await generateInsight(c);
-      if (next)
+      const result = await generateInsight(c);
+      if ("error" in result) setError(result.error);
+      else
         await storage.updateConversation(c.matchId, (x) => ({
           ...x,
-          insight: next,
+          insight: result.insight,
         }));
-      else setFailed(true);
     } finally {
       setBusy(false);
     }
   };
+
+  const problem = error ? (
+    <span role="alert" className="text-destructive text-xs">
+      {t(error === "noAi" ? "ai.none" : "memory.unreadable")}
+    </span>
+  ) : null;
 
   if (!insight) {
     return (
       <EmptyState
         icon={<Icons.Brain />}
         text={
-          c.messages.length >= 2
+          canLearn
             ? t("memory.none", { name: c.name })
-            : t("memory.tooEarly")
+            : t("memory.tooEarly", { name: c.name })
         }
         action={
-          c.messages.length >= 2 ? (
+          canLearn ? (
             <div className="flex flex-col items-center gap-1">
               <Button size="sm" disabled={busy} onClick={() => void learn()}>
                 {busy ? (
@@ -416,9 +429,7 @@ const Memory = ({ c }: { c: Conversation }) => {
                 )}
                 {t("memory.learn", { name: c.name })}
               </Button>
-              {failed ? (
-                <span className="text-destructive text-xs">{t("ai.none")}</span>
-              ) : null}
+              {problem}
             </div>
           ) : undefined
         }
@@ -472,6 +483,13 @@ const Memory = ({ c }: { c: Conversation }) => {
         <Icons.RefreshCw className={cn(busy && "animate-spin")} />{" "}
         {t("memory.refresh")}
       </Button>
+      {problem}
     </div>
   );
 };
+
+/** Not the moment to ask out, and the user should know why. */
+type DateWait = "waiting" | "slow" | "oneSided" | "lowEnergy";
+
+const isWait = (r: DateReadiness): r is DateWait =>
+  r === "waiting" || r === "slow" || r === "oneSided" || r === "lowEnergy";

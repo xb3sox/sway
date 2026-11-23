@@ -28,6 +28,8 @@ export interface ChatOptions {
   system: string;
   prompt: string;
   temperature?: number;
+  /** Ask for a JSON object (Ollama enforces it; others follow the prompt). */
+  json?: boolean;
 }
 
 /** Network AI call proxied through the background (see `Message.AI_CHAT`). */
@@ -177,6 +179,7 @@ export async function runNetwork(
         stream: false,
         keep_alive: "30m",
         options: { temperature },
+        ...(options.json ? { format: "json" } : {}),
       },
     );
     return data.message?.content ?? "";
@@ -620,29 +623,61 @@ const strings = (value: unknown, max: number): string[] =>
     ? value.filter((v): v is string => typeof v === "string").slice(0, max)
     : [];
 
-/** AI profile of a match from the conversation: who they are, interests, vibe, date ideas. */
-export const generateInsight = async (
-  c: Conversation,
-): Promise<Insight | null> => {
-  const raw = await chat({
-    system: await voiceSystem(
-      "Return ONLY a JSON object with keys: summary (2 sentences about who they are), interests (array of concrete interests they mentioned), vibe (2-4 words describing their energy), dateIdeas (2-3 concrete date ideas fitting their interests), redFlags (array — scam patterns, inconsistency, pushiness; empty if none). Never invent facts that are not in the messages.",
-    ),
-    prompt: `Their name: ${c.name}\nThe conversation so far:\n${transcript(c, 60)}`,
-    temperature: 0.4,
-  });
+export type InsightResult =
+  | { insight: Insight }
+  | { error: "noAi" | "unreadable" };
+
+/** Memory notes are data, not a text message: no voice or texting rules here. */
+const insightSystem = (locale: Settings["locale"]) =>
+  [
+    "You take short memory notes about a dating match from a chat, so the user remembers who they are.",
+    "Return ONLY one JSON object, no other text, with keys:",
+    "summary (1-2 sentences about who they are), interests (array of concrete interests they mentioned), vibe (2-4 words about their energy), dateIdeas (2-3 simple date ideas that fit them), redFlags (array: scam patterns, inconsistency, pushiness; [] if none).",
+    "Use only facts from the messages, never invent. With few messages, keep it short and leave arrays empty.",
+    `Write the values in ${locale === "ar" ? "Arabic" : "English"}.`,
+  ].join("\n");
+
+const toInsight = (raw: string, messages: number): Insight | null => {
   const parsed = asObject<Record<string, unknown>>(raw);
-
-  if (typeof parsed?.summary !== "string" || !parsed.summary) {
+  if (typeof parsed?.summary !== "string" || !parsed.summary.trim())
     return null;
-  }
-
   return {
-    summary: parsed.summary,
+    summary: parsed.summary.trim(),
     interests: strings(parsed.interests, 8),
     vibe: typeof parsed.vibe === "string" ? parsed.vibe : "",
     dateIdeas: strings(parsed.dateIdeas, 3),
     redFlags: strings(parsed.redFlags, 5),
+    messages,
     at: Date.now(),
   };
+};
+
+/**
+ * Memory notes on a match from the conversation (works from their first
+ * message). One retry on an unreadable answer; "noAi" only when no
+ * provider answered at all.
+ */
+export const generateInsight = async (
+  c: Conversation,
+): Promise<InsightResult> => {
+  const { locale } = await storage.getSettings();
+  const ask = (strict: boolean) =>
+    chat({
+      system: insightSystem(locale),
+      prompt: `Their name: ${c.name}\nThe conversation so far (oldest first):\n${transcript(c, 60)}${
+        strict ? '\n\nAnswer with the JSON object only, starting with "{".' : ""
+      }`,
+      temperature: strict ? 0.1 : 0.3,
+      json: true,
+    });
+
+  let raw = await ask(false);
+  if (!raw) return { error: "noAi" };
+  let insight = toInsight(raw, c.messages.length);
+  if (!insight) {
+    console.warn("[sway] unreadable memory notes, retrying:", raw);
+    raw = await ask(true);
+    insight = raw ? toInsight(raw, c.messages.length) : null;
+  }
+  return insight ? { insight } : { error: raw ? "unreadable" : "noAi" };
 };

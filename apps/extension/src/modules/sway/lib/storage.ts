@@ -118,6 +118,8 @@ export interface Insight {
   vibe: string;
   dateIdeas: string[];
   redFlags: string[];
+  /** Thread length when written: notes refresh as the chat grows. */
+  messages?: number;
   at: number;
 }
 

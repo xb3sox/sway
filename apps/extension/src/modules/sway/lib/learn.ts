@@ -1,4 +1,4 @@
-import type { Conversation } from "./storage";
+import type { Conversation, Message } from "./storage";
 
 /**
  * Personal memory, derived — not stored. Everything SWAY "learns" is
@@ -86,12 +86,69 @@ export const memoryPrompt = (conversations: Conversation[]): string => {
     .join("\n");
 };
 
-/** Warm enough to suggest meeting: real back-and-forth and no date yet. */
-export const dateReady = (c: Conversation) =>
-  !c.date &&
-  !c.flags?.length &&
-  c.messages.length >= 8 &&
-  c.messages.filter((m) => m.role === "them").length >= 4;
+const HOUR = 3_600_000;
+/** Her reply must be this fresh, and have come this fast, to ask her out. */
+const FRESH = 48 * HOUR;
+
+const timeOf = (m?: Message) => (m?.sentAt ? Date.parse(m.sentAt) : Number.NaN);
+const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+
+/** Why now is (or isn't) the moment to ask out. Only "ready" is a yes. */
+export type DateReadiness =
+  | "ready"
+  | "planned"
+  | "tooEarly"
+  | "waiting"
+  | "slow"
+  | "oneSided"
+  | "lowEnergy";
+
+/**
+ * Momentum, not message count: she answered the user's last message,
+ * recently and without a long gap, the chat isn't carried by the user
+ * alone, and her replies still have energy. Unknown times never block.
+ */
+export const dateReadiness = (
+  c: Conversation,
+  now = Date.now(),
+): DateReadiness => {
+  if (c.date || c.flags?.length) return "planned";
+  const { messages } = c;
+  const theirs = messages.filter((m) => m.role === "them");
+  if (messages.length < 8 || theirs.length < 4) return "tooEarly";
+
+  const last = messages.at(-1)!;
+  if (last.role === "me") return "waiting";
+
+  // Her last reply is old, or came long after the user's message before it.
+  const replyAt = timeOf(last);
+  const before = messages.findLast(
+    (m, i) => m.role === "me" && i < messages.length - 1,
+  );
+  if (now - replyAt > FRESH || replyAt - timeOf(before) > FRESH) return "slow";
+
+  // The user carried it: 3+ messages in a row unanswered, or twice her share.
+  const recent = messages.slice(-10);
+  let run = 0;
+  let longest = 0;
+  for (const m of recent) {
+    run = m.role === "me" ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  const mine = recent.filter((m) => m.role === "me").length;
+  if (longest >= 3 || mine > 2 * (recent.length - mine)) return "oneSided";
+
+  // Fading: her last two replies are one-word answers with no question back.
+  const lastTwo = theirs.slice(-2);
+  if (lastTwo.every((m) => words(m.content) <= 2 && !m.content.includes("?")))
+    return "lowEnergy";
+
+  return "ready";
+};
+
+/** Warm enough to suggest meeting right now. */
+export const dateReady = (c: Conversation, now = Date.now()) =>
+  dateReadiness(c, now) === "ready";
 
 const YES =
   /\b(yes|yeah|sure|ok(?:ay)?|deal|sounds good|let'?s do it|works)\b|تمام|اوكي|أكيد|اكيد|يلا|ماشي|موافق/i;

@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { detectFlags, triageConversation, withTriage } from "./analyze";
-import { actionFor, sendStatus, sentRecently } from "./auto-draft";
+import {
+  actionFor,
+  needsInsight,
+  sendStatus,
+  sentRecently,
+} from "./auto-draft";
 import { decideSwipe, swipedToday } from "./engine";
 import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
 import {
+  dateReadiness,
   dateReady,
   learnOpeners,
   learnStyle,
@@ -274,6 +280,75 @@ describe("dates + next move", () => {
     expect(dateReady(convo(warm))).toBe(true));
   it("a short thread is not", () =>
     expect(dateReady(convo(warm.slice(-3)))).toBe(false));
+
+  const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
+  const readiness = (messages: Message[]) =>
+    dateReadiness(convo(messages), NOW);
+
+  it("waits when the user sent last", () =>
+    expect(readiness([...warm, me("so?")])).toBe("waiting"));
+  it("is slow when her reply is days old", () =>
+    expect(
+      readiness([...warm.slice(0, -1), them("hey sorry", daysAgo(4))]),
+    ).toBe("slow"));
+  it("is slow when she answered days after the user's messages", () =>
+    expect(
+      readiness([
+        ...warm.slice(0, -2),
+        me("you there?", daysAgo(5)),
+        them("haha yes what's up?", hoursAgo(1)),
+      ]),
+    ).toBe("slow"));
+  it("is one-sided when the user sent 3 in a row", () =>
+    expect(
+      readiness([
+        ...warm.slice(0, -1),
+        me("x"),
+        me("y"),
+        them("hm ok, and you?"),
+      ]),
+    ).toBe("oneSided"));
+  it("is low energy on one-word replies", () =>
+    expect(
+      readiness([
+        ...warm.slice(0, -2),
+        me("q"),
+        them("ok"),
+        me("r"),
+        them("lol"),
+      ]),
+    ).toBe("lowEnergy"));
+  it("is ready on a fresh, engaged reply", () =>
+    expect(
+      readiness([
+        ...warm.slice(0, -2),
+        me("what do you do for fun?", hoursAgo(3)),
+        them("hiking mostly, you?", hoursAgo(2)),
+      ]),
+    ).toBe("ready"));
+  it("a planned date is never ready again", () =>
+    expect(
+      dateReadiness(convo(warm, { date: { stage: "proposed", at: 0 } }), NOW),
+    ).toBe("planned"));
+
+  it("takes notes from their first reply, then as the chat grows", () => {
+    const insight = {
+      summary: "s",
+      interests: [],
+      vibe: "",
+      dateIdeas: [],
+      redFlags: [],
+      at: 0,
+    };
+    expect(needsInsight(convo([me("hi")]))).toBe(false);
+    expect(needsInsight(convo([me("hi"), them("hey")]))).toBe(true);
+    expect(
+      needsInsight(convo(warm, { insight: { ...insight, messages: 6 } })),
+    ).toBe(false);
+    expect(
+      needsInsight(convo(warm, { insight: { ...insight, messages: 2 } })),
+    ).toBe(true);
+  });
   it("reads a yes after a proposal", () =>
     expect(
       looksConfirmed(

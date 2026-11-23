@@ -10,6 +10,7 @@ const aiChatRequest = z.object({
   system: z.string().min(1).max(MAX_SYSTEM),
   prompt: z.string().min(1).max(MAX_PROMPT),
   temperature: z.number().min(0).max(2).optional(),
+  json: z.boolean().optional(),
 });
 
 // AI proxy for content scripts: tinder's page context blocks provider
