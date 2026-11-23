@@ -253,13 +253,17 @@ const voiceSystem = async (
   extra: string,
   language: ChatLanguage,
 ): Promise<string> => {
-  const [{ tone, intent, boundaries }, profile, conversations, stats] =
-    await Promise.all([
-      storage.getSettings(),
-      storage.getProfile(),
-      storage.getConversations(),
-      storage.getStats(),
-    ]);
+  const [
+    { tone, intent, goalNote, boundaries },
+    profile,
+    conversations,
+    stats,
+  ] = await Promise.all([
+    storage.getSettings(),
+    storage.getProfile(),
+    storage.getConversations(),
+    storage.getStats(),
+  ]);
   const arabic = language.lang === "ar";
 
   return [
@@ -278,6 +282,9 @@ const voiceSystem = async (
         `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
       : "",
     `The user is looking for: ${INTENT[intent] ?? INTENT.open}.`,
+    goalNote.trim()
+      ? `In the user's own words (never quote it): ${goalNote.trim().slice(0, 200)}`
+      : "",
     tone === "mine"
       ? "Match the user's own way of writing shown below (length, emoji), in this chat's language."
       : `Tone: ${TONE[tone] ?? "warm"}.`,

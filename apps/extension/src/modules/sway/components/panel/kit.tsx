@@ -301,14 +301,13 @@ export const ConfirmInline = ({
   );
 };
 
-// ── Mode picker: Autopilot / Copilot / Manual (presets of actions). ───────
+// ── Mode picker: Copilot / Autopilot (presets of actions). ──────────────
 
 const MODE_ICONS = {
   autopilot: Icons.Bot,
   copilot: Icons.Zap,
-  manual: Icons.Hand,
 } as const;
-const MODE_ORDER: Mode[] = ["autopilot", "copilot", "manual"];
+const MODE_ORDER: Mode[] = ["copilot", "autopilot"];
 
 /** Saves a mode preset and records the switch (mode name only). */
 const apply = (m: Mode) => {
@@ -316,7 +315,7 @@ const apply = (m: Mode) => {
   trackEvent(SwayEvent.MODE_CHANGED, { mode: m });
 };
 
-/** Big cards (first run, settings) or a compact 3-up strip (Today). */
+/** Big cards with an example (first run, settings) or a compact strip (Today). */
 export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useT();
   const { actions } = useSettings();
@@ -342,7 +341,7 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
           compact
             ? cn(
                 "bg-muted grid gap-1 rounded-xl p-1",
-                modes.length === 3 ? "grid-cols-3" : "grid-cols-2",
+                modes.length === 2 ? "grid-cols-2" : "grid-cols-1",
               )
             : "flex flex-col gap-2",
         )}
@@ -387,6 +386,12 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
                       ) : null}
                     </span>
                     <span className="text-xs">{t(`mode.${m}Desc`)}</span>
+                    <span className="bg-muted/60 text-foreground/80 mt-2 rounded-lg px-2.5 py-1.5 text-xs leading-relaxed">
+                      <span className="text-muted-foreground font-medium">
+                        {t("mode.example")}:{" "}
+                      </span>
+                      {t(`mode.${m}Example`)}
+                    </span>
                   </span>
                   <span
                     aria-hidden

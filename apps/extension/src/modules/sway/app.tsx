@@ -5,7 +5,6 @@ import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { NavContext } from "~/modules/sway/components/panel/kit";
-import { daysLeft } from "~/modules/sway/components/panel/shared";
 import { ChatScreen } from "~/modules/sway/components/screens/chat";
 import { Chats } from "~/modules/sway/components/screens/chats";
 import { Dates } from "~/modules/sway/components/screens/dates";
@@ -17,12 +16,7 @@ import { SettingsScreen } from "~/modules/sway/components/screens/settings";
 import { Today } from "~/modules/sway/components/screens/today";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useFlagGuards } from "~/modules/sway/lib/flags";
-import {
-  useGoal,
-  useLocaleMirror,
-  useSettings,
-  useT,
-} from "~/modules/sway/lib/hooks";
+import { useLocaleMirror, useSettings, useT } from "~/modules/sway/lib/hooks";
 import { BRAND } from "~/modules/sway/lib/i18n";
 import { useCloudSync } from "~/modules/sway/lib/sync";
 import { useActivityTracking } from "~/modules/sway/lib/telemetry";
@@ -46,7 +40,6 @@ export const App = () => {
   useCloudSync();
   useActivityTracking();
   const settings = useSettings();
-  const goal = useGoal();
   const [tab, setTab] = useState<Tab>("today");
   const [stack, setStack] = useState<Detail[]>([]);
   const detail = stack.at(-1) ?? null;
@@ -88,16 +81,10 @@ export const App = () => {
               <span className="text-base font-semibold tracking-tight">
                 {BRAND}
               </span>
-              {goal ? (
-                <span className="bg-primary/15 text-primary flex items-center gap-1 rounded-full px-2 py-0.5 text-xs tabular-nums">
-                  <Icons.Target className="size-3" />
-                  {t("goal.progress", {
-                    done: goal.datesDone ?? 0,
-                    target: goal.targetDates,
-                    days: daysLeft(goal.deadline),
-                  })}
-                </span>
-              ) : null}
+              <span className="bg-primary/15 text-primary flex items-center gap-1 rounded-full px-2 py-0.5 text-xs">
+                <Icons.Target className="size-3" aria-hidden />
+                {t(`intent.${settings.intent}`)}
+              </span>
               <Button
                 size="icon"
                 variant="ghost"

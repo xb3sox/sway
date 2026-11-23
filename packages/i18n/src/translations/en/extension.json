@@ -105,25 +105,22 @@
       "title": "How much should SWAY do?",
       "sub": "You can change this any time."
     },
-    "goal": {
-      "dates": "Dates",
-      "by": "By"
-    },
     "ai": {
       "checking": "Checking…",
       "ok": "AI ready"
     }
   },
   "prefs": {
-    "intent": "Looking for",
-    "goal": "Goal",
     "boundaries": "Deal-breakers",
     "boundaryAdd": "Add a deal-breaker, then Enter"
   },
   "intent": {
-    "casual": "Casual",
-    "serious": "Relationship",
-    "open": "Open"
+    "serious": "Long-term partner",
+    "seriousDesc": "Something real. SWAY takes its time and suggests a date when it feels right.",
+    "casual": "Short-term fun",
+    "casualDesc": "Light and flirty. SWAY suggests meeting sooner.",
+    "open": "Open to see",
+    "openDesc": "No pressure. SWAY follows the vibe."
   },
   "style": {
     "title": "Chat style",
@@ -137,24 +134,24 @@
     "respectful": "Respectful & balanced"
   },
   "goal": {
-    "weeks2": "2 weeks",
-    "month": "1 month",
-    "months3": "3 months",
-    "default": "Real dates",
-    "progress": "{{done}}/{{target}} dates · {{days}}d"
+    "title": "Your goal",
+    "sub": "What are you here for? SWAY swipes and writes toward it.",
+    "note": "In your words (optional)",
+    "notePlaceholder": "e.g. someone kind who loves the outdoors"
   },
   "mode": {
     "label": "Mode",
     "autopilot": "Autopilot",
     "autopilotDesc": "Swipes, chats and follows up for you",
     "copilot": "Copilot",
-    "copilotDesc": "Prepares every message, you approve",
-    "manual": "Manual",
-    "manualDesc": "Advice only, when you ask",
+    "copilotDesc": "Writes every message, you tap Send",
     "custom": "Custom",
     "recommended": "Recommended",
     "autopilotWarn": "Autopilot sends and swipes for you. Tinder may limit automation.",
-    "autopilotOn": "Turn on"
+    "autopilotOn": "Turn on",
+    "example": "Example",
+    "copilotExample": "Sara asks “how was your weekend?” and SWAY has a reply ready. You edit it or tap Send.",
+    "autopilotExample": "A new match comes in. SWAY says hi, keeps the chat going, and asks you before suggesting a date."
   },
   "action": {
     "swipe": "Swipe",
@@ -184,7 +181,6 @@
     "resume": "Resume",
     "autopilotLine": "Swiping, chatting and following up within your limits.",
     "copilotLine": "Preparing messages — you approve each one.",
-    "manualLine": "Open a chat and tap Write when you want help.",
     "customLine": "Running with your own per-action settings.",
     "coaching": "Coaching only",
     "coachingDesc": "Open Tinder to let SWAY act."
@@ -364,7 +360,13 @@
     "sync": "Sync to my account",
     "syncDesc": "Goal, dates and activity counts, for the web dashboard. Names and chats stay here. Turning it off deletes the copy.",
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
-    "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account."
+    "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account.",
+    "tab": {
+      "goal": "Goal",
+      "me": "Me",
+      "safety": "Safety",
+      "app": "App"
+    }
   },
   "inbox": {
     "scam": "Likely scam",

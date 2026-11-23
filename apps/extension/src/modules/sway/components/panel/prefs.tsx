@@ -9,25 +9,51 @@ import { Input } from "@workspace/ui-web/input";
 import { useSettings, useT } from "~/modules/sway/lib/hooks";
 import { storage } from "~/modules/sway/lib/storage";
 
-import { Segmented } from "./kit";
-
 import type { Settings } from "~/modules/sway/lib/storage";
 
 const patch = (value: Partial<Settings>) => void storage.setSettings(value);
 
-export const IntentPicker = () => {
+const INTENTS = ["serious", "casual", "open"] as const;
+
+/** The goal: one tap, plus optional words. No counts, no deadlines. */
+export const GoalPicker = () => {
   const { t } = useT();
-  const { intent } = useSettings();
+  const { intent, goalNote } = useSettings();
   return (
-    <Segmented
-      label={t("prefs.intent")}
-      value={intent}
-      onChange={(v) => patch({ intent: v })}
-      options={(["casual", "serious", "open"] as const).map((v) => [
-        v,
-        t(`intent.${v}`),
-      ])}
-    />
+    <div className="flex flex-col gap-3">
+      <div
+        role="radiogroup"
+        aria-label={t("goal.title")}
+        className="flex flex-col gap-2"
+      >
+        {INTENTS.map((v) => (
+          <Choice
+            key={v}
+            on={intent === v}
+            title={t(`intent.${v}`)}
+            desc={t(`intent.${v}Desc`)}
+            onPick={() => patch({ intent: v })}
+          />
+        ))}
+      </div>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-muted-foreground text-xs">{t("goal.note")}</span>
+        {/* Keyed by the saved value: a change elsewhere resets the field. */}
+        <Input
+          key={goalNote}
+          defaultValue={goalNote}
+          maxLength={200}
+          placeholder={t("goal.notePlaceholder")}
+          onBlur={(e) => {
+            const next = e.target.value.trim();
+            if (next !== goalNote) patch({ goalNote: next });
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+        />
+      </label>
+    </div>
   );
 };
 
@@ -51,45 +77,60 @@ export const StylePicker = () => {
       aria-label={t("style.title")}
       className="flex flex-col gap-2"
     >
-      {STYLES.map((s) => {
-        const on = tone === s;
-        return (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => patch({ tone: s })}
-            className={cn(
-              "bg-card flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-start transition-colors",
-              on && "border-primary bg-primary/10",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
-                on
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-muted-foreground/50",
-              )}
-            >
-              {on ? <Icons.Check className="size-3" /> : null}
-            </span>
-            <span className="flex flex-col">
-              <span className="text-sm font-medium">{t(`style.${s}`)}</span>
-              {s === "mine" ? (
-                <span className="text-muted-foreground text-xs">
-                  {t("style.mineDesc")}
-                </span>
-              ) : null}
-            </span>
-          </button>
-        );
-      })}
+      {STYLES.map((s) => (
+        <Choice
+          key={s}
+          on={tone === s}
+          title={t(`style.${s}`)}
+          desc={s === "mine" ? t("style.mineDesc") : undefined}
+          onPick={() => patch({ tone: s })}
+        />
+      ))}
     </div>
   );
 };
+
+/** One radio card: check dot, title, optional line. */
+const Choice = ({
+  on,
+  title,
+  desc,
+  onPick,
+}: {
+  on: boolean;
+  title: string;
+  desc?: string;
+  onPick: () => void;
+}) => (
+  <button
+    type="button"
+    role="radio"
+    aria-checked={on}
+    onClick={onPick}
+    className={cn(
+      "bg-card flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-start transition-colors",
+      on && "border-primary bg-primary/10",
+    )}
+  >
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
+        on
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-muted-foreground/50",
+      )}
+    >
+      {on ? <Icons.Check className="size-3" /> : null}
+    </span>
+    <span className="flex flex-col">
+      <span className="text-sm font-medium">{title}</span>
+      {desc ? (
+        <span className="text-muted-foreground text-xs">{desc}</span>
+      ) : null}
+    </span>
+  </button>
+);
 
 /** One-tap common deal-breakers (matched as words in profiles and respected by drafts). */
 const SUGGESTED = ["smoker", "married", "long distance", "no kids"];

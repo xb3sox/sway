@@ -12,7 +12,7 @@ import {
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
   KEYS,
-  normalizeAi,
+  normalizeSettings,
 } from "./storage";
 
 import type { Locale } from "./i18n";
@@ -70,7 +70,7 @@ export const useSettings = () => {
     if (!migrated) void storage.getSettings();
     migrated = true;
   }, []);
-  return useMemo(() => normalizeAi(raw), [raw]);
+  return useMemo(() => normalizeSettings(raw), [raw]);
 };
 export const useGoal = () => useWatch<Goal | null>(KEYS.goal, null);
 export const useConversations = () =>

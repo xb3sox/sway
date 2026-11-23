@@ -14,11 +14,10 @@ import {
 } from "~/modules/sway/components/panel/kit";
 import {
   Boundaries,
-  IntentPicker,
+  GoalPicker,
   StylePicker,
 } from "~/modules/sway/components/panel/prefs";
 import {
-  GoalPicker,
   openChat,
   openTinderProfile,
 } from "~/modules/sway/components/panel/shared";
@@ -72,12 +71,7 @@ export const FirstRun = () => {
         {name === "prefs" ? (
           <>
             <Title title={t("onb.prefs.title")} sub={t("onb.prefs.sub")} />
-            <Section title={t("prefs.intent")}>
-              <IntentPicker />
-            </Section>
-            <Section title={t("prefs.goal")}>
-              <GoalPicker />
-            </Section>
+            <GoalPicker />
             <Section title={t("prefs.boundaries")}>
               <Boundaries />
             </Section>

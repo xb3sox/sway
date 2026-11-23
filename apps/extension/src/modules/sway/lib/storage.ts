@@ -13,7 +13,7 @@ export interface AutomationState {
   paused: boolean;
 }
 
-export type Mode = "manual" | "copilot" | "autopilot";
+export type Mode = "copilot" | "autopilot";
 
 /** auto = SWAY does it · ask = SWAY prepares it, you approve · off = never. */
 export type Level = "auto" | "ask" | "off";
@@ -28,7 +28,6 @@ export interface Actions {
 }
 
 export const MODES: Record<Mode, Actions> = {
-  manual: { swipe: "off", chat: "off", followUp: "off", askOut: "off" },
   copilot: { swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" },
   autopilot: { swipe: "auto", chat: "auto", followUp: "auto", askOut: "ask" },
 };
@@ -64,8 +63,10 @@ export interface Settings {
   locale: "en" | "ar";
   /** Chat style; "mine" = copy the user's own messages (learned). */
   tone: "mine" | "confident" | "friendly" | "witty" | "respectful";
-  /** What the user is looking for. */
+  /** The goal: what the user is looking for. */
   intent: "casual" | "serious" | "open";
+  /** The goal in the user's own words (optional), for swipes and drafts. */
+  goalNote: string;
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
@@ -177,6 +178,7 @@ export const DEFAULT_SETTINGS: Settings = {
   locale: "en",
   tone: "mine",
   intent: "open",
+  goalNote: "",
   boundaries: [],
   onboarded: false,
   actions: MODES.copilot,
@@ -316,7 +318,7 @@ export const storage = {
     const stored = await getMerged(KEYS.settings, DEFAULT_SETTINGS);
     // 0.4 kept one OpenAI-compatible key: give it its own provider slot.
     const moved = migrateLegacyKey(stored, stored.providers);
-    if (!moved) return normalizeAi(stored);
+    if (!moved) return normalizeSettings(stored);
     const settings: Settings = { ...stored, ...moved };
     await set(
       KEYS.settings,
@@ -324,7 +326,7 @@ export const storage = {
         Object.entries(settings).filter(([k]) => !LEGACY_KEYS.has(k)),
       ),
     );
-    return normalizeAi(settings);
+    return normalizeSettings(settings);
   },
   setSettings: (patch: Partial<Settings>) =>
     merge(KEYS.settings, patch, DEFAULT_SETTINGS),
@@ -507,6 +509,14 @@ const LEGACY_KEYS = new Set(["openaiKey", "openaiBaseUrl", "openaiModel"]);
 
 /** Providers added in later versions join the end of a saved order; a pin
  * to a provider that no longer exists falls back to auto. */
+/** Settings as the app reads them: valid AI order, and no retired mode. */
+export const normalizeSettings = (settings: Settings): Settings => {
+  const ai = normalizeAi(settings);
+  // 0.4's Manual mode (everything off) is gone: Copilot only drafts, never sends.
+  const allOff = Object.values(ai.actions).every((level) => level === "off");
+  return allOff ? { ...ai, actions: MODES.copilot } : ai;
+};
+
 export function normalizeAi(settings: Settings): Settings {
   const order = [
     ...settings.aiOrder.filter((p) => DEFAULT_ORDER.includes(p)),

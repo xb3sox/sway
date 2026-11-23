@@ -3,6 +3,12 @@ import { useState } from "react";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Switch } from "@workspace/ui-web/switch";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@workspace/ui-web/tabs";
 
 import { AccountCard } from "~/modules/sway/components/panel/account";
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
@@ -16,13 +22,10 @@ import {
 } from "~/modules/sway/components/panel/kit";
 import {
   Boundaries,
-  IntentPicker,
+  GoalPicker,
   StylePicker,
 } from "~/modules/sway/components/panel/prefs";
-import {
-  GoalPicker,
-  openTinderProfile,
-} from "~/modules/sway/components/panel/shared";
+import { openTinderProfile } from "~/modules/sway/components/panel/shared";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
@@ -43,7 +46,10 @@ const ACTION_ROWS: Array<[keyof Actions, Level[]]> = [
   ["askOut", ["auto", "ask", "off"]],
 ];
 
-/** Everything adjustable, in the order people look for it. */
+const TABS = ["goal", "me", "safety", "app"] as const;
+type SettingsTab = (typeof TABS)[number];
+
+/** Everything adjustable, in four tabs: what you want, who you are, what SWAY may do, the app. */
 export const SettingsScreen = () => {
   const { t, locale } = useT();
   const setLocale = useSetLocale();
@@ -53,6 +59,7 @@ export const SettingsScreen = () => {
   const [wipe, setWipe] = useState(false);
   const flags = useSwayFlags();
   const { user } = useAccount();
+  const [tab, setTab] = useState<SettingsTab>("goal");
 
   const setAction = (key: keyof Actions, level: Level) =>
     void storage.setSettings({
@@ -60,196 +67,221 @@ export const SettingsScreen = () => {
     });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <ScreenHeader title={t("settings.title")} />
 
-      <Section title={t("settings.automation")}>
-        <ModePicker />
-        <Card className="flex flex-col gap-3">
-          <span className="text-muted-foreground text-xs">
-            {t("settings.actionsDesc")}
-          </span>
-          {ACTION_ROWS.map(
-            ([key, all]) =>
-              [
-                key,
-                all.filter((l) => flags.automation || l !== "auto"),
-              ] as const,
-          )
-            .filter(([, levels]) => levels.length > 1)
-            .map(([key, levels]) => (
-              <div
-                key={key}
-                className="flex items-center justify-between gap-3"
-              >
-                <span className="text-sm">{t(`action.${key}`)}</span>
+      <Tabs value={tab} onValueChange={(v: SettingsTab) => setTab(v)}>
+        <TabsList className="w-full">
+          {TABS.map((v) => (
+            <TabsTrigger key={v} value={v}>
+              {t(`settings.tab.${v}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="goal" className="flex flex-col gap-6 pt-2">
+          <Section title={t("goal.title")}>
+            <span className="text-muted-foreground text-xs">
+              {t("goal.sub")}
+            </span>
+            <GoalPicker />
+          </Section>
+          <Section title={t("prefs.boundaries")}>
+            <Boundaries />
+          </Section>
+        </TabsContent>
+
+        <TabsContent value="me" className="flex flex-col gap-6 pt-2">
+          <Section
+            title={t("settings.profile")}
+            action={
+              <Button size="sm" variant="ghost" onClick={openTinderProfile}>
+                <Icons.RefreshCw /> {t("settings.reimport")}
+              </Button>
+            }
+          >
+            <Card className="text-sm">
+              {profile
+                ? `${profile.name}${profile.lookingFor ? ` · ${profile.lookingFor}` : ""}`
+                : t("settings.noProfile")}
+            </Card>
+          </Section>
+
+          <Section title={t("style.title")}>
+            <StylePicker />
+            {flags.photos ? (
+              <Card>
+                <label
+                  htmlFor="use-photos"
+                  className="flex min-h-10 items-center justify-between gap-3"
+                >
+                  <span className="flex flex-col">
+                    <span className="text-sm font-medium">
+                      {t("style.photos")}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {t("style.photosDesc")}
+                    </span>
+                  </span>
+                  <Switch
+                    id="use-photos"
+                    checked={settings.usePhotos}
+                    onCheckedChange={(usePhotos) =>
+                      void storage.setSettings({ usePhotos })
+                    }
+                  />
+                </label>
+              </Card>
+            ) : null}
+          </Section>
+        </TabsContent>
+
+        <TabsContent value="safety" className="flex flex-col gap-6 pt-2">
+          <Section title={t("settings.automation")}>
+            <ModePicker />
+            <Card className="flex flex-col gap-3">
+              <span className="text-muted-foreground text-xs">
+                {t("settings.actionsDesc")}
+              </span>
+              {ACTION_ROWS.map(
+                ([key, all]) =>
+                  [
+                    key,
+                    all.filter((l) => flags.automation || l !== "auto"),
+                  ] as const,
+              )
+                .filter(([, levels]) => levels.length > 1)
+                .map(([key, levels]) => (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between gap-3"
+                  >
+                    <span className="text-sm">{t(`action.${key}`)}</span>
+                    <Segmented
+                      className="w-44 shrink-0"
+                      label={t(`action.${key}`)}
+                      value={settings.actions[key]}
+                      onChange={(v) => setAction(key, v)}
+                      options={levels.map((l) => [l, t(`level.${l}`)])}
+                    />
+                  </div>
+                ))}
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm">{t("settings.cap")}</span>
                 <Segmented
                   className="w-44 shrink-0"
-                  label={t(`action.${key}`)}
-                  value={settings.actions[key]}
-                  onChange={(v) => setAction(key, v)}
-                  options={levels.map((l) => [l, t(`level.${l}`)])}
+                  label={t("settings.cap")}
+                  value={String(settings.autoSwipeCap)}
+                  onChange={(v) =>
+                    void storage.setSettings({ autoSwipeCap: Number(v) })
+                  }
+                  options={["25", "50", "100"].map((n) => [n, n])}
                 />
               </div>
-            ))}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">{t("settings.cap")}</span>
-            <Segmented
-              className="w-44 shrink-0"
-              label={t("settings.cap")}
-              value={String(settings.autoSwipeCap)}
-              onChange={(v) =>
-                void storage.setSettings({ autoSwipeCap: Number(v) })
-              }
-              options={["25", "50", "100"].map((n) => [n, n])}
-            />
-          </div>
-        </Card>
-      </Section>
+            </Card>
+          </Section>
 
-      <Section title={t("settings.safety")}>
-        <Card className="flex flex-col gap-3">
-          <label
-            htmlFor="pause-everything"
-            className="flex min-h-10 items-center justify-between gap-3"
-          >
-            <span className="flex flex-col">
-              <span className="text-sm font-medium">{t("settings.stop")}</span>
-              <span className="text-muted-foreground text-xs">
-                {t("settings.stopDesc")}
-              </span>
-            </span>
-            <Switch
-              id="pause-everything"
-              checked={paused}
-              onCheckedChange={(on) =>
-                void storage.setAutomation({ paused: on })
-              }
-            />
-          </label>
-          <span className="text-muted-foreground flex items-start gap-2 text-xs">
-            <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
-            {t("settings.shield")}
-          </span>
-        </Card>
-      </Section>
-
-      <Section title={t("settings.preferences")}>
-        <IntentPicker />
-        <GoalPicker />
-        <span className="text-muted-foreground text-xs">
-          {t("prefs.boundaries")}
-        </span>
-        <Boundaries />
-      </Section>
-
-      <Section title={t("style.title")}>
-        <StylePicker />
-        {flags.photos ? (
-          <Card>
-            <label
-              htmlFor="use-photos"
-              className="flex min-h-10 items-center justify-between gap-3"
-            >
-              <span className="flex flex-col">
-                <span className="text-sm font-medium">{t("style.photos")}</span>
-                <span className="text-muted-foreground text-xs">
-                  {t("style.photosDesc")}
+          <Section title={t("settings.safety")}>
+            <Card className="flex flex-col gap-3">
+              <label
+                htmlFor="pause-everything"
+                className="flex min-h-10 items-center justify-between gap-3"
+              >
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium">
+                    {t("settings.stop")}
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("settings.stopDesc")}
+                  </span>
                 </span>
+                <Switch
+                  id="pause-everything"
+                  checked={paused}
+                  onCheckedChange={(on) =>
+                    void storage.setAutomation({ paused: on })
+                  }
+                />
+              </label>
+              <span className="text-muted-foreground flex items-start gap-2 text-xs">
+                <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
+                {t("settings.shield")}
               </span>
-              <Switch
-                id="use-photos"
-                checked={settings.usePhotos}
-                onCheckedChange={(usePhotos) =>
-                  void storage.setSettings({ usePhotos })
-                }
-              />
-            </label>
-          </Card>
-        ) : null}
-      </Section>
+            </Card>
+          </Section>
+        </TabsContent>
 
-      <Section
-        title={t("settings.profile")}
-        action={
-          <Button size="sm" variant="ghost" onClick={openTinderProfile}>
-            <Icons.RefreshCw /> {t("settings.reimport")}
-          </Button>
-        }
-      >
-        <Card className="text-sm">
-          {profile
-            ? `${profile.name}${profile.lookingFor ? ` · ${profile.lookingFor}` : ""}`
-            : t("settings.noProfile")}
-        </Card>
-      </Section>
+        <TabsContent value="app" className="flex flex-col gap-6 pt-2">
+          <Section title={t("account.title")}>
+            <AccountCard />
+          </Section>
 
-      <Section title={t("account.title")}>
-        <AccountCard />
-      </Section>
+          <Section title={t("settings.ai.title")}>
+            <Card>
+              <AiSetup />
+            </Card>
+          </Section>
 
-      <Section title={t("settings.ai.title")}>
-        <Card>
-          <AiSetup />
-        </Card>
-      </Section>
-
-      <Section title={t("settings.language")}>
-        <Segmented
-          label={t("settings.language")}
-          value={locale}
-          onChange={(l) => void setLocale(l)}
-          options={[
-            ["en", "English"],
-            ["ar", "العربية"],
-          ]}
-        />
-      </Section>
-
-      <Section title={t("settings.privacy")}>
-        <span className="text-muted-foreground text-xs">
-          {settings.cloudSync && user
-            ? t("settings.privacySynced")
-            : t("settings.privacyDesc")}
-        </span>
-        <Card>
-          <label
-            htmlFor="cloud-sync"
-            className="flex min-h-10 items-center justify-between gap-3"
-          >
-            <span className="flex flex-col">
-              <span className="text-sm font-medium">{t("settings.sync")}</span>
-              <span className="text-muted-foreground text-xs">
-                {user ? t("settings.syncDesc") : t("settings.syncSignIn")}
-              </span>
-            </span>
-            <Switch
-              id="cloud-sync"
-              disabled={!user}
-              checked={settings.cloudSync && !!user}
-              onCheckedChange={(cloudSync) =>
-                void storage.setSettings({ cloudSync })
-              }
+          <Section title={t("settings.language")}>
+            <Segmented
+              label={t("settings.language")}
+              value={locale}
+              onChange={(l) => void setLocale(l)}
+              options={[
+                ["en", "English"],
+                ["ar", "العربية"],
+              ]}
             />
-          </label>
-        </Card>
-        {wipe ? (
-          <ConfirmInline
-            text={t("settings.wipeWarn")}
-            confirm={t("settings.wipe")}
-            onCancel={() => setWipe(false)}
-            onConfirm={() => void storage.clearAll()}
-          />
-        ) : (
-          <Button
-            variant="outline"
-            className="text-destructive"
-            onClick={() => setWipe(true)}
-          >
-            <Icons.Trash2 /> {t("settings.wipe")}
-          </Button>
-        )}
-      </Section>
+          </Section>
+
+          <Section title={t("settings.privacy")}>
+            <span className="text-muted-foreground text-xs">
+              {settings.cloudSync && user
+                ? t("settings.privacySynced")
+                : t("settings.privacyDesc")}
+            </span>
+            <Card>
+              <label
+                htmlFor="cloud-sync"
+                className="flex min-h-10 items-center justify-between gap-3"
+              >
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium">
+                    {t("settings.sync")}
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {user ? t("settings.syncDesc") : t("settings.syncSignIn")}
+                  </span>
+                </span>
+                <Switch
+                  id="cloud-sync"
+                  disabled={!user}
+                  checked={settings.cloudSync && !!user}
+                  onCheckedChange={(cloudSync) =>
+                    void storage.setSettings({ cloudSync })
+                  }
+                />
+              </label>
+            </Card>
+            {wipe ? (
+              <ConfirmInline
+                text={t("settings.wipeWarn")}
+                confirm={t("settings.wipe")}
+                onCancel={() => setWipe(false)}
+                onConfirm={() => void storage.clearAll()}
+              />
+            ) : (
+              <Button
+                variant="outline"
+                className="text-destructive"
+                onClick={() => setWipe(true)}
+              >
+                <Icons.Trash2 /> {t("settings.wipe")}
+              </Button>
+            )}
+          </Section>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

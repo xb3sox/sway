@@ -795,8 +795,24 @@ describe("flag guards", () => {
     });
   });
 
+  it("retired Manual mode (all off) opens as Copilot", async () => {
+    const { DEFAULT_SETTINGS, normalizeSettings } = await import("./storage");
+    const off = {
+      swipe: "off",
+      chat: "off",
+      followUp: "off",
+      askOut: "off",
+    } as const;
+    expect(
+      normalizeSettings({ ...DEFAULT_SETTINGS, actions: off }).actions,
+    ).toEqual(MODES.copilot);
+    const custom = { ...MODES.copilot, askOut: "off" } as const;
+    expect(
+      normalizeSettings({ ...DEFAULT_SETTINGS, actions: custom }).actions,
+    ).toEqual(custom);
+  });
+
   it("withoutAuto keeps choices that are not auto", () => {
-    expect(withoutAuto(MODES.manual)).toEqual(MODES.manual);
     expect(withoutAuto(MODES.copilot)).toEqual(MODES.copilot);
   });
 });
