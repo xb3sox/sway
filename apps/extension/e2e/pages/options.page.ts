@@ -21,14 +21,14 @@ export class OptionsPage {
     const main = this.main();
 
     await expect(main).toBeVisible();
-    await expect(main.getByRole("link", { name: "Learn more" })).toBeVisible();
-    await expect(main.getByText(/Edit .+ and save to reload\./)).toBeVisible({
+    await expect(main.getByRole("heading", { name: "Sway" })).toBeVisible({
       timeout: 15_000,
     });
   }
 
   signInLink() {
-    return this.page.getByRole("link", { name: "Sign in" });
+    // Header icon and the account card both link to sign-in.
+    return this.page.getByRole("link", { name: "Sign in" }).first();
   }
 
   userMenu() {

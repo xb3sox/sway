@@ -330,5 +330,8 @@
     "pro": "Pro",
     "upgrade": "Get SWAY Cloud",
     "cloudOn": "SWAY Cloud is on: drafts work with no AI setup."
+  },
+  "options": {
+    "description": "SWAY lives in the side panel: click the SWAY icon in your toolbar. Here you can manage your account."
   }
 }

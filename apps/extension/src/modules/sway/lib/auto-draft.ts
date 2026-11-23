@@ -119,7 +119,7 @@ export const sendStatus = (
 
 /**
  * Sends into the open thread. Either the user tapped Send in the panel
- * (outbox, always allowed), or the draft's action is set to auto (their
+ * (outbox, allowed unless paused), or the draft's action is set to auto (their
  * turn, or one follow-up on a quiet thread, not paused). Always: the
  * thread is unflagged, the header matches the URL, the user isn't typing.
  */
@@ -156,6 +156,13 @@ export const sendTick = async (doc: Document) => {
     !c?.excluded
       ? c?.draft?.text
       : null;
+  // Pause everything means no messages: a queued panel send is dropped as
+  // "not sent", never held back and sent once resumed.
+  if (outbox && asked && automation.paused) {
+    await storage.setOutbox({ ...outbox, failed: true });
+    return;
+  }
+
   const text = asked ?? auto;
 
   if (

@@ -9,7 +9,6 @@ import { nextMoves } from "~/modules/sway/lib/learn";
 import { KEYS, storage } from "~/modules/sway/lib/storage";
 
 import "./messaging/ai";
-import "./messaging/hello";
 
 /** Toolbar badge = chats that need the user now (opened chats only). */
 const updateBadge = async () => {

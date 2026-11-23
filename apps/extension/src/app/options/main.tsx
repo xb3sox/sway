@@ -1,38 +1,32 @@
-import { Flag, useBooleanFlagValue } from "@workspace/flags";
-import { useTranslation } from "@workspace/i18n";
-import { cn } from "@workspace/ui";
-import { badgeVariants } from "@workspace/ui-web/badge";
+import { Icons } from "@workspace/ui-web/icons";
 
 import { Layout, render } from "~/modules/common/layout/layout";
-import { Main } from "~/modules/common/main";
-
-const DemoBanner = () => {
-  const { t } = useTranslation("marketing");
-  const demo = useBooleanFlagValue(Flag.DEMO, false);
-
-  if (!demo) {
-    return null;
-  }
-
-  return (
-    <a
-      className={cn(badgeVariants({ variant: "secondary" }))}
-      href="https://www.turbostarter.dev/docs/extension/flags/overview"
-    >
-      {t("featureFlags.demo.banner", { flag: Flag.DEMO })}
-    </a>
-  );
-};
+import { AccountCard } from "~/modules/sway/components/panel/account";
+import { useT } from "~/modules/sway/lib/hooks";
+import { BRAND } from "~/modules/sway/lib/i18n";
 
 const Options = () => {
+  const { t } = useT();
+
   return (
-    <Layout className="p-8">
-      <div className="flex flex-col items-center gap-6">
-        <Main filename="app/options" />
-        <DemoBanner />
+    <main className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
+      <Icons.Logo className="text-primary w-16" />
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{BRAND}</h1>
+        <p className="text-muted-foreground text-sm text-pretty">
+          {t("options.description")}
+        </p>
       </div>
-    </Layout>
+      <div className="w-full text-start">
+        <AccountCard />
+      </div>
+    </main>
   );
 };
 
-render("root", <Options />);
+render(
+  "root",
+  <Layout className="p-8">
+    <Options />
+  </Layout>,
+);
