@@ -9,15 +9,9 @@ import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
 import {
   Card,
   ModePicker,
-  Section,
   Segmented,
 } from "~/modules/sway/components/panel/kit";
-import { ModeDemo } from "~/modules/sway/components/panel/mode-demo";
-import {
-  Boundaries,
-  GoalPicker,
-  StylePicker,
-} from "~/modules/sway/components/panel/prefs";
+import { GoalPicker, StylePicker } from "~/modules/sway/components/panel/prefs";
 import {
   openChat,
   openTinderProfile,
@@ -25,12 +19,11 @@ import {
 import {
   useProfile,
   useSetLocale,
-  useSettings,
   useT,
   useTinderOpen,
 } from "~/modules/sway/lib/hooks";
 import { PLATFORM } from "~/modules/sway/lib/i18n";
-import { modeOf, storage } from "~/modules/sway/lib/storage";
+import { storage } from "~/modules/sway/lib/storage";
 import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
 
 const STEPS = ["welcome", "connect", "prefs", "style", "mode"] as const;
@@ -74,9 +67,6 @@ export const FirstRun = () => {
           <>
             <Title title={t("onb.prefs.title")} sub={t("onb.prefs.sub")} />
             <GoalPicker />
-            <Section title={t("prefs.boundaries")}>
-              <Boundaries />
-            </Section>
           </>
         ) : null}
         {name === "style" ? (
@@ -88,7 +78,7 @@ export const FirstRun = () => {
         {name === "mode" ? (
           <>
             <Title title={t("onb.mode.title")} sub={t("onb.mode.sub")} />
-            <ModeStep />
+            <ModePicker />
           </>
         ) : null}
       </div>
@@ -109,19 +99,6 @@ export const FirstRun = () => {
         </Button>
       </div>
     </div>
-  );
-};
-
-/** The chosen mode, played as a tiny chat above the two cards. */
-const ModeStep = () => {
-  const { actions } = useSettings();
-  const mode = modeOf(actions);
-  const shown = mode === "custom" ? "copilot" : mode;
-  return (
-    <>
-      <ModeDemo key={shown} mode={shown} />
-      <ModePicker />
-    </>
   );
 };
 

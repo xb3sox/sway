@@ -24,7 +24,8 @@ const openTinder = async (path: string) => {
 
 export const openChat = (matchId?: string) => {
   if (matchId) void storage.setOpening({ matchId, at: Date.now() });
-  void openTinder(matchId ? `/app/messages/${matchId}` : "/app/messages");
+  // Tinder web has no bare /app/messages page: chats live in the side list.
+  void openTinder(matchId ? `/app/messages/${matchId}` : "/app/recs");
 };
 
 /** Opens the swipe stack (where Tinder's own Boost button is). */

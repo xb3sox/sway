@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { momentOf } from "./ai";
-import { learnStyle, memoryPrompt } from "./learn";
+import { learnStyle, memoryPrompt, sparked } from "./learn";
+import { flavorOf } from "./storage";
 
 import type { Conversation, Message } from "./storage";
 
@@ -92,5 +93,40 @@ describe("momentOf", () => {
     expect(moment).toContain("3 days old");
     expect(moment).toContain("Saturday");
     expect(moment).toContain("Bateel");
+  });
+});
+
+describe("sparked", () => {
+  it("keeps the user's messages that got a long or curious reply", () => {
+    const chat: Conversation = {
+      matchId: "9",
+      name: "M9",
+      updatedAt: 9,
+      messages: [
+        { role: "me", content: "you look like a hiker, true?" },
+        { role: "them", content: "ok" },
+        { role: "me", content: "what's the best trail near you" },
+        {
+          role: "them",
+          content:
+            "oh there's this one up north with a lake at the top, so good",
+        },
+        { role: "me", content: "i make the best pancakes" },
+        { role: "them", content: "prove it?" },
+      ],
+    };
+    expect(sparked([chat])).toEqual([
+      "what's the best trail near you",
+      "i make the best pancakes",
+    ]);
+  });
+});
+
+describe("flavorOf", () => {
+  it("keeps new flavors and maps old tones", () => {
+    expect(flavorOf("spicy")).toBe("spicy");
+    expect(flavorOf("witty")).toBe("funny");
+    expect(flavorOf("respectful")).toBe("mine");
+    expect(flavorOf("nope")).toBe("mine");
   });
 });

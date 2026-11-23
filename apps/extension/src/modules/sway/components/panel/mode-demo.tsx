@@ -6,6 +6,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { useT } from "~/modules/sway/lib/hooks";
 
+import type { ReactNode } from "react";
 import type { Mode } from "~/modules/sway/lib/storage";
 
 type DemoText =
@@ -41,7 +42,9 @@ const SCRIPT: Record<Mode, Item[]> = {
   ],
 };
 
-const FRAME_MS = 1400;
+const FRAME_MS = 1600;
+/** Incoming messages show typing dots this long first. */
+const TYPING_MS = 650;
 /** Frames the finished chat stays on screen before it replays. */
 const HOLD = 2;
 
@@ -84,9 +87,24 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
   return (
     <div
       aria-hidden
-      className="bg-muted/40 relative h-60 overflow-hidden rounded-2xl border p-3"
+      className="bg-muted/40 flex h-64 flex-col overflow-hidden rounded-2xl border"
     >
-      <ol className="flex h-full flex-col justify-end gap-1.5">
+      {/* A tiny chat header, so it reads as a phone at a glance. */}
+      <div className="bg-background/70 flex items-center gap-2 border-b px-3 py-2">
+        <span className="bg-primary/15 text-primary flex size-6 items-center justify-center rounded-full text-[11px] font-semibold">
+          {t("demo.name").slice(0, 1)}
+        </span>
+        <span className="text-xs font-medium">{t("demo.name")}</span>
+        <span className="text-primary ms-auto flex items-center gap-1 text-[10px] font-medium">
+          {mode === "copilot" ? (
+            <Icons.Zap className="size-3" />
+          ) : (
+            <Icons.Bot className="size-3" />
+          )}
+          {t(`mode.${mode}`)}
+        </span>
+      </div>
+      <ol className="flex flex-1 flex-col justify-end gap-1.5 p-3">
         <AnimatePresence initial={false} mode="popLayout">
           {visible.map((item) => (
             <motion.li
@@ -101,12 +119,48 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
                 item.kind === "ask" && "max-w-none self-stretch",
               )}
             >
-              <Bubble item={item} text={t(item.text)} tapping={tapping} />
+              {(item.kind === "them" || item.kind === "bot") && !reduce ? (
+                <Typed>
+                  <Bubble item={item} text={t(item.text)} tapping={tapping} />
+                </Typed>
+              ) : (
+                <Bubble item={item} text={t(item.text)} tapping={tapping} />
+              )}
             </motion.li>
           ))}
         </AnimatePresence>
       </ol>
     </div>
+  );
+};
+
+/** Three dots first, then the message: someone is typing. */
+const Typed = ({ children }: { children: ReactNode }) => {
+  const [typing, setTyping] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setTyping(false), TYPING_MS);
+    return () => clearTimeout(id);
+  }, []);
+  return typing ? (
+    <span className="bg-background inline-flex gap-1 rounded-2xl px-3 py-2.5 shadow-xs">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="bg-muted-foreground/60 size-1.5 rounded-full"
+          animate={{ y: [0, -3, 0], opacity: [0.5, 1, 0.5] }}
+          transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.12 }}
+        />
+      ))}
+    </span>
+  ) : (
+    <motion.span
+      className="block"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+    >
+      {children}
+    </motion.span>
   );
 };
 

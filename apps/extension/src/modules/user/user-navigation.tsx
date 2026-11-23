@@ -169,7 +169,7 @@ export const UserNavigation = memo<UserNavigationProps>(
                 )}
               </Avatar>
 
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <div className="grid flex-1 text-start text-sm leading-tight">
                 <span className="truncate font-medium">
                   {organization ? organization.name : t("account.personal")}
                 </span>
@@ -211,7 +211,7 @@ export const UserNavigation = memo<UserNavigationProps>(
                 </AvatarFallback>
               </Avatar>
 
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <div className="grid flex-1 text-start text-sm leading-tight">
                 {user.name && (
                   <span className="truncate font-medium">{user.name}</span>
                 )}

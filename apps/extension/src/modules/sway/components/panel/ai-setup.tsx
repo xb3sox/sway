@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import { cn } from "@workspace/ui";
-import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
@@ -36,7 +35,6 @@ import type {
   PresetId,
   Provider,
   ProviderConfig,
-  Tier,
 } from "~/modules/sway/lib/providers";
 import type { Settings } from "~/modules/sway/lib/storage";
 
@@ -115,95 +113,136 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     setOpen(id);
   };
 
+  const tested = Object.keys(results).length > 0;
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2" role="status">
-        <span className="flex items-center gap-1.5 text-sm">
+      {/* One answer first: is there an AI SWAY can use right now? */}
+      <div
+        role="status"
+        className={cn(
+          "flex items-center gap-3 rounded-xl border p-3",
+          working
+            ? "border-success/40 bg-success/10"
+            : tested && !busy
+              ? "border-destructive/40 bg-destructive/10"
+              : "bg-muted/40",
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-lg",
+            working
+              ? "bg-success text-success-foreground"
+              : tested && !busy
+                ? "bg-destructive text-destructive-foreground"
+                : "bg-muted text-muted-foreground",
+          )}
+        >
           {busy ? (
-            <Icons.Loader2 className="text-muted-foreground size-4 animate-spin" />
+            <Icons.Loader2 className="size-4 animate-spin" />
           ) : working ? (
-            <Icons.Check className="size-4 text-emerald-500" />
-          ) : Object.keys(results).length ? (
-            <Icons.X className="text-destructive size-4" />
+            <Icons.Check className="size-4" />
+          ) : tested ? (
+            <Icons.X className="size-4" />
+          ) : (
+            <Icons.Sparkles className="size-4" />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium">
+            {busy
+              ? t("onb.ai.checking")
+              : working
+                ? t("ai.using", { name: nameOf(working, t) })
+                : tested
+                  ? t("ai.none")
+                  : t("ai.pick")}
+          </span>
+          {!busy && tested && !working ? (
+            <span className="text-muted-foreground text-xs">
+              {t("ai.noneHint")}
+            </span>
           ) : null}
-          {busy
-            ? t("onb.ai.checking")
-            : working
-              ? t("ai.using", { name: nameOf(working, t) })
-              : Object.keys(results).length
-                ? t("ai.none")
-                : t("ai.pick")}
         </span>
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
           disabled={busy}
           onClick={() => void testAll()}
         >
-          {t("ai.testAll")}
+          <Icons.RefreshCw className={cn(busy && "animate-spin")} />
+          {t("settings.test")}
         </Button>
       </div>
 
-      <Select
-        value={settings.aiProvider}
-        items={[
-          { value: "auto", label: t("ai.autoOrder") },
-          ...shown.map((p) => ({ value: p, label: nameOf(p, t) })),
-        ]}
-        onValueChange={(v) => v && void storage.setSettings({ aiProvider: v })}
-      >
-        <SelectTrigger className="w-full" aria-label={t("ai.use")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="auto">{t("ai.autoOrder")}</SelectItem>
-          {shown.map((p) => (
-            <SelectItem key={p} value={p}>
-              {nameOf(p, t)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <ol className="flex flex-col gap-2" aria-label={t("ai.order")}>
-        {shown.map((p, i) => (
+      <ul className="flex flex-col gap-2" aria-label={t("ai.order")}>
+        {shown.map((p) => (
           <ProviderRow
             key={p}
             provider={p}
-            first={i === 0}
-            last={i === shown.length - 1}
             result={results[p]}
             open={open === p}
             setUp={isSetUp(p, settings, cloudAi)}
             accessUrl={isPreset(p) ? urlOf(p, settings) : undefined}
             onToggle={() => setOpen(open === p ? null : p)}
-            onMove={(by) => move(p, by)}
             onTest={() => void test(p)}
           />
         ))}
-      </ol>
+      </ul>
 
-      {addable.length ? (
+      {addable.length ? <AddProvider ids={addable} onAdd={add} /> : null}
+
+      <Advanced shown={shown} onMove={move} />
+    </div>
+  );
+};
+
+/** "Add an AI": one button; the choices (free first) open under it. */
+const AddProvider = ({
+  ids,
+  onAdd,
+}: {
+  ids: PresetId[];
+  onAdd: (id: PresetId) => Promise<void>;
+}) => {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        variant="outline"
+        className="border-dashed"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Icons.Plus /> {t("ai.add")}
+      </Button>
+      {open ? (
         <div className="flex flex-col gap-2">
-          <span className="text-muted-foreground text-xs">{t("ai.add")}</span>
           {(["free", "paid", "local"] as const).map((tier) => {
-            const ids = addable.filter((id) => PRESETS[id].tier === tier);
-            return ids.length ? (
-              <div key={tier} className="flex flex-wrap items-center gap-1.5">
-                <span className="text-muted-foreground w-14 text-xs">
+            const list = ids.filter((id) => PRESETS[id].tier === tier);
+            return list.length ? (
+              <div key={tier} className="flex flex-col gap-1.5">
+                <span className="text-muted-foreground text-xs">
                   {t(`ai.tier.${tier}`)}
                 </span>
-                {ids.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="hover:border-primary rounded-full border px-2.5 py-0.5 text-xs"
-                    onClick={() => void add(id)}
-                  >
-                    <Icons.Plus className="me-1 inline size-3" />
-                    {PRESETS[id].name}
-                  </button>
-                ))}
+                <div className="flex flex-wrap gap-1.5">
+                  {list.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="hover:border-primary bg-card min-h-9 rounded-full border px-3 text-xs font-medium"
+                      onClick={() => {
+                        setOpen(false);
+                        void onAdd(id);
+                      }}
+                    >
+                      {PRESETS[id].name}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : null;
           })}
@@ -213,28 +252,97 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   );
 };
 
+/** Power users only: pin one AI, or change the fallback order. */
+const Advanced = ({
+  shown,
+  onMove,
+}: {
+  shown: Provider[];
+  onMove: (p: Provider, by: -1 | 1) => void;
+}) => {
+  const { t } = useT();
+  const settings = useSettings();
+  return (
+    <details className="group">
+      <summary className="text-muted-foreground hover:text-foreground flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-xs">
+        <Icons.ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+        {t("ai.advanced")}
+      </summary>
+      <div className="flex flex-col gap-3 pt-1">
+        <Select
+          value={settings.aiProvider}
+          items={[
+            { value: "auto", label: t("ai.autoOrder") },
+            ...shown.map((p) => ({ value: p, label: nameOf(p, t) })),
+          ]}
+          onValueChange={(v) =>
+            v && void storage.setSettings({ aiProvider: v })
+          }
+        >
+          <SelectTrigger className="w-full" aria-label={t("ai.use")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="auto">{t("ai.autoOrder")}</SelectItem>
+            {shown.map((p) => (
+              <SelectItem key={p} value={p}>
+                {nameOf(p, t)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <ol className="flex flex-col gap-1">
+          {shown.map((p, i) => {
+            const name = nameOf(p, t);
+            return (
+              <li key={p} className="flex min-h-9 items-center gap-2 text-sm">
+                <span className="text-muted-foreground w-4 text-xs tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="flex-1 truncate">{name}</span>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  disabled={i === 0}
+                  aria-label={t("ai.up", { name })}
+                  onClick={() => onMove(p, -1)}
+                >
+                  <Icons.ArrowUp />
+                </Button>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  disabled={i === shown.length - 1}
+                  aria-label={t("ai.down", { name })}
+                  onClick={() => onMove(p, 1)}
+                >
+                  <Icons.ArrowDown />
+                </Button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </details>
+  );
+};
+
 const ProviderRow = ({
   provider: p,
-  first,
-  last,
   result,
   open,
   setUp,
   accessUrl,
   onToggle,
-  onMove,
   onTest,
 }: {
   provider: Provider;
-  first: boolean;
-  last: boolean;
   result?: Result;
   open: boolean;
   setUp: boolean;
   /** A hosted provider's site, asked for inside the Test click. */
   accessUrl?: string;
   onToggle: () => void;
-  onMove: (by: -1 | 1) => void;
   onTest: () => void;
 }) => {
   const { t } = useT();
@@ -243,21 +351,17 @@ const ProviderRow = ({
 
   return (
     <li className="bg-card rounded-xl border">
-      <div className="flex min-h-11 items-center gap-1 ps-3 pe-1">
+      <div className="flex min-h-12 items-center">
         <button
           type="button"
-          className="flex flex-1 items-center gap-2 py-2 text-start"
+          className="flex flex-1 items-center gap-3 px-3 py-2 text-start"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
         >
+          <StatusDot result={result} setUp={setUp} />
           <span className="flex flex-1 flex-col">
-            <span className="flex items-center gap-1.5 text-sm font-medium">
-              {name}
-              <Badge variant="secondary" className="text-[10px]">
-                {t(`ai.tier.${tierOf(p)}`)}
-              </Badge>
-            </span>
+            <span className="text-sm font-medium">{name}</span>
             <StatusLine result={result} setUp={setUp} />
           </span>
           <Icons.ChevronDown
@@ -267,24 +371,6 @@ const ProviderRow = ({
             )}
           />
         </button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          disabled={first}
-          aria-label={t("ai.up", { name })}
-          onClick={() => onMove(-1)}
-        >
-          <Icons.ArrowUp />
-        </Button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          disabled={last}
-          aria-label={t("ai.down", { name })}
-          onClick={() => onMove(1)}
-        >
-          <Icons.ArrowDown />
-        </Button>
       </div>
 
       {open ? (
@@ -318,6 +404,25 @@ const ProviderRow = ({
     </li>
   );
 };
+
+/** Green = works, red = failed, grey = not checked yet. */
+const StatusDot = ({ result, setUp }: { result?: Result; setUp: boolean }) => (
+  <span
+    aria-hidden
+    className={cn(
+      "size-2 shrink-0 rounded-full",
+      result === "busy"
+        ? "bg-muted-foreground/50 animate-pulse"
+        : result?.ok
+          ? "bg-success"
+          : result
+            ? "bg-destructive"
+            : setUp
+              ? "bg-muted-foreground/40"
+              : "border-muted-foreground/40 border",
+    )}
+  />
+);
 
 const StatusLine = ({ result, setUp }: { result?: Result; setUp: boolean }) => {
   const { t } = useT();
@@ -587,9 +692,6 @@ const FieldInput = ({
     </div>
   );
 };
-
-const tierOf = (p: Provider): Tier =>
-  isPreset(p) ? PRESETS[p].tier : p === "cloud" ? "paid" : "local";
 
 const nameOf = (
   p: Provider,

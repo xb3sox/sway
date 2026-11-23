@@ -118,7 +118,26 @@ export const learnOpeners = (conversations: Conversation[]): OpenerStats => {
   };
 };
 
-/** Prompt lines that make drafts sound like the user and reuse what worked. */
+/**
+ * The user's messages that got a lively answer: a long reply, or one that
+ * asked something back. What lands, not just what was said.
+ */
+export const sparked = (conversations: Conversation[], max = 3): string[] =>
+  conversations
+    .flatMap((c) =>
+      c.messages.flatMap((m, i) => {
+        const next = c.messages[i + 1];
+        const lively =
+          next?.role === "them" &&
+          (words(next.content) >= 10 || /[?؟]/.test(next.content));
+        const text = m.content.trim();
+        return m.role === "me" && lively && text.length > 8 && text.length < 140
+          ? [text]
+          : [];
+      }),
+    )
+    .slice(-max);
+
 /** Prompt lines that make drafts sound like the user and reuse what worked.
  * Examples come only in the chat's language: English samples pull an
  * Arabic draft into English, and the other way round. */
@@ -132,6 +151,7 @@ export const memoryPrompt = (
     !lang || ARABIC.test(text) === (lang === "ar");
   const examples = style?.examples.filter(sameLanguage) ?? [];
   const winners = openers.winners.filter(sameLanguage);
+  const sparks = sparked(conversations).filter(sameLanguage);
   const emoji = !style
     ? ""
     : style.emojiShare > 0.3
@@ -171,6 +191,9 @@ export const memoryPrompt = (
       : "",
     winners.length
       ? `Openers of the user's that got replies:\n${winners.map((e) => `- ${e}`).join("\n")}`
+      : "",
+    sparks.length
+      ? `Messages of the user's that got lively replies (do more of this):\n${sparks.map((e) => `- ${e}`).join("\n")}`
       : "",
   ]
     .filter(Boolean)

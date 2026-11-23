@@ -10,6 +10,11 @@
 }
 
 /* SWAY: Arabic UI swaps in the Arabic typeface. */
+/* RTL: "open elsewhere" arrows point the reading way. */
+[dir="rtl"] .lucide-external-link {
+  transform: scaleX(-1);
+}
+
 :lang(ar) {
   --font-sans: "IBM Plex Sans Arabic", sans-serif;
   letter-spacing: 0;

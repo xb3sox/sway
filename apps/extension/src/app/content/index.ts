@@ -1,10 +1,8 @@
 import "~/lib/jitless";
-
 import { defineContentScript } from "wxt/utils/define-content-script";
 
 import { logger } from "@workspace/shared/logger";
 
-import { detectFlags, withTriage } from "~/modules/sway/lib/analyze";
 import {
   autoDraftTick,
   followOpening,
@@ -17,7 +15,6 @@ import {
   isExplorePage,
   isHubPage,
 } from "~/modules/sway/lib/hubs";
-import { translatorFor } from "~/modules/sway/lib/i18n";
 import {
   isTinderSettingsPage,
   readTinderPrefs,
@@ -25,7 +22,6 @@ import {
 import { storage } from "~/modules/sway/lib/storage";
 import { cardTraits } from "~/modules/sway/lib/taste";
 import {
-  decorateMatchList,
   isConversationPage,
   isCardOpen,
   isOwnProfilePage,
@@ -51,14 +47,21 @@ const BUTTON_SIGNAL: Record<string, Signal> = {
 
 const cardText = () => stackText(document);
 
-/** Runs `tick` every `ms`, forever, logging (not dying on) failures. */
+/**
+ * False once the extension was reloaded or updated: this old copy of the
+ * script is orphaned and every extension API throws "context invalidated".
+ */
+const alive = () => Boolean(chrome.runtime?.id);
+
+/** Runs `tick` every `ms` while the extension lives, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
   void (async () => {
-    for (;;) {
+    while (alive()) {
       await new Promise((r) => setTimeout(r, ms));
-      await tick().catch((error: unknown) =>
-        logger.warn(`[sway] ${name} failed`, error),
-      );
+      if (!alive()) return; // reloaded: the new copy takes over, quietly
+      await tick().catch((error: unknown) => {
+        if (alive()) logger.warn(`[sway] ${name} failed`, error);
+      });
     }
   })();
 };
@@ -77,34 +80,13 @@ export default defineContentScript({
 
     every(20_000, "auto-draft", autoDraftTick);
 
-    // Mirror tinder's match/chat list, then badge it: scam / draft ready / date.
+    // Mirror tinder's match/chat list. Tinder's own UI stays untouched:
+    // everything SWAY knows shows in the side panel, never on the page.
+    for (const el of document.querySelectorAll("[data-sway-badge]"))
+      el.remove();
     every(2000, "list", async () => {
       await followOpening(document);
       await syncMatchList(document);
-      const [conversations, { locale }] = await Promise.all([
-        storage.getConversations(),
-        storage.getSettings(),
-      ]);
-      const t = await translatorFor(locale);
-      const byId = new Map(
-        conversations.map((c) => [c.matchId, withTriage(c)]),
-      );
-
-      decorateMatchList(document, (id, preview) => {
-        const c = byId.get(id);
-        // Not synced yet: scan tinder's preview line, warn before you open it.
-        if (!c)
-          return detectFlags(preview).length
-            ? { text: `🛡 ${t("inbox.scam")}`, tone: "danger" }
-            : null;
-        if (c.flags?.length)
-          return { text: `🛡 ${t("inbox.scam")}`, tone: "danger" };
-        if (c.date?.stage === "confirmed")
-          return { text: `📅 ${t("inbox.dateConfirmed")}`, tone: "success" };
-        if (c.draft)
-          return { text: `✨ ${t("inbox.draftReady")}`, tone: "primary" };
-        return null;
-      });
     });
 
     // Onboarding import: the user's own profile page → goal + preferences (read-only).

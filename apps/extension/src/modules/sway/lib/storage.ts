@@ -66,8 +66,8 @@ export interface Settings {
   ollamaUrl: string;
   ollamaModel: string;
   locale: "en" | "ar";
-  /** Chat style; "mine" = copy the user's own messages (learned). */
-  tone: "mine" | "confident" | "friendly" | "witty" | "respectful";
+  /** Drafts always sound like the user; a flavor adds a mood on top ("mine" = none). */
+  tone: Flavor;
   /** The goal: what the user is looking for. */
   intent: "casual" | "serious" | "open";
   /** The goal in the user's own words (optional), for swipes and drafts. */
@@ -223,12 +223,43 @@ export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
   status: "idle",
 };
 
+/** A mood on top of the user's own voice. */
+export const FLAVORS = [
+  "mine",
+  "playful",
+  "flirty",
+  "spicy",
+  "funny",
+  "romantic",
+  "confident",
+  "chill",
+] as const;
+export type Flavor = (typeof FLAVORS)[number];
+
+/** Tones from older versions, mapped to today's flavors. */
+const LEGACY_TONE: Record<string, Flavor> = {
+  friendly: "chill",
+  witty: "funny",
+  respectful: "mine",
+};
+
+export const flavorOf = (tone: string): Flavor =>
+  FLAVORS.find((f) => f === tone) ?? LEGACY_TONE[tone] ?? "mine";
+
 export interface Stats {
   /** Last drafts the user rejected — the AI is told not to write like this. */
   disliked: string[];
+  /** Drafts the user rewrote before sending (what SWAY wrote → what they sent). */
+  edits: Array<{ from: string; to: string }>;
+  /** Which of the three options the user sends: direct, playful, warm. */
+  angles: [number, number, number];
 }
 
-export const DEFAULT_STATS: Stats = { disliked: [] };
+export const DEFAULT_STATS: Stats = {
+  disliked: [],
+  edits: [],
+  angles: [0, 0, 0],
+};
 
 export type ActivityKind =
   | "like"
@@ -472,6 +503,28 @@ export const storage = {
       draft: undefined,
     }));
   },
+  /** Learns from a send: which option the user picked, and how they edited it. */
+  learnFromSend: (draft: Conversation["draft"], sent: string) =>
+    serial(async () => {
+      if (!draft) return;
+      const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
+      const pick = draft.options?.indexOf(sent) ?? -1;
+      const angles: Stats["angles"] = [...stats.angles];
+      if (pick >= 0 && pick < 3) angles[pick] = (angles[pick] ?? 0) + 1;
+      // A real rewrite, not a typo fix: worth learning from.
+      const options = draft.options ?? [draft.text];
+      const edited =
+        pick < 0 &&
+        !options.includes(sent) &&
+        sent.trim() !== draft.text.trim();
+      await set(KEYS.stats, {
+        ...stats,
+        angles,
+        edits: edited
+          ? [...stats.edits, { from: draft.text, to: sent }].slice(-5)
+          : stats.edits,
+      });
+    }),
   /** Date confirmed: advance the thread and count it toward the goal. */
   confirmDate: async (matchId: string) => {
     let name = "";
@@ -585,6 +638,7 @@ export const normalizeSettings = (settings: Settings): Settings => {
     ...ai,
     // Settings saved before a pick existed get its default.
     prefs: { ...DEFAULT_PREFS, ...ai.prefs },
+    tone: flavorOf(ai.tone),
     actions: allOff ? MODES.copilot : ai.actions,
   };
 };

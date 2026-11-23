@@ -312,56 +312,6 @@ export const readMatchList = (doc: Document): ListEntry[] =>
     })
     .filter((e) => e.matchId && e.name);
 
-export type ListBadge = {
-  text: string;
-  tone: "danger" | "primary" | "success";
-} | null;
-
-const BADGE_COLORS = {
-  danger: "#ef4444",
-  primary: "#8b5cf6",
-  success: "#10b981",
-} as const;
-
-/**
- * Puts a small SWAY badge on each chat in tinder's own message list
- * (scam / draft ready / date), so the list itself shows what needs you.
- * Idempotent: one badge per link, updated in place.
- */
-export const decorateMatchList = (
-  doc: Document,
-  badgeFor: (matchId: string, preview: string) => ListBadge,
-) => {
-  for (const link of doc.querySelectorAll<HTMLAnchorElement>(
-    'a[href^="/app/messages/"]',
-  )) {
-    const host = link.querySelector('[id^="link-description-"]');
-    if (!host) continue;
-
-    let el = host.querySelector<HTMLSpanElement>("[data-sway-badge]");
-    // Preview text without our own badge: lets unsynced chats be scanned too.
-    const preview = [...host.childNodes]
-      .filter((n) => n !== el)
-      .map((n) => n.textContent ?? "")
-      .join(" ");
-    const badge = badgeFor(tinderMatchId(link.href), preview);
-
-    if (!badge) {
-      el?.remove();
-      continue;
-    }
-
-    if (!el) {
-      el = doc.createElement("span");
-      el.dataset.swayBadge = "";
-      host.prepend(el);
-    }
-
-    if (el.textContent !== badge.text) el.textContent = badge.text;
-    el.style.cssText = `display:inline-block;margin-bottom:2px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:16px;color:#fff;background:${BADGE_COLORS[badge.tone]}`;
-  }
-};
-
 /** What the opened card's markup says beyond its text. */
 export interface CardSignals {
   /** Tinder's blue "Verified!" badge (photo verified). */

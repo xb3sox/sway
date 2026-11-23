@@ -4,6 +4,13 @@ import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui-web/select";
 import { Switch } from "@workspace/ui-web/switch";
 
 import {
@@ -16,6 +23,7 @@ import {
   flagText,
   useNav,
 } from "~/modules/sway/components/panel/kit";
+import { FLAVOR_EMOJI } from "~/modules/sway/components/panel/prefs";
 import { checkPhoto, openChat } from "~/modules/sway/components/panel/shared";
 import { draftFor, generateInsight } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
@@ -38,14 +46,15 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
-import { storage } from "~/modules/sway/lib/storage";
+import { FLAVORS, storage } from "~/modules/sway/lib/storage";
 
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
-import type { Conversation } from "~/modules/sway/lib/storage";
+import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
 export const sendNow = async (c: Conversation, text: string) => {
+  void storage.learnFromSend(c.draft, text);
   await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
   openChat(c.matchId);
 };
@@ -196,6 +205,7 @@ const Thread = ({ c }: { c: Conversation }) => {
           .map((m, i) => (
             <li
               key={i}
+              dir="auto"
               className={cn(
                 "max-w-[85%] rounded-2xl px-3 py-2 text-sm break-words",
                 m.role === "me"
@@ -311,8 +321,11 @@ const SendState = ({ c }: { c: Conversation }) => {
 const Suggestion = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const justSent = sentRecently(useActivity(), c.name);
+  const { tone } = useSettings();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // This chat's mood: starts at the user's default, one tap to re-draft.
+  const [flavor, setFlavor] = useState<Flavor>(tone);
   const [text, setText] = useState(c.draft?.text ?? "");
   const [synced, setSynced] = useState(c.draft?.text);
   // A new draft (regenerated / auto-drafted) replaces what's in the box.
@@ -321,11 +334,11 @@ const Suggestion = ({ c }: { c: Conversation }) => {
     setText(c.draft?.text ?? "");
   }
 
-  const draft = async () => {
+  const draft = async (mood: Flavor = flavor) => {
     setBusy(true);
     setFailed(false);
     try {
-      const result = await draftFor(c, "auto", undefined, true);
+      const result = await draftFor(c, "auto", undefined, true, mood);
       if (result.text)
         await storage.setDraft(
           c.matchId,
@@ -387,6 +400,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
             <button
               key={option}
               type="button"
+              dir="auto"
               role="radio"
               aria-checked={text === option}
               onClick={() => setText(option)}
@@ -403,6 +417,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
         </div>
       ) : null}
       <textarea
+        dir="auto"
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={3}
@@ -410,6 +425,35 @@ const Suggestion = ({ c }: { c: Conversation }) => {
         className="border-input focus-visible:ring-ring/50 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
       />
       <div className="flex items-center gap-1">
+        <Select
+          value={flavor}
+          items={FLAVORS.map((f) => ({
+            value: f,
+            label: `${FLAVOR_EMOJI[f]} ${t(`style.${f}`)}`,
+          }))}
+          onValueChange={(v) => {
+            if (!v) return;
+            setFlavor(v);
+            void draft(v);
+          }}
+        >
+          <SelectTrigger
+            size="sm"
+            className="h-10 w-auto gap-1 border-0 px-2 shadow-none"
+            aria-label={t("style.flavor")}
+            title={t("style.flavor")}
+            disabled={busy}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FLAVORS.map((f) => (
+              <SelectItem key={f} value={f}>
+                {FLAVOR_EMOJI[f]} {t(`style.${f}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button
           size="icon"
           variant="ghost"
@@ -427,7 +471,9 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           className="size-10"
           disabled={busy}
           onClick={() =>
-            void storage.dislikeDraft(c.matchId, c.draft!.text).then(draft)
+            void storage
+              .dislikeDraft(c.matchId, c.draft!.text)
+              .then(() => draft())
           }
           aria-label={t("chat.dislike")}
           title={t("chat.dislike")}

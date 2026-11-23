@@ -8,12 +8,12 @@ import {
 import { dateReady, memoryPrompt } from "./learn";
 import { authHeaders, chainOf, chat, listModels, postJson } from "./llm";
 import { baseUrlOf, isPreset } from "./providers";
-import { storage } from "./storage";
+import { flavorOf, storage } from "./storage";
 
 import type { AskWay } from "./ask";
 import type { ChatLanguage, Dialect } from "./language";
 import type { PresetId } from "./providers";
-import type { Conversation, Insight, Settings } from "./storage";
+import type { Conversation, Flavor, Insight, Settings } from "./storage";
 
 export { chat } from "./llm";
 
@@ -237,12 +237,19 @@ export const withoutSlop = async (
  * Shared preamble: who the user is (imported profile), how they write
  * (learned from their sent messages), what worked, and hard boundaries.
  */
-const TONE = {
-  confident: "confident and smooth",
-  friendly: "friendly and casual",
-  witty: "witty and playful",
-  respectful: "respectful and balanced",
-} as const;
+/** Each flavor adds a mood on top of the user's own voice. */
+const FLAVOR: Record<Exclude<Flavor, "mine">, string> = {
+  playful: "playful and light, a little teasing",
+  flirty: "flirty and warm, with a compliment or a wink when it fits",
+  spicy:
+    "bold and cheeky: confident teasing and light innuendo, still classy. Never explicit or crude; if they keep it neutral, dial it down",
+  funny: "funny: a light joke or a witty twist, never at their expense",
+  romantic: "sweet and romantic, sincere without being cheesy",
+  confident: "confident and direct, calm, no over-explaining",
+  chill: "chill and easygoing, low effort, relaxed",
+};
+
+const ANGLE_NAME = ["direct", "playful", "warm"] as const;
 
 const INTENT = {
   casual: "something casual",
@@ -253,6 +260,8 @@ const INTENT = {
 const voiceSystem = async (
   extra: string,
   language: ChatLanguage,
+  /** A flavor for this draft only (the chat screen's quick switch). */
+  flavorFor?: Flavor,
 ): Promise<string> => {
   const [
     { tone, intent, goalNote, boundaries, styleNotes },
@@ -266,6 +275,8 @@ const voiceSystem = async (
     storage.getStats(),
   ]);
   const arabic = language.lang === "ar";
+  const flavor = flavorFor ?? flavorOf(tone);
+  const favorite = stats.angles.indexOf(Math.max(...stats.angles));
 
   return [
     "You are SWAY, a dating companion helping the user in a real conversation.",
@@ -286,10 +297,16 @@ const voiceSystem = async (
     goalNote.trim()
       ? `In the user's own words (never quote it): ${goalNote.trim().slice(0, 200)}`
       : "",
-    tone === "mine"
-      ? "Match the user's own way of writing shown below (length, emoji), in this chat's language."
-      : `Tone: ${TONE[tone] ?? "warm"}.`,
+    // The user's own voice is always the base; a flavor only sets the mood.
+    "Sound like the user: match their way of writing shown below (length, emoji, words), in this chat's language.",
+    flavor === "mine" ? "" : `Mood for this message: ${FLAVOR[flavor]}.`,
     memoryPrompt(conversations, language.lang),
+    stats.edits.length
+      ? `Drafts the user rewrote before sending. Learn what they changed:\n${stats.edits.map((e) => `- "${e.from}" → "${e.to}"`).join("\n")}`
+      : "",
+    stats.angles[favorite]! >= 3
+      ? `Of three options, the user usually sends the ${ANGLE_NAME[favorite]} one.`
+      : "",
     styleNotes.trim()
       ? `The user's own notes on how to write. Follow them; they win over everything above about style:\n${styleNotes.trim().slice(0, 500)}`
       : "",
@@ -419,6 +436,8 @@ export const draftFor = async (
   plan?: string,
   /** Three different options instead of one (the chat screen). */
   many = false,
+  /** A flavor for this draft only, instead of the user's default. */
+  flavor?: Flavor,
 ): Promise<{ text: string; kind?: AskWay; options?: string[] }> => {
   let c = thread;
   // Opt-in: an opener may mention what their photo shows (described once, cached).
@@ -491,6 +510,7 @@ export const draftFor = async (
             : "Output only the message text — no quotes, no explanation."
         }`,
         language,
+        flavor,
       ),
       // The last message is restated so small on-device models stay on topic.
       prompt:

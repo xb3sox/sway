@@ -20,7 +20,7 @@ export const Logout = ({
   return (
     <button
       className={cn(
-        "flex w-full cursor-pointer items-center gap-1.5 text-left",
+        "flex w-full cursor-pointer items-center gap-1.5 text-start",
         className,
       )}
       onClick={() => signOut.mutate()}

@@ -10,7 +10,7 @@
   "ai": {
     "none": "No AI connected.",
     "banner": "Connect AI to get message drafts",
-    "pick": "Add an AI below, then Test all.",
+    "pick": "Añade una IA para tener borradores.",
     "using": "Using {{name}}",
     "testAll": "Test all",
     "use": "Use",
@@ -59,7 +59,9 @@
       "empty": "Answered with nothing.",
       "setup": "Not set up yet.",
       "unknown": "Didn't answer."
-    }
+    },
+    "noneHint": "Añade una abajo o revisa su clave.",
+    "advanced": "Avanzado"
   },
   "tab": {
     "today": "Today",
@@ -96,10 +98,10 @@
     },
     "prefs": {
       "title": "What are you looking for?",
-      "sub": "SWAY uses this to choose and to write."
+      "sub": "Puedes cambiarlo luego."
     },
     "style": {
-      "sub": "How should SWAY write for you?"
+      "sub": "Elige un toque por defecto. Cámbialo en cada chat cuando quieras."
     },
     "mode": {
       "title": "How much should SWAY do?",
@@ -116,19 +118,19 @@
   },
   "intent": {
     "serious": "Pareja estable",
-    "seriousDesc": "Algo real. SWAY va con calma y propone una cita cuando toca.",
+    "seriousDesc": "Algo real. Cita cuando se sienta bien.",
     "casual": "Algo casual",
-    "casualDesc": "Ligero y coqueto. SWAY propone verse antes.",
+    "casualDesc": "Ligero y divertido. Queda antes.",
     "open": "Abierto a ver",
-    "openDesc": "Sin presión. SWAY sigue el ritmo."
+    "openDesc": "Sin presión. Sigue el rollo."
   },
   "style": {
     "title": "Chat style",
     "photos": "Use photos for openers",
-    "photosDesc": "SWAY looks at a new match's main photo (a hike, a pet, a place) to write a better first message. It goes only to your AI and never judges looks. Needs an AI that can see images, e.g. Ollama qwen3.5.",
-    "mine": "My style",
+    "photosDesc": "Mira la foto principal de un match nuevo (una ruta, una mascota) para un mejor primer mensaje. Nunca juzga el físico. Necesita una IA que vea imágenes.",
+    "mine": "Solo tú",
     "mineDesc": "Learns from the messages you send",
-    "confident": "Confident & smooth",
+    "confident": "Seguro",
     "friendly": "Friendly & casual",
     "witty": "Witty & playful",
     "respectful": "Respectful & balanced",
@@ -145,11 +147,19 @@
       "lowercase": "minúsculas",
       "laugh": "se ríe «{{laugh}}»",
       "questions": "pregunta de vuelta"
-    }
+    },
+    "base": "Siempre suena como tú (aprende de tus chats)",
+    "flavor": "Toque",
+    "playful": "Juguetón",
+    "flirty": "Coqueto",
+    "spicy": "Picante",
+    "funny": "Gracioso",
+    "romantic": "Romántico",
+    "chill": "Tranqui"
   },
   "goal": {
     "title": "Tu meta",
-    "sub": "¿Qué buscas? SWAY hace swipe y escribe con eso en mente.",
+    "sub": "SWAY desliza y escribe hacia ello.",
     "note": "En tus palabras (opcional)",
     "notePlaceholder": "p. ej. alguien amable a quien le guste la naturaleza"
   },
@@ -374,7 +384,7 @@
     "wipeWarn": "Deletes everything SWAY stored. Can't be undone.",
     "test": "Test",
     "sync": "Sync to my account",
-    "syncDesc": "Goal, dates and activity counts, for the web dashboard. Names and chats stay here. Turning it off deletes the copy.",
+    "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats se quedan aquí.",
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
     "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account.",
     "tab": {
@@ -384,7 +394,7 @@
       "app": "App"
     },
     "superLikes": "Super Likes al día",
-    "superLikesDesc": "Solo para quien de verdad encaja contigo, y solo los gratis."
+    "superLikesDesc": "Solo los mejores matches. Solo gratis."
   },
   "inbox": {
     "scam": "Likely scam",
@@ -406,7 +416,7 @@
   },
   "who": {
     "title": "A quién quieres conocer",
-    "sub": "El swipe automático salta a quien no encaja. La info que falta nunca cuenta en contra.",
+    "sub": "El auto-swipe salta a quien no encaja. La info que falta nunca cuenta.",
     "tinder": "De tus ajustes de Tinder",
     "tinderNone": "Aún no importado",
     "import": "Importar",
@@ -462,7 +472,7 @@
   },
   "ask": {
     "title": "Dar el siguiente paso",
-    "sub": "Hay quien responde a un plan y quien a un Snapchat. Elige tu forma habitual; SWAY sugiere la mejor para cada match.",
+    "sub": "Elige tu forma habitual. SWAY sugiere la mejor para cada match.",
     "date": "Invitar a salir",
     "number": "Pedir número",
     "snapchat": "Pedir Snapchat",
@@ -476,8 +486,8 @@
       "default": "Tu forma habitual"
     },
     "handle": {
-      "snapchat": "Tu Snapchat (opcional, se ofrece al pedir)",
-      "instagram": "Tu Instagram (opcional, se ofrece al pedir)"
+      "snapchat": "Tu Snapchat (opcional)",
+      "instagram": "Tu Instagram (opcional)"
     }
   },
   "boost": {
@@ -504,7 +514,8 @@
       "reply": "no puede ser, es mi sitio favorito",
       "ask": "¿Proponer una cita? Tú decides",
       "yes": "Sí"
-    }
+    },
+    "name": "Sara"
   },
   "coach": {
     "title": "Tú, según tus chats",

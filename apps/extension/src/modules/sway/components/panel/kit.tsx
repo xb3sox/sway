@@ -10,6 +10,8 @@ import { useSettings, useT } from "~/modules/sway/lib/hooks";
 import { MODES, modeOf, storage } from "~/modules/sway/lib/storage";
 import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
 
+import { ModeDemo } from "./mode-demo";
+
 import type { ReactNode } from "react";
 import type { TranslationKey } from "~/modules/sway/lib/i18n";
 import type { Conversation, Mode } from "~/modules/sway/lib/storage";
@@ -344,6 +346,71 @@ export const ConfirmInline = ({
   );
 };
 
+/**
+ * The one choice card used everywhere (goal, mode, ask way): optional icon,
+ * title, a short line, and the radio mark at the end.
+ */
+export const ChoiceCard = ({
+  on,
+  title,
+  desc,
+  icon,
+  badge,
+  onPick,
+}: {
+  on: boolean;
+  title: string;
+  desc?: string;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  onPick: () => void;
+}) => (
+  <button
+    type="button"
+    role="radio"
+    aria-checked={on}
+    onClick={onPick}
+    className={cn(
+      "bg-card hover:border-primary/50 flex min-h-14 w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors",
+      on && "border-primary bg-primary/10",
+    )}
+  >
+    {icon ? (
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+          on
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground",
+        )}
+      >
+        {icon}
+      </span>
+    ) : null}
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        {title}
+        {badge}
+      </span>
+      {desc ? (
+        <span className="text-muted-foreground text-xs">{desc}</span>
+      ) : null}
+    </span>
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+        on
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-muted-foreground/40",
+      )}
+    >
+      {on ? <Icons.Check className="size-3" /> : null}
+    </span>
+  </button>
+);
+
 // ── Mode picker: Copilot / Autopilot (presets of actions). ──────────────
 
 const MODE_ICONS = {
@@ -364,6 +431,7 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
   const { actions } = useSettings();
   const { automation } = useSwayFlags();
   const current = modeOf(actions);
+  const demo = current === "custom" ? "copilot" : current;
   const [confirm, setConfirm] = useState(false);
   const modes = automation
     ? MODE_ORDER
@@ -392,7 +460,7 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
         {modes.map((m) => {
           const Icon = MODE_ICONS[m];
           const on = current === m;
-          return (
+          return compact ? (
             <button
               key={m}
               type="button"
@@ -400,57 +468,34 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
               aria-checked={on}
               onClick={() => pick(m)}
               className={cn(
-                "flex items-center text-start transition-colors",
-                compact
-                  ? "flex-col gap-0.5 rounded-lg px-1 py-2 text-center text-xs"
-                  : "bg-card gap-3 rounded-xl border p-3",
+                "flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-center text-xs transition-colors",
                 on
-                  ? compact
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "border-primary bg-primary/10"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon
-                className={cn(
-                  "shrink-0",
-                  compact ? "size-4" : "text-primary size-5",
-                )}
-              />
-              {compact ? (
-                <span className="font-medium">{t(`mode.${m}`)}</span>
-              ) : (
-                <>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-foreground flex items-center gap-2 text-sm font-medium">
-                      {t(`mode.${m}`)}
-                      {m === "copilot" ? (
-                        <Pill tone="primary">{t("mode.recommended")}</Pill>
-                      ) : null}
-                    </span>
-                    <span className="text-xs">{t(`mode.${m}Desc`)}</span>
-                    <span className="bg-muted/60 text-foreground/80 mt-2 rounded-lg px-2.5 py-1.5 text-xs leading-relaxed">
-                      <span className="text-muted-foreground font-medium">
-                        {t("mode.example")}:{" "}
-                      </span>
-                      {t(`mode.${m}Example`)}
-                    </span>
-                  </span>
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "size-4 shrink-0 rounded-full border-2",
-                      on
-                        ? "border-primary bg-primary"
-                        : "border-muted-foreground/50",
-                    )}
-                  />
-                </>
-              )}
+              <Icon className="size-4 shrink-0" />
+              <span className="font-medium">{t(`mode.${m}`)}</span>
             </button>
+          ) : (
+            <ChoiceCard
+              key={m}
+              on={on}
+              icon={<Icon className="size-4" />}
+              title={t(`mode.${m}`)}
+              desc={t(`mode.${m}Desc`)}
+              badge={
+                m === "copilot" ? (
+                  <Pill tone="primary">{t("mode.recommended")}</Pill>
+                ) : null
+              }
+              onPick={() => pick(m)}
+            />
           );
         })}
       </div>
+      {/* Seeing it beats reading it: the chosen mode, played as a tiny chat. */}
+      {compact ? null : <ModeDemo key={demo} mode={demo} />}
       {current === "custom" && !confirm ? (
         <p className="text-muted-foreground text-xs">{t("mode.custom")}</p>
       ) : null}

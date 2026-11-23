@@ -1,7 +1,6 @@
 /** What the user wants and how SWAY writes: shared by first run and Settings. */
 import { useId, useState } from "react";
 
-import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -18,18 +17,23 @@ import {
   useTinderPrefs,
 } from "~/modules/sway/lib/hooks";
 import { learnStyle } from "~/modules/sway/lib/learn";
-import { storage } from "~/modules/sway/lib/storage";
+import { FLAVORS, storage } from "~/modules/sway/lib/storage";
 
-import { Card, Segmented } from "./kit";
+import { Card, ChoiceCard, FilterChips, Segmented } from "./kit";
 import { openTinderSettings } from "./shared";
 
 import type { ReactNode } from "react";
 import type { Preferences } from "~/modules/sway/lib/prefs";
-import type { Settings } from "~/modules/sway/lib/storage";
+import type { Flavor, Settings } from "~/modules/sway/lib/storage";
 
 const patch = (value: Partial<Settings>) => void storage.setSettings(value);
 
 const INTENTS = ["serious", "casual", "open"] as const;
+const INTENT_ICONS = {
+  serious: Icons.Heart,
+  casual: Icons.Flame,
+  open: Icons.Sparkles,
+} as const;
 
 /** The goal: one tap, plus optional words. No counts, no deadlines. */
 export const GoalPicker = () => {
@@ -42,15 +46,19 @@ export const GoalPicker = () => {
         aria-label={t("goal.title")}
         className="flex flex-col gap-2"
       >
-        {INTENTS.map((v) => (
-          <Choice
-            key={v}
-            on={intent === v}
-            title={t(`intent.${v}`)}
-            desc={t(`intent.${v}Desc`)}
-            onPick={() => patch({ intent: v })}
-          />
-        ))}
+        {INTENTS.map((v) => {
+          const Icon = INTENT_ICONS[v];
+          return (
+            <ChoiceCard
+              key={v}
+              on={intent === v}
+              icon={<Icon className="size-4" />}
+              title={t(`intent.${v}`)}
+              desc={t(`intent.${v}Desc`)}
+              onPick={() => patch({ intent: v })}
+            />
+          );
+        })}
       </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-muted-foreground text-xs">{t("goal.note")}</span>
@@ -215,11 +223,13 @@ const AgeRange = ({
         <span id={id} className="text-sm">
           {t("who.age")}
         </span>
-        <span className="text-muted-foreground text-sm tabular-nums">
+        {/* Numbers read low → high in every language; the track matches. */}
+        <span dir="ltr" className="text-muted-foreground text-sm tabular-nums">
           {value[0]}–{value[1]}
         </span>
       </div>
       <Slider
+        dir="ltr"
         aria-labelledby={id}
         min={18}
         max={100}
@@ -273,35 +283,55 @@ const Toggle = ({
   </label>
 );
 
-const STYLES = [
-  "mine",
-  "confident",
-  "friendly",
-  "witty",
-  "respectful",
-] as const;
+export const FLAVOR_EMOJI: Record<Flavor, string> = {
+  mine: "🙂",
+  playful: "😜",
+  flirty: "😏",
+  spicy: "🌶️",
+  funny: "😂",
+  romantic: "🌹",
+  confident: "😎",
+  chill: "🧊",
+};
 
-/** How SWAY writes. "mine" copies the user's own sent messages. */
+/** One-tap flavor chips; "Just you" means no extra mood. */
+export const FlavorChips = ({
+  value,
+  onChange,
+}: {
+  value: Flavor;
+  onChange: (flavor: Flavor) => void;
+}) => {
+  const { t } = useT();
+  return (
+    <FilterChips
+      label={t("style.flavor")}
+      value={value}
+      onChange={onChange}
+      options={FLAVORS.map((f) => ({
+        value: f,
+        text: (
+          <>
+            <span aria-hidden>{FLAVOR_EMOJI[f]}</span>
+            {t(`style.${f}`)}
+          </>
+        ),
+      }))}
+    />
+  );
+};
+
+/** Drafts always sound like the user; a flavor adds a mood on top. */
 export const StylePicker = () => {
   const { t } = useT();
-  const { tone: saved } = useSettings();
-  // Settings from older versions had other tones: show them as "mine".
-  const tone = STYLES.includes(saved) ? saved : "mine";
+  const { tone } = useSettings();
   return (
-    <div
-      role="radiogroup"
-      aria-label={t("style.title")}
-      className="flex flex-col gap-2"
-    >
-      {STYLES.map((s) => (
-        <Choice
-          key={s}
-          on={tone === s}
-          title={t(`style.${s}`)}
-          desc={s === "mine" ? t("style.mineDesc") : undefined}
-          onPick={() => patch({ tone: s })}
-        />
-      ))}
+    <div className="flex flex-col gap-2.5">
+      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+        <Icons.Check className="text-success size-3.5 shrink-0" />
+        {t("style.base")}
+      </span>
+      <FlavorChips value={tone} onChange={(tone) => patch({ tone })} />
     </div>
   );
 };
@@ -324,7 +354,7 @@ export const AskPicker = () => {
         className="grid grid-cols-2 gap-2"
       >
         {ASK_WAYS.map((way) => (
-          <Choice
+          <ChoiceCard
             key={way}
             on={askWay === way}
             title={t(`ask.${way}`)}
@@ -368,48 +398,6 @@ export const AskPicker = () => {
     </div>
   );
 };
-
-/** One radio card: check dot, title, optional line. */
-const Choice = ({
-  on,
-  title,
-  desc,
-  onPick,
-}: {
-  on: boolean;
-  title: string;
-  desc?: string;
-  onPick: () => void;
-}) => (
-  <button
-    type="button"
-    role="radio"
-    aria-checked={on}
-    onClick={onPick}
-    className={cn(
-      "bg-card flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-start transition-colors",
-      on && "border-primary bg-primary/10",
-    )}
-  >
-    <span
-      aria-hidden
-      className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
-        on
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-muted-foreground/50",
-      )}
-    >
-      {on ? <Icons.Check className="size-3" /> : null}
-    </span>
-    <span className="flex flex-col">
-      <span className="text-sm font-medium">{title}</span>
-      {desc ? (
-        <span className="text-muted-foreground text-xs">{desc}</span>
-      ) : null}
-    </span>
-  </button>
-);
 
 /** One-tap common deal-breakers (matched as words in profiles and respected by drafts). */
 const SUGGESTED = ["smoker", "married", "long distance", "no kids"];
