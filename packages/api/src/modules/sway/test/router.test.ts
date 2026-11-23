@@ -1,0 +1,139 @@
+import { zValidator } from "@hono/zod-validator";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { HttpException } from "@workspace/shared/utils";
+
+import type { BillingPlan } from "@workspace/billing";
+
+const mocks = vi.hoisted(() => ({
+  user: null as { id: string } | null,
+  plan: "free" as BillingPlan,
+  generateText: vi.fn<() => Promise<{ text: string }>>(),
+  save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
+}));
+
+vi.mock("../queries", () => ({
+  getSwaySnapshot: vi
+    .fn<() => Promise<{ dates: never[] }>>()
+    .mockResolvedValue({ dates: [] }),
+  saveSwaySnapshot: mocks.save,
+  deleteSwaySnapshot: vi.fn<() => Promise<void>>(),
+}));
+
+vi.mock("../../../middleware", () => ({
+  enforceAuth: async (
+    c: { set: (key: string, value: unknown) => void },
+    next: () => Promise<void>,
+  ) => {
+    if (!mocks.user)
+      throw new HttpException(401, { code: "error.unauthorized" });
+    c.set("user", mocks.user);
+    await next();
+  },
+  // The real `validate` only adds localized messages on top of zValidator.
+  validate: zValidator,
+}));
+
+vi.mock("@workspace/billing/server", () => ({
+  getCustomersWithPurchasesByReferenceId: vi
+    .fn<() => Promise<never[]>>()
+    .mockResolvedValue([]),
+}));
+
+vi.mock("@workspace/billing", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@workspace/billing")>()),
+  getActivePlan: () => mocks.plan,
+}));
+
+vi.mock("@ai-sdk/openai", () => ({ openai: { responses: () => "model" } }));
+vi.mock("ai", () => ({ generateText: mocks.generateText }));
+
+const { swayRouter } = await import("../router");
+
+const app = new Hono()
+  .route("/sway", swayRouter)
+  .onError((error, c) =>
+    c.json(
+      { message: error.message },
+      error instanceof HttpException ? (error.status as 401 | 403) : 500,
+    ),
+  );
+
+const sync = (body: unknown) =>
+  app.request("/sway/sync", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+const SNAPSHOT = {
+  goal: null,
+  dates: [{ stage: "confirmed", at: 1, when: "Fri 8pm", place: "Cafe" }],
+  activity: [{ kind: "sent", at: 2, via: "auto" }],
+};
+
+const draft = () =>
+  app.request("/sway/draft", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ system: "s", prompt: "p" }),
+  });
+
+describe("sway router", () => {
+  beforeEach(() => {
+    mocks.user = { id: "u1" };
+    mocks.plan = "free";
+    mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
+  });
+
+  it("rejects signed-out drafts", async () => {
+    mocks.user = null;
+    expect((await draft()).status).toBe(401);
+  });
+
+  it("rejects drafts on the free plan", async () => {
+    expect((await draft()).status).toBe(403);
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("drafts on premium", async () => {
+    mocks.plan = "premium";
+    const response = await draft();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ text: "hey" });
+  });
+
+  it("reports cloud access per plan", async () => {
+    mocks.plan = "premium";
+    const response = await app.request("/sway/cloud");
+    expect(await response.json()).toEqual({ plan: "premium", cloudAi: true });
+  });
+});
+
+describe("sway sync", () => {
+  beforeEach(() => {
+    mocks.user = { id: "u1" };
+    mocks.save.mockReset().mockResolvedValue();
+  });
+
+  it("saves the signed-in user's snapshot", async () => {
+    expect((await sync(SNAPSHOT)).status).toBe(200);
+    expect(mocks.save).toHaveBeenCalledWith("u1", SNAPSHOT);
+  });
+
+  it("refuses names or chat text", async () => {
+    const withName = {
+      ...SNAPSHOT,
+      activity: [{ kind: "sent", at: 2, name: "Sam" }],
+    };
+    expect((await sync(withName)).status).toBe(400);
+    expect((await sync({ ...SNAPSHOT, chats: [] })).status).toBe(400);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it("needs a signed-in user", async () => {
+    mocks.user = null;
+    expect((await sync(SNAPSHOT)).status).toBe(401);
+  });
+});

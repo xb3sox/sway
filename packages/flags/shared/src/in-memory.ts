@@ -9,4 +9,20 @@ export const inMemoryConfig = {
     },
     defaultVariant: "on",
   },
+  [Flag.SWAY_AUTOMATION]: {
+    disabled: false,
+    variants: {
+      on: true,
+      off: false,
+    },
+    defaultVariant: "on",
+  },
+  [Flag.SWAY_PHOTO_OPENERS]: {
+    disabled: false,
+    variants: {
+      on: true,
+      off: false,
+    },
+    defaultVariant: "on",
+  },
 } as const;
