@@ -5,7 +5,7 @@ import { env } from "./env";
 import type { InitOptions, Namespace } from "i18next";
 
 export const config = {
-  locales: ["en", "es"],
+  locales: ["en", "ar", "es"],
   defaultLocale: env.NEXT_PUBLIC_DEFAULT_LOCALE,
   namespaces: [
     "common",
@@ -15,6 +15,7 @@ export const config = {
     "auth",
     "billing",
     "marketing",
+    "extension",
   ],
   cookie: "locale",
 } as const;

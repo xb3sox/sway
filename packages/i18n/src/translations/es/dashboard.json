@@ -3,6 +3,39 @@
     "home": {
       "title": "Panel",
       "description": "Una vista general de la actividad de tu cuenta personal en todos tus proyectos."
+    },
+    "sway": {
+      "title": "SWAY",
+      "description": "Your dating goal, dates and last 7 days, synced from the SWAY extension.",
+      "empty": {
+        "title": "Nothing synced yet",
+        "description": "In the SWAY extension, sign in and turn on Settings → Privacy → Sync to my account. Chats and names never sync."
+      },
+      "stats": {
+        "goal": {
+          "title": "Dates",
+          "description": "Confirmed toward your goal"
+        },
+        "sent": {
+          "title": "Messages",
+          "description": "Sent in the last 7 days"
+        },
+        "likes": {
+          "title": "Likes",
+          "description": "Swipes right in the last 7 days"
+        },
+        "dates": {
+          "title": "New dates",
+          "description": "Confirmed in the last 7 days"
+        }
+      },
+      "upcoming": {
+        "title": "Upcoming dates",
+        "description": "Planned in SWAY, soonest first.",
+        "empty": "No upcoming dates planned.",
+        "confirmed": "Confirmed"
+      },
+      "syncedAt": "Last synced {{date}}"
     }
   },
   "organization": {
@@ -68,7 +101,7 @@
     },
     "note": "Guarda este token en tu backend cuando estés listo para enviar notificaciones remotas a este usuario.",
     "tool": "Usa <a>expo.dev/notifications</a> para probar rápidamente notificaciones remotas en tiempo real.",
-    "docs": "Aprende más en <a>turbostarter.dev/docs/mobile/push-notifications</a>.",
+    "docs": "Aprende más en <a>sway.app/docs/mobile/push-notifications</a>.",
     "cta": "Notificar"
   }
 }

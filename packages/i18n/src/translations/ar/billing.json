@@ -1,0 +1,146 @@
+{
+  "pricing": {
+    "label": "الأسعار",
+    "title": "أسعار بسيطة وواضحة",
+    "description": "ابدأ مجانًا. رقِّ عندما تُثبت SWAY قيمتها — بدون رسائل مفاجئة.",
+    "disclaimer": "ابدأ بخطة Free — رقِّ في أي وقت. حدود الاستخدام معروضة داخل التطبيق قبل أي رسوم."
+  },
+  "settings": {
+    "subscriptions": {
+      "description": "خططك النشطة وصلاحيات وصولك."
+    },
+    "orders": {
+      "description": "مشترياتك وفواتيرك."
+    },
+    "yourPlan": {
+      "title": "خطتك",
+      "description": "فيما يلي تفاصيل خطتك الحالية."
+    },
+    "information": {
+      "title": "معلومات الفوترة",
+      "description": "انتقل إلى الرابط أدناه لإدارة تفاصيل الفوترة. يمكنك من هناك تحديث طريقة الدفع وإلغاء اشتراكك وتنزيل الفواتير والمزيد.",
+      "visitPortal": "زيارة بوابة الفواتير",
+      "reviewInStore": "المراجعة في المتجر"
+    }
+  },
+  "additionalUsage": "{{unit}} إضافي",
+  "forFirst": "لأول {{upTo}} {{unit}}",
+  "forNext": "لـ {{upTo}} {{unit}} التالية",
+  "upToIncluded": "حتى {{upTo}} {{unit}} مشمولة",
+  "infiniteUsage": "فوق {{threshold}} {{unit}}",
+  "currentBillingCycle": "دورة الفوترة الحالية",
+  "subscribe": "اشترك الآن",
+  "updatePlan": "تحديث الخطة",
+  "getLifetimeAccess": "احصل على وصول مدى الحياة",
+  "trial": {
+    "label": "تجربة مجانية",
+    "cta": "ابدأ مجانًا",
+    "period": "جرّب مجانًا لمدة {{period}} يوم"
+  },
+  "discount": {
+    "specialOffer": "عرض خاص: <bold>خصم {{discount}}</bold>"
+  },
+  "plan": {
+    "free": {
+      "name": "مجاني",
+      "description": "ابدأ تحسين حياتك العاطفية — تدريب أساسي على الملف ومساعدة محدودة في المحادثات."
+    },
+    "premium": {
+      "name": "برو",
+      "description": "ذكاء محادثات متقدم وذاكرة دائمة للمطابقين وتخطيط مواعيد.",
+      "badge": "الأكثر شيوعًا"
+    },
+    "enterprise": {
+      "name": "أوتوبايلوت",
+      "description": "أتمتة قابلة للضبط وتحكم عبر تيليجرام وذاكرة ذكاء شخصي متقدمة."
+    }
+  },
+  "feature": {
+    "sync": "مزامنة سلسة عبر الأجهزة",
+    "basicSupport": "دعم أساسي عبر البريد الإلكتروني",
+    "limitedStorage": "مساحة تخزين سحابية محدودة",
+    "emailNotifications": "تنبيهات عبر البريد الإلكتروني",
+    "basicReports": "تقارير استخدام أساسية",
+    "advancedSync": "مزامنة متقدمة في الوقت الفعلي",
+    "prioritySupport": "دعم عملاء ذو أولوية",
+    "moreStorage": "مساحة تخزين سحابية أكبر",
+    "teamCollaboration": "أدوات تعاون للفرق",
+    "smsNotifications": "تنبيهات عبر الرسائل النصية",
+    "advancedReports": "تقارير تحليلات متقدمة",
+    "unlimitedStorage": "تخزين سحابي غير محدود",
+    "customBranding": "خيارات هوية بصرية مخصصة",
+    "dedicatedSupport": "دعم مخصص للحساب",
+    "apiAccess": "وصول كامل إلى واجهة برمجة التطبيقات",
+    "userRoles": "إدارة كاملة لأدوار المستخدمين",
+    "auditLogs": "سجلات تدقيق للامتثال",
+    "singleSignOn": "تسجيل دخول موحد للمؤسسات",
+    "advancedAnalytics": "تحليلات استخدام متقدمة",
+    "swayCloudAi": "مسودات بالذكاء الاصطناعي بدون إعداد (SWAY Cloud)"
+  },
+  "error": {
+    "checkout": "حدث خطأ أثناء إتمام الدفع.",
+    "checkoutRetrieve": "حدث خطأ أثناء استرداد جلسة الدفع.",
+    "portal": "حدث خطأ أثناء الحصول على رابط البوابة.",
+    "invalidProvider": "مزود الفوترة غير صالح!",
+    "lemonSqueezy": "خطأ داخلي في واجهة برمجة تطبيقات Lemon Squeezy!",
+    "variantNotFound": "المتغير غير موجود!",
+    "priceNotFound": "السعر غير موجود!",
+    "customerNotFound": "العميل غير موجود!",
+    "orderNotFound": "الطلب غير موجود!",
+    "subscriptionNotFound": "الاشتراك غير موجود!",
+    "webhook": {
+      "signatureNotFound": "توقيع Webhook غير موجود!",
+      "signatureInvalid": "توقيع Webhook غير صالح.",
+      "metaInvalid": "بيانات تعريف Webhook غير صالحة.",
+      "dataInvalid": "بيانات Webhook غير صالحة.",
+      "unsupportedEvent": "حدث Webhook غير مدعوم.",
+      "unhandledEvent": "حدث Webhook غير معالَج.",
+      "userIdNotFound": "معرف المستخدم غير موجود في حدث Webhook.",
+      "productIdNotFound": "معرف المنتج غير موجود في حدث Webhook."
+    },
+    "customerCreation": "فشل إنشاء العميل.",
+    "promotionCodeRetrieve": "تعذر استرداد رمز الخصم.",
+    "usageRetrieve": "تعذر استرداد الاستخدام من مزود الفوترة.",
+    "subscriptionItemNotFound": "لم يتم العثور على عنصر اشتراك لهذا الاشتراك.",
+    "subscriptionUpdate": "تعذر تحديث الاشتراك لدى مزود الفوترة."
+  },
+  "subscription": {
+    "status": {
+      "active": "نشط",
+      "canceled": "ملغى",
+      "incomplete": "غير مكتمل",
+      "incompleteExpired": "غير مكتمل (منتهي)",
+      "pastDue": "متأخر السداد",
+      "paused": "موقوف",
+      "trialing": "في فترة التجربة",
+      "unpaid": "غير مدفوع"
+    }
+  },
+  "order": {
+    "cta": "عرض التفاصيل",
+    "status": {
+      "succeeded": "ناجح",
+      "failed": "فاشل",
+      "pending": "قيد الانتظار"
+    }
+  },
+  "paywall": {
+    "result": {
+      "idle": "خامل",
+      "purchased": "تم الشراء",
+      "restored": "تمت الاستعادة",
+      "dismissed": "تم الإخفاء",
+      "skipped": "تم التخطي",
+      "error": "خطأ"
+    }
+  },
+  "type": {
+    "flat": "ثابت",
+    "per-seat": "لكل مقعد",
+    "metered": "حسب الاستخدام"
+  },
+  "model": {
+    "one-time": "لمرة واحدة",
+    "recurring": "متكرر"
+  }
+}

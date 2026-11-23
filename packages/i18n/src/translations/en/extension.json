@@ -1,0 +1,334 @@
+{
+  "common": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "you": "You:",
+    "openTinder": "Open Tinder",
+    "openInTinder": "Open in Tinder",
+    "advanced": "Advanced"
+  },
+  "ai": {
+    "none": "No AI connected.",
+    "banner": "Connect AI to get message drafts"
+  },
+  "tab": {
+    "today": "Today",
+    "matches": "Matches",
+    "chats": "Chats",
+    "dates": "Dates",
+    "insights": "Insights"
+  },
+  "onb": {
+    "step": "{{n}} of {{total}}",
+    "welcome": "Your AI dating assistant",
+    "sub": "Better matches, real conversations, real dates.",
+    "private": "Private",
+    "privateDesc": "Everything stays in this browser.",
+    "control": "You're in control",
+    "controlDesc": "Approve every message, or let SWAY handle it.",
+    "tinder": "Works inside Tinder",
+    "tinderDesc": "Uses the Tinder you're already logged into.",
+    "start": "Get started",
+    "next": "Next",
+    "finish": "Finish",
+    "connect": {
+      "title": "Connect Tinder",
+      "sub": "SWAY works in your open Tinder tab.",
+      "open": "Open in this browser",
+      "closed": "Not open yet"
+    },
+    "import": {
+      "title": "Import your profile",
+      "desc": "Read once, so drafts sound like you. Nothing changes on Tinder.",
+      "cta": "Open my Tinder profile",
+      "waiting": "Waiting for your profile…",
+      "stuck": "Didn't load. Try again, or skip: you can import later in Settings."
+    },
+    "prefs": {
+      "title": "What are you looking for?",
+      "sub": "SWAY uses this to choose and to write."
+    },
+    "style": {
+      "sub": "How should SWAY write for you?"
+    },
+    "mode": {
+      "title": "How much should SWAY do?",
+      "sub": "You can change this any time."
+    },
+    "goal": {
+      "dates": "Dates",
+      "by": "By"
+    },
+    "ai": {
+      "checking": "Checking…",
+      "ok": "AI ready"
+    }
+  },
+  "prefs": {
+    "intent": "Looking for",
+    "goal": "Goal",
+    "boundaries": "Deal-breakers",
+    "boundaryAdd": "Add a deal-breaker, then Enter"
+  },
+  "intent": {
+    "casual": "Casual",
+    "serious": "Relationship",
+    "open": "Open"
+  },
+  "style": {
+    "title": "Chat style",
+    "photos": "Use photos for openers",
+    "photosDesc": "SWAY looks at a new match's main photo (a hike, a pet, a place) to write a better first message. It goes only to your AI and never judges looks. Needs an AI that can see images, e.g. Ollama qwen3.5.",
+    "mine": "My style",
+    "mineDesc": "Learns from the messages you send",
+    "confident": "Confident & smooth",
+    "friendly": "Friendly & casual",
+    "witty": "Witty & playful",
+    "respectful": "Respectful & balanced"
+  },
+  "goal": {
+    "weeks2": "2 weeks",
+    "month": "1 month",
+    "months3": "3 months",
+    "default": "Real dates",
+    "progress": "{{done}}/{{target}} dates · {{days}}d"
+  },
+  "mode": {
+    "label": "Mode",
+    "autopilot": "Autopilot",
+    "autopilotDesc": "Swipes, chats and follows up for you",
+    "copilot": "Copilot",
+    "copilotDesc": "Prepares every message, you approve",
+    "manual": "Manual",
+    "manualDesc": "Advice only, when you ask",
+    "custom": "Custom",
+    "recommended": "Recommended",
+    "autopilotWarn": "Autopilot sends and swipes for you. Tinder may limit automation.",
+    "autopilotOn": "Turn on"
+  },
+  "action": {
+    "swipe": "Swipe",
+    "chat": "Messages",
+    "followUp": "Follow-ups",
+    "askOut": "Ask out"
+  },
+  "level": {
+    "auto": "Auto",
+    "ask": "Ask",
+    "off": "Off"
+  },
+  "today": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "needsYou": "Needs you",
+    "caughtUp": "All caught up",
+    "empty": "Open Tinder — SWAY reads your matches and chats.",
+    "activity": "Recent activity"
+  },
+  "status": {
+    "on": "{{mode}} on",
+    "paused": "Paused",
+    "pausedLine": "Nothing is sent or swiped until you resume.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "autopilotLine": "Swiping, chatting and following up within your limits.",
+    "copilotLine": "Preparing messages — you approve each one.",
+    "manualLine": "Open a chat and tap Write when you want help.",
+    "customLine": "Running with your own per-action settings.",
+    "coaching": "Coaching only",
+    "coachingDesc": "Open Tinder to let SWAY act."
+  },
+  "swipe": {
+    "running": "Swiping",
+    "cap": "Daily swipe limit reached",
+    "noProfiles": "No more profiles right now",
+    "paused": "Swiping paused",
+    "idle": "Ready"
+  },
+  "stat": {
+    "matches": "New matches",
+    "chats": "Chats",
+    "dates": "Dates"
+  },
+  "move": {
+    "confirm": "{{name}} said yes — confirm",
+    "send": "Reply to {{name}} is ready",
+    "date": "Ask {{name}} out",
+    "reply": "Reply to {{name}}",
+    "revive": "Bring {{name}} back"
+  },
+  "activity": {
+    "like": "Liked {{name}}",
+    "pass": "Passed {{name}}",
+    "sent": "Message sent to {{name}}",
+    "followUp": "Followed up with {{name}}",
+    "invite": "Invited {{name}} on a date",
+    "date": "Date confirmed with {{name}}"
+  },
+  "matches": {
+    "count": "{{n}} new matches waiting for a first message",
+    "empty": "No new matches. Open Tinder's Matches — SWAY reads them.",
+    "sayHi": "Matched {{when}} ago · say hi"
+  },
+  "chats": {
+    "all": "All",
+    "yourTurn": "Your turn",
+    "waiting": "Waiting",
+    "quiet": "Quiet",
+    "scam": "Scam?",
+    "empty": "No chats yet. Open Tinder's Messages — SWAY reads them."
+  },
+  "date": {
+    "proposed": "Pending",
+    "confirmed": "Confirmed"
+  },
+  "chat": {
+    "chat": "Chat",
+    "memory": "Memory",
+    "ready": "Ready",
+    "newMatch": "New match — no messages yet.",
+    "stub": "Open this chat in Tinder once so SWAY can read it.",
+    "suggested": "Suggested reply",
+    "inviteSuggested": "Suggested invitation",
+    "write": "Write a reply",
+    "writeOpener": "Write an opener",
+    "writing": "Writing…",
+    "redo": "Write another",
+    "dislike": "Not like me",
+    "send": "Send",
+    "sendInvite": "Send invitation",
+    "sendNote": "Opens the chat in Tinder and sends it.",
+    "status": {
+      "sending": "Sending in Tinder…",
+      "sent": "Sent",
+      "failed": "Not sent. Open the chat in Tinder and try again."
+    },
+    "justSent": "Just sent. SWAY waits 10 minutes before sending to {{name}} again.",
+    "planDate": "Plan a date",
+    "dateReady": "good moment",
+    "saidYes": "Did {{name}} say yes to the date?",
+    "confirm": "Confirm date",
+    "handle": "SWAY handles this chat",
+    "handleDesc": "Off = SWAY never sends here on its own.",
+    "scamTip": "Don't send money, codes or personal info. Don't move to other apps.",
+    "safe": "It's safe"
+  },
+  "memory": {
+    "none": "SWAY hasn't read {{name}} yet.",
+    "tooEarly": "Too early — SWAY learns after a few messages.",
+    "learn": "Learn about {{name}}",
+    "interests": "Interests",
+    "dateIdeas": "Date ideas",
+    "redFlags": "Watch out",
+    "refresh": "Read again"
+  },
+  "flag": {
+    "phone": "Shares a number",
+    "snapchat": "Pushes Snapchat",
+    "instagram": "Pushes Instagram",
+    "telegram": "Pushes Telegram",
+    "whatsapp": "Pushes WhatsApp",
+    "crypto": "Crypto talk",
+    "investment": "Investment pitch",
+    "money": "Asks for money",
+    "pressure": "Pressure",
+    "link": "Sends a link"
+  },
+  "plan": {
+    "title": "Date with {{name}}",
+    "what": "What",
+    "coffee": "Coffee",
+    "dinner": "Dinner",
+    "activity": "Activity",
+    "where": "Where",
+    "placeHint": "Place (optional)",
+    "when": "When",
+    "write": "Write invitation",
+    "invitation": "Invitation — edit if you like"
+  },
+  "dates": {
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "with": "Date with {{name}}",
+    "noDay": "Day not set",
+    "openChat": "Open chat",
+    "empty": "No dates yet. When a chat is warm, SWAY suggests asking out.",
+    "emptyPast": "No past dates yet.",
+    "goChats": "See chats"
+  },
+  "insights": {
+    "empty": "Insights appear once SWAY has swiped or sent something.",
+    "period": "Last 7 days",
+    "swiped": "Swiped",
+    "liked": "{{n}} liked",
+    "sent": "Messages sent",
+    "dates": "Dates confirmed",
+    "replyRate": "Openers answered",
+    "ofOpeners": "{{replied}} of {{sent}}",
+    "daily": "Activity per day",
+    "working": "What's working",
+    "workingDesc": "Your openers that got a reply:",
+    "style": "Your style (learned)",
+    "words": "~{{n}} words",
+    "emojiOften": "Emoji often",
+    "emojiSome": "Some emoji",
+    "emojiRare": "Rare emoji",
+    "langAr": "Arabic",
+    "langMix": "Arabic + English",
+    "langEn": "English"
+  },
+  "settings": {
+    "title": "Settings",
+    "automation": "Automation",
+    "actionsDesc": "Auto = SWAY does it · Ask = you approve · Off = never",
+    "cap": "Swipes per day",
+    "safety": "Safety",
+    "stop": "Pause everything",
+    "stopDesc": "Emergency stop: no swipes, no messages.",
+    "shield": "Scam shield is always on: flagged chats never get automatic messages.",
+    "preferences": "Preferences",
+    "profile": "Your profile",
+    "reimport": "Re-import",
+    "noProfile": "Not imported yet.",
+    "ai": {
+      "title": "AI",
+      "auto": "Auto (best available)",
+      "builtin": "Browser built-in AI",
+      "ollama": "Ollama (this computer)",
+      "openai": "API key (OpenAI-compatible)",
+      "cloud": "SWAY Cloud (paid plan)"
+    },
+    "language": "Language",
+    "privacy": "Privacy & data",
+    "privacyDesc": "Everything is stored only in this browser.",
+    "wipe": "Delete all data",
+    "wipeWarn": "Deletes everything SWAY stored. Can't be undone.",
+    "ollamaUrl": "Ollama URL",
+    "ollamaModel": "Ollama model",
+    "openaiBaseUrl": "Base URL",
+    "openaiKey": "API key",
+    "openaiModel": "Model",
+    "test": "Test",
+    "freeKey": "Free key:",
+    "sync": "Sync to my account",
+    "syncDesc": "Goal, dates and activity counts, for the web dashboard. Names and chats stay here. Turning it off deletes the copy.",
+    "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
+    "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account."
+  },
+  "inbox": {
+    "scam": "Likely scam",
+    "draftReady": "Draft ready",
+    "dateConfirmed": "Date set"
+  },
+  "account": {
+    "title": "Account",
+    "signedOutDesc": "Optional. SWAY works without an account; sign in to unlock SWAY Cloud.",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "free": "Free",
+    "pro": "Pro",
+    "upgrade": "Get SWAY Cloud",
+    "cloudOn": "SWAY Cloud is on: drafts work with no AI setup."
+  }
+}
