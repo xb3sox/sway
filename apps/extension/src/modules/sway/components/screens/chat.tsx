@@ -436,14 +436,14 @@ const Suggestion = ({ c }: { c: Conversation }) => {
               type="button"
               dir="auto"
               role="radio"
-              aria-checked={base === option}
+              aria-checked={text === option}
               onClick={() => {
                 setText(option);
                 setBase(option);
               }}
               className={cn(
                 "flex items-start gap-2 rounded-lg border px-3 py-2 text-start text-sm transition-colors",
-                base === option
+                text === option
                   ? "border-primary bg-primary/10"
                   : "hover:border-primary/60",
               )}
@@ -452,7 +452,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
                 aria-hidden
                 className={cn(
                   "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  base === option
+                  text === option
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground",
                 )}
