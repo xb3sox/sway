@@ -1,3 +1,4 @@
+import { Message, sendMessage } from "~/lib/messaging";
 import { storage } from "~/modules/sway/lib/storage";
 
 /**
@@ -18,7 +19,16 @@ const openTinder = async (path: string) => {
     return;
   }
 
-  await chrome.tabs.update(tab.id, { url, active: true });
+  // Fast path: the tinder tab switches pages itself, like a click in
+  // Tinder (no reload). A full load only when it can't (old or idle tab).
+  const inPlace = await Promise.race([
+    sendMessage(Message.OPEN_PATH, path, tab.id).catch(() => false),
+    new Promise<false>((r) => setTimeout(() => r(false), 2500)),
+  ]);
+  await chrome.tabs.update(
+    tab.id,
+    inPlace ? { active: true } : { url, active: true },
+  );
   await chrome.windows.update(tab.windowId, { focused: true });
 };
 

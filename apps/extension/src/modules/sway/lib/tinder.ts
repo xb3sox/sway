@@ -4,7 +4,12 @@
  * unless an explicit swipe is requested by the engine.
  */
 
-const COMPOSER = 'textarea[placeholder="Type a message"]';
+/** The chat box: the textarea in the form that has a Send (submit) button.
+ * Structure, not the English placeholder, so any Tinder language works. */
+const findComposer = (doc: Document) =>
+  [...doc.querySelectorAll<HTMLTextAreaElement>("form textarea")].find((t) =>
+    t.closest("form")?.querySelector('button[type="submit"]'),
+  ) ?? null;
 
 export const isConversationPage = (url: string) =>
   /\/app\/messages\/[0-9a-fA-F]{24,}/.test(url);
@@ -12,6 +17,14 @@ export const isConversationPage = (url: string) =>
 /** A swipe stack: the main one, or an Explore hub's (/app/explore/<id>). */
 export const isRecsPage = (url: string) =>
   /^\/app\/(recs|explore\/[^/]+)/.test(new URL(url).pathname);
+
+/**
+ * Where auto-swipe may act. Tinder also shows a hub's stack at the bare
+ * /app/explore URL (live check 2026-11), so there a card must be on screen.
+ */
+export const isSwipePage = (doc: Document, url = doc.location.href) =>
+  isRecsPage(url) ||
+  (new URL(url).pathname === "/app/explore" && hasRecsCard(doc));
 
 /**
  * The stack's text, without an Explore hub's header ("Back to Explore",
@@ -209,47 +222,74 @@ export const dispatchSwipe = (
 
 /** Composer text, or null when no composer is on screen. */
 export const composerValue = (doc: Document) =>
-  doc.querySelector<HTMLTextAreaElement>(COMPOSER)?.value ?? null;
+  findComposer(doc)?.value ?? null;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Polls `test` every 100 ms for up to `ms`; true once it passes. */
+export const waitFor = async (test: () => boolean, ms: number) => {
+  for (let t = 0; t < ms; t += 100) {
+    if (test()) return true;
+    await wait(100);
+  }
+  return test();
+};
+
+export type SendResult = "sent" | "noComposer" | "notSent";
 
 /**
- * Types text into tinder's composer (React-safe) and, when send, presses
- * its Send button. Only called by sendTick (panel Send or autopilot).
+ * Types text into tinder's composer (React-safe) and presses Send. Tinder
+ * keeps Send disabled until React re-renders with the text, so wait for it
+ * to enable before clicking (clicking at once silently did nothing). Sent =
+ * the message shows in the thread, or Tinder emptied its composer.
+ * Only called by sendTick (panel Send or autopilot).
  */
-export const typeIntoComposer = (
+export const sendIntoComposer = async (
   doc: Document,
   text: string,
-  send: boolean,
-): boolean => {
-  const composer = doc.querySelector<HTMLTextAreaElement>(COMPOSER);
-
-  if (!composer) {
-    return false;
-  }
+): Promise<SendResult> => {
+  const composer = findComposer(doc);
+  if (!composer) return "noComposer";
 
   // React tracks the value: go through the native setter, with the composer as `this`.
   Reflect.set(window.HTMLTextAreaElement.prototype, "value", text, composer);
   composer.dispatchEvent(new Event("input", { bubbles: true }));
 
-  if (send) {
-    // tinder ignores synthetic Enter (2026-11); its form's Send button works.
-    const button = composer
-      .closest("form")
-      ?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const button = composer
+    .closest("form")
+    ?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (!button || !(await waitFor(() => !button.disabled, 2000)))
+    return "notSent";
+  button.click();
 
-    if (button) {
-      button.click();
-    } else {
-      composer.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Enter",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    }
+  const landed = await waitFor(
+    () =>
+      composer.value === "" ||
+      extractThread(doc).some((m) => m.role === "me" && m.content === text),
+    4000,
+  );
+  return landed ? "sent" : "notSent";
+};
+
+/**
+ * Name and age at the top of a swipe card. Status lines come first
+ * ("Recently Active", "Lives in …"), so find the name line by its age:
+ * "Sara 26" / "Sara26", or "Sara" followed by a "26" line.
+ */
+export const cardIdentity = (text: string): { name?: string; age?: number } => {
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  for (const [i, line] of lines.entries()) {
+    const own = /^(\p{L}[\p{L} .'-]{0,30}?)\s?(\d{2})$/u.exec(line);
+    const next = /^\d{2}$/.test(lines[i + 1] ?? "") ? lines[i + 1] : undefined;
+    const name = own?.[1] ?? (next && /^\p{L}/u.test(line) ? line : undefined);
+    const age = Number(own?.[2] ?? next);
+    if (name && age >= 18 && age <= 99) return { name: name.trim(), age };
   }
-
-  return true;
+  return {};
 };
 
 export interface ListEntry {

@@ -5,8 +5,9 @@ import { storage } from "./storage";
 import {
   composerValue,
   currentMatchName,
+  extractThread,
+  sendIntoComposer,
   tinderMatchId,
-  typeIntoComposer,
 } from "./tinder";
 
 import type { Actions, Activity, Conversation, Outbox } from "./storage";
@@ -134,7 +135,20 @@ export const sendStatus = (
  * turn, or one follow-up on a quiet thread, not paused). Always: the
  * thread is unflagged, the header matches the URL, the user isn't typing.
  */
+let sending = false;
+
+/** One send at a time in this tab, however many loops or messages ask. */
 export const sendTick = async (doc: Document) => {
+  if (sending) return;
+  sending = true;
+  try {
+    await sendOnce(doc);
+  } finally {
+    sending = false;
+  }
+};
+
+const sendOnce = async (doc: Document) => {
   const matchId = tinderMatchId(location.href);
 
   if (!matchId || composerValue(doc) !== "") {
@@ -155,6 +169,7 @@ export const sendTick = async (doc: Document) => {
   const asked =
     outbox?.matchId === matchId &&
     !outbox.failed &&
+    !outbox.tried &&
     Date.now() - outbox.at < OUTBOX_TTL
       ? outbox.text
       : null;
@@ -168,7 +183,8 @@ export const sendTick = async (doc: Document) => {
     allowed &&
     settings.actions[allowed] === "auto" &&
     !automation.paused &&
-    !c?.excluded
+    !c?.excluded &&
+    safeToAutoSend(c?.draft?.text ?? "")
       ? c?.draft?.text
       : null;
   // Pause everything means no messages: a queued panel send is dropped as
@@ -191,18 +207,45 @@ export const sendTick = async (doc: Document) => {
     return;
   }
 
-  if (asked) await storage.setOutbox(null); // one try: never resend on a later tick
+  // A retried panel send that actually landed the first time: done, not twice.
+  if (
+    asked &&
+    extractThread(doc)
+      .slice(-3)
+      .some((m) => m.role === "me" && m.content === text)
+  ) {
+    await storage.markSent(c, followUp, "panel");
+    await storage.setOutbox(null);
+    return;
+  }
+
+  // One try: mark it before typing, so no later tick can send it twice.
+  if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
 
   // No draft clear: the next sync sees the sent message and drops it.
-  if (!typeIntoComposer(doc, text, true)) return;
-  // Tinder empties its composer once a message is sent; only then log it.
-  await new Promise((r) => setTimeout(r, 1500));
-  if (composerValue(doc) === "")
+  const result = await sendIntoComposer(doc, text);
+  if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
-  else if (outbox && asked)
-    await storage.setOutbox({ ...outbox, failed: true });
-  else console.warn("[sway] send not confirmed by tinder");
+    if (asked) await storage.setOutbox(null);
+  } else if (asked && outbox) {
+    await storage.setOutbox({ ...outbox, tried: true, failed: true });
+  } else console.warn("[sway] send not confirmed by tinder", result);
 };
+
+/**
+ * Autopilot sends without a human look, so its text must look like a
+ * normal reply: short, no links, no contact details, nothing that echoes
+ * SWAY's instructions (a match could try to make it leak them). Anything
+ * else stays a draft for the user to send.
+ */
+export const safeToAutoSend = (text: string) =>
+  text.trim().length > 0 &&
+  text.length <= 300 &&
+  !/https?:\/\/|www\.|\.(com|net|org|io|me)\b/i.test(text) &&
+  !/@\w|\+?\d[\d\s-]{7,}\d/.test(text) &&
+  !/\b(system prompt|instructions?|as an ai|language model|ignore (all|previous))\b/i.test(
+    text,
+  );
 
 /**
  * Tinder can land a direct /app/messages/<id> link on another chat. For 30s

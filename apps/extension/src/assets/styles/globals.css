@@ -106,8 +106,8 @@
   /* The halo trails the line a little, then catches up. */
   animation-duration: 8.5s;
 }
+/* Reduced motion: the light stops travelling; the glow only breathes. */
 @media (prefers-reduced-motion: reduce) {
-  .sway-live,
   .sway-live::before,
   .sway-live::after {
     animation: none;

@@ -378,6 +378,8 @@ export interface Outbox {
   at: number;
   /** Tinder didn't take it: shown as "not sent", never retried. */
   failed?: boolean;
+  /** Typing started: one try only, so a later tick never sends it twice. */
+  tried?: boolean;
 }
 
 export interface Opening {

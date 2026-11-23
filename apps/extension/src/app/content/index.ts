@@ -3,6 +3,7 @@ import { defineContentScript } from "wxt/utils/define-content-script";
 
 import { logger } from "@workspace/shared/logger";
 
+import { Message, onMessage } from "~/lib/messaging";
 import {
   autoDraftTick,
   followOpening,
@@ -23,12 +24,15 @@ import {
 import { hasAuto, storage } from "~/modules/sway/lib/storage";
 import { cardTraits } from "~/modules/sway/lib/taste";
 import {
+  composerValue,
   isConversationPage,
   isCardOpen,
   isOwnProfilePage,
   isRecsPage,
+  isSwipePage,
   parseProfileText,
   stackText,
+  waitFor,
 } from "~/modules/sway/lib/tinder";
 import { syncMatchList, syncOpenThread } from "~/modules/sway/lib/tinder-sync";
 
@@ -47,6 +51,9 @@ const BUTTON_SIGNAL: Record<string, Signal> = {
 };
 
 const cardText = () => stackText(document);
+
+/** Pages the panel may open in place: Tinder's own /app/… routes only. */
+const SAFE_PATH = /^\/app\/[\w/-]{1,80}$/;
 
 /**
  * False once the extension was reloaded or updated: this old copy of the
@@ -73,9 +80,10 @@ export default defineContentScript({
 
   main() {
     // The edge glow: on while SWAY acts by itself, off when paused.
-    const glow = setInterval(() => {
+    // Follows storage changes (no polling); gone once the extension reloads.
+    const syncGlow = () => {
       if (!alive()) {
-        clearInterval(glow);
+        chrome.storage.onChanged.removeListener(onStorage);
         removeGlow();
         return;
       }
@@ -84,7 +92,53 @@ export default defineContentScript({
           setGlow(!paused && hasAuto(settings.actions)),
         )
         .catch(() => undefined);
-    }, 1000);
+    };
+    const onStorage = (changes: Record<string, unknown>, area: string) => {
+      if (
+        area === "local" &&
+        ("settings" in changes || "automation" in changes)
+      )
+        syncGlow();
+    };
+    chrome.storage.onChanged.addListener(onStorage);
+    syncGlow();
+
+    // Panel → "show this page": switch like a click in Tinder, no reload.
+    // A chat opened this way sends a queued panel message at once.
+    onMessage(Message.OPEN_PATH, async ({ data: path, sender }) => {
+      if (sender.id !== chrome.runtime.id || !SAFE_PATH.test(path))
+        return false;
+      if (location.pathname !== path) {
+        const linkTo = () =>
+          document.querySelector<HTMLAnchorElement>(
+            `a[href="${CSS.escape(path)}"]`,
+          );
+        if (!linkTo() && isConversationPage(`https://tinder.com${path}`)) {
+          // Sidebar on Matches: its 2nd tab (Messages, any language) lists chats.
+          const tabs = [
+            ...document.querySelectorAll<HTMLElement>('[role="tab"]'),
+          ];
+          tabs[1]?.click();
+          await waitFor(() => Boolean(linkTo()), 1500);
+        }
+        const link = linkTo();
+        if (!link) return false;
+        link.click();
+        if (!(await waitFor(() => location.pathname === path, 2000)))
+          return false;
+      }
+      if (isConversationPage(location.href)) {
+        void (async () => {
+          // Composer up = thread rendered: sync it, then send without waiting a tick.
+          await waitFor(() => composerValue(document) !== null, 3000);
+          await syncOpenThread(document, location.href);
+          await sendTick(document);
+        })().catch((error: unknown) =>
+          logger.warn("[sway] open send failed", error),
+        );
+      }
+      return true;
+    });
 
     // Sync the open thread, then send (panel Send / autopilot) on fresh state.
     every(1500, "sync", async () => {
@@ -200,7 +254,7 @@ export default defineContentScript({
     // Watchdog: (re)starts the swipe engine whenever auto-swipe is on, on recs.
     every(4000, "auto-swipe", async () => {
       if (
-        isRecsPage(location.href) &&
+        isSwipePage(document) &&
         (await storage.getSettings()).actions.swipe === "auto"
       ) {
         void startAutoSwipe();

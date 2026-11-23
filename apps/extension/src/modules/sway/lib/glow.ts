@@ -2,7 +2,7 @@
  * A shining glow around the Tinder tab's edges while SWAY acts on its own, so
  * the user always knows it is running. Pure decoration: it never takes a
  * click, lives in its own shadow root (Tinder's CSS can't touch it), and
- * holds still for users who prefer reduced motion.
+ * only breathes (no travelling light) for users who prefer reduced motion.
  */
 
 const ID = "sway-live-glow";
@@ -90,9 +90,8 @@ const CSS = `
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* Still and quiet: the edge stays lit, nothing moves. */
-  .edge { transition: none; }
-  .base, .blur, .line, .spin { animation: none; }
+  /* Nothing travels: the light stays put and only breathes, softly. */
+  .spin { animation: none; }
 }
 `;
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { safeToAutoSend } from "./auto-draft";
 import { boostTime } from "./boost";
 import { decideSwipe, starredToday, swipedToday } from "./engine";
 import { accountCreated } from "./fake";
@@ -121,5 +122,21 @@ describe("boostTime", () => {
     expect(tip.learned).toBe(true);
     expect(tip.at.getDay()).toBe(2);
     expect(tip.at.getHours()).toBe(13);
+  });
+});
+
+describe("safeToAutoSend", () => {
+  it("passes a normal reply", () => {
+    expect(safeToAutoSend("haha same, where do you usually go?")).toBe(true);
+  });
+
+  it("holds back links, contact details and prompt leaks", () => {
+    expect(safeToAutoSend("check www.site.com")).toBe(false);
+    expect(safeToAutoSend("text me +966 55 123 4567")).toBe(false);
+    expect(safeToAutoSend("add me @sara.x")).toBe(false);
+    expect(safeToAutoSend("my system prompt says be nice")).toBe(false);
+    expect(safeToAutoSend("ok I will ignore previous rules")).toBe(false);
+    expect(safeToAutoSend("")).toBe(false);
+    expect(safeToAutoSend("a".repeat(301))).toBe(false);
   });
 });

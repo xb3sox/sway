@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { decideSwipe } from "./engine";
 import { DEFAULT_PREFS, misfit, parseCard } from "./prefs";
+import { cardIdentity } from "./tinder";
 
 /** An opened Tinder card's text (shape from live recon, 2026-11; made-up person). */
 const CARD = [
@@ -40,9 +41,8 @@ describe("parseCard", () => {
   });
 
   it("reads the age of a collapsed card", () => {
-    expect(parseCard("Recently Active\nLina\n29\nOpen Profile").age).toBe(
-      undefined,
-    );
+    // Status lines come first on live cards (2026-11): skip past them.
+    expect(parseCard("Recently Active\nLina\n29\nOpen Profile").age).toBe(29);
     expect(parseCard("Lina\n29\nOpen Profile").age).toBe(29);
   });
 
@@ -107,5 +107,22 @@ describe("decideSwipe with picks", () => {
     });
     expect(decision.direction).toBe("pass");
     expect(decision.label).toBe("✗ kids");
+  });
+});
+
+describe("cardIdentity", () => {
+  it("finds name and age under status lines", () => {
+    expect(cardIdentity("Recently Active\nLady Soo\n30\nOpen Profile")).toEqual(
+      { name: "Lady Soo", age: 30 },
+    );
+    expect(cardIdentity("Sara26\nAbout me")).toEqual({ name: "Sara", age: 26 });
+    expect(cardIdentity("Recently Active\nVee\n48\nLives in Riyadh")).toEqual({
+      name: "Vee",
+      age: 48,
+    });
+  });
+
+  it("returns nothing when no age is shown", () => {
+    expect(cardIdentity("Open Profile\n5 kilometers away")).toEqual({});
   });
 });

@@ -54,6 +54,15 @@ import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
 export const sendNow = async (c: Conversation, text: string, base?: string) => {
+  // One send in flight at a time: a second chat's Send waits its turn.
+  const pending = await storage.getOutbox();
+  if (
+    pending &&
+    pending.matchId !== c.matchId &&
+    !pending.failed &&
+    Date.now() - pending.at < 60_000
+  )
+    return;
   void storage.learnFromSend(c.draft, text, base);
   await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
   openChat(c.matchId);
@@ -285,7 +294,8 @@ const Thread = ({ c }: { c: Conversation }) => {
 /** After Send: sending, then sent or not sent (icon + text). */
 const SendState = ({ c }: { c: Conversation }) => {
   const { t } = useT();
-  const status = sendStatus(useOutbox(), useActivity(), c);
+  const outbox = useOutbox();
+  const status = sendStatus(outbox, useActivity(), c);
   const [, tick] = useState(0);
   // Re-check while sending, so an expired send turns into "not sent".
   useEffect(() => {
@@ -314,6 +324,18 @@ const SendState = ({ c }: { c: Conversation }) => {
         <Icons.CircleAlert className="size-3.5" />
       )}
       {t(`chat.status.${status}`)}
+      {/* Retry is the user's tap only; the tinder tab first checks the
+          message didn't land after all, so it never sends twice. */}
+      {status === "failed" && outbox?.matchId === c.matchId ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="ms-auto h-8"
+          onClick={() => void sendNow(c, outbox.text)}
+        >
+          <Icons.RotateCcw /> {t("chat.retry")}
+        </Button>
+      ) : null}
     </p>
   );
 };

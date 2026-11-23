@@ -293,7 +293,8 @@
       "oneSided": "you're carrying it, let {{name}} catch up",
       "lowEnergy": "energy is low, build it up first"
     },
-    "options": "Elige una, edítala, envía"
+    "options": "Elige una, edítala, envía",
+    "retry": "Reintentar"
   },
   "memory": {
     "none": "SWAY hasn't read {{name}} yet.",
