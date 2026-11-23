@@ -60,14 +60,19 @@ export const AccountCard = () => {
           {t("account.cloudOn")}
         </span>
       ) : (
-        <a
-          href={`${appConfig.url}/pricing`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ size: "sm" }))}
-        >
-          <Icons.Sparkles /> {t("account.upgrade")}
-        </a>
+        <>
+          <span className="text-muted-foreground text-xs">
+            {t("account.plusPerks")}
+          </span>
+          <a
+            href={`${appConfig.url}/pricing`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ size: "sm" }))}
+          >
+            <Icons.Sparkles /> {t("account.upgrade")}
+          </a>
+        </>
       )}
       <Button
         variant="ghost"

@@ -250,7 +250,13 @@ export async function runNetwork(
     if (!response) throw aiError("offline");
     // Busy: SWAY Cloud's per-user cap, not the plan.
     if (response.status === 429) throw aiError("rate");
-    if (!response.ok) throw aiError("plan");
+    if (response.status === 401 || response.status === 403) {
+      // Signed out or the plan ended: stop trying Cloud until the panel
+      // sees the plan again (Account card re-checks on open).
+      await storage.setCloudAi(false);
+      throw aiError("plan");
+    }
+    if (!response.ok) throw aiError("offline");
     const { text } = await response.json();
     return text;
   }

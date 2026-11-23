@@ -409,9 +409,10 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "free": "Free",
-    "pro": "Pro",
-    "upgrade": "Get YOVLO Cloud",
-    "cloudOn": "YOVLO Cloud is on: drafts work with no AI setup."
+    "pro": "Plus",
+    "upgrade": "Get YOVLO Plus",
+    "cloudOn": "YOVLO Cloud is on: drafts work with no AI setup.",
+    "plusPerks": "Plus: YOVLO Cloud writes your drafts with no AI setup. 7-day free trial. Everything else stays free with your own AI."
   },
   "options": {
     "description": "YOVLO lives in the side panel: click the YOVLO icon in your toolbar. Here you can manage your account."

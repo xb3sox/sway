@@ -64,3 +64,16 @@ YOVLO is not affiliated with or endorsed by Tinder or Match Group.
 **Category:** Social & Communication (Chrome) / Social (Edge)
 
 **Age:** 18+ (dating content).
+
+## YOVLO Plus (billing) — owner setup
+
+Free: everything, with the user's own AI (built-in, Ollama, LM Studio, own key).
+Plus: YOVLO Cloud AI (server checks the plan on every draft; `SWAY_CLOUD_AI` feature).
+
+Before launch, in your billing provider (not done by code):
+
+1. Create the product "YOVLO Plus": monthly and yearly prices, 7-day trial.
+2. Replace the template price ids and costs in `packages/billing/shared/src/config/index.ts` (premium plan) with yours; drop the template variants you don't sell.
+3. Set the provider keys and webhook secret in the web app env; point the provider's webhook at the web app.
+4. Replace template plan features/names in the web pricing page translations.
+5. Test: sign in from the panel → Get YOVLO Plus → checkout (test mode) → panel shows Plus and Cloud drafts work; cancel → panel falls back to Free.
