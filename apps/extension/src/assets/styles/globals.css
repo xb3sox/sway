@@ -27,17 +27,46 @@
   inherits: false;
   initial-value: 0deg;
 }
+/* The light glides, lingers, glides on: eased stretches, not a fixed spin. */
 @keyframes sway-orbit {
-  to {
+  0%,
+  30%,
+  55%,
+  80% {
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  0% {
+    --sway-angle: 0deg;
+  }
+  30% {
+    --sway-angle: 75deg;
+  }
+  55% {
+    --sway-angle: 180deg;
+  }
+  80% {
+    --sway-angle: 260deg;
+  }
+  100% {
     --sway-angle: 360deg;
+  }
+}
+@keyframes sway-breathe {
+  from {
+    box-shadow:
+      0 0 16px -6px color-mix(in oklch, var(--primary) 35%, transparent),
+      inset 0 0 14px -6px color-mix(in oklch, var(--primary) 40%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 30px -2px color-mix(in oklch, var(--primary) 50%, transparent),
+      inset 0 0 22px -4px color-mix(in oklch, var(--primary) 55%, transparent);
   }
 }
 .sway-live {
   position: relative;
   isolation: isolate;
-  box-shadow:
-    0 0 24px -4px color-mix(in oklch, var(--primary) 45%, transparent),
-    inset 0 0 20px -6px color-mix(in oklch, var(--primary) 50%, transparent);
+  animation: sway-breathe 5.6s ease-in-out infinite alternate;
 }
 .sway-live::before,
 .sway-live::after {
@@ -64,7 +93,7 @@
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
-  animation: sway-orbit 5s linear infinite;
+  animation: sway-orbit 7s infinite;
 }
 .sway-live::before {
   padding: 1.5px;
@@ -74,8 +103,11 @@
   padding: 6px;
   filter: blur(8px);
   opacity: 0.8;
+  /* The halo trails the line a little, then catches up. */
+  animation-duration: 8.5s;
 }
 @media (prefers-reduced-motion: reduce) {
+  .sway-live,
   .sway-live::before,
   .sway-live::after {
     animation: none;

@@ -15,20 +15,28 @@ const CSS = `
   z-index: 2147483646;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 500ms ease;
-  /* A soft, always-on glow from the edges inward. */
+  /* Blooms in gently, settles out fast. */
+  transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.edge.on { opacity: 1; }
+/* A soft glow from the edges inward that breathes (opacity only: cheap). */
+.base {
+  position: absolute;
+  inset: 0;
   box-shadow:
     inset 0 0 0 1px rgb(255 120 60 / 0.5),
     inset 0 0 40px 6px rgb(240 76 20 / 0.28),
     inset 0 0 120px 20px rgb(240 76 20 / 0.12);
+  animation: breathe 5.6s ease-in-out infinite alternate;
 }
-.edge.on { opacity: 1; }
-/* Two lights that travel around the edge: a sharp line and its halo. */
+/* Two lights that travel the edge: a sharp line and a softer halo. They
+   drift at slightly different, easing speeds, so the light never repeats
+   mechanically. */
 .blur {
   position: absolute;
   inset: 0;
   filter: blur(12px);
-  opacity: 0.95;
+  animation: breathe 4.3s ease-in-out infinite alternate-reverse;
 }
 .line, .halo {
   position: absolute;
@@ -37,7 +45,7 @@ const CSS = `
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.line { padding: 2px; }
+.line { padding: 2px; animation: shimmer 3.7s ease-in-out infinite alternate; }
 .halo { padding: 16px; }
 .spin {
   position: absolute;
@@ -62,13 +70,29 @@ const CSS = `
     rgb(240 76 20 / 0.15) 320deg,
     transparent 360deg
   );
-  animation: spin 7s linear infinite;
+  animation: drift 11s infinite;
 }
-@keyframes spin { to { rotate: 1turn; } }
+.halo .spin { animation-duration: 13.5s; }
+/* Each stretch eases in and out: the light glides, lingers, glides on. */
+@keyframes drift {
+  0% { rotate: 0turn; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  30% { rotate: 0.2turn; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  55% { rotate: 0.5turn; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  80% { rotate: 0.72turn; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  100% { rotate: 1turn; }
+}
+@keyframes breathe {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+@keyframes shimmer {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   /* Still and quiet: the edge stays lit, nothing moves. */
   .edge { transition: none; }
-  .spin { animation: none; }
+  .base, .blur, .line, .spin { animation: none; }
 }
 `;
 
@@ -89,6 +113,9 @@ export const setGlow = (on: boolean, doc: Document = document) => {
     style.textContent = CSS;
     edge = doc.createElement("div");
     edge.className = "edge";
+    const base = doc.createElement("div");
+    base.className = "base";
+    edge.append(base);
     for (const name of ["halo", "line"]) {
       const layer = doc.createElement("div");
       layer.className = name;
