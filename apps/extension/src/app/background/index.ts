@@ -1,3 +1,5 @@
+import "~/lib/jitless";
+
 import { defineBackground } from "wxt/utils/define-background";
 import { storage as browserStorage } from "wxt/utils/storage";
 

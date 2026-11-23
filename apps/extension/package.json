@@ -33,6 +33,7 @@
     "@workspace/ui": "workspace:*",
     "@workspace/ui-web": "workspace:*",
     "envin": "catalog:",
+    "motion": "13.0.0",
     "react": "catalog:react19",
     "react-dom": "catalog:react19",
     "vite-plugin-svgr": "5.2.0",

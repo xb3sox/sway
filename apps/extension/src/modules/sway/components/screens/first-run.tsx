@@ -12,6 +12,7 @@ import {
   Section,
   Segmented,
 } from "~/modules/sway/components/panel/kit";
+import { ModeDemo } from "~/modules/sway/components/panel/mode-demo";
 import {
   Boundaries,
   GoalPicker,
@@ -24,11 +25,12 @@ import {
 import {
   useProfile,
   useSetLocale,
+  useSettings,
   useT,
   useTinderOpen,
 } from "~/modules/sway/lib/hooks";
 import { PLATFORM } from "~/modules/sway/lib/i18n";
-import { storage } from "~/modules/sway/lib/storage";
+import { modeOf, storage } from "~/modules/sway/lib/storage";
 import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
 
 const STEPS = ["welcome", "connect", "prefs", "style", "mode"] as const;
@@ -86,7 +88,7 @@ export const FirstRun = () => {
         {name === "mode" ? (
           <>
             <Title title={t("onb.mode.title")} sub={t("onb.mode.sub")} />
-            <ModePicker />
+            <ModeStep />
           </>
         ) : null}
       </div>
@@ -107,6 +109,19 @@ export const FirstRun = () => {
         </Button>
       </div>
     </div>
+  );
+};
+
+/** The chosen mode, played as a tiny chat above the two cards. */
+const ModeStep = () => {
+  const { actions } = useSettings();
+  const mode = modeOf(actions);
+  const shown = mode === "custom" ? "copilot" : mode;
+  return (
+    <>
+      <ModeDemo key={shown} mode={shown} />
+      <ModePicker />
+    </>
   );
 };
 

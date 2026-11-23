@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Badge } from "@workspace/ui-web/badge";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { Coach } from "~/modules/sway/components/panel/coach";
 import { Card, EmptyState, Section } from "~/modules/sway/components/panel/kit";
 import { useActivity, useConversations, useT } from "~/modules/sway/lib/hooks";
 import { insightsOf } from "~/modules/sway/lib/journey";
@@ -20,7 +21,12 @@ export const Insights = () => {
   const style = useMemo(() => learnStyle(conversations), [conversations]);
   const peak = Math.max(1, ...i.perDay);
 
-  if (!activity.length && !i.openers.sent) {
+  // Synced chats alone are enough: the coach reads them.
+  if (
+    !activity.length &&
+    !i.openers.sent &&
+    !conversations.some((c) => c.messages.length)
+  ) {
     return <EmptyState icon={<Icons.BarChart3 />} text={t("insights.empty")} />;
   }
 
@@ -62,6 +68,8 @@ export const Insights = () => {
           </Card>
         ))}
       </div>
+
+      <Coach />
 
       {i.perDay.some(Boolean) ? (
         <Section title={t("insights.daily")}>

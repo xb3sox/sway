@@ -491,5 +491,73 @@
     "fresh": "New account · {{count}}d old, be careful",
     "photo": "Check photo",
     "photoDesc": "Reverse image search: is this photo someone else's?"
+  },
+  "demo": {
+    "copilot": {
+      "them": "how was your weekend?",
+      "reply": "pretty chill, beach on Saturday! you?"
+    },
+    "autopilot": {
+      "match": "New match: Sara",
+      "open": "hey Sara! that sunset pic, where was it?",
+      "them": "haha Jeddah corniche!",
+      "reply": "no way, that's my favorite spot",
+      "ask": "Suggest a date? You decide",
+      "yes": "Yes"
+    }
+  },
+  "coach": {
+    "title": "You, by your chats",
+    "empty": "Chat a little more and SWAY will show what you do well and what to try.",
+    "good": "What works",
+    "improve": "Try this",
+    "openers": {
+      "title": "Your openers land: {{rate}} get a reply",
+      "tip": "Keep opening with something from their profile."
+    },
+    "curious": {
+      "title": "You ask good questions",
+      "tip": "It keeps chats alive. Keep asking about them."
+    },
+    "quick": {
+      "title": "You reply fast (about {{time}})",
+      "tip": "Quick replies keep the spark. Don't feel you must answer at once though."
+    },
+    "deep": {
+      "title": "You keep chats going",
+      "tip": "{{n}} of your chats went long. Use that to suggest meeting."
+    },
+    "closer": {
+      "title": "When you ask, it works: {{rate}} said yes",
+      "tip": "Ask a bit more often when a chat is warm."
+    },
+    "bestWay": {
+      "title": "{{way}} works best for you",
+      "tip": "SWAY suggests it first in warm chats."
+    },
+    "openersWeak": {
+      "title": "Only {{rate}} of openers get a reply",
+      "tip": "Skip \"hey\": ask about one thing in their photos or bio."
+    },
+    "longer": {
+      "title": "You write {{times}}× more than they do",
+      "tip": "Shorter messages feel easier to answer. Match their length."
+    },
+    "doubleText": {
+      "title": "{{n}} chats end with you texting twice",
+      "tip": "One follow-up is enough. Then let them come back."
+    },
+    "askMore": {
+      "title": "Few questions ({{rate}} of messages)",
+      "tip": "End some messages with an easy question about them."
+    },
+    "slow": {
+      "title": "You usually reply after {{time}}",
+      "tip": "Chats cool down fast. Answer the warm ones the same day."
+    },
+    "askSooner": {
+      "title": "{{n}} long chats, no ask yet",
+      "tip": "After a good back-and-forth, suggest a date or swap Snapchat."
+    }
   }
 }

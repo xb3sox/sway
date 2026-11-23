@@ -491,5 +491,73 @@
     "fresh": "Cuenta nueva · {{count}} d, ten cuidado",
     "photo": "Revisar foto",
     "photoDesc": "Búsqueda inversa: ¿es la foto de otra persona?"
+  },
+  "demo": {
+    "copilot": {
+      "them": "¿qué tal tu finde?",
+      "reply": "muy tranquilo, ¡playa el sábado! ¿y tú?"
+    },
+    "autopilot": {
+      "match": "Nuevo match: Sara",
+      "open": "¡hola Sara! esa foto del atardecer, ¿dónde fue?",
+      "them": "jaja ¡en la costa de Yeda!",
+      "reply": "no puede ser, es mi sitio favorito",
+      "ask": "¿Proponer una cita? Tú decides",
+      "yes": "Sí"
+    }
+  },
+  "coach": {
+    "title": "Tú, según tus chats",
+    "empty": "Chatea un poco más y SWAY te mostrará qué haces bien y qué probar.",
+    "good": "Lo que funciona",
+    "improve": "Prueba esto",
+    "openers": {
+      "title": "Tus primeros mensajes funcionan: {{rate}} responden",
+      "tip": "Sigue abriendo con algo de su perfil."
+    },
+    "curious": {
+      "title": "Haces buenas preguntas",
+      "tip": "Mantienen vivo el chat. Sigue preguntando por ellos."
+    },
+    "quick": {
+      "title": "Respondes rápido (unos {{time}})",
+      "tip": "Responder rápido mantiene la chispa, pero no tienes que hacerlo al momento."
+    },
+    "deep": {
+      "title": "Sabes mantener una conversación",
+      "tip": "{{n}} de tus chats fueron largos. Aprovecha para proponer quedar."
+    },
+    "closer": {
+      "title": "Cuando pides, funciona: {{rate}} dijeron que sí",
+      "tip": "Pide un poco más cuando el chat está animado."
+    },
+    "bestWay": {
+      "title": "{{way}} es lo que mejor te funciona",
+      "tip": "SWAY lo sugiere primero en chats animados."
+    },
+    "openersWeak": {
+      "title": "Solo {{rate}} de tus primeros mensajes reciben respuesta",
+      "tip": "Evita el \"hola\": pregunta por algo de sus fotos o bio."
+    },
+    "longer": {
+      "title": "Escribes {{times}}× más que ellos",
+      "tip": "Los mensajes cortos son más fáciles de responder. Iguala su longitud."
+    },
+    "doubleText": {
+      "title": "{{n}} chats terminan con dos mensajes tuyos",
+      "tip": "Un seguimiento basta. Luego deja que vuelvan."
+    },
+    "askMore": {
+      "title": "Pocas preguntas ({{rate}} de tus mensajes)",
+      "tip": "Termina algunos mensajes con una pregunta fácil sobre ellos."
+    },
+    "slow": {
+      "title": "Sueles responder tras {{time}}",
+      "tip": "Los chats se enfrían rápido. Responde los animados el mismo día."
+    },
+    "askSooner": {
+      "title": "{{n}} chats largos sin pedir nada",
+      "tip": "Tras una buena charla, propone una cita o intercambiad Snapchat."
+    }
   }
 }

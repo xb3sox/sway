@@ -1,3 +1,5 @@
+import "~/lib/jitless";
+
 import { defineContentScript } from "wxt/utils/define-content-script";
 
 import { logger } from "@workspace/shared/logger";

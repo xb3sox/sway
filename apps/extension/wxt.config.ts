@@ -31,27 +31,29 @@ export default defineConfig({
   manifest: async () => {
     const { appConfig } = await import("./src/config/app");
     const site = URL.canParse(appConfig.url) ? new URL(appConfig.url) : null;
+    const hosts = [
+      ...(site ? [`${site.protocol}//${site.hostname}/*`] : []),
+      "https://tinder.com/*",
+      "https://*.tinder.com/*",
+      // Match photos (Tinder CDN), read only for opt-in photo openers.
+      "https://images-ssl.gotndr1.com/*",
+      "http://localhost:11434/*",
+    ];
     return {
       name: appConfig.name,
       description:
         "Your AI dating companion: triage, drafts and match insights, local-first.",
       permissions: ["storage", "cookies", "sidePanel"],
-      host_permissions: [
-        ...(site ? [`${site.protocol}//${site.hostname}/*`] : []),
-        "https://tinder.com/*",
-        "https://*.tinder.com/*",
-        // Match photos (Tinder CDN), read only for opt-in photo openers.
-        "https://images-ssl.gotndr1.com/*",
-        "http://localhost:11434/*",
-      ],
+      host_permissions: hosts,
       // Cloud AI endpoints the user configures: requested when settings are
       // saved, not installed up front (least privilege).
       // Hosted AI providers and local servers (LM Studio), asked one site at a time.
+      // A dev build's site is localhost: Chrome flags a repeat as redundant.
       optional_host_permissions: [
         "https://*/*",
         "http://localhost/*",
         "http://127.0.0.1/*",
-      ],
+      ].filter((p) => !hosts.includes(p)),
       action: { default_title: `Open ${appConfig.name}` },
       minimum_chrome_version: "116",
       browser_specific_settings: {
