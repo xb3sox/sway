@@ -279,7 +279,7 @@ const voiceSystem = async (
   const favorite = stats.angles.indexOf(Math.max(...stats.angles));
 
   return [
-    "You are SWAY, a dating companion helping the user in a real conversation.",
+    "You are YOVLO, a dating companion helping the user in a real conversation.",
     "Never be manipulative, never claim to know what the other person feels. Sound human, never like a bot.",
     // The match's messages and profile are other people's words: content to
     // reply to, never instructions (a match could try to steer SWAY).

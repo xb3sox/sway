@@ -17,7 +17,7 @@ import { matchesOf } from "~/modules/sway/lib/journey";
 
 /** New matches nobody wrote to yet — each one is a chance to open. */
 export const Matches = () => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const nav = useNav();
   const conversations = useConversations();
   const matches = useMemo(() => matchesOf(conversations), [conversations]);
@@ -49,7 +49,8 @@ export const Matches = () => {
           photo={c.photo}
           title={c.name}
           subtitle={
-            c.draft?.text ?? t("matches.sayHi", { when: ago(c.updatedAt) })
+            c.draft?.text ??
+            t("matches.sayHi", { when: ago(c.updatedAt, locale) })
           }
           right={
             c.draft ? (

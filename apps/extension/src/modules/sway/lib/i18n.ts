@@ -16,7 +16,7 @@ export type Translate = (
 export type Locale = "en" | "ar";
 
 /** Names that are never translated. */
-export const BRAND = "Sway";
+export const BRAND = "YOVLO";
 export const PLATFORM = "Tinder";
 
 export const isRtl = (locale: string) => RtlLocales.has(locale);

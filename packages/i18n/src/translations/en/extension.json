@@ -5,7 +5,8 @@
     "you": "You:",
     "openTinder": "Open Tinder",
     "openInTinder": "Open in Tinder",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "remove": "Remove {{item}}"
   },
   "ai": {
     "none": "No AI connected.",
@@ -37,7 +38,7 @@
     "serverUrl": "Server URL",
     "remove": "Remove",
     "download": "Download the model (one time)",
-    "cloudDesc": "Runs on SWAY's servers. Chat text is sent to write the reply and never stored. Included in plans with SWAY Cloud AI.",
+    "cloudDesc": "Runs on YOVLO's servers. Chat text is sent to write the reply and never stored. Included in plans with YOVLO Cloud AI.",
     "ollamaHint": "Free and private on this computer. If it's blocked, start Ollama with OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
       "available": "Ready. Runs privately in this browser.",
@@ -47,7 +48,7 @@
     },
     "err": {
       "key": "Key not accepted. Check it, or make a new one.",
-      "origin": "Ollama blocked SWAY. Start it with OLLAMA_ORIGINS=chrome-extension://*",
+      "origin": "Ollama blocked YOVLO. Start it with OLLAMA_ORIGINS=chrome-extension://*",
       "rate": "Rate limit reached. Try again later.",
       "model": "Model not found. Pick another.",
       "permission": "Access not allowed yet. Press Test and allow it.",
@@ -55,7 +56,7 @@
       "timeout": "Too slow to answer.",
       "download": "Needs a one-time download.",
       "unavailable": "Not available in this browser.",
-      "plan": "Needs a plan with SWAY Cloud AI.",
+      "plan": "Needs a plan with YOVLO Cloud AI.",
       "empty": "Answered with nothing.",
       "setup": "Not set up yet.",
       "unknown": "Didn't answer."
@@ -79,7 +80,7 @@
     "private": "Private",
     "privateDesc": "Everything stays in this browser.",
     "control": "You're in control",
-    "controlDesc": "Approve every message, or let SWAY handle it.",
+    "controlDesc": "Approve every message, or let YOVLO handle it.",
     "tinder": "Works inside Tinder",
     "tinderDesc": "Uses the Tinder you're already logged into.",
     "start": "Get started",
@@ -87,7 +88,7 @@
     "finish": "Finish",
     "connect": {
       "title": "Connect Tinder",
-      "sub": "SWAY works in your open Tinder tab.",
+      "sub": "YOVLO works in your open Tinder tab.",
       "open": "Open in this browser",
       "closed": "Not open yet"
     },
@@ -106,7 +107,7 @@
       "sub": "Pick a default flavor. Change it per chat anytime."
     },
     "mode": {
-      "title": "How much should SWAY do?",
+      "title": "How much should YOVLO do?",
       "sub": "You can change this any time."
     },
     "ai": {
@@ -136,11 +137,11 @@
     "friendly": "Friendly & casual",
     "witty": "Witty & playful",
     "respectful": "Respectful & balanced",
-    "notes": "Your notes for SWAY",
-    "notesDesc": "How you want to sound. These win over what SWAY learned.",
+    "notes": "Your notes for YOVLO",
+    "notesDesc": "How you want to sound. These win over what YOVLO learned.",
     "notesPlaceholder": "e.g. more teasing, no emojis, call them by name, I say “wallah” a lot",
     "learned": {
-      "none": "SWAY learns your style from the chats you open on Tinder, old messages and new.",
+      "none": "YOVLO learns your style from the chats you open on Tinder, old messages and new.",
       "from": "Learned from {{count}} of your messages, old and new:",
       "words": "~{{count}} words",
       "emojiOften": "emoji often",
@@ -161,7 +162,7 @@
   },
   "goal": {
     "title": "Your goal",
-    "sub": "SWAY swipes and writes toward it.",
+    "sub": "YOVLO swipes and writes toward it.",
     "note": "In your words (optional)",
     "notePlaceholder": "e.g. someone kind who loves the outdoors"
   },
@@ -173,11 +174,11 @@
     "copilotDesc": "Writes every message, you tap Send",
     "custom": "Custom",
     "recommended": "Recommended",
-    "autopilotWarn": "SWAY swipes and chats for you, within your limits. Tinder may limit automation.",
+    "autopilotWarn": "YOVLO swipes and chats for you, within your limits. Tinder may limit automation.",
     "autopilotOn": "Turn on Autopilot",
     "example": "Example",
-    "copilotExample": "Sara asks “how was your weekend?” and SWAY has a reply ready. You edit it or tap Send.",
-    "autopilotExample": "A new match comes in. SWAY says hi, keeps the chat going, and asks you before suggesting a date.",
+    "copilotExample": "Sara asks “how was your weekend?” and YOVLO has a reply ready. You edit it or tap Send.",
+    "autopilotExample": "A new match comes in. YOVLO says hi, keeps the chat going, and asks you before suggesting a date.",
     "notNow": "Not now"
   },
   "action": {
@@ -197,7 +198,7 @@
     "evening": "Good evening",
     "needsYou": "Needs you",
     "caughtUp": "All caught up",
-    "empty": "Open Tinder — SWAY reads your matches and chats.",
+    "empty": "Open Tinder — YOVLO reads your matches and chats.",
     "activity": "Recent activity"
   },
   "status": {
@@ -210,7 +211,7 @@
     "copilotLine": "Preparing messages. You approve each one.",
     "customLine": "Running with your own per-action settings.",
     "coaching": "Coaching only",
-    "coachingDesc": "Open Tinder to let SWAY act.",
+    "coachingDesc": "Open Tinder to let YOVLO act.",
     "running": "Running",
     "runningOn": "{{mode}} is running"
   },
@@ -244,7 +245,7 @@
   },
   "matches": {
     "count": "{{n}} new matches waiting for a first message",
-    "empty": "No new matches. Open Tinder's Matches — SWAY reads them.",
+    "empty": "No new matches. Open Tinder's Matches — YOVLO reads them.",
     "sayHi": "Matched {{when}} ago · say hi"
   },
   "chats": {
@@ -253,7 +254,7 @@
     "waiting": "Waiting",
     "quiet": "Quiet",
     "scam": "Scam?",
-    "empty": "No chats yet. Open Tinder's Messages — SWAY reads them."
+    "empty": "No chats yet. Open Tinder's Messages — YOVLO reads them."
   },
   "date": {
     "proposed": "Pending",
@@ -264,7 +265,7 @@
     "memory": "Memory",
     "ready": "Ready",
     "newMatch": "New match — no messages yet.",
-    "stub": "Open this chat in Tinder once so SWAY can read it.",
+    "stub": "Open this chat in Tinder once so YOVLO can read it.",
     "suggested": "Suggested reply",
     "inviteSuggested": "Suggested invitation",
     "write": "Write a reply",
@@ -280,13 +281,13 @@
       "sent": "Sent",
       "failed": "Not sent. Open the chat in Tinder and try again."
     },
-    "justSent": "Just sent. SWAY waits 10 minutes before sending to {{name}} again.",
+    "justSent": "Just sent. YOVLO waits 10 minutes before sending to {{name}} again.",
     "planDate": "Plan a date",
     "dateReady": "good moment",
     "saidYes": "Did {{name}} say yes to the date?",
     "confirm": "Confirm date",
-    "handle": "SWAY handles this chat",
-    "handleDesc": "Off = SWAY never sends here on its own.",
+    "handle": "YOVLO handles this chat",
+    "handleDesc": "Off = YOVLO never sends here on its own.",
     "scamTip": "Don't send money, codes or personal info. Don't move to other apps.",
     "safe": "It's safe",
     "dateWait": {
@@ -300,8 +301,8 @@
     "checkTinder": "It may have sent. Check the chat in Tinder."
   },
   "memory": {
-    "none": "SWAY hasn't read {{name}} yet.",
-    "tooEarly": "SWAY starts notes once {{name}} replies.",
+    "none": "YOVLO hasn't read {{name}} yet.",
+    "tooEarly": "YOVLO starts notes once {{name}} replies.",
     "learn": "Learn about {{name}}",
     "interests": "Interests",
     "dateIdeas": "Date ideas",
@@ -339,12 +340,12 @@
     "with": "Date with {{name}}",
     "noDay": "Day not set",
     "openChat": "Open chat",
-    "empty": "No dates yet. When a chat is warm, SWAY suggests asking out.",
+    "empty": "No dates yet. When a chat is warm, YOVLO suggests asking out.",
     "emptyPast": "No past dates yet.",
     "goChats": "See chats"
   },
   "insights": {
-    "empty": "Insights appear once SWAY has swiped or sent something.",
+    "empty": "Insights appear once YOVLO has swiped or sent something.",
     "period": "Last 7 days",
     "swiped": "Swiped",
     "liked": "{{n}} liked",
@@ -367,7 +368,7 @@
   "settings": {
     "title": "Settings",
     "automation": "Automation",
-    "actionsDesc": "Auto = SWAY does it · Ask = you approve · Off = never",
+    "actionsDesc": "Auto = YOVLO does it · Ask = you approve · Off = never",
     "cap": "Swipes per day",
     "safety": "Safety",
     "stop": "Pause everything",
@@ -382,13 +383,13 @@
       "auto": "Auto (best available)",
       "builtin": "Browser built-in AI",
       "ollama": "Ollama (this computer)",
-      "cloud": "SWAY Cloud (paid plan)"
+      "cloud": "YOVLO Cloud (paid plan)"
     },
     "language": "Language",
     "privacy": "Privacy & data",
     "privacyDesc": "Everything is stored only in this browser.",
     "wipe": "Delete all data",
-    "wipeWarn": "Deletes everything SWAY stored. Can't be undone.",
+    "wipeWarn": "Deletes everything YOVLO stored. Can't be undone.",
     "test": "Test",
     "sync": "Sync to my account",
     "syncDesc": "Goal, dates and counts for the web dashboard. Chats stay here.",
@@ -402,7 +403,7 @@
     },
     "superLikes": "Super Likes a day",
     "superLikesDesc": "Top matches only. Free ones only.",
-    "usage": "Help improve SWAY",
+    "usage": "Help improve YOVLO",
     "usageDesc": "Share anonymous usage counts and crash reports. Never names, chats or photos."
   },
   "inbox": {
@@ -412,16 +413,16 @@
   },
   "account": {
     "title": "Account",
-    "signedOutDesc": "Optional. SWAY works without an account; sign in to unlock SWAY Cloud.",
+    "signedOutDesc": "Optional. YOVLO works without an account; sign in to unlock YOVLO Cloud.",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "free": "Free",
     "pro": "Pro",
-    "upgrade": "Get SWAY Cloud",
-    "cloudOn": "SWAY Cloud is on: drafts work with no AI setup."
+    "upgrade": "Get YOVLO Cloud",
+    "cloudOn": "YOVLO Cloud is on: drafts work with no AI setup."
   },
   "options": {
-    "description": "SWAY lives in the side panel: click the SWAY icon in your toolbar. Here you can manage your account."
+    "description": "YOVLO lives in the side panel: click the YOVLO icon in your toolbar. Here you can manage your account."
   },
   "who": {
     "title": "Who you want to meet",
@@ -450,7 +451,7 @@
   },
   "taste": {
     "title": "Your type",
-    "empty": "Swipe by hand on Tinder and SWAY learns your type from interests, goals and lifestyle. Never looks.",
+    "empty": "Swipe by hand on Tinder and YOVLO learns your type from interests, goals and lifestyle. Never looks.",
     "learned": "Learned from {{count}} of your own swipes and your best chats.",
     "likes": "You tend to like",
     "skips": "You tend to skip",
@@ -458,7 +459,7 @@
     "useDesc": "Skips people who clearly aren’t your type, and says why it liked someone.",
     "notYet": "Starts after {{count}} more swipes by hand.",
     "reset": "Start over",
-    "resetWarn": "Forgets everything SWAY learned about your type.",
+    "resetWarn": "Forgets everything YOVLO learned about your type.",
     "forget": "Forget {{trait}}",
     "kind": {
       "lookingFor": "Looking for",
@@ -481,7 +482,7 @@
   },
   "ask": {
     "title": "Take it further",
-    "sub": "Pick your usual. SWAY suggests the best one per match.",
+    "sub": "Pick your usual. YOVLO suggests the best one per match.",
     "date": "Ask out",
     "number": "Ask number",
     "snapchat": "Ask Snapchat",
@@ -503,7 +504,7 @@
     "now": "Good time to Boost now",
     "next": "Best time to Boost: {{when}}",
     "learned": "When your matches write most. You tap Boost in Tinder.",
-    "usual": "Tinder's usual peak, until SWAY learns yours. You tap Boost in Tinder."
+    "usual": "Tinder's usual peak, until YOVLO learns yours. You tap Boost in Tinder."
   },
   "check": {
     "since": "On Tinder since {{when}}",
@@ -528,7 +529,7 @@
   },
   "coach": {
     "title": "You, by your chats",
-    "empty": "Chat a little more and SWAY will show what you do well and what to try.",
+    "empty": "Chat a little more and YOVLO will show what you do well and what to try.",
     "good": "What works",
     "improve": "Try this",
     "openers": {
@@ -553,7 +554,7 @@
     },
     "bestWay": {
       "title": "{{way}} works best for you",
-      "tip": "SWAY suggests it first in warm chats."
+      "tip": "YOVLO suggests it first in warm chats."
     },
     "openersWeak": {
       "title": "Only {{rate}} of openers get a reply",
@@ -579,5 +580,9 @@
       "title": "{{n}} long chats, no ask yet",
       "tip": "After a good back-and-forth, suggest a date or swap Snapchat."
     }
+  },
+  "theme": {
+    "light": "Light theme",
+    "dark": "Dark theme"
   }
 }

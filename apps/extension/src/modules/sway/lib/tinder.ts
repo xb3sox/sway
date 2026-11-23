@@ -119,7 +119,23 @@ const SECTION = new Set([
   "People would describe me as…",
   "Message me if you also love…",
   "Life’s too short to…",
+  // Arabic tinder UI (best-effort labels, not yet checked on a live page).
+  "أبحث عن",
+  "ابحث عن",
+  "نبذة عني",
+  "عني",
+  "الاهتمامات",
+  "اهتماماتي",
+  "الأساسيات",
+  "نمط الحياة",
 ]);
+
+/** A heading in any UI language SWAY reads (English first). */
+const HEADINGS = {
+  lookingFor: ["Looking for", "أبحث عن", "ابحث عن"],
+  aboutMe: ["About me", "نبذة عني", "عني"],
+  interests: ["Interests", "الاهتمامات", "اهتماماتي"],
+};
 
 const isBoundary = (line: string) =>
   SECTION.has(line) || /^View all|% complete\)$/.test(line);
@@ -127,15 +143,15 @@ const isBoundary = (line: string) =>
 /**
  * Parses a tinder profile from its visible text (main.innerText): the
  * first line is "Name" + age, sections follow their heading line.
- * English tinder UI only — other UI languages yield empty sections.
+ * English and Arabic tinder UI; other languages yield empty sections.
  */
 export const parseProfileText = (text: string) => {
   const lines = text
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const section = (heading: string) => {
-    const start = lines.indexOf(heading);
+  const section = (headings: string[]) => {
+    const start = lines.findIndex((l) => headings.includes(l));
     if (start < 0) return [];
     const out: string[] = [];
     for (const line of lines.slice(start + 1)) {
@@ -146,10 +162,12 @@ export const parseProfileText = (text: string) => {
   };
 
   return {
-    name: (lines[0] ?? "").replace(/\s*\d+$/, ""),
-    lookingFor: section("Looking for").find((l) => /\p{L}/u.test(l)) ?? "",
-    bio: section("About me").join(" ").slice(0, 500),
-    interests: section("Interests").slice(0, 12),
+    // Age after the name, in Western or Arabic-Indic digits.
+    name: (lines[0] ?? "").replace(/\s*[\d٠-٩]+$/, ""),
+    lookingFor:
+      section(HEADINGS.lookingFor).find((l) => /\p{L}/u.test(l)) ?? "",
+    bio: section(HEADINGS.aboutMe).join(" ").slice(0, 500),
+    interests: section(HEADINGS.interests).slice(0, 12),
   };
 };
 

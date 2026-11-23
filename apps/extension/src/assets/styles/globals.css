@@ -21,6 +21,12 @@
   transform: scaleX(-1);
 }
 
+/* Every control shows where the keyboard is (custom buttons included). */
+:where(button, a, [role="radio"], [role="tab"], summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 :lang(ar) {
   --font-sans: "IBM Plex Sans Arabic", "Geist Variable", sans-serif;
   letter-spacing: 0;

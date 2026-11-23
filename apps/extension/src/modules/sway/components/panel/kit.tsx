@@ -1,9 +1,17 @@
-import { Fragment, createContext, useContext, useState } from "react";
+import {
+  Fragment,
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 /** Small shared pieces every screen uses: navigation, avatar, rows, pickers. */
 import { Icons } from "@workspace/ui-web/icons";
+import { Switch } from "@workspace/ui-web/switch";
 
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import { useSettings, useT } from "~/modules/sway/lib/hooks";
@@ -12,7 +20,7 @@ import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
 
 import { ModeDemo } from "./mode-demo";
 
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import type { TranslationKey } from "~/modules/sway/lib/i18n";
 import type { Conversation, Mode } from "~/modules/sway/lib/storage";
 
@@ -56,7 +64,7 @@ export const ScreenHeader = ({
       >
         <Icons.ArrowLeft className="rtl:rotate-180" />
       </Button>
-      <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h2>
+      <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
       {right}
     </div>
   );
@@ -111,11 +119,14 @@ export const Avatar = ({
 
 export const Section = ({
   title,
+  description,
   action,
   children,
   className,
 }: {
   title?: ReactNode;
+  /** One muted line under the title: what this group is for. */
+  description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -123,14 +134,79 @@ export const Section = ({
   <section className={cn("flex flex-col gap-2", className)}>
     {title ? (
       <div className="flex items-center justify-between">
-        <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
           {title}
-        </h3>
+        </h2>
         {action}
       </div>
     ) : null}
+    {description ? (
+      <p className="text-muted-foreground text-xs">{description}</p>
+    ) : null}
     {children}
   </section>
+);
+
+/**
+ * A setting: label (+ one line of help) and its control. The control wraps
+ * under the label when there's no room (narrow panel, longer Arabic text).
+ */
+export const SettingRow = ({
+  label,
+  desc,
+  children,
+}: {
+  label: ReactNode;
+  desc?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <span className="flex min-w-40 flex-1 flex-col">
+      <span className="text-sm font-medium">{label}</span>
+      {desc ? (
+        <span className="text-muted-foreground text-xs">{desc}</span>
+      ) : null}
+    </span>
+    {children}
+  </div>
+);
+
+/** An on/off setting: the whole row toggles it. */
+export const SwitchRow = ({
+  id,
+  label,
+  desc,
+  checked,
+  disabled,
+  onCheckedChange,
+}: {
+  id: string;
+  label: ReactNode;
+  desc?: ReactNode;
+  checked: boolean;
+  disabled?: boolean;
+  onCheckedChange: (on: boolean) => void;
+}) => (
+  <label
+    htmlFor={id}
+    className={cn(
+      "flex min-h-10 items-center justify-between gap-3",
+      disabled ? "opacity-60" : "cursor-pointer",
+    )}
+  >
+    <span className="flex min-w-0 flex-col">
+      <span className="text-sm font-medium">{label}</span>
+      {desc ? (
+        <span className="text-muted-foreground text-xs">{desc}</span>
+      ) : null}
+    </span>
+    <Switch
+      id={id}
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={onCheckedChange}
+    />
+  </label>
 );
 
 export const Card = ({ className, ...props }: React.ComponentProps<"div">) => (
@@ -209,7 +285,7 @@ export const Pill = ({
 }) => (
   <span
     className={cn(
-      "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium [&>svg]:size-3",
+      "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3",
       {
         muted: "bg-muted text-muted-foreground",
         primary: "bg-primary/20 text-primary",
@@ -238,7 +314,7 @@ export const FilterChips = <V extends string>({
   onChange: (v: V) => void;
   label: string;
 }) => (
-  <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+  <RadioGroup label={label} className="flex flex-wrap gap-1.5">
     {options.map((o) => {
       const on = value === o.value;
       return (
@@ -263,7 +339,7 @@ export const FilterChips = <V extends string>({
         </button>
       );
     })}
-  </div>
+  </RadioGroup>
 );
 
 export const Segmented = <V extends string>({
@@ -279,9 +355,8 @@ export const Segmented = <V extends string>({
   label: string;
   className?: string;
 }) => (
-  <div
-    role="radiogroup"
-    aria-label={label}
+  <RadioGroup
+    label={label}
     className={cn(
       "bg-muted flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl p-1",
       className,
@@ -304,8 +379,78 @@ export const Segmented = <V extends string>({
         {text}
       </button>
     ))}
-  </div>
+  </RadioGroup>
 );
+
+const radiosIn = (group: HTMLElement | null) =>
+  [...(group?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])].filter(
+    (r) => !r.hasAttribute("disabled"),
+  );
+
+/**
+ * A radio group the keyboard can use: Tab lands on the picked option only,
+ * arrows (reading direction aware), Home and End move and pick.
+ */
+export const RadioGroup = ({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Roving tab stop: re-done after every render (the pick may have moved).
+  useLayoutEffect(() => {
+    const radios = radiosIn(ref.current);
+    const active =
+      radios.find((r) => r.getAttribute("aria-checked") === "true") ??
+      radios[0];
+    for (const r of radios) r.tabIndex = r === active ? 0 : -1;
+  });
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const radios = radiosIn(ref.current);
+    const at = radios.findIndex((r) => r === document.activeElement);
+    if (at < 0) return;
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const step: Record<string, number> = {
+      ArrowDown: 1,
+      ArrowUp: -1,
+      ArrowRight: rtl ? -1 : 1,
+      ArrowLeft: rtl ? 1 : -1,
+    };
+    const next =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? radios.length - 1
+          : e.key in step
+            ? (at + step[e.key]! + radios.length) % radios.length
+            : -1;
+    const target = radios[next];
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
+    target.click();
+  };
+
+  return (
+    <div
+      ref={ref}
+      role="radiogroup"
+      aria-label={label}
+      // Not a tab stop (its picked radio is); focusable only by script.
+      tabIndex={-1}
+      className={cn("outline-none", className)}
+      onKeyDown={onKeyDown}
+    >
+      {children}
+    </div>
+  );
+};
 
 /** Inline "are you sure" for risky taps — no modal. */
 export const ConfirmInline = ({
@@ -461,9 +606,8 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <div
-        role="radiogroup"
-        aria-label={t("mode.label")}
+      <RadioGroup
+        label={t("mode.label")}
         className={cn(
           compact
             ? cn(
@@ -517,7 +661,7 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
             </Fragment>
           );
         })}
-      </div>
+      </RadioGroup>
       {compact && confirm ? (
         <AutopilotConfirm
           onCancel={() => setConfirm(false)}
@@ -566,13 +710,17 @@ const AutopilotConfirm = ({
 
 // ── Time. ───────────────────────────────────────────────────────────────
 
-/** "now", "5m", "3h", "2d" — compact, locale-neutral. */
-export const ago = (at: number, now = Date.now()) => {
+/** "now", "5m ago", "3h ago", "2d ago" — short, in the panel's language. */
+export const ago = (at: number, locale: string, now = Date.now()) => {
+  const rtf = new Intl.RelativeTimeFormat(locale, {
+    numeric: "auto",
+    style: "narrow",
+  });
   const m = Math.round((now - at) / 60_000);
-  if (m < 1) return "now";
-  if (m < 60) return `${m}m`;
-  if (m < 60 * 24) return `${Math.round(m / 60)}h`;
-  return `${Math.round(m / 1440)}d`;
+  if (m < 1) return rtf.format(0, "second");
+  if (m < 60) return rtf.format(-m, "minute");
+  if (m < 60 * 24) return rtf.format(-Math.round(m / 60), "hour");
+  return rtf.format(-Math.round(m / 1440), "day");
 };
 
 /** Last message line for a row ("You: …" for the user's own). */

@@ -33,7 +33,7 @@ type Filter = keyof typeof FILTERS;
 
 /** Every chat, scams first, then whose turn it is. */
 export const Chats = () => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const nav = useNav();
   const { actions } = useSettings();
   const raw = useConversations();
@@ -130,7 +130,7 @@ export const Chats = () => {
                 </Pill>
               ) : c.messages.at(-1)?.sentAt ? (
                 <span className="text-muted-foreground text-xs tabular-nums">
-                  {ago(Date.parse(c.messages.at(-1)!.sentAt!))}
+                  {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
                 </span>
               ) : null
             }

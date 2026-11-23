@@ -231,6 +231,25 @@ describe("tinder adapter", () => {
       interests: ["Travel", "Reading", "Foodie"],
     });
   });
+
+  it("parses an Arabic profile page", () => {
+    const text = [
+      "سارة ٢٨",
+      "أبحث عن",
+      "شريك طويل الأمد",
+      "نبذة عني",
+      "قهوة وكتب",
+      "الاهتمامات",
+      "سفر",
+      "قراءة",
+    ].join("\n");
+    expect(parseProfileText(text)).toEqual({
+      name: "سارة",
+      lookingFor: "شريك طويل الأمد",
+      bio: "قهوة وكتب",
+      interests: ["سفر", "قراءة"],
+    });
+  });
 });
 
 describe("memory", () => {

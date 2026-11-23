@@ -240,14 +240,14 @@ const StatusCard = () => {
           {line}
         </span>
       </span>
-      {automated ? (
+      {/* Pause lives in the header; paused, Resume is the one next step. */}
+      {isPaused ? (
         <Button
-          variant={isPaused ? "default" : "outline"}
           className="h-10 shrink-0 rounded-full px-4"
-          onClick={() => void storage.setAutomation({ paused: !paused })}
+          onClick={() => void storage.setAutomation({ paused: false })}
         >
-          {isPaused ? <Icons.Play /> : <Icons.Pause />}
-          {isPaused ? t("status.resume") : t("status.pause")}
+          <Icons.Play />
+          {t("status.resume")}
         </Button>
       ) : null}
     </Card>
@@ -265,7 +265,7 @@ const KIND_ICONS: Record<ActivityKind, typeof Icons.Heart> = {
 };
 
 const RecentActivity = () => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const activity = useActivity();
   if (!activity.length) return null;
 
@@ -284,7 +284,7 @@ const RecentActivity = () => {
                 {t(`activity.${a.kind}`, { name: a.name })}
               </span>
               <span className="text-muted-foreground text-xs tabular-nums">
-                {ago(a.at)}
+                {ago(a.at, locale)}
               </span>
             </div>
           );

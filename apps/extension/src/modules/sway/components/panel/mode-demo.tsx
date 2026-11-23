@@ -221,7 +221,7 @@ const Bubble = ({
         <span className="flex flex-col items-end gap-0.5">
           {item.kind === "bot" ? (
             <span className="text-primary flex items-center gap-1 text-[10px] font-medium">
-              <Icons.Bot className="size-3" /> SWAY
+              <Icons.Bot className="size-3" /> YOVLO
             </span>
           ) : null}
           <span className="bg-primary text-primary-foreground block rounded-2xl rounded-ee-md px-3 py-2">

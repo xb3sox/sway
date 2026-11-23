@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 
 import {
   Card,
+  FilterChips,
+  RadioGroup,
   ScreenHeader,
   Section,
   Segmented,
@@ -78,23 +81,25 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
       <ScreenHeader title={t("plan.title", { name: c.name })} />
 
       <Section title={t("plan.what")}>
-        <div className="grid grid-cols-3 gap-2">
+        <RadioGroup label={t("plan.what")} className="grid grid-cols-3 gap-2">
           {KINDS.map(([k, Icon]) => (
             <button
               key={k}
               type="button"
-              aria-pressed={kind === k}
+              role="radio"
+              aria-checked={kind === k}
               onClick={() => setKind(k)}
-              className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium transition-colors ${
+              className={cn(
+                "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium transition-colors",
                 kind === k
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "bg-card text-muted-foreground"
-              }`}
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "bg-card text-muted-foreground hover:border-primary/50",
+              )}
             >
               <Icon className="size-5" /> {t(`plan.${k}`)}
             </button>
           ))}
-        </div>
+        </RadioGroup>
       </Section>
 
       <Section title={t("plan.where")}>
@@ -114,7 +119,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
                 key={idea}
                 type="button"
                 onClick={() => setPlace(idea)}
-                className="text-muted-foreground hover:border-primary rounded-full border border-dashed px-2.5 py-1 text-xs"
+                className="text-muted-foreground hover:border-primary/60 hover:text-foreground inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs font-medium transition-colors"
               >
                 <Icons.Sparkles className="me-1 inline size-3" />
                 {idea}
@@ -125,23 +130,12 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
       </Section>
 
       <Section title={t("plan.when")}>
-        <div className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto">
-          {week.map(([d, label]) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={day === d}
-              onClick={() => setDay(d)}
-              className={`min-h-10 shrink-0 rounded-lg border px-3 text-xs font-medium whitespace-nowrap ${
-                day === d
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "bg-card text-muted-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          label={t("plan.when")}
+          value={day}
+          onChange={setDay}
+          options={week.map(([d, label]) => ({ value: d, text: label }))}
+        />
         <Segmented
           label={t("plan.when")}
           value={time}
@@ -171,9 +165,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
             <Icons.SendHorizontal className="rtl:rotate-180" />{" "}
             {t("chat.sendInvite")}
           </Button>
-          <p className="text-muted-foreground text-[11px]">
-            {t("chat.sendNote")}
-          </p>
+          <p className="text-muted-foreground text-xs">{t("chat.sendNote")}</p>
         </Card>
       ) : (
         <Button size="lg" disabled={busy} onClick={() => void write()}>
