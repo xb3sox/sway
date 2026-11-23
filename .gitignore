@@ -71,3 +71,8 @@ dist/
 
 # content collections
 .content-collections
+
+# local tools and design mockups
+.codegraph/
+.playwright-cli/
+ui/
