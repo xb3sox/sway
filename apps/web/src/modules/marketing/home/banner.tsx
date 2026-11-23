@@ -1,7 +1,9 @@
 import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
 
+import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
+import { TurboLink } from "~/modules/common/turbo-link";
 import { Section } from "~/modules/marketing/layout/section";
 
 export const Banner = async () => {
@@ -15,14 +17,12 @@ export const Banner = async () => {
         {t("cta.question")}
       </h3>
 
-      <a
-        href="https://turbostarter.lemonsqueezy.com/buy/b4a3d6cd-bf86-4cf0-af3f-78fa10f9636c?enabled=542201"
-        target="_blank"
-        rel="noopener noreferrer"
+      <TurboLink
+        href={pathsConfig.auth.register}
         className={cn(buttonVariants({ variant: "secondary" }))}
       >
-        {t("cta.buy.button")}
-      </a>
+        {t("cta.button")}
+      </TurboLink>
     </Section>
   );
 };

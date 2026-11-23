@@ -7,6 +7,7 @@ import { isExternal } from "@workspace/shared/utils";
 import { Icons } from "@workspace/ui-web/components/icons";
 
 import { pathsConfig } from "~/config/paths";
+import { ClientOnly } from "~/modules/common/client-only";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 const links = [
@@ -14,24 +15,8 @@ const links = [
     label: "common:product",
     items: [
       {
-        title: "marketing:product.mobile.ios.title",
-        href: "https://apps.apple.com/app/id6754278899",
-      },
-      {
-        title: "marketing:product.mobile.android.title",
-        href: "https://play.google.com/store/apps/details?id=com.turbostarter.core",
-      },
-      {
-        title: "marketing:product.extension.chrome.title",
-        href: "https://chromewebstore.google.com/detail/bcjmonmlfbnngpkllpnpmnjajaciaboo",
-      },
-      {
-        title: "marketing:product.extension.firefox.title",
-        href: "https://addons.mozilla.org/addon/turbostarter_",
-      },
-      {
-        title: "marketing:product.extension.edge.title",
-        href: "https://microsoftedge.microsoft.com/addons/detail/turbostarter/ianbflanmmoeleokihabnmmcahhfijig",
+        title: "marketing:contact.label",
+        href: pathsConfig.marketing.contact,
       },
     ],
   },
@@ -41,22 +26,6 @@ const links = [
       {
         title: "marketing:contact.label",
         href: pathsConfig.marketing.contact,
-      },
-      {
-        title: "marketing:roadmap.title",
-        href: "https://github.com/orgs/turbostarter/projects/1",
-      },
-      {
-        title: "marketing:docs.title",
-        href: "https://www.turbostarter.dev/docs/web",
-      },
-      {
-        title: "marketing:cta.buy.button",
-        href: "https://turbostarter.lemonsqueezy.com/buy/b4a3d6cd-bf86-4cf0-af3f-78fa10f9636c?enabled=542201",
-      },
-      {
-        title: "marketing:api.title",
-        href: "#",
       },
     ],
   },
@@ -114,9 +83,13 @@ export const FooterNavigation = () => {
                   className="text-muted-foreground hover:text-foreground relative text-sm transition-colors"
                 >
                   {"component" in item ? (
-                    <item.component className="cursor-pointer">
-                      {t(item.title)}
-                    </item.component>
+                    // c15t renders nothing server-side — client-only, or
+                    // hydration mismatches the whole document (#418).
+                    <ClientOnly>
+                      <item.component className="cursor-pointer">
+                        {t(item.title)}
+                      </item.component>
+                    </ClientOnly>
                   ) : (
                     <TurboLink href={item.href}>
                       {t(item.title)}

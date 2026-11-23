@@ -28,6 +28,11 @@ const menu = [
         icon: <Icons.Home />,
       },
       {
+        title: "sway",
+        href: pathsConfig.dashboard.user.sway,
+        icon: <Icons.Heart />,
+      },
+      {
         title: "ai",
         href: pathsConfig.dashboard.user.ai,
         icon: <Icons.Brain />,

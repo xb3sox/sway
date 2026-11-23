@@ -20,17 +20,6 @@ const socials = [
     href: "https://github.com/turbostarter",
     icon: Icons.Github,
   },
-
-  {
-    id: "facebook",
-    href: "#",
-    icon: Icons.Facebook,
-  },
-  {
-    id: "linkedin",
-    href: "#",
-    icon: Icons.Linkedin,
-  },
 ];
 
 export const Footer = async () => {

@@ -17,7 +17,7 @@ export const Hero = async () => {
   return (
     <Section id="hero" className="gap-6 sm:gap-6 md:gap-6 lg:gap-6">
       <TurboLink
-        href="#"
+        href="/pricing"
         className="animate-fade-in -translate-y-4 opacity-[0.001]"
       >
         <SectionBadge>
