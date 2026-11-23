@@ -10,7 +10,14 @@ import {
   tinderMatchId,
 } from "./tinder";
 
-import type { Actions, Activity, Conversation, Outbox } from "./storage";
+import type {
+  Actions,
+  Activity,
+  AutoTo,
+  Conversation,
+  Outbox,
+  Settings,
+} from "./storage";
 
 const category = (c: Conversation) => c.triage?.category;
 
@@ -27,6 +34,14 @@ export const actionFor = (c: Conversation): keyof Actions | null =>
     : category(c) === "stale" && !c.followedUp
       ? "followUp"
       : null;
+
+/** Matched, nothing said yet on either side: an opener is due. */
+export const isNewMatch = (c: Conversation) =>
+  c.messages.length === 0 && !c.preview;
+
+/** Autopilot may message this chat, given who the user said it should. */
+export const autoTargets = (c: Conversation, autoTo: AutoTo) =>
+  autoTo === "both" || (autoTo === "new") === isNewMatch(c);
 
 /** Threads SWAY should draft for: due, allowed (auto/ask), unflagged, not excluded. */
 const needsDraft = (c: Conversation, actions: Actions) => {
@@ -199,7 +214,9 @@ const sendOnce = async (doc: Document) => {
     settings.actions[allowed] === "auto" &&
     !automation.paused &&
     !c?.excluded &&
-    safeToAutoSend(c?.draft?.text ?? "")
+    c !== undefined &&
+    autoTargets(c, settings.autoTo) &&
+    safeToAutoSend(c.draft?.text ?? "")
       ? c?.draft?.text
       : null;
   // Pause everything means no messages: a queued panel send is dropped as
@@ -242,6 +259,33 @@ const sendOnce = async (doc: Document) => {
     await storage.setOutbox({ ...outbox, tried: true, failed: true });
   } else console.warn("[sway] send not confirmed by tinder", result);
 };
+
+/**
+ * The next chat autopilot would send in, if it opened it: a ready draft,
+ * an auto permission, a chat the user wants autopilot in, nothing risky.
+ */
+export const nextAutoChat = (
+  conversations: Conversation[],
+  settings: Pick<Settings, "actions" | "autoTo">,
+  activity: Activity[],
+  now = Date.now(),
+) =>
+  conversations.find((c) => {
+    const action = actionFor(c);
+    const allowed = c.draft?.kind ? "askOut" : action;
+    return (
+      c.draft &&
+      allowed &&
+      settings.actions[allowed] === "auto" &&
+      !(c.draft.kind && c.draft.kind !== "date") &&
+      !c.flags?.length &&
+      !c.excluded &&
+      !isStub(c) &&
+      autoTargets(c, settings.autoTo) &&
+      safeToAutoSend(c.draft.text) &&
+      !sentRecently(activity, c.name, now)
+    );
+  }) ?? null;
 
 /**
  * Autopilot sends without a human look, so its text must look like a

@@ -220,7 +220,8 @@
     "cap": "Daily swipe limit reached",
     "noProfiles": "No more profiles right now",
     "paused": "Swiping paused",
-    "idle": "Ready"
+    "idle": "Ready",
+    "outOfLikes": "Sin likes. El swipe vuelve cuando Tinder los devuelva."
   },
   "stat": {
     "matches": "New matches",
@@ -404,7 +405,9 @@
     "superLikes": "Super Likes al día",
     "superLikesDesc": "Solo los mejores matches. Solo gratis.",
     "usage": "Ayuda a mejorar YOVLO",
-    "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos."
+    "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos.",
+    "autoTo": "Mensajes del piloto automático",
+    "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas."
   },
   "inbox": {
     "scam": "Likely scam",
@@ -478,7 +481,9 @@
   },
   "hubs": {
     "title": "Haz swipe donde está tu tipo",
-    "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses. El swipe automático también funciona ahí."
+    "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses. El swipe automático también funciona ahí.",
+    "pick": "Categorías de Explore",
+    "pickDesc": "Cuando se acaba la pila principal, el swipe automático pasa por las que elijas, una vez al día cada una. ✨ = encaja contigo."
   },
   "ask": {
     "title": "Dar el siguiente paso",
@@ -584,5 +589,22 @@
   "theme": {
     "light": "Tema claro",
     "dark": "Tema oscuro"
+  },
+  "autoTo": {
+    "both": "Todos",
+    "new": "Matches nuevos",
+    "replies": "Chats en curso"
+  },
+  "impression": {
+    "title": "Primera impresión",
+    "desc": "Escribe a alguien antes del match. YOVLO lo escribe para el perfil en pantalla; tú lo envías en Tinder.",
+    "write": "Escribir una para este perfil",
+    "fill": "Ponerla en Tinder",
+    "copy": "Copiar",
+    "them": "esa persona",
+    "noCard": "Abre primero un perfil en la pantalla de swipe de Tinder.",
+    "notOpen": "Pulsa First Impressions en Tinder y vuelve a intentarlo. O cópiala.",
+    "filled": "Ya está en la casilla de Tinder. Revísala y envíala tú allí.",
+    "copied": "Copiada. Pégala en la casilla de First Impressions de Tinder."
   }
 }

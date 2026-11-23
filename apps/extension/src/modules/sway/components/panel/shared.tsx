@@ -5,14 +5,17 @@ import { storage } from "~/modules/sway/lib/storage";
  * Shows a tinder page in the user's existing tinder tab (focusing it), or
  * opens one. The panel controls; the actions happen in tinder.
  */
-const openTinder = async (path: string) => {
-  const url = `https://tinder.com${path}`;
-  // Tinder allows one active tab: reuse the one used last (a full load reclaims it).
-  const [tab] = (
+/** Tinder allows one active tab: the one used last (a full load reclaims it). */
+export const tinderTab = async () =>
+  (
     await chrome.tabs.query({
       url: ["https://tinder.com/*", "https://*.tinder.com/*"],
     })
-  ).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
+  ).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+
+const openTinder = async (path: string) => {
+  const url = `https://tinder.com${path}`;
+  const tab = await tinderTab();
 
   if (tab?.id === undefined) {
     await chrome.tabs.create({ url });

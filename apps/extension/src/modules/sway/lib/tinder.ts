@@ -173,6 +173,41 @@ export const parseProfileText = (text: string) => {
 
 export type SwipeDirection = "like" | "pass";
 
+/**
+ * Tinder's "out of likes" upsell (free accounts): a popup offering Plus,
+ * Gold or Platinum. SWAY reads it to stop; it never taps anything in it.
+ */
+const OUT_OF_LIKES =
+  /out of likes|you'?re out of|unlimited likes|get tinder (plus|gold|platinum)|نفدت الإعجابات|إعجابات غير محدودة/i;
+
+export const likesGone = (doc: Document) =>
+  [
+    ...doc.querySelectorAll<HTMLElement>(
+      '[role="dialog"], [aria-modal="true"]',
+    ),
+  ].some((d) => OUT_OF_LIKES.test(d.innerText));
+
+/**
+ * Tinder's First Impressions box (message before matching): a text field in
+ * a popup on the swipe page. SWAY fills it; sending stays the user's tap.
+ */
+export const fillImpression = (doc: Document, text: string) => {
+  const field = [
+    ...doc.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
+      '[role="dialog"] textarea, [aria-modal="true"] textarea, [role="dialog"] input[type="text"]',
+    ),
+  ].find((f) => !f.disabled && f.offsetParent !== null);
+  if (!field) return false;
+  const proto = Object.getPrototypeOf(field) as object;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(field, text);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.focus();
+  return true;
+};
+
+/** A free account's likes come back after about 12 hours. */
+export const LIKES_BACK_AFTER = 12 * 60 * 60_000;
+
 const KEY_CODES: Record<string, number> = {
   ArrowLeft: 37,
   ArrowUp: 38,

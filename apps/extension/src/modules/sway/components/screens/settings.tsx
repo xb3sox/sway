@@ -12,6 +12,7 @@ import {
 
 import { AccountCard } from "~/modules/sway/components/panel/account";
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
+import { ExploreHubsPicker } from "~/modules/sway/components/panel/hubs";
 import {
   Card,
   ConfirmInline,
@@ -174,6 +175,21 @@ export const SettingsScreen = () => {
                     />
                   </SettingRow>
                 ))}
+              <SettingRow
+                label={t("settings.autoTo")}
+                desc={t("settings.autoToDesc")}
+              >
+                <Segmented
+                  className="w-full"
+                  label={t("settings.autoTo")}
+                  value={settings.autoTo}
+                  onChange={(autoTo) => void storage.setSettings({ autoTo })}
+                  options={(["both", "new", "replies"] as const).map((v) => [
+                    v,
+                    t(`autoTo.${v}`),
+                  ])}
+                />
+              </SettingRow>
               <SettingRow label={t("settings.cap")}>
                 <Segmented
                   className="w-44 shrink-0"
@@ -203,6 +219,10 @@ export const SettingsScreen = () => {
                 />
               </SettingRow>
             </Card>
+          </Section>
+
+          <Section title={t("hubs.pick")} description={t("hubs.pickDesc")}>
+            <ExploreHubsPicker />
           </Section>
 
           <Section title={t("settings.safety")}>

@@ -220,7 +220,8 @@
     "cap": "Daily swipe limit reached",
     "noProfiles": "No more profiles right now",
     "paused": "Swiping paused",
-    "idle": "Ready"
+    "idle": "Ready",
+    "outOfLikes": "Out of likes. Swiping resumes when Tinder gives them back."
   },
   "stat": {
     "matches": "New matches",
@@ -404,7 +405,9 @@
     "superLikes": "Super Likes a day",
     "superLikesDesc": "Top matches only. Free ones only.",
     "usage": "Help improve YOVLO",
-    "usageDesc": "Share anonymous usage counts and crash reports. Never names, chats or photos."
+    "usageDesc": "Share anonymous usage counts and crash reports. Never names, chats or photos.",
+    "autoTo": "Autopilot messages",
+    "autoToDesc": "When you leave Tinder alone, Autopilot opens these chats and sends ready replies."
   },
   "inbox": {
     "scam": "Likely scam",
@@ -478,7 +481,9 @@
   },
   "hubs": {
     "title": "Swipe where your type is",
-    "sub": "Tinder Explore hubs that fit your goal and interests. Auto-swipe works there too."
+    "sub": "Tinder Explore hubs that fit your goal and interests. Auto-swipe works there too.",
+    "pick": "Explore categories",
+    "pickDesc": "When the main stack runs out, auto-swipe moves through the ones you pick, once a day each. ✨ = fits you."
   },
   "ask": {
     "title": "Take it further",
@@ -584,5 +589,22 @@
   "theme": {
     "light": "Light theme",
     "dark": "Dark theme"
+  },
+  "autoTo": {
+    "both": "Everyone",
+    "new": "New matches",
+    "replies": "Ongoing chats"
+  },
+  "impression": {
+    "title": "First Impression",
+    "desc": "Message someone before you match. YOVLO writes it for the profile on screen; you send it in Tinder.",
+    "write": "Write one for this profile",
+    "fill": "Put it in Tinder",
+    "copy": "Copy",
+    "them": "them",
+    "noCard": "Open a profile on Tinder's swipe screen first.",
+    "notOpen": "Tap First Impressions in Tinder first, then try again. Or copy it.",
+    "filled": "It's in Tinder's box. Check it, then send it there yourself.",
+    "copied": "Copied. Paste it in Tinder's First Impressions box."
   }
 }

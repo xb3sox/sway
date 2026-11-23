@@ -60,6 +60,15 @@ export const suggestHubs = (
   ].slice(0, max);
 };
 
+/** Every Explore category SWAY knows, goal ones first (the Settings list). */
+export const ALL_HUBS = [
+  ...new Set([
+    ...Object.values(GOAL_HUB).flat(),
+    "Wants Kids",
+    ...HUBS.map(([name]) => name),
+  ]),
+];
+
 /** A hub's card stack (not the Explore grid itself). */
 export const isHubPage = (url: string) =>
   /^\/app\/explore\/[^/]+/.test(new URL(url).pathname);

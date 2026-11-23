@@ -1,3 +1,4 @@
+import { cn } from "@workspace/ui";
 import { Icons } from "@workspace/ui-web/icons";
 
 import {
@@ -7,7 +8,8 @@ import {
   useT,
   useTaste,
 } from "~/modules/sway/lib/hooks";
-import { suggestHubs } from "~/modules/sway/lib/hubs";
+import { ALL_HUBS, suggestHubs } from "~/modules/sway/lib/hubs";
+import { storage } from "~/modules/sway/lib/storage";
 import {
   leanings,
   traitKind,
@@ -21,19 +23,10 @@ import { openHub } from "./shared";
 /** Explore hubs that fit the user's goal and type: one tap opens one in Tinder. */
 export const HubSuggestions = () => {
   const { t } = useT();
-  const { intent, prefs, goalNote } = useSettings();
-  const profile = useProfile();
-  const taste = useTaste();
-  const conversations = useConversations();
-
-  const liked = leanings(withChats(taste, conversations))
-    .filter(([trait, v]) => v > 0.4 && traitKind(trait) === "interest")
-    .map(([trait]) => traitValue(trait));
-  const hubs = suggestHubs(
-    intent,
-    prefs,
-    [...(profile?.interests ?? []), ...liked, goalNote].filter(Boolean),
-  );
+  const { exploreHubs } = useSettings();
+  const suggested = useSuggestedHubs();
+  // The user's own picks first: those are where auto-swipe goes too.
+  const hubs = exploreHubs.length ? exploreHubs : suggested;
 
   return (
     <Section title={t("hubs.title")}>
@@ -52,5 +45,68 @@ export const HubSuggestions = () => {
         ))}
       </div>
     </Section>
+  );
+};
+
+/** Hubs that fit the user's goal, interests and the traits they like. */
+const useSuggestedHubs = () => {
+  const { intent, prefs, goalNote } = useSettings();
+  const profile = useProfile();
+  const taste = useTaste();
+  const conversations = useConversations();
+  const liked = leanings(withChats(taste, conversations))
+    .filter(([trait, v]) => v > 0.4 && traitKind(trait) === "interest")
+    .map(([trait]) => traitValue(trait));
+  return suggestHubs(
+    intent,
+    prefs,
+    [...(profile?.interests ?? []), ...liked, goalNote].filter(Boolean),
+  );
+};
+
+/** Settings: the Explore categories auto-swipe visits after the main stack. */
+export const ExploreHubsPicker = () => {
+  const { t } = useT();
+  const { exploreHubs } = useSettings();
+  const suggested = useSuggestedHubs();
+  const list = [...new Set([...suggested, ...ALL_HUBS])];
+  const toggle = (hub: string) =>
+    void storage.setSettings({
+      exploreHubs: exploreHubs.includes(hub)
+        ? exploreHubs.filter((h) => h !== hub)
+        : [...exploreHubs, hub],
+    });
+
+  return (
+    <div
+      className="flex flex-wrap gap-1.5"
+      role="group"
+      aria-label={t("hubs.pick")}
+    >
+      {list.map((hub) => {
+        const on = exploreHubs.includes(hub);
+        return (
+          <button
+            key={hub}
+            type="button"
+            aria-pressed={on}
+            onClick={() => toggle(hub)}
+            className={cn(
+              "flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              on
+                ? "border-primary bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:border-primary/60",
+            )}
+          >
+            {on ? (
+              <Icons.Check className="size-3.5" aria-hidden />
+            ) : suggested.includes(hub) ? (
+              <Icons.Sparkles className="text-primary size-3.5" aria-hidden />
+            ) : null}
+            {hub}
+          </button>
+        );
+      })}
+    </div>
   );
 };

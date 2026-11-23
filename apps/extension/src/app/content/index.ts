@@ -7,6 +7,7 @@ import { Message, onMessage } from "~/lib/messaging";
 import {
   autoDraftTick,
   followOpening,
+  nextAutoChat,
   sendTick,
 } from "~/modules/sway/lib/auto-draft";
 import { startAutoSwipe } from "~/modules/sway/lib/engine";
@@ -24,13 +25,16 @@ import {
 import { hasAuto, storage } from "~/modules/sway/lib/storage";
 import { cardTraits } from "~/modules/sway/lib/taste";
 import {
+  cardIdentity,
   composerValue,
+  fillImpression,
   isConversationPage,
   isCardOpen,
   isOwnProfilePage,
   isRecsPage,
   isSwipePage,
   parseProfileText,
+  recsProfileText,
   stackText,
   waitFor,
 } from "~/modules/sway/lib/tinder";
@@ -60,6 +64,29 @@ const SAFE_PATH = /^\/app\/[\w/-]{1,80}$/;
  * script is orphaned and every extension API throws "context invalidated".
  */
 const alive = () => Boolean(chrome.runtime?.id);
+
+/** Autopilot opens chats only after the user left Tinder alone this long. */
+const IDLE_BEFORE_ROUND = 90_000;
+
+/**
+ * Shows a Tinder /app/… page like a tap on its own link (no reload). Chats
+ * listed under the sidebar's Messages tab switch it first.
+ */
+const goTo = async (path: string) => {
+  if (location.pathname === path) return true;
+  const linkTo = () =>
+    document.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(path)}"]`);
+  if (!linkTo() && isConversationPage(`https://tinder.com${path}`)) {
+    // Sidebar on Matches: its 2nd tab (Messages, any language) lists chats.
+    const tabs = [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
+    tabs[1]?.click();
+    await waitFor(() => Boolean(linkTo()), 1500);
+  }
+  const link = linkTo();
+  if (!link) return false;
+  link.click();
+  return waitFor(() => location.pathname === path, 2000);
+};
 
 /** Runs `tick` every `ms` while the extension lives, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
@@ -108,25 +135,7 @@ export default defineContentScript({
     onMessage(Message.OPEN_PATH, async ({ data: path, sender }) => {
       if (sender.id !== chrome.runtime.id || !SAFE_PATH.test(path))
         return false;
-      if (location.pathname !== path) {
-        const linkTo = () =>
-          document.querySelector<HTMLAnchorElement>(
-            `a[href="${CSS.escape(path)}"]`,
-          );
-        if (!linkTo() && isConversationPage(`https://tinder.com${path}`)) {
-          // Sidebar on Matches: its 2nd tab (Messages, any language) lists chats.
-          const tabs = [
-            ...document.querySelectorAll<HTMLElement>('[role="tab"]'),
-          ];
-          tabs[1]?.click();
-          await waitFor(() => Boolean(linkTo()), 1500);
-        }
-        const link = linkTo();
-        if (!link) return false;
-        link.click();
-        if (!(await waitFor(() => location.pathname === path, 2000)))
-          return false;
-      }
+      if (!(await goTo(path))) return false;
       if (isConversationPage(location.href)) {
         void (async () => {
           // Composer up = thread rendered: sync it, then send without waiting a tick.
@@ -138,6 +147,61 @@ export default defineContentScript({
         );
       }
       return true;
+    });
+
+    // First Impressions: the panel reads the card and fills Tinder's box.
+    onMessage(Message.CARD_INFO, ({ sender }) => {
+      if (sender.id !== chrome.runtime.id || !isSwipePage(document))
+        return null;
+      const text = stackText(document) || recsProfileText(document);
+      return text ? { ...cardIdentity(text), text: text.slice(0, 4000) } : null;
+    });
+    onMessage(
+      Message.FILL_IMPRESSION,
+      ({ data: text, sender }) =>
+        sender.id === chrome.runtime.id &&
+        typeof text === "string" &&
+        text.length <= 500 &&
+        fillImpression(document, text),
+    );
+
+    // Autopilot's chat round: when the user has left Tinder alone a while,
+    // open one chat that has a ready, safe draft, let it send, come back.
+    let lastInput = Date.now();
+    for (const type of ["pointerdown", "keydown", "wheel"] as const)
+      window.addEventListener(
+        type,
+        (e) => {
+          if (e.isTrusted) lastInput = Date.now();
+        },
+        true,
+      );
+    every(45_000, "chat round", async () => {
+      if (document.hidden || Date.now() - lastInput < IDLE_BEFORE_ROUND) return;
+      const [settings, automation, conversations, activity] = await Promise.all(
+        [
+          storage.getSettings(),
+          storage.getAutomation(),
+          storage.getConversations(),
+          storage.getActivity(),
+        ],
+      );
+      if (automation.paused || composerValue(document)) return;
+      const next = nextAutoChat(conversations, settings, activity);
+      if (!next) return;
+      const back = location.pathname;
+      const path = `/app/messages/${next.matchId}`;
+      if (back === path || !(await goTo(path))) return;
+      await waitFor(() => composerValue(document) !== null, 3000);
+      await syncOpenThread(document, location.href);
+      await sendTick(document);
+      await new Promise((r) => setTimeout(r, 2500));
+      // Back where the user left it (the swipe stack resumes there).
+      if (
+        location.pathname === path &&
+        Date.now() - lastInput >= IDLE_BEFORE_ROUND
+      )
+        history.back();
     });
 
     // Sync the open thread, then send (panel Send / autopilot) on fresh state.

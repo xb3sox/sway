@@ -89,6 +89,10 @@ export interface Settings {
   actions: Actions;
   /** Max auto-swipes per day. */
   autoSwipeCap: number;
+  /** Who autopilot messages: new matches (openers), ongoing chats, or both. */
+  autoTo: AutoTo;
+  /** Tinder Explore categories auto-swipe visits when the main stack runs out. */
+  exploreHubs: string[];
   /** Super Likes auto-swipe may use per day on top-fit cards (0 = never). Free ones only. */
   superLikes: number;
   /** Opt-in: a match's main photo informs openers (never judges looks). */
@@ -189,9 +193,15 @@ export interface Conversation {
   followedUp?: boolean;
 }
 
+export type AutoTo = "both" | "new" | "replies";
+
 export interface AutoSwipeState {
   lastAction: string | null;
-  status: "idle" | "running" | "cap" | "noProfiles" | "paused";
+  status: "idle" | "running" | "cap" | "noProfiles" | "paused" | "outOfLikes";
+  /** Tinder said the free likes ran out: no auto-swipe before this time. */
+  likesOutUntil?: number;
+  /** Explore categories already swiped through, by day (YYYY-MM-DD). */
+  hubsDone?: Record<string, string>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -213,6 +223,8 @@ export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   actions: MODES.copilot,
   autoSwipeCap: 50,
+  autoTo: "both",
+  exploreHubs: [],
   superLikes: 0,
   usePhotos: false,
   cloudSync: false,
