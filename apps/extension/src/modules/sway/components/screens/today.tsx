@@ -4,6 +4,7 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { HubSuggestions } from "~/modules/sway/components/panel/hubs";
 import {
   Card,
   EmptyState,
@@ -83,6 +84,7 @@ export const Today = () => {
 
       <StatusCard />
       <ModePicker compact />
+      <HubSuggestions />
 
       <div className="grid grid-cols-3 gap-2">
         {stats.map(([tab, Icon, n, label]) => (

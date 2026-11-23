@@ -9,6 +9,12 @@ import {
   sendTick,
 } from "~/modules/sway/lib/auto-draft";
 import { startAutoSwipe } from "~/modules/sway/lib/engine";
+import {
+  findHubButton,
+  hubNameOf,
+  isExplorePage,
+  isHubPage,
+} from "~/modules/sway/lib/hubs";
 import { translatorFor } from "~/modules/sway/lib/i18n";
 import {
   isTinderSettingsPage,
@@ -19,9 +25,11 @@ import { cardTraits } from "~/modules/sway/lib/taste";
 import {
   decorateMatchList,
   isConversationPage,
+  isCardOpen,
   isOwnProfilePage,
   isRecsPage,
   parseProfileText,
+  stackText,
 } from "~/modules/sway/lib/tinder";
 import { syncMatchList, syncOpenThread } from "~/modules/sway/lib/tinder-sync";
 
@@ -39,7 +47,7 @@ const BUTTON_SIGNAL: Record<string, Signal> = {
   "super like": "superLike",
 };
 
-const cardText = () => document.querySelector("main")?.innerText ?? "";
+const cardText = () => stackText(document);
 
 /** Runs `tick` every `ms`, forever, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
@@ -133,16 +141,14 @@ export default defineContentScript({
     // synthetic (untrusted) events, so they never count.
     let opened = { text: "", at: 0 };
     every(800, "card watch", async () => {
-      if (location.pathname === "/app/recs/profile")
-        opened = { text: cardText(), at: Date.now() };
+      if (isCardOpen(document)) opened = { text: cardText(), at: Date.now() };
     });
     const learn = (signal: Signal) => {
       if (!isRecsPage(location.href)) return;
       // An opened card shows its lifestyle and interests; a closed one rarely
       // does, so use the card they opened a moment ago when there is one.
       const text =
-        location.pathname !== "/app/recs/profile" &&
-        Date.now() - opened.at < 60_000
+        !isCardOpen(document) && Date.now() - opened.at < 60_000
           ? opened.text
           : cardText();
       opened = { text: "", at: 0 };
@@ -172,6 +178,25 @@ export default defineContentScript({
       },
       true,
     );
+
+    // Explore hubs: open the one the panel asked for; remember each hub's path.
+    every(1500, "explore", async () => {
+      if (isHubPage(location.href)) {
+        const name = hubNameOf(document.querySelector("main")?.innerText ?? "");
+        const paths = await storage.getHubPaths();
+        const path = location.pathname.replace(/\/profile$/, "");
+        if (name && paths[name] !== path)
+          await storage.setHubPaths({ ...paths, [name]: path });
+        return;
+      }
+      if (!isExplorePage(location.href)) return;
+      const request = await storage.getHubRequest();
+      if (!request || Date.now() - request.at > 60_000) return;
+      const button = findHubButton(document, request.hub);
+      if (!button) return; // grid still loading
+      await storage.setHubRequest(null);
+      if (button instanceof HTMLElement) button.click();
+    });
 
     // Watchdog: (re)starts the swipe engine whenever auto-swipe is on, on recs.
     every(4000, "auto-swipe", async () => {

@@ -433,5 +433,9 @@
       "communication": "Se comunica",
       "loveStyle": "Estilo de amor"
     }
+  },
+  "hubs": {
+    "title": "Haz swipe donde está tu tipo",
+    "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses. El swipe automático también funciona ahí."
   }
 }

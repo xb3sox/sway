@@ -30,5 +30,16 @@ export const openChat = (matchId?: string) => {
 /** Opens the user's own tinder profile; the content script imports it. */
 export const openTinderProfile = () => void openTinder("/app/profile");
 
+/**
+ * Opens an Explore hub: straight to its page once SWAY has seen it, else
+ * via the Explore grid (the tinder tab clicks the hub by name).
+ */
+export const openHub = async (hub: string) => {
+  const path = (await storage.getHubPaths())[hub];
+  if (path) return openTinder(path);
+  await storage.setHubRequest({ hub, at: Date.now() });
+  await openTinder("/app/explore");
+};
+
 /** Opens tinder's settings; the content script reads only the discovery fields. */
 export const openTinderSettings = () => void openTinder("/app/settings");

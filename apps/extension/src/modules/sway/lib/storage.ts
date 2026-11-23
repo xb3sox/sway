@@ -298,6 +298,10 @@ export const KEYS = {
   tinderPrefs: "tinderPrefs",
   /** Traits of the people the user likes / skips by hand. */
   taste: "taste",
+  /** The panel asked the tinder tab to open an Explore hub by name. */
+  hubRequest: "hubRequest",
+  /** Hub name → its page path, learned on visit, for opening it directly. */
+  hubPaths: "hubPaths",
   /** Last AI call result — drives the "connect AI" banner. */
   aiOk: "aiOk",
   /** Outcome counters + rejected drafts (learning from corrections). */
@@ -480,6 +484,12 @@ export const storage = {
       await set(KEYS.taste, forget(taste, trait));
     }),
   resetTaste: () => set(KEYS.taste, EMPTY_TASTE),
+  getHubRequest: () =>
+    get<{ hub: string; at: number } | null>(KEYS.hubRequest, null),
+  setHubRequest: (request: { hub: string; at: number } | null) =>
+    set(KEYS.hubRequest, request),
+  getHubPaths: () => get<Record<string, string>>(KEYS.hubPaths, {}),
+  setHubPaths: (paths: Record<string, string>) => set(KEYS.hubPaths, paths),
   setAiOk: (ok: boolean) => set(KEYS.aiOk, ok),
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>

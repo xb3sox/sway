@@ -9,8 +9,28 @@ const COMPOSER = 'textarea[placeholder="Type a message"]';
 export const isConversationPage = (url: string) =>
   /\/app\/messages\/[0-9a-fA-F]{24,}/.test(url);
 
+/** A swipe stack: the main one, or an Explore hub's (/app/explore/<id>). */
 export const isRecsPage = (url: string) =>
-  new URL(url).pathname.startsWith("/app/recs");
+  /^\/app\/(recs|explore\/[^/]+)/.test(new URL(url).pathname);
+
+/**
+ * The stack's text, without an Explore hub's header ("Back to Explore",
+ * hub name), so the card's own name comes first.
+ */
+export const stackText = (doc: Document) => {
+  const text = doc.querySelector("main")?.innerText ?? "";
+  const lines = text.split("\n");
+  return lines[0]?.trim() === "Back to Explore"
+    ? lines.slice(2).join("\n")
+    : text;
+};
+
+/**
+ * A card is open to its full profile (↑ on the stack). Hubs keep the same
+ * URL, so read the page: an open card offers Block / Report (recon 2026-11).
+ */
+export const isCardOpen = (doc: Document) =>
+  /^Report \S/m.test(doc.querySelector("main")?.innerText ?? "");
 
 /** The open thread's match name from the chat header nav. */
 export const currentMatchName = (doc: Document) => {
@@ -311,4 +331,24 @@ export const decorateMatchList = (
     if (el.textContent !== badge.text) el.textContent = badge.text;
     el.style.cssText = `display:inline-block;margin-bottom:2px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:16px;color:#fff;background:${BADGE_COLORS[badge.tone]}`;
   }
+};
+
+/** What the opened card's markup says beyond its text. */
+export interface CardSignals {
+  /** Tinder's blue "Verified!" badge (photo verified). */
+  verified: boolean;
+  /** Photos on the card; 0 = couldn't tell. */
+  photos: number;
+}
+
+/** Reads the opened card's badge and photo count (recon 2026-11). */
+export const readCardSignals = (doc: Document): CardSignals => {
+  const main = doc.querySelector("main");
+  return {
+    verified: Boolean(
+      main?.querySelector('[aria-label^="Verified"], [title^="Verified"]'),
+    ),
+    // "Photo 1…N" buttons; "Profile Photo 1" is the avatar, not counted.
+    photos: main?.querySelectorAll('[aria-label^="Photo "]').length ?? 0,
+  };
 };

@@ -1,4 +1,5 @@
 import { detectFlags } from "./analyze";
+import { aiLooksFake, fakeSigns, fakeVerdict } from "./fake";
 import { misfit, parseCard } from "./prefs";
 import { storage } from "./storage";
 import { TASTE_READY, cardTraits, tasteFit, withChats } from "./taste";
@@ -7,6 +8,8 @@ import {
   dispatchSwipe,
   hasRecsCard,
   openCard,
+  readCardSignals,
+  stackText,
   recsFingerprint,
   recsProfileText,
 } from "./tinder";
@@ -14,6 +17,7 @@ import {
 import type { CardInfo, Preferences } from "./prefs";
 import type { Activity, Profile, Settings } from "./storage";
 import type { Taste } from "./taste";
+import type { CardSignals } from "./tinder";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,6 +28,8 @@ export interface Fit {
   intent: Settings["intent"];
   /** Learned taste; only used once it has enough of the user's own swipes. */
   taste?: Taste;
+  /** Badge and photo count of the opened card, for the fake checks. */
+  signals?: CardSignals;
 }
 
 /** Below this the card clearly isn't the user's type (mean leaning). */
@@ -57,6 +63,14 @@ export const decideSwipe = (
     return { direction: "pass" as const, label: `✗ ${scam}`, scam };
   }
 
+  // Fake account: clear signs skip it; borderline ones go to the AI (engine).
+  const signs = fit?.signals ? fakeSigns(profileText, fit.signals) : [];
+  const verdict = fakeVerdict(signs);
+
+  if (verdict === "fake") {
+    return { direction: "pass" as const, label: "✗ fake", fake: signs };
+  }
+
   const miss = fit ? misfit(fit.card, fit.prefs, fit.intent) : null;
 
   if (miss) {
@@ -82,7 +96,8 @@ export const decideSwipe = (
 
   return {
     direction: "like" as const,
-    label: why.length ? `♥ ${why.join(", ")}` : "♥",
+    label: `♥${fit?.signals?.verified ? " ✓" : ""}${why.length ? ` ${why.join(", ")}` : ""}`,
+    unsure: verdict === "unsure",
   };
 };
 
@@ -147,11 +162,12 @@ export const startAutoSwipe = async () => {
       // lifestyle and "Looking for" lines the picks need. Close, then swipe.
       openCard(document);
       await sleep(1200 + Math.random() * 1200);
-      const text = document.querySelector("main")?.innerText ?? "";
+      const text = stackText(document);
+      const signals = readCardSignals(document);
       closeCard(document);
       await sleep(500 + Math.random() * 500);
 
-      const { direction, label } = decideSwipe(
+      const decision = decideSwipe(
         text || recsProfileText(document),
         settings.boundaries,
         profile,
@@ -162,8 +178,16 @@ export const startAutoSwipe = async () => {
           taste: settings.useTaste
             ? withChats(taste, conversations)
             : undefined,
+          signals,
         },
       );
+      // A borderline card: one AI read before liking (no AI = like stands).
+      const fake =
+        "unsure" in decision && decision.unsure
+          ? await aiLooksFake(text)
+          : false;
+      const direction = fake ? "pass" : decision.direction;
+      const label = fake ? "✗ fake (AI)" : decision.label;
 
       dispatchSwipe(document, direction);
       await storage.logActivity(direction, label);

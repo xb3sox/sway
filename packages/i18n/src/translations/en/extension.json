@@ -433,5 +433,9 @@
       "communication": "Talks by",
       "loveStyle": "Love style"
     }
+  },
+  "hubs": {
+    "title": "Swipe where your type is",
+    "sub": "Tinder Explore hubs that fit your goal and interests. Auto-swipe works there too."
   }
 }
