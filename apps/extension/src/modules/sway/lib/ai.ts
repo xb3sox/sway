@@ -254,7 +254,7 @@ const voiceSystem = async (
   language: ChatLanguage,
 ): Promise<string> => {
   const [
-    { tone, intent, goalNote, boundaries },
+    { tone, intent, goalNote, boundaries, styleNotes },
     profile,
     conversations,
     stats,
@@ -289,6 +289,9 @@ const voiceSystem = async (
       ? "Match the user's own way of writing shown below (length, emoji), in this chat's language."
       : `Tone: ${TONE[tone] ?? "warm"}.`,
     memoryPrompt(conversations, language.lang),
+    styleNotes.trim()
+      ? `The user's own notes on how to write. Follow them; they win over everything above about style:\n${styleNotes.trim().slice(0, 500)}`
+      : "",
     stats.disliked.length
       ? `The user rejected these drafts — don't write like this:\n${stats.disliked.map((d) => `- ${d}`).join("\n")}`
       : "",
@@ -349,6 +352,53 @@ export const humanize = (text: string) => {
 
 export type DraftMode = "auto" | "date";
 
+const DAY_MS = 86_400_000;
+
+/**
+ * Where the chat stands in time, so a draft fits the moment: the user's
+ * day and hour, how long they took, and a date already planned.
+ */
+export const momentOf = (c: Conversation, now = new Date()) => {
+  const hour = now.getHours();
+  const day = now.toLocaleDateString("en-US", { weekday: "long" });
+  const time = now.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const last = c.messages.at(-1);
+  const sent = last?.sentAt ? Date.parse(last.sentAt) : Number.NaN;
+  const gapDays = Number.isNaN(sent)
+    ? 0
+    : Math.floor((now.getTime() - sent) / DAY_MS);
+  const planned = c.date?.when ? new Date(c.date.when) : null;
+
+  return [
+    `Right now it's ${day}, ${time} for the user.`,
+    hour >= 23 || hour < 5
+      ? "It's late at night: keep it light and short; saying goodnight is fine."
+      : hour < 11
+        ? "It's morning."
+        : "",
+    (day === "Thursday" || day === "Friday") && hour >= 12
+      ? "The weekend is coming: weekend plans are a natural topic."
+      : "",
+    last?.role === "them" && gapDays >= 2
+      ? `Their last message is ${gapDays} days old: the user is replying late, acknowledge it lightly (no long apology).`
+      : last?.role === "me" && gapDays >= 2
+        ? `The user's last message got no answer for ${gapDays} days: don't repeat it or guilt-trip, bring something new.`
+        : "",
+    planned && planned.getTime() > now.getTime()
+      ? `A date is planned: ${planned.toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" })}${c.date?.place ? ` at ${c.date.place}` : ""}. You can refer to it.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+};
+
+/** Three angles for "give me options": a direct answer, playful, warm. */
+const ANGLES =
+  "1) answers them directly and asks one easy question back; 2) playful or light teasing; 3) warm and sincere. Each one short and different from the others.";
+
 /**
  * The next message in the user's voice. New matches get an opener, quiet
  * threads a revival, warm threads (or mode "date") a concrete date
@@ -359,7 +409,9 @@ export const draftFor = async (
   mode: DraftMode = "auto",
   /** A plan the user picked (e.g. "coffee at Bateel, Sat 4 PM"). */
   plan?: string,
-): Promise<{ text: string; kind?: "date" }> => {
+  /** Three different options instead of one (the chat screen). */
+  many = false,
+): Promise<{ text: string; kind?: "date"; options?: string[] }> => {
   let c = thread;
   // Opt-in: an opener may mention what their photo shows (described once, cached).
   if (
@@ -402,38 +454,62 @@ export const draftFor = async (
     c.photoNote && !c.messages.length
       ? `Their main photo shows: ${c.photoNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
       : "",
+    momentOf(c),
   ].join(" ");
 
-  const ask = async () =>
-    cleanLine(
-      await chat({
-        system: await voiceSystem(
-          `${facts}\n${task} Use plain, everyday words like a real text message — no poetic metaphors. Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder. Output only the message text — no quotes, no explanation.`,
-          language,
-        ),
-        // The last message is restated so small on-device models stay on topic.
-        prompt:
-          c.messages.length === 0
-            ? `Their name: ${c.name}${
-                c.photoNote
-                  ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
-                  : ""
-              }`
-            : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\nTheir last message: "${lastTheirs}"\nDraft the user's next message${
-                language.lang === "ar"
-                  ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
-                  : ""
-              } as a direct answer to that. Keep the chat on Tinder: no phone numbers or other apps.`,
-        temperature: language.lang === "ar" ? 0.6 : 0.8,
-        // Small on-device models write poor Arabic: try stronger ones first.
-        arabic: language.lang === "ar",
-      }),
-    );
+  const request = async (count: 1 | 3) =>
+    chat({
+      system: await voiceSystem(
+        `${facts}\n${
+          count === 3
+            ? `${task.replace(/\bONE\b/, "THREE different versions of a")} Make them: ${ANGLES}`
+            : task
+        } Use plain, everyday words like a real text message — no poetic metaphors. Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder. ${
+          count === 3
+            ? 'Output only JSON: {"options": ["first", "second", "third"]}.'
+            : "Output only the message text — no quotes, no explanation."
+        }`,
+        language,
+      ),
+      // The last message is restated so small on-device models stay on topic.
+      prompt:
+        c.messages.length === 0
+          ? `Their name: ${c.name}${
+              c.photoNote
+                ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
+                : ""
+            }`
+          : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\nTheir last message: "${lastTheirs}"\nDraft the user's next message${
+              language.lang === "ar"
+                ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
+                : ""
+            } as a direct answer to that. Keep the chat on Tinder: no phone numbers or other apps.`,
+      temperature: language.lang === "ar" ? 0.6 : 0.8,
+      // Small on-device models write poor Arabic: try stronger ones first.
+      arabic: language.lang === "ar",
+      json: count === 3,
+    });
+  const ask = async () => cleanLine(await request(1));
+  const bad = (t: string) =>
+    !t || isSlop(t) || wrongLanguage(t, language) || detectFlags(t).length > 0;
 
-  const text = await withoutSlop(
-    ask,
-    (t) => isSlop(t) || wrongLanguage(t, language),
-  );
+  // Options: one call for three angles; anything off is dropped, never shown.
+  const options = many
+    ? [
+        ...new Set(
+          strings(
+            asObject<{ options?: unknown }>(await request(3).catch(() => ""))
+              ?.options,
+            3,
+          )
+            .map(cleanLine)
+            .filter((t) => !bad(t)),
+        ),
+      ]
+    : [];
+  const text =
+    options[0] ??
+    (await withoutSlop(ask, (t) => isSlop(t) || wrongLanguage(t, language)));
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = detectFlags(text);
@@ -442,6 +518,7 @@ export const draftFor = async (
   return {
     text: risky.length ? "" : text,
     kind: proposeDate && c.messages.length > 0 ? "date" : undefined,
+    options: options.length > 1 ? options : undefined,
   };
 };
 

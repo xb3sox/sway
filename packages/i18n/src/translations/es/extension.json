@@ -131,7 +131,21 @@
     "confident": "Confident & smooth",
     "friendly": "Friendly & casual",
     "witty": "Witty & playful",
-    "respectful": "Respectful & balanced"
+    "respectful": "Respectful & balanced",
+    "notes": "Tus notas para SWAY",
+    "notesDesc": "Cómo quieres sonar. Mandan sobre lo que SWAY aprendió.",
+    "notesPlaceholder": "p. ej. más bromista, sin emojis, llámala por su nombre, digo “jaja” mucho",
+    "learned": {
+      "none": "SWAY aprende tu estilo de los chats que abres en Tinder, mensajes viejos y nuevos.",
+      "from": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "words": "~{{count}} palabras",
+      "emojiOften": "emoji a menudo",
+      "emojiSome": "emoji a veces",
+      "emojiRare": "casi sin emoji",
+      "lowercase": "minúsculas",
+      "laugh": "se ríe «{{laugh}}»",
+      "questions": "pregunta de vuelta"
+    }
   },
   "goal": {
     "title": "Tu meta",
@@ -264,7 +278,8 @@
       "slow": "replies are slow, keep chatting first",
       "oneSided": "you're carrying it, let {{name}} catch up",
       "lowEnergy": "energy is low, build it up first"
-    }
+    },
+    "options": "Elige una, edítala, envía"
   },
   "memory": {
     "none": "SWAY hasn't read {{name}} yet.",

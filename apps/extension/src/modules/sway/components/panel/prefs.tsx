@@ -8,8 +8,15 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Slider } from "@workspace/ui-web/slider";
 import { Switch } from "@workspace/ui-web/switch";
+import { Textarea } from "@workspace/ui-web/textarea";
 
-import { useSettings, useT, useTinderPrefs } from "~/modules/sway/lib/hooks";
+import {
+  useConversations,
+  useSettings,
+  useT,
+  useTinderPrefs,
+} from "~/modules/sway/lib/hooks";
+import { learnStyle } from "~/modules/sway/lib/learn";
 import { storage } from "~/modules/sway/lib/storage";
 
 import { Card, Segmented } from "./kit";
@@ -385,6 +392,69 @@ export const Boundaries = () => {
           className="h-8"
         />
       </form>
+    </div>
+  );
+};
+
+/**
+ * What SWAY learned about how the user writes (from every synced chat),
+ * plus their own notes, which win over the learned style.
+ */
+export const StyleNotes = () => {
+  const { t } = useT();
+  const { styleNotes } = useSettings();
+  const style = learnStyle(useConversations());
+  const traits = style
+    ? [
+        t("style.learned.words", { count: style.avgWords }),
+        t(
+          style.emojiShare > 0.3
+            ? "style.learned.emojiOften"
+            : style.emojiShare > 0.08
+              ? "style.learned.emojiSome"
+              : "style.learned.emojiRare",
+        ),
+        style.lowercaseShare > 0.6 ? t("style.learned.lowercase") : "",
+        style.laugh ? t("style.learned.laugh", { laugh: style.laugh }) : "",
+        style.questionShare > 0.4 ? t("style.learned.questions") : "",
+        ...style.words.slice(0, 3).map((w) => `“${w}”`),
+      ].filter(Boolean)
+    : [];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span className="text-muted-foreground text-xs">
+        {style
+          ? t("style.learned.from", { count: style.sample })
+          : t("style.learned.none")}
+      </span>
+      {traits.length ? (
+        <div className="flex flex-wrap gap-1.5">
+          {traits.map((trait) => (
+            <Badge key={trait} variant="secondary">
+              {trait}
+            </Badge>
+          ))}
+        </div>
+      ) : null}
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">{t("style.notes")}</span>
+        <span className="text-muted-foreground text-xs">
+          {t("style.notesDesc")}
+        </span>
+        {/* Keyed by the saved value: a change elsewhere resets the field. */}
+        <Textarea
+          key={styleNotes}
+          defaultValue={styleNotes}
+          maxLength={500}
+          rows={3}
+          placeholder={t("style.notesPlaceholder")}
+          onBlur={(e) => {
+            const next = e.target.value.trim();
+            if (next !== styleNotes) patch({ styleNotes: next });
+          }}
+        />
+      </label>
     </div>
   );
 };

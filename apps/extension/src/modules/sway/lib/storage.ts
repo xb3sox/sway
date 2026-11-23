@@ -75,6 +75,8 @@ export interface Settings {
   prefs: Preferences;
   /** Auto-swipe follows the taste learned from the user's own swipes. */
   useTaste: boolean;
+  /** The user's own notes on how drafts should sound; they override the learned style. */
+  styleNotes: string;
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
@@ -155,7 +157,13 @@ export interface Conversation {
   /** AI profile — generated on demand in the panel. */
   insight?: Insight;
   /** Latest drafted reply — dropped when new messages arrive. */
-  draft?: { text: string; at: number; kind?: "date" };
+  draft?: {
+    text: string;
+    at: number;
+    kind?: "date";
+    /** Other ways to say it (the chat screen offers all of them). */
+    options?: string[];
+  };
   /** Date journey: a plan was proposed, then confirmed by the user. */
   date?: {
     stage: "proposed" | "confirmed";
@@ -189,6 +197,7 @@ export const DEFAULT_SETTINGS: Settings = {
   goalNote: "",
   prefs: DEFAULT_PREFS,
   useTaste: true,
+  styleNotes: "",
   boundaries: [],
   onboarded: false,
   actions: MODES.copilot,
@@ -382,10 +391,11 @@ export const storage = {
     text: string,
     forMessageCount: number,
     kind?: "date",
+    options?: string[],
   ) =>
     storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at: Date.now(), kind } }
+        ? { ...c, draft: { text, at: Date.now(), kind, options } }
         : c,
     ),
   /** A draft was sent (panel or autopilot): logged; a date draft proposes a date. */

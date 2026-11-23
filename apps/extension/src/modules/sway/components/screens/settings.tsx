@@ -23,6 +23,7 @@ import {
 import {
   Boundaries,
   GoalPicker,
+  StyleNotes,
   StylePicker,
   WhoPicker,
 } from "~/modules/sway/components/panel/prefs";
@@ -121,6 +122,7 @@ export const SettingsScreen = () => {
 
           <Section title={t("style.title")}>
             <StylePicker />
+            <StyleNotes />
             {flags.photos ? (
               <Card>
                 <label

@@ -131,7 +131,21 @@
     "confident": "Confident & smooth",
     "friendly": "Friendly & casual",
     "witty": "Witty & playful",
-    "respectful": "Respectful & balanced"
+    "respectful": "Respectful & balanced",
+    "notes": "Your notes for SWAY",
+    "notesDesc": "How you want to sound. These win over what SWAY learned.",
+    "notesPlaceholder": "e.g. more teasing, no emojis, call them by name, I say “wallah” a lot",
+    "learned": {
+      "none": "SWAY learns your style from the chats you open on Tinder, old messages and new.",
+      "from": "Learned from {{count}} of your messages, old and new:",
+      "words": "~{{count}} words",
+      "emojiOften": "emoji often",
+      "emojiSome": "emoji sometimes",
+      "emojiRare": "rarely emoji",
+      "lowercase": "lowercase",
+      "laugh": "laughs “{{laugh}}”",
+      "questions": "asks back"
+    }
   },
   "goal": {
     "title": "Your goal",
@@ -264,7 +278,8 @@
       "slow": "replies are slow, keep chatting first",
       "oneSided": "you're carrying it, let {{name}} catch up",
       "lowEnergy": "energy is low, build it up first"
-    }
+    },
+    "options": "Pick one, edit it, send"
   },
   "memory": {
     "none": "SWAY hasn't read {{name}} yet.",

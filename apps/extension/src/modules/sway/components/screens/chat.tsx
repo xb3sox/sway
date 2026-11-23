@@ -279,13 +279,14 @@ const Suggestion = ({ c }: { c: Conversation }) => {
     setBusy(true);
     setFailed(false);
     try {
-      const result = await draftFor(c);
+      const result = await draftFor(c, "auto", undefined, true);
       if (result.text)
         await storage.setDraft(
           c.matchId,
           result.text,
           c.messages.length,
           result.kind,
+          result.options,
         );
       else setFailed(true);
     } finally {
@@ -328,6 +329,31 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           ? t("chat.inviteSuggested")
           : t("chat.suggested")}
       </span>
+      {c.draft.options && c.draft.options.length > 1 ? (
+        <div
+          role="radiogroup"
+          aria-label={t("chat.options")}
+          className="flex flex-col gap-1.5"
+        >
+          {c.draft.options.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={text === option}
+              onClick={() => setText(option)}
+              className={cn(
+                "rounded-lg border px-3 py-2 text-start text-sm transition-colors",
+                text === option
+                  ? "border-primary bg-primary/10"
+                  : "hover:border-primary/60",
+              )}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}

@@ -14,36 +14,88 @@ export interface Style {
   avgWords: number;
   emojiShare: number;
   arabicShare: number;
-  /** Recent short messages of the user's — few-shot voice examples. */
+  /** Share of Latin-script messages that start lowercase. */
+  lowercaseShare: number;
+  /** Share of messages that ask something. */
+  questionShare: number;
+  /** How the user laughs in text ("haha", "lol", "هههه"), if they do. */
+  laugh?: string;
+  /** Words the user keeps using (slang, fillers), most used first. */
+  words: string[];
+  /** Short messages of the user's, from different chats: few-shot examples. */
   examples: string[];
 }
 
-/** How the user writes, from their own sent messages. */
+const LAUGH =
+  /(?<![\p{L}])(a?ha(?:ha)+h?|he(?:he)+|lo+l|lmao+|ه{3,}|خخ+)(?![\p{L}])/iu;
+
+/** Too common to say anything about a style. */
+const STOP = new Set(
+  (
+    "the a an and or but to of in on at for with is are was were be been it its i im i'm you your u ur me my we our they them he she his her this that what how why when where who so do does did dont don't not no yes ok okay just too very really can could would will have has had get got go going about from like know think there here then than if as up out all one some more" +
+    " في من على الى إلى عن مع هذا هذه ذلك انا أنا انت أنت هو هي ما لا نعم او أو ثم كان كانت يا و ف بس اللي الي ايش وش شو"
+  ).split(" "),
+);
+
+const share = (list: string[], test: (m: string) => boolean) =>
+  list.length ? list.filter(test).length / list.length : 0;
+
+/** The `n` most counted keys seen at least `min` times. */
+const top = (map: Map<string, number>, min: number, n: number) =>
+  [...map]
+    .filter(([, k]) => k >= min)
+    .sort(([, x], [, y]) => y - x)
+    .slice(0, n)
+    .map(([w]) => w);
+
 export const learnStyle = (conversations: Conversation[]): Style | null => {
+  // Every message the user ever sent in a synced chat, old and new.
   const mine = conversations
     .flatMap((c) => c.messages)
     .filter((m) => m.role === "me")
     .map((m) => m.content.trim())
     .filter(Boolean)
-    .slice(-300);
+    .slice(-500);
 
   if (mine.length < 5) {
     return null;
   }
 
-  const share = (test: (m: string) => boolean) =>
-    mine.filter(test).length / mine.length;
+  const latin = mine.filter((m) => /^[a-z]/i.test(m));
+
+  const laughs = new Map<string, number>();
+  const counts = new Map<string, number>();
+  for (const m of mine) {
+    const laugh = m.match(LAUGH)?.[1]?.toLowerCase();
+    if (laugh) laughs.set(laugh, (laughs.get(laugh) ?? 0) + 1);
+    for (const w of new Set(m.toLowerCase().match(/[\p{L}']{2,}/gu) ?? [])) {
+      if (!STOP.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
+    }
+  }
+  // One recent example per chat (newest chats first), so no one chat sets the tone.
+  const examples = conversations
+    .toSorted((x, y) => y.updatedAt - x.updatedAt)
+    .map((c) =>
+      c.messages
+        .filter((m) => m.role === "me")
+        .map((m) => m.content.trim())
+        .findLast((m) => m.length > 8 && m.length < 140),
+    )
+    .filter((m): m is string => Boolean(m))
+    .slice(0, 8);
 
   return {
     sample: mine.length,
     avgWords: Math.round(
       mine.reduce((n, m) => n + m.split(/\s+/).length, 0) / mine.length,
     ),
-    emojiShare: share((m) => EMOJI.test(m)),
-    arabicShare: share((m) => ARABIC.test(m)),
-    examples: [
-      ...new Set(mine.filter((m) => m.length > 8 && m.length < 140)),
-    ].slice(-5),
+    emojiShare: share(mine, (m) => EMOJI.test(m)),
+    arabicShare: share(mine, (m) => ARABIC.test(m)),
+    lowercaseShare: share(latin, (m) => /^[a-z]/.test(m)),
+    questionShare: share(mine, (m) => /[?؟]/.test(m)),
+    laugh: top(laughs, 2, 1)[0],
+    words: top(counts, 3, 6),
+    examples: [...new Set(examples)],
   };
 };
 
@@ -88,6 +140,23 @@ export const memoryPrompt = (
         ? "uses emoji sometimes"
         : "rarely uses emoji";
 
+  const habits = style
+    ? [
+        style.lowercaseShare > 0.6 && lang !== "ar"
+          ? "starts messages in lowercase"
+          : "",
+        style.laugh ? `laughs with "${style.laugh}"` : "",
+        style.questionShare > 0.4
+          ? "often asks a question back"
+          : style.questionShare < 0.15
+            ? "rarely asks questions"
+            : "",
+        style.words.length
+          ? `often uses: ${style.words.filter(sameLanguage).join(", ")}`
+          : "",
+      ].filter(Boolean)
+    : [];
+
   return [
     style
       ? `The user's style: about ${style.avgWords} words per message, ${emoji}${
@@ -95,7 +164,7 @@ export const memoryPrompt = (
           lang
             ? ""
             : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? "in Arabic and English" : "mostly in English"}`
-        }. Match it.`
+        }${habits.length ? `; ${habits.join("; ")}` : ""}. Match it.`
       : "",
     examples.length
       ? `Examples of how the user writes:\n${examples.map((e) => `- ${e}`).join("\n")}`
