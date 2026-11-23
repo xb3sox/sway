@@ -38,6 +38,8 @@ export interface ChatOptions {
   temperature?: number;
   /** Ask for a JSON object (Ollama enforces it; others follow the prompt). */
   json?: boolean;
+  /** An Arabic draft: the browser's small built-in model goes last. */
+  arabic?: boolean;
 }
 
 /** Network AI call proxied through the background (see `Message.AI_CHAT`). */
@@ -85,9 +87,18 @@ export const chat = async (input: ChatOptions): Promise<string> => {
     storage.getCloudAi(),
   ]);
 
-  for (const provider of chainOf(settings, cloudAi)) {
+  const chain = chainOf(settings, cloudAi);
+  const order = options.arabic
+    ? [
+        ...chain.filter((p) => p !== "builtin"),
+        ...chain.filter((p) => p === "builtin"),
+      ]
+    : chain;
+  const request = { ...options, arabic: undefined };
+
+  for (const provider of order) {
     try {
-      const text = await callProvider(provider, options, settings);
+      const text = await callProvider(provider, request, settings);
       if (text.trim()) {
         void storage.setAiOk(true);
         return text.trim();

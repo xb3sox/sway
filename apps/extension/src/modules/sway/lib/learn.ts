@@ -67,19 +67,41 @@ export const learnOpeners = (conversations: Conversation[]): OpenerStats => {
 };
 
 /** Prompt lines that make drafts sound like the user and reuse what worked. */
-export const memoryPrompt = (conversations: Conversation[]): string => {
+/** Prompt lines that make drafts sound like the user and reuse what worked.
+ * Examples come only in the chat's language: English samples pull an
+ * Arabic draft into English, and the other way round. */
+export const memoryPrompt = (
+  conversations: Conversation[],
+  lang?: "ar" | "en",
+): string => {
   const style = learnStyle(conversations);
   const openers = learnOpeners(conversations);
+  const sameLanguage = (text: string) =>
+    !lang || ARABIC.test(text) === (lang === "ar");
+  const examples = style?.examples.filter(sameLanguage) ?? [];
+  const winners = openers.winners.filter(sameLanguage);
+  const emoji = !style
+    ? ""
+    : style.emojiShare > 0.3
+      ? "uses emoji often"
+      : style.emojiShare > 0.08
+        ? "uses emoji sometimes"
+        : "rarely uses emoji";
 
   return [
     style
-      ? `The user's style: about ${style.avgWords} words per message, ${style.emojiShare > 0.3 ? "uses emoji often" : style.emojiShare > 0.08 ? "uses emoji sometimes" : "rarely uses emoji"}, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? "in Arabic and English" : "mostly in English"}. Match it.`
+      ? `The user's style: about ${style.avgWords} words per message, ${emoji}${
+          // The chat decides the language; without one, describe the user's.
+          lang
+            ? ""
+            : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? "in Arabic and English" : "mostly in English"}`
+        }. Match it.`
       : "",
-    style?.examples.length
-      ? `Examples of how the user writes:\n${style.examples.map((e) => `- ${e}`).join("\n")}`
+    examples.length
+      ? `Examples of how the user writes:\n${examples.map((e) => `- ${e}`).join("\n")}`
       : "",
-    openers.winners.length
-      ? `Openers of the user's that got replies:\n${openers.winners.map((e) => `- ${e}`).join("\n")}`
+    winners.length
+      ? `Openers of the user's that got replies:\n${winners.map((e) => `- ${e}`).join("\n")}`
       : "",
   ]
     .filter(Boolean)

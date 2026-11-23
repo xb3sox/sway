@@ -1,0 +1,253 @@
+/**
+ * Which language a chat is in, and for Arabic which dialect: from the
+ * match's own words, never from the app's language. Lexicon scoring:
+ * free, instant, offline, and good enough to steer the model.
+ */
+
+export type Dialect =
+  | "gulf"
+  | "egyptian"
+  | "levantine"
+  | "iraqi"
+  | "maghrebi"
+  | "msa";
+
+export interface ChatLanguage {
+  lang: "ar" | "en";
+  /** Arabic only. */
+  dialect?: Dialect;
+  /** Arabic written in Latin letters ("kifak", "3amel eh"). */
+  arabizi?: boolean;
+}
+
+const ARABIC_LETTER = /[؀-ۿ]/g;
+const LATIN_LETTER = /[a-z]/gi;
+
+/** Share of letters that are Arabic (0 when there are no letters). */
+export const arabicShare = (text: string) => {
+  const ar = text.match(ARABIC_LETTER)?.length ?? 0;
+  const la = text.match(LATIN_LETTER)?.length ?? 0;
+  return ar + la ? ar / (ar + la) : 0;
+};
+
+/** Words only one dialect (mostly) uses. Spelling variants included. */
+const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
+  gulf: [
+    "شلونك",
+    "شلونچ",
+    "شخبارك",
+    "وش",
+    "ويش",
+    "وشو",
+    "ابي",
+    "أبي",
+    "ابغى",
+    "أبغى",
+    "ودي",
+    "وايد",
+    "حيل",
+    "مب",
+    "الحين",
+    "توني",
+    "شفيك",
+    "عساك",
+    "ترا",
+    "تراني",
+    "سالفة",
+    "سوالف",
+    "يالغلا",
+    "زين",
+    "هلا",
+    "عاد",
+    "يبه",
+    "شلون",
+  ],
+  egyptian: [
+    "ازيك",
+    "إزيك",
+    "ازيكو",
+    "ايه",
+    "إيه",
+    "كده",
+    "كدا",
+    "دلوقتي",
+    "اوي",
+    "أوي",
+    "خالص",
+    "بتاع",
+    "عايز",
+    "عايزة",
+    "عاوز",
+    "ده",
+    "دي",
+    "ازاي",
+    "إزاي",
+    "لسه",
+    "مفيش",
+    "بقى",
+    "جامد",
+    "النهاردة",
+    "النهارده",
+    "بكرة",
+    "طب",
+  ],
+  levantine: [
+    "كيفك",
+    "شو",
+    "هلق",
+    "هلأ",
+    "منيح",
+    "منيحة",
+    "كتير",
+    "هيك",
+    "بدي",
+    "بدك",
+    "ليش",
+    "شي",
+    "عنجد",
+    "مبارح",
+    "هون",
+    "هنيك",
+    "كمان",
+    "يعطيك",
+    "تقبرني",
+  ],
+  iraqi: [
+    "شكو",
+    "ماكو",
+    "اكو",
+    "هواية",
+    "شنو",
+    "اريد",
+    "أريد",
+    "هسه",
+    "هسة",
+    "چا",
+    "گلبي",
+    "اشلون",
+    "عيوني",
+    "باچر",
+    "ديروح",
+  ],
+  maghrebi: [
+    "واش",
+    "بزاف",
+    "كيداير",
+    "كيدايرة",
+    "دابا",
+    "مزيان",
+    "برشا",
+    "علاش",
+    "كيفاش",
+    "بغيت",
+    "ديال",
+    "شحال",
+    "لاباس",
+    "صافي",
+    "نتا",
+    "نتي",
+    "واخا",
+  ],
+};
+
+/** Common Arabizi words: Arabic typed in Latin letters. */
+const ARABIZI =
+  /\b(habibi|habibti|yalla|inshallah|wallah|walla|shlonk|shlonek|kifak|kifik|ezayak|ezayek|3amel|3amla|7abibi|ya3ni|yani|mashallah|khalas|tayeb|shu|leish)\b|\b\w*[a-z][2357][a-z]\w*\b/i;
+
+const tokens = (text: string) =>
+  text
+    .replace(/[^؀-ۿ\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+/** "وشو" → also "شو": a leading "and"/"so" is often glued to the word. */
+const variants = (word: string) =>
+  /^[وف].{2,}/.test(word) ? [word, word.slice(1)] : [word];
+
+/** Best-scoring dialect for Arabic text; formal/unknown → "msa". */
+export const detectDialect = (text: string): Dialect => {
+  const words = tokens(text);
+  let best: Dialect = "msa";
+  let top = 0;
+  for (const [dialect, lexicon] of Object.entries(LEXICON) as Array<
+    [Exclude<Dialect, "msa">, string[]]
+  >) {
+    const score = words.filter((w) =>
+      variants(w).some((v) => lexicon.includes(v)),
+    ).length;
+    if (score > top) {
+      best = dialect;
+      top = score;
+    }
+  }
+  return best;
+};
+
+/**
+ * The chat's language from the match's recent messages (theirs first,
+ * then the user's): Arabic when most letters are Arabic.
+ */
+export const detectLanguage = (
+  theirs: string[],
+  mine: string[] = [],
+  fallback: "ar" | "en" = "en",
+): ChatLanguage => {
+  const source = theirs.length ? theirs : mine;
+  const text = source.slice(-10).join("\n");
+  if (!text.trim()) return { lang: fallback };
+  if (arabicShare(text) >= 0.5)
+    return { lang: "ar", dialect: detectDialect(text) };
+  if (ARABIZI.test(text)) return { lang: "en", arabizi: true };
+  return { lang: "en" };
+};
+
+/** How the dialect is named to the model. */
+export const DIALECT_NAME: Record<Dialect, string> = {
+  gulf: "Gulf (Saudi/Khaleeji)",
+  egyptian: "Egyptian",
+  levantine: "Levantine (Syrian/Lebanese/Jordanian/Palestinian)",
+  iraqi: "Iraqi",
+  maghrebi: "Maghrebi (Moroccan/Algerian/Tunisian)",
+  msa: "light, everyday Arabic (not formal MSA)",
+};
+
+/** How people really text in each dialect: short, informal, no gendered "you". */
+export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
+  gulf: [
+    "هههه زين، والحين وش الخطة للويكند؟",
+    "والله سالفة حلوة، من وين جات الفكرة؟",
+    "توني شفت الرسالة، يوم طويل 😅 وش صار معك اليوم؟",
+  ],
+  egyptian: [
+    "هههه بجد؟ طب وايه الخطة للويكند؟",
+    "حلو أوي ده، بدأت الحكاية دي ازاي؟",
+    "لسه شايف الرسالة، يوم طويل 😅 اليوم كان عامل ازاي؟",
+  ],
+  levantine: [
+    "هههه عنجد؟ وشو الخطة للويكند؟",
+    "حلو كتير هالشي، كيف بلشت فيه؟",
+    "هلق شفت المسج، كان يوم طويل 😅 كيف كان يومك؟",
+  ],
+  iraqi: [
+    "هههه صدك؟ وشنو الخطة للويكند؟",
+    "حلو هواية هالشي، شلون بديت بي؟",
+    "هسه شفت المسج، يوم طويل 😅 شلون كان يومك؟",
+  ],
+  maghrebi: [
+    "هههه بصح؟ وشنو البرنامج ديال الويكند؟",
+    "زوين بزاف هادشي، كيفاش بديتي فيه؟",
+    "دابا شفت الميساج، نهار طويل 😅 كيف داز نهارك؟",
+  ],
+  msa: [
+    "هههه فعلاً؟ وما الخطة للويكند؟",
+    "حلو هذا، كيف بدأت فيه؟",
+    "الآن رأيت الرسالة، كان يوماً طويلاً 😅 كيف كان يومك؟",
+  ],
+};
+
+/** A draft in the wrong language for this chat (small models drift to English). */
+export const wrongLanguage = (text: string, target: ChatLanguage) => {
+  if (!text.trim()) return false;
+  const share = arabicShare(text);
+  return target.lang === "ar" ? share < 0.5 : !target.arabizi && share > 0.5;
+};

@@ -1,9 +1,16 @@
 import { detectFlags } from "./analyze";
+import {
+  DIALECT_EXAMPLES,
+  DIALECT_NAME,
+  detectLanguage,
+  wrongLanguage,
+} from "./language";
 import { dateReady, memoryPrompt } from "./learn";
 import { authHeaders, chainOf, chat, listModels, postJson } from "./llm";
 import { baseUrlOf, isPreset } from "./providers";
 import { storage } from "./storage";
 
+import type { ChatLanguage, Dialect } from "./language";
 import type { PresetId } from "./providers";
 import type { Conversation, Insight, Settings } from "./storage";
 
@@ -204,16 +211,25 @@ export const isSlop = (text: string) =>
     /\b((saw|seen|watched) (your|the|a|that) [\w ]{0,20}(photo|pic|pics|video|post)|(photo|pic|video) you posted|(saw|seen) you (posted|shared)|(share|sharing|send|sent) (you )?(this|a) [\w ]{0,15}(photo|pic))\b/i,
     // Off Tinder.
     /\b(call|text) me\b/i,
+    // Arabic: formal / AI phrasing nobody texts.
+    /يسعدني|بكل تأكيد|بالتأكيد|عزيزتي|عزيزي|حقاً|رحلتك|أتمنى لك|لا تتردد|يا جميلتي|بكل سرور/,
+    // Arabic: comments on looks.
+    /عيونك|عيونچ|ابتسامتك|جسمك|شفايفك|شكلك (حلو|جميل)|(انتي|إنتي|انت|إنت) (حلوة|جميلة|حلو|جميل|كيوت|قمر|مزة)|يا (قمر|جميلة|حلوة|مزة)/,
+    // Arabic: made-up photos, and taking it off Tinder.
+    /(شفت|شاهدت) (صورتك|صورك|الصورة اللي|فيديو)|رقمك|رقم جوالك|كلمني على|ارسل(ي|لي) رقم|اتصل(ي)? (بي|علي)/,
   ].some((r) => r.test(text));
 
-/** AI-sounding words slip past the prompt on small models: one more try,
- * then nothing rather than a draft that reads like AI. */
-export const withoutSlop = async (ask: () => Promise<string>) => {
+/** AI-sounding words (or the wrong language) slip past small models: one
+ * more try, then nothing rather than a draft that reads like AI. */
+export const withoutSlop = async (
+  ask: () => Promise<string>,
+  bad: (text: string) => boolean = isSlop,
+) => {
   const first = await ask();
-  if (!isSlop(first)) return first;
-  console.warn("[sway] slop draft, retrying:", first);
+  if (!bad(first)) return first;
+  console.warn("[sway] bad draft, retrying:", first);
   const second = await ask();
-  return isSlop(second) ? "" : second;
+  return bad(second) ? "" : second;
 };
 
 /**
@@ -233,35 +249,42 @@ const INTENT = {
   open: "open to see where it goes",
 } as const;
 
-const voiceSystem = async (extra: string): Promise<string> => {
-  const [{ tone, intent, boundaries, locale }, profile, conversations, stats] =
+const voiceSystem = async (
+  extra: string,
+  language: ChatLanguage,
+): Promise<string> => {
+  const [{ tone, intent, boundaries }, profile, conversations, stats] =
     await Promise.all([
       storage.getSettings(),
       storage.getProfile(),
       storage.getConversations(),
       storage.getStats(),
     ]);
+  const arabic = language.lang === "ar";
 
   return [
     "You are SWAY, a dating companion helping the user in a real conversation.",
     "Never be manipulative, never claim to know what the other person feels. Sound human, never like a bot.",
     // Anti-slop: what makes a draft read like AI instead of a real text.
-    "Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.",
+    arabic
+      ? arabicRules(language.dialect ?? "msa")
+      : `Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.${
+          language.arabizi
+            ? " They mix in Arabic written in Latin letters (Arabizi): you may do the same, lightly."
+            : ""
+        }`,
     profile
       ? // Bio stays out: small models quote it verbatim into openers.
         `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
       : "",
     `The user is looking for: ${INTENT[intent] ?? INTENT.open}.`,
     tone === "mine"
-      ? "Write exactly like the user's own examples below (length, emoji, language)."
+      ? "Match the user's own way of writing shown below (length, emoji), in this chat's language."
       : `Tone: ${TONE[tone] ?? "warm"}.`,
-    memoryPrompt(conversations),
+    memoryPrompt(conversations, language.lang),
     stats.disliked.length
       ? `The user rejected these drafts — don't write like this:\n${stats.disliked.map((d) => `- ${d}`).join("\n")}`
       : "",
-    locale === "ar"
-      ? "Write in Arabic, in the same dialect the match uses (e.g. Gulf), natural and short."
-      : "Reply in the language and dialect of the conversation (English, Arabic or mixed).",
     boundaries.length > 0
       ? `Hard boundaries that must be respected: ${boundaries.join("; ")}.`
       : "",
@@ -270,6 +293,17 @@ const voiceSystem = async (extra: string): Promise<string> => {
     .filter(Boolean)
     .join("\n");
 };
+
+/** How Arabic is really texted: dialect, length, spelling, and what to avoid. */
+const arabicRules = (dialect: Dialect) =>
+  [
+    `This chat is in Arabic. Write ONLY in ${DIALECT_NAME[dialect]} Arabic, the way people text on their phones. No English words, no transliteration, no translation.`,
+    "Short: under 20 words, one or two lines. Casual spelling is fine (هههه, ايش). No tashkeel/diacritics. At most one emoji.",
+    "Avoid formal or AI phrasing: يسعدني، بكل تأكيد، عزيزتي، حقاً، رحلة، أتمنى لك، لا تتردد.",
+    "Arabic is gendered: address them with the same gender forms the chat already uses; if unsure, phrase it so it doesn't need gender.",
+    "Reply to what they actually said, then keep it going. Examples of the style (do not copy):",
+    ...DIALECT_EXAMPLES[dialect].map((e) => `- ${e}`),
+  ].join("\n");
 
 const transcript = (c: Conversation, last: number) =>
   c.messages
@@ -281,7 +315,7 @@ const transcript = (c: Conversation, last: number) =>
 const cleanLine = (raw: string) =>
   humanize(
     (raw.trim().split("\n")[0] ?? "")
-      .replace(/^(user|me)\s*:\s*/i, "")
+      .replace(/^(user|me|أنا|انا)\s*:\s*/i, "")
       .replace(/^["“«]|["”»]$/g, ""),
   );
 
@@ -337,6 +371,15 @@ export const draftFor = async (
   }
   const proposeDate =
     mode === "date" || (c.triage?.category === "needs_reply" && dateReady(c));
+  const { locale } = await storage.getSettings();
+  // Her words decide the language; an opener follows the user's own.
+  const language = detectLanguage(
+    c.messages.filter((m) => m.role === "them").map((m) => m.content),
+    c.messages.filter((m) => m.role === "me").map((m) => m.content),
+    locale,
+  );
+  const lastTheirs =
+    c.messages.findLast((m) => m.role === "them")?.content ?? "";
   const task =
     c.messages.length === 0
       ? `Draft ONE short, specific opener to ${c.name}, a new match. No generic "hey".`
@@ -359,6 +402,7 @@ export const draftFor = async (
       await chat({
         system: await voiceSystem(
           `${facts}\n${task} Use plain, everyday words like a real text message — no poetic metaphors. Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder. Output only the message text — no quotes, no explanation.`,
+          language,
         ),
         // The last message is restated so small on-device models stay on topic.
         prompt:
@@ -368,12 +412,21 @@ export const draftFor = async (
                   ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
                   : ""
               }`
-            : `Conversation so far (oldest first):\n${transcript(c, 12)}\n\nTheir last message: "${c.messages.findLast((m) => m.role === "them")?.content ?? ""}"\nDraft the user's next message. Keep the chat on Tinder: no phone numbers or other apps.`,
-        temperature: 0.8,
+            : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\nTheir last message: "${lastTheirs}"\nDraft the user's next message${
+                language.lang === "ar"
+                  ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
+                  : ""
+              } as a direct answer to that. Keep the chat on Tinder: no phone numbers or other apps.`,
+        temperature: language.lang === "ar" ? 0.6 : 0.8,
+        // Small on-device models write poor Arabic: try stronger ones first.
+        arabic: language.lang === "ar",
       }),
     );
 
-  const text = await withoutSlop(ask);
+  const text = await withoutSlop(
+    ask,
+    (t) => isSlop(t) || wrongLanguage(t, language),
+  );
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = detectFlags(text);
