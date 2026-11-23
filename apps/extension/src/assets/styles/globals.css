@@ -20,26 +20,64 @@
   letter-spacing: 0;
 }
 
-/* SWAY: a slow, soft breathing glow while automation runs. */
-@keyframes sway-breathe {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent),
-      0 0 10px 0 color-mix(in oklch, var(--primary) 15%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px color-mix(in oklch, var(--primary) 60%, transparent),
-      0 0 22px 2px color-mix(in oklch, var(--primary) 30%, transparent);
+/* SWAY: while automation runs, light travels around the card's edge
+   (a sharp line plus a soft halo) over a gentle glow. */
+@property --sway-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes sway-orbit {
+  to {
+    --sway-angle: 360deg;
   }
 }
 .sway-live {
-  animation: sway-breathe 3.2s ease-in-out infinite;
+  position: relative;
+  isolation: isolate;
+  box-shadow:
+    0 0 24px -4px color-mix(in oklch, var(--primary) 45%, transparent),
+    inset 0 0 20px -6px color-mix(in oklch, var(--primary) 50%, transparent);
+}
+.sway-live::before,
+.sway-live::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--sway-angle),
+    transparent 0deg,
+    color-mix(in oklch, var(--primary) 30%, transparent) 50deg,
+    color-mix(in oklch, var(--primary) 100%, white 35%) 90deg,
+    color-mix(in oklch, var(--primary) 30%, transparent) 130deg,
+    transparent 180deg,
+    color-mix(in oklch, var(--primary) 30%, transparent) 230deg,
+    color-mix(in oklch, var(--primary) 100%, white 35%) 270deg,
+    color-mix(in oklch, var(--primary) 30%, transparent) 310deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: sway-orbit 5s linear infinite;
+}
+.sway-live::before {
+  padding: 1.5px;
+}
+.sway-live::after {
+  z-index: -1;
+  padding: 6px;
+  filter: blur(8px);
+  opacity: 0.8;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sway-live {
+  .sway-live::before,
+  .sway-live::after {
     animation: none;
-    box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 50%, transparent);
   }
 }

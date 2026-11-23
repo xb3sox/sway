@@ -208,7 +208,7 @@ const StatusCard = () => {
       className={cn(
         "flex items-center gap-3 transition-colors duration-300",
         // The breathing edge, like on the Tinder tab: SWAY acts by itself.
-        running && hasAuto(actions) && "sway-live border-primary/50",
+        running && hasAuto(actions) && "sway-live border-primary/30",
         isPaused && "bg-muted/40",
       )}
     >
