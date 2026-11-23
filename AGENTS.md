@@ -52,7 +52,7 @@ Guide for AI agents working on the Turbostarter monorepo.
 | Email templates   | `packages/email/src/templates/`                                      |
 | Web pages         | `apps/web/src/app/[locale]/`                                         |
 | Mobile screens    | `apps/mobile/src/app/`                                               |
-| Extension entries | `apps/extension/src/app/`                                            |
+| Extension entries | `apps/extension/src/entrypoints/`                                    |
 
 ## Project structure
 
@@ -60,7 +60,7 @@ Guide for AI agents working on the Turbostarter monorepo.
 apps/
   web/         Next.js App Router (src/app/[locale]/{(marketing),auth,dashboard,admin})
   mobile/      Expo Router (src/app/{(setup),dashboard}, src/modules/)
-  extension/   WXT + React (src/app/{background,content,popup,options,sidepanel,...})
+  extension/   SWAY: WXT + React side panel for Tinder (src/entrypoints/{background,content,sidepanel})
 
 packages/
   api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,storage)
@@ -88,7 +88,7 @@ tooling/       oxfmt, oxlint, typescript, vitest, github, scripts
 | Dev (all/specific) | `pnpm dev` / `pnpm --filter <app> dev`                     |
 | Build              | `pnpm build` / `pnpm --filter <app> build`                 |
 | Mobile run         | `pnpm --filter mobile ios` / `android`                     |
-| Extension build    | `pnpm --filter extension build:chrome` / `build:firefox`   |
+| Extension build    | `pnpm --filter extension build` / `zip` (Chrome/Edge)      |
 | Lint/Format        | `pnpm lint` / `pnpm format`                                |
 | Fix lint/format    | `pnpm lint:fix` / `pnpm format:fix`                        |
 | Test               | `pnpm test`                                                |
@@ -115,7 +115,7 @@ Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME
 
 **Mobile:** SafeAreaProvider; minimize hooks; memoize; `expo-image`; `@workspace/ui-mobile`. To run or check the app, use `npx @expo/agent-cli` from `apps/mobile` (`status`, `dev`, `smoke`) instead of raw Expo/EAS CLI; it is experimental and falls back to Expo CLI. `expo start` also prints an Expo Device Hub link for driving simulators/emulators from the browser.
 
-**Extension:** background for long tasks; content scripts for DOM; WXT messaging; `@workspace/ui-web`
+**Extension (SWAY):** local-first, `chrome.storage.local` is the only store, no account. Own shadcn components in `src/components/ui`; it does not use `packages/*` yet. Background proxies AI calls; content script syncs Tinder and sends. Never send, invite, unmatch or report on a real account without the user's OK. Read `apps/extension/README.md` first.
 
 ## Troubleshooting
 

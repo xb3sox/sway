@@ -23,6 +23,8 @@ export default defineConfig({
     side_panel: { default_path: "/sidepanel.html" },
     minimum_chrome_version: "116",
   },
+  // Keep the tester zip name stable (the package is named "extension").
+  zip: { artifactTemplate: "sway-{{version}}-{{browser}}.zip" },
   vite: () => ({
     plugins: [tailwindcss()],
   }),

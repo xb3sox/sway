@@ -34,6 +34,6 @@ pnpm i
 pnpm lint && pnpm test
 ```
 
-Expect conflicts only where SWAY changed TurboStarter files: the marketing pages, i18n (`ar`), auth branding and the CORS fix in `packages/api/src/index.ts`. `apps/extension` is SWAY's own; if upstream changes its demo extension, keep ours: `git checkout --ours -- apps/extension` for shared files, and `git rm` the demo files that come back.
+Expect conflicts only where SWAY changed TurboStarter files: the marketing pages, i18n (`ar`), the web layout (Arabic font, RTL), `AGENTS.md`, auth branding and the CORS fix in `packages/api/src/index.ts`. `apps/extension` is SWAY's own; if upstream changes its demo extension, keep ours: `git checkout --ours -- apps/extension` for shared files, and `git rm` the demo files that come back.
 
 The old server-based SWAY (dashboard, API routes, DB tables) is kept in the `archive/turbostarter-2026-11` branch.
