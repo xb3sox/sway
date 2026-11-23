@@ -1,0 +1,478 @@
+import {
+  Brain,
+  CalendarCheck,
+  Check,
+  CircleAlert,
+  CalendarHeart,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  SendHorizontal,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  ThumbsDown,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+
+import {
+  Avatar,
+  Card,
+  EmptyState,
+  ScreenHeader,
+  Section,
+  Segmented,
+  flagText,
+  useNav,
+} from "@/components/panel/kit";
+import { openChat } from "@/components/panel/shared";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { draftFor, generateInsight } from "@/lib/ai";
+import { withTriage } from "@/lib/analyze";
+import { isStub, sendStatus, sentRecently } from "@/lib/auto-draft";
+import {
+  useActivity,
+  useConversations,
+  useOutbox,
+  useSettings,
+  useT,
+} from "@/lib/hooks";
+import { dateReady, looksConfirmed } from "@/lib/learn";
+import { storage } from "@/lib/storage";
+import { cn } from "@/lib/utils";
+
+import type { Conversation } from "@/lib/storage";
+
+/** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
+export const sendNow = async (c: Conversation, text: string) => {
+  await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
+  openChat(c.matchId);
+};
+
+/** One chat: the thread, SWAY's suggestion to approve, and what SWAY knows. */
+export const ChatScreen = ({ matchId }: { matchId: string }) => {
+  const { t } = useT();
+  const conversations = useConversations();
+  const found = conversations.find((c) => c.matchId === matchId);
+  const [view, setView] = useState<"chat" | "memory">("chat");
+
+  if (!found) return <ScreenHeader title="" />;
+  const c = withTriage(found);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ScreenHeader
+        title={
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Avatar
+              name={c.name}
+              photo={c.photo}
+              flagged={Boolean(c.flags?.length)}
+              className="size-8"
+            />
+            <span className="truncate">{c.name}</span>
+          </span>
+        }
+        right={
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-10"
+            onClick={() => openChat(c.matchId)}
+            aria-label={t("common.openInTinder")}
+            title={t("common.openInTinder")}
+          >
+            <ExternalLink />
+          </Button>
+        }
+      />
+      <Segmented
+        label={c.name}
+        value={view}
+        onChange={setView}
+        options={[
+          ["chat", t("chat.chat")],
+          ["memory", t("chat.memory")],
+        ]}
+      />
+      {view === "chat" ? <Thread c={c} /> : <Memory c={c} />}
+    </div>
+  );
+};
+
+const Thread = ({ c }: { c: Conversation }) => {
+  const { t } = useT();
+  const nav = useNav();
+  const { actions } = useSettings();
+  const flagged = Boolean(c.flags?.length);
+  const stub = isStub(c);
+  const confirmable = looksConfirmed(c) || c.date?.stage === "proposed";
+
+  return (
+    <>
+      {flagged ? (
+        <Card className="border-destructive/40 bg-destructive/10 flex flex-col gap-2">
+          <span className="text-destructive flex items-center gap-2 text-sm font-medium">
+            <ShieldAlert className="size-4" /> {flagText(c, t)}
+          </span>
+          <span className="text-muted-foreground text-xs">
+            {t("chat.scamTip")}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="self-start"
+            onClick={() =>
+              void storage.updateConversation(c.matchId, (x) => ({
+                ...x,
+                safe: true,
+                flags: undefined,
+              }))
+            }
+          >
+            <ShieldCheck /> {t("chat.safe")}
+          </Button>
+        </Card>
+      ) : null}
+
+      <ol className="flex flex-col gap-1.5" aria-label={t("chat.chat")}>
+        {(c.messages.length ? c.messages : c.preview ? [c.preview] : [])
+          .slice(-10)
+          .map((m, i) => (
+            <li
+              key={i}
+              className={cn(
+                "max-w-[85%] rounded-2xl px-3 py-2 text-sm break-words",
+                m.role === "me"
+                  ? "bg-primary text-primary-foreground self-end rounded-ee-md"
+                  : "bg-muted self-start rounded-es-md",
+              )}
+            >
+              {m.content}
+            </li>
+          ))}
+      </ol>
+      {!c.messages.length && !c.preview ? (
+        <p className="text-muted-foreground text-center text-xs">
+          {t("chat.newMatch")}
+        </p>
+      ) : null}
+
+      {stub ? (
+        <Card className="flex flex-col gap-2">
+          <span className="text-muted-foreground text-xs">
+            {t("chat.stub")}
+          </span>
+          <Button onClick={() => openChat(c.matchId)}>
+            <ExternalLink /> {t("common.openInTinder")}
+          </Button>
+        </Card>
+      ) : flagged ? null : (
+        <>
+          <SendState c={c} />
+          <Suggestion c={c} />
+        </>
+      )}
+
+      {!stub && !flagged && confirmable ? (
+        <Card className="flex items-center gap-3">
+          <CalendarCheck className="text-success size-5 shrink-0" />
+          <span className="flex-1 text-sm">
+            {t("chat.saidYes", { name: c.name })}
+          </span>
+          <Button size="sm" onClick={() => void storage.confirmDate(c.matchId)}>
+            {t("chat.confirm")}
+          </Button>
+        </Card>
+      ) : null}
+      {!stub &&
+      !flagged &&
+      !confirmable &&
+      c.date?.stage !== "confirmed" &&
+      c.messages.length ? (
+        <Button
+          variant={dateReady(c) ? "secondary" : "ghost"}
+          onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
+        >
+          <CalendarHeart /> {t("chat.planDate")}
+          {dateReady(c) ? (
+            <span className="text-success text-xs">
+              · {t("chat.dateReady")}
+            </span>
+          ) : null}
+        </Button>
+      ) : null}
+
+      {Object.values(actions).some((a) => a === "auto") && !flagged ? (
+        <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+          <span className="flex flex-col">
+            {t("chat.handle")}
+            <span className="text-muted-foreground text-xs">
+              {t("chat.handleDesc")}
+            </span>
+          </span>
+          <Switch
+            checked={!c.excluded}
+            onCheckedChange={(on) =>
+              void storage.updateConversation(c.matchId, (x) => ({
+                ...x,
+                excluded: !on,
+              }))
+            }
+          />
+        </label>
+      ) : null}
+    </>
+  );
+};
+
+/** SWAY's next message: edit, redo, reject, or send. */
+/** After Send: sending, then sent or not sent (icon + text). */
+const SendState = ({ c }: { c: Conversation }) => {
+  const { t } = useT();
+  const status = sendStatus(useOutbox(), useActivity(), c);
+  const [, tick] = useState(0);
+  // Re-check while sending, so an expired send turns into "not sent".
+  useEffect(() => {
+    if (status !== "sending") return;
+    const id = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(id);
+  }, [status]);
+  if (!status) return null;
+  return (
+    <p
+      role="status"
+      className={cn(
+        "flex items-center gap-1.5 text-xs",
+        status === "failed"
+          ? "text-destructive"
+          : status === "sent"
+            ? "text-success"
+            : "text-muted-foreground",
+      )}
+    >
+      {status === "sending" ? (
+        <Loader2 className="size-3.5 animate-spin" />
+      ) : status === "sent" ? (
+        <Check className="size-3.5" />
+      ) : (
+        <CircleAlert className="size-3.5" />
+      )}
+      {t(`chat.status.${status}`)}
+    </p>
+  );
+};
+
+const Suggestion = ({ c }: { c: Conversation }) => {
+  const { t } = useT();
+  const justSent = sentRecently(useActivity(), c.name);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [text, setText] = useState(c.draft?.text ?? "");
+  const [synced, setSynced] = useState(c.draft?.text);
+  // A new draft (regenerated / auto-drafted) replaces what's in the box.
+  if (synced !== c.draft?.text) {
+    setSynced(c.draft?.text);
+    setText(c.draft?.text ?? "");
+  }
+
+  const draft = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const result = await draftFor(c);
+      if (result.text)
+        await storage.setDraft(
+          c.matchId,
+          result.text,
+          c.messages.length,
+          result.kind,
+        );
+      else setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!c.draft) {
+    return (
+      <div className="flex flex-col gap-1">
+        <Button
+          size="lg"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void draft()}
+        >
+          {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
+          {busy
+            ? t("chat.writing")
+            : c.messages.length
+              ? t("chat.write")
+              : t("chat.writeOpener")}
+        </Button>
+        {failed ? (
+          <p className="text-destructive text-xs">{t("ai.none")}</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <Card className="border-primary/40 flex flex-col gap-2">
+      <span className="text-primary flex items-center gap-1.5 text-xs font-medium">
+        <Sparkles className="size-3.5" />
+        {c.draft.kind === "date"
+          ? t("chat.inviteSuggested")
+          : t("chat.suggested")}
+      </span>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        aria-label={t("chat.suggested")}
+        className="border-input focus-visible:ring-ring/50 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
+      />
+      <div className="flex items-center gap-1">
+        <Button
+          size="icon"
+          variant="ghost"
+          className="size-10"
+          disabled={busy}
+          onClick={() => void draft()}
+          aria-label={t("chat.redo")}
+          title={t("chat.redo")}
+        >
+          <RefreshCw className={cn(busy && "animate-spin")} />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="size-10"
+          disabled={busy}
+          onClick={() =>
+            void storage.dislikeDraft(c.matchId, c.draft!.text).then(draft)
+          }
+          aria-label={t("chat.dislike")}
+          title={t("chat.dislike")}
+        >
+          <ThumbsDown />
+        </Button>
+        <Button
+          className="h-10 flex-1"
+          disabled={!text.trim() || justSent}
+          onClick={() => void sendNow(c, text.trim())}
+        >
+          <SendHorizontal className="rtl:rotate-180" />
+          {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}
+        </Button>
+      </div>
+      <p className="text-muted-foreground text-[11px]">
+        {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
+      </p>
+      {failed ? (
+        <p className="text-destructive text-xs">{t("ai.none")}</p>
+      ) : null}
+    </Card>
+  );
+};
+
+/** What SWAY knows about this match (AI summary, made on demand). */
+const Memory = ({ c }: { c: Conversation }) => {
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const insight = c.insight;
+
+  const learn = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const next = await generateInsight(c);
+      if (next)
+        await storage.updateConversation(c.matchId, (x) => ({
+          ...x,
+          insight: next,
+        }));
+      else setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!insight) {
+    return (
+      <EmptyState
+        icon={<Brain />}
+        text={
+          c.messages.length >= 2
+            ? t("memory.none", { name: c.name })
+            : t("memory.tooEarly")
+        }
+        action={
+          c.messages.length >= 2 ? (
+            <div className="flex flex-col items-center gap-1">
+              <Button size="sm" disabled={busy} onClick={() => void learn()}>
+                {busy ? <Loader2 className="animate-spin" /> : <Brain />}
+                {t("memory.learn", { name: c.name })}
+              </Button>
+              {failed ? (
+                <span className="text-destructive text-xs">{t("ai.none")}</span>
+              ) : null}
+            </div>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-1">
+        <span className="text-sm">{insight.summary}</span>
+        {insight.vibe ? (
+          <span className="text-muted-foreground text-xs">{insight.vibe}</span>
+        ) : null}
+      </Card>
+      {insight.interests.length ? (
+        <Section title={t("memory.interests")}>
+          <div className="flex flex-wrap gap-1.5">
+            {insight.interests.map((i) => (
+              <Badge key={i} variant="secondary">
+                {i}
+              </Badge>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+      {insight.dateIdeas.length ? (
+        <Section title={t("memory.dateIdeas")}>
+          <ul className="flex flex-col gap-1 text-sm">
+            {insight.dateIdeas.map((d) => (
+              <li key={d}>· {d}</li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {insight.redFlags.length ? (
+        <Section title={t("memory.redFlags")}>
+          <ul className="text-destructive flex flex-col gap-1 text-sm">
+            {insight.redFlags.map((d) => (
+              <li key={d}>· {d}</li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={() => void learn()}
+      >
+        <RefreshCw className={cn(busy && "animate-spin")} />{" "}
+        {t("memory.refresh")}
+      </Button>
+    </div>
+  );
+};
