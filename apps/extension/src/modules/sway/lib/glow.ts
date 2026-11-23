@@ -36,7 +36,12 @@ const CSS = `
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .edge { animation: none; transition: none; }
+  /* Still and quiet: a thin outline, no breathing, no fade. */
+  .edge {
+    animation: none;
+    transition: none;
+    box-shadow: inset 0 0 0 2px rgb(240 76 20 / 0.5);
+  }
 }
 `;
 
