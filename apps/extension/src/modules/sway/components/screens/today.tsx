@@ -9,6 +9,7 @@ import { HubSuggestions } from "~/modules/sway/components/panel/hubs";
 import {
   Card,
   EmptyState,
+  MODE_ICONS,
   ModePicker,
   Pill,
   Row,
@@ -32,7 +33,7 @@ import {
 } from "~/modules/sway/lib/hooks";
 import { chatsOf, datesOf, matchesOf } from "~/modules/sway/lib/journey";
 import { nextMoves } from "~/modules/sway/lib/learn";
-import { modeOf, storage } from "~/modules/sway/lib/storage";
+import { hasAuto, modeOf, storage } from "~/modules/sway/lib/storage";
 
 import type { Tab } from "~/modules/sway/components/panel/kit";
 import type { ActivityKind } from "~/modules/sway/lib/storage";
@@ -189,43 +190,64 @@ const StatusCard = () => {
     );
   }
 
-  const line =
-    paused && automated
-      ? t("status.pausedLine")
-      : actions.swipe === "auto" && swipe.status !== "idle"
-        ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipe.lastAction}` : ""}`
-        : t(`status.${mode}Line`);
+  const isPaused = paused && automated;
+  const line = isPaused
+    ? t("status.pausedLine")
+    : actions.swipe === "auto" && swipe.status !== "idle"
+      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipe.lastAction}` : ""}`
+      : t(`status.${mode}Line`);
+  const Icon = isPaused
+    ? Icons.Pause
+    : mode === "custom"
+      ? Icons.Settings2
+      : MODE_ICONS[mode];
 
   return (
     <Card
+      role="status"
       className={cn(
-        "flex items-center gap-3",
-        running && "border-primary/40 bg-primary/10",
+        "flex items-center gap-3 transition-colors duration-300",
+        // The breathing edge, like on the Tinder tab: SWAY acts by itself.
+        running && hasAuto(actions) && "sway-live border-primary/50",
+        isPaused && "bg-muted/40",
       )}
     >
+      {/* Mode icon; a live dot on its corner while SWAY is working. */}
+      <span
+        aria-hidden
+        className={cn(
+          "relative flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-300",
+          running
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground",
+        )}
+      >
+        <Icon className="size-5" />
+        {running ? (
+          <span className="absolute -end-0.5 -top-0.5 flex size-3">
+            <span className="bg-success absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden" />
+            <span className="bg-success border-card relative size-3 rounded-full border-2" />
+          </span>
+        ) : null}
+      </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-2 text-sm font-semibold">
-          <span
-            aria-hidden
-            className={cn(
-              "size-2.5 rounded-full",
-              running ? "bg-success animate-pulse" : "bg-muted-foreground",
-            )}
-          />
-          {paused && automated
+        <span className="text-sm font-semibold">
+          {isPaused
             ? t("status.paused")
-            : t("status.on", { mode: t(`mode.${mode}`) })}
+            : t("status.runningOn", { mode: t(`mode.${mode}`) })}
         </span>
-        <span className="text-muted-foreground text-xs">{line}</span>
+        <span className="text-muted-foreground line-clamp-2 text-xs">
+          {line}
+        </span>
       </span>
       {automated ? (
         <Button
-          variant={paused ? "default" : "outline"}
-          className="h-10 shrink-0"
+          variant={isPaused ? "default" : "outline"}
+          className="h-10 shrink-0 rounded-full px-4"
           onClick={() => void storage.setAutomation({ paused: !paused })}
         >
-          {paused ? <Icons.Play /> : <Icons.Pause />}
-          {paused ? t("status.resume") : t("status.pause")}
+          {isPaused ? <Icons.Play /> : <Icons.Pause />}
+          {isPaused ? t("status.resume") : t("status.pause")}
         </Button>
       ) : null}
     </Card>

@@ -171,11 +171,12 @@
     "copilotDesc": "Escribe cada mensaje, tú tocas Enviar",
     "custom": "Custom",
     "recommended": "Recommended",
-    "autopilotWarn": "Autopilot sends and swipes for you. Tinder may limit automation.",
-    "autopilotOn": "Turn on",
+    "autopilotWarn": "SWAY desliza y chatea por ti, dentro de tus límites. Tinder puede limitar la automatización.",
+    "autopilotOn": "Activar Autopilot",
     "example": "Ejemplo",
     "copilotExample": "Sara pregunta «¿qué tal el finde?» y SWAY tiene una respuesta lista. La editas o tocas Enviar.",
-    "autopilotExample": "Llega un match nuevo. SWAY saluda, sigue la charla y te pregunta antes de proponer una cita."
+    "autopilotExample": "Llega un match nuevo. SWAY saluda, sigue la charla y te pregunta antes de proponer una cita.",
+    "notNow": "Ahora no"
   },
   "action": {
     "swipe": "Swipe",
@@ -199,15 +200,17 @@
   },
   "status": {
     "on": "{{mode}} on",
-    "paused": "Paused",
-    "pausedLine": "Nothing is sent or swiped until you resume.",
+    "paused": "En pausa",
+    "pausedLine": "No se envía ni desliza nada hasta que reanudes.",
     "pause": "Pause",
     "resume": "Resume",
     "autopilotLine": "Swiping, chatting and following up within your limits.",
-    "copilotLine": "Preparing messages — you approve each one.",
+    "copilotLine": "Prepara mensajes. Tú apruebas cada uno.",
     "customLine": "Running with your own per-action settings.",
     "coaching": "Coaching only",
-    "coachingDesc": "Open Tinder to let SWAY act."
+    "coachingDesc": "Open Tinder to let SWAY act.",
+    "running": "En marcha",
+    "runningOn": "{{mode}} en marcha"
   },
   "swipe": {
     "running": "Swiping",

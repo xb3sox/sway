@@ -78,16 +78,14 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
   }, [reduce, last]);
 
   const now = reduce ? last : Math.min(frame, last);
-  const visible = items.filter(
-    (i) => i.from <= now && (i.until === undefined || now < i.until),
-  );
+  const visible = shownAt(items, now);
   // Copilot: the Send button gets "tapped" one frame before it's sent.
   const tapping = mode === "copilot" && now === 3;
 
   return (
     <div
       aria-hidden
-      className="bg-muted/40 flex h-64 flex-col overflow-hidden rounded-2xl border"
+      className="bg-muted/40 flex flex-col overflow-hidden rounded-2xl border"
     >
       {/* A tiny chat header, so it reads as a phone at a glance. */}
       <div className="bg-background/70 flex items-center gap-2 border-b px-3 py-2">
@@ -104,35 +102,59 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
           {t(`mode.${mode}`)}
         </span>
       </div>
-      <ol className="flex flex-1 flex-col justify-end gap-1.5 p-3">
-        <AnimatePresence initial={false} mode="popLayout">
-          {visible.map((item) => (
-            <motion.li
-              key={item.id}
-              layout={!reduce}
-              {...(reduce ? {} : enter)}
-              className={cn(
-                "max-w-[85%] text-xs",
-                item.kind === "them" && "self-start",
-                (item.kind === "me" || item.kind === "bot") && "self-end",
-                (item.kind === "note" || item.kind === "card") && "self-center",
-                item.kind === "ask" && "max-w-none self-stretch",
-              )}
-            >
-              {(item.kind === "them" || item.kind === "bot") && !reduce ? (
-                <Typed>
+      {/* Every frame, invisible, in one grid cell: the box is exactly as
+          tall as the busiest frame, so nothing is cut and nothing is empty. */}
+      <div className="grid p-3">
+        {Array.from({ length: last }, (_, f) => (
+          <ol
+            key={f}
+            className="invisible col-start-1 row-start-1 flex flex-col gap-1.5"
+          >
+            {shownAt(items, f + 1).map((item) => (
+              <li key={item.id} className={placeOf(item.kind)}>
+                <Bubble item={item} text={t(item.text)} tapping={false} />
+              </li>
+            ))}
+          </ol>
+        ))}
+        <ol className="col-start-1 row-start-1 flex flex-col justify-end gap-1.5">
+          <AnimatePresence initial={false} mode="popLayout">
+            {visible.map((item) => (
+              <motion.li
+                key={item.id}
+                layout={!reduce}
+                {...(reduce ? {} : enter)}
+                className={placeOf(item.kind)}
+              >
+                {(item.kind === "them" || item.kind === "bot") && !reduce ? (
+                  <Typed>
+                    <Bubble item={item} text={t(item.text)} tapping={tapping} />
+                  </Typed>
+                ) : (
                   <Bubble item={item} text={t(item.text)} tapping={tapping} />
-                </Typed>
-              ) : (
-                <Bubble item={item} text={t(item.text)} tapping={tapping} />
-              )}
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ol>
+                )}
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ol>
+      </div>
     </div>
   );
 };
+
+/** What is on screen at frame `at`. */
+const shownAt = (items: Item[], at: number) =>
+  items.filter((i) => i.from <= at && (i.until === undefined || at < i.until));
+
+/** Where a bubble sits: theirs at the start, ours at the end. */
+const placeOf = (kind: Item["kind"]) =>
+  cn(
+    "max-w-[85%] text-xs",
+    kind === "them" && "self-start",
+    (kind === "me" || kind === "bot") && "self-end",
+    (kind === "note" || kind === "card") && "self-center",
+    kind === "ask" && "max-w-none self-stretch",
+  );
 
 /** Three dots first, then the message: someone is typing. */
 const Typed = ({ children }: { children: ReactNode }) => {

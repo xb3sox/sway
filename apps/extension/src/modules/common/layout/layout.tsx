@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { ThemeMode, ThemeRadius, cn, THEME_RADIUS_VALUES } from "@workspace/ui";
@@ -30,6 +30,19 @@ export const Shell = ({
     theme.mode === ThemeMode.DARK ||
     (theme.mode === ThemeMode.SYSTEM &&
       window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+  // Popups (selects, menus, dialogs) render on <body>, outside the themed
+  // wrapper below: theme the root too, or they lose their colors.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", isDark);
+    root.classList.toggle("light", !isDark);
+    root.dataset.theme = theme.color;
+    root.style.setProperty(
+      "--radius",
+      THEME_RADIUS_VALUES[theme.radius ?? ThemeRadius.MEDIUM],
+    );
+  }, [isDark, theme.color, theme.radius]);
 
   return (
     <Providers>

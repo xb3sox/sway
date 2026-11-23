@@ -19,3 +19,27 @@
   --font-sans: "IBM Plex Sans Arabic", sans-serif;
   letter-spacing: 0;
 }
+
+/* SWAY: a slow, soft breathing glow while automation runs. */
+@keyframes sway-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent),
+      0 0 10px 0 color-mix(in oklch, var(--primary) 15%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--primary) 60%, transparent),
+      0 0 22px 2px color-mix(in oklch, var(--primary) 30%, transparent);
+  }
+}
+.sway-live {
+  animation: sway-breathe 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sway-live {
+    animation: none;
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 50%, transparent);
+  }
+}

@@ -9,6 +9,7 @@ import {
   sendTick,
 } from "~/modules/sway/lib/auto-draft";
 import { startAutoSwipe } from "~/modules/sway/lib/engine";
+import { removeGlow, setGlow } from "~/modules/sway/lib/glow";
 import {
   findHubButton,
   hubNameOf,
@@ -19,7 +20,7 @@ import {
   isTinderSettingsPage,
   readTinderPrefs,
 } from "~/modules/sway/lib/prefs";
-import { storage } from "~/modules/sway/lib/storage";
+import { hasAuto, storage } from "~/modules/sway/lib/storage";
 import { cardTraits } from "~/modules/sway/lib/taste";
 import {
   isConversationPage,
@@ -71,6 +72,20 @@ export default defineContentScript({
   runAt: "document_idle",
 
   main() {
+    // The edge glow: on while SWAY acts by itself, off when paused.
+    const glow = setInterval(() => {
+      if (!alive()) {
+        clearInterval(glow);
+        removeGlow();
+        return;
+      }
+      void Promise.all([storage.getSettings(), storage.getAutomation()])
+        .then(([settings, { paused }]) =>
+          setGlow(!paused && hasAuto(settings.actions)),
+        )
+        .catch(() => undefined);
+    }, 1000);
+
     // Sync the open thread, then send (panel Send / autopilot) on fresh state.
     every(1500, "sync", async () => {
       if (!isConversationPage(location.href)) return;

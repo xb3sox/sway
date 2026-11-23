@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { Fragment, createContext, useContext, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -357,6 +357,7 @@ export const ChoiceCard = ({
   icon,
   badge,
   onPick,
+  onPreview,
 }: {
   on: boolean;
   title: string;
@@ -364,12 +365,18 @@ export const ChoiceCard = ({
   icon?: ReactNode;
   badge?: ReactNode;
   onPick: () => void;
+  /** Hover or keyboard focus: true on enter, false on leave. */
+  onPreview?: (on: boolean) => void;
 }) => (
   <button
     type="button"
     role="radio"
     aria-checked={on}
     onClick={onPick}
+    onMouseEnter={() => onPreview?.(true)}
+    onMouseLeave={() => onPreview?.(false)}
+    onFocus={() => onPreview?.(true)}
+    onBlur={() => onPreview?.(false)}
     className={cn(
       "bg-card hover:border-primary/50 flex min-h-14 w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors",
       on && "border-primary bg-primary/10",
@@ -413,7 +420,7 @@ export const ChoiceCard = ({
 
 // ── Mode picker: Copilot / Autopilot (presets of actions). ──────────────
 
-const MODE_ICONS = {
+export const MODE_ICONS = {
   autopilot: Icons.Bot,
   copilot: Icons.Zap,
 } as const;
@@ -431,11 +438,20 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
   const { actions } = useSettings();
   const { automation } = useSwayFlags();
   const current = modeOf(actions);
-  const demo = current === "custom" ? "copilot" : current;
   const [confirm, setConfirm] = useState(false);
+  // Hover or focus a mode to watch it; otherwise the one being chosen.
+  const [peek, setPeek] = useState<Mode | null>(null);
+  const demo: Mode =
+    peek ??
+    (confirm ? "autopilot" : current === "custom" ? "copilot" : current);
   const modes = automation
     ? MODE_ORDER
     : MODE_ORDER.filter((m) => m !== "autopilot");
+
+  const turnOn = () => {
+    setConfirm(false);
+    apply("autopilot");
+  };
 
   const pick = (m: Mode) => {
     if (m === "autopilot" && current !== "autopilot") return setConfirm(true);
@@ -478,38 +494,72 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
               <span className="font-medium">{t(`mode.${m}`)}</span>
             </button>
           ) : (
-            <ChoiceCard
-              key={m}
-              on={on}
-              icon={<Icon className="size-4" />}
-              title={t(`mode.${m}`)}
-              desc={t(`mode.${m}Desc`)}
-              badge={
-                m === "copilot" ? (
-                  <Pill tone="primary">{t("mode.recommended")}</Pill>
-                ) : null
-              }
-              onPick={() => pick(m)}
-            />
+            <Fragment key={m}>
+              <ChoiceCard
+                on={on}
+                icon={<Icon className="size-4" />}
+                title={t(`mode.${m}`)}
+                desc={t(`mode.${m}Desc`)}
+                badge={
+                  m === "copilot" ? (
+                    <Pill tone="primary">{t("mode.recommended")}</Pill>
+                  ) : null
+                }
+                onPick={() => pick(m)}
+                onPreview={(over) => setPeek(over ? m : null)}
+              />
+              {m === "autopilot" && confirm ? (
+                <AutopilotConfirm
+                  onCancel={() => setConfirm(false)}
+                  onConfirm={turnOn}
+                />
+              ) : null}
+            </Fragment>
           );
         })}
       </div>
-      {/* Seeing it beats reading it: the chosen mode, played as a tiny chat. */}
+      {compact && confirm ? (
+        <AutopilotConfirm
+          onCancel={() => setConfirm(false)}
+          onConfirm={turnOn}
+        />
+      ) : null}
+      {/* Seeing it beats reading it: the mode, played as a tiny chat. */}
       {compact ? null : <ModeDemo key={demo} mode={demo} />}
       {current === "custom" && !confirm ? (
         <p className="text-muted-foreground text-xs">{t("mode.custom")}</p>
       ) : null}
-      {confirm ? (
-        <ConfirmInline
-          text={t("mode.autopilotWarn")}
-          confirm={t("mode.autopilotOn")}
-          onCancel={() => setConfirm(false)}
-          onConfirm={() => {
-            setConfirm(false);
-            apply("autopilot");
-          }}
-        />
-      ) : null}
+    </div>
+  );
+};
+
+/** One calm step before Autopilot: what it does, then a clear yes or not now. */
+const AutopilotConfirm = ({
+  onConfirm,
+  onCancel,
+}: {
+  onConfirm: () => void;
+  onCancel: () => void;
+}) => {
+  const { t } = useT();
+  return (
+    <div
+      role="group"
+      aria-label={t("mode.autopilot")}
+      className="bg-muted/50 animate-in fade-in-0 slide-in-from-top-1 flex flex-col gap-3 rounded-xl border p-3 duration-200"
+    >
+      <p className="text-muted-foreground flex gap-2 text-xs leading-relaxed">
+        <Icons.Info className="text-primary mt-px size-4 shrink-0" />
+        {t("mode.autopilotWarn")}
+      </p>
+      <div className="flex gap-2">
+        <Button className="h-10 flex-1" onClick={onConfirm}>
+          <Icons.Bot /> {t("mode.autopilotOn")}
+        </Button>
+        <Button variant="ghost" className="h-10" onClick={onCancel}>
+          {t("mode.notNow")}
+        </Button>
+      </div>
     </div>
   );
 };
