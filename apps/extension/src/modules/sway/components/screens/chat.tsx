@@ -53,8 +53,8 @@ import type { DateReadiness } from "~/modules/sway/lib/learn";
 import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
-export const sendNow = async (c: Conversation, text: string) => {
-  void storage.learnFromSend(c.draft, text);
+export const sendNow = async (c: Conversation, text: string, base?: string) => {
+  void storage.learnFromSend(c.draft, text, base);
   await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
   openChat(c.matchId);
 };
@@ -327,11 +327,14 @@ const Suggestion = ({ c }: { c: Conversation }) => {
   // This chat's mood: starts at the user's default, one tap to re-draft.
   const [flavor, setFlavor] = useState<Flavor>(tone);
   const [text, setText] = useState(c.draft?.text ?? "");
+  // The option the user started from, so edits are learned against it.
+  const [base, setBase] = useState(c.draft?.text);
   const [synced, setSynced] = useState(c.draft?.text);
   // A new draft (regenerated / auto-drafted) replaces what's in the box.
   if (synced !== c.draft?.text) {
     setSynced(c.draft?.text);
     setText(c.draft?.text ?? "");
+    setBase(c.draft?.text);
   }
 
   const draft = async (mood: Flavor = flavor) => {
@@ -403,7 +406,10 @@ const Suggestion = ({ c }: { c: Conversation }) => {
               dir="auto"
               role="radio"
               aria-checked={text === option}
-              onClick={() => setText(option)}
+              onClick={() => {
+                setText(option);
+                setBase(option);
+              }}
               className={cn(
                 "rounded-lg border px-3 py-2 text-start text-sm transition-colors",
                 text === option
@@ -483,7 +489,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
         <Button
           className="h-10 flex-1"
           disabled={!text.trim() || justSent}
-          onClick={() => void sendNow(c, text.trim())}
+          onClick={() => void sendNow(c, text.trim(), base)}
         >
           <Icons.SendHorizontal className="rtl:rotate-180" />
           {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}

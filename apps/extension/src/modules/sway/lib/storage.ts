@@ -503,8 +503,9 @@ export const storage = {
       draft: undefined,
     }));
   },
-  /** Learns from a send: which option the user picked, and how they edited it. */
-  learnFromSend: (draft: Conversation["draft"], sent: string) =>
+  /** Learns from a send: which option the user picked, and how they edited
+   * it. `base` is the option the edit started from (the main draft if unknown). */
+  learnFromSend: (draft: Conversation["draft"], sent: string, base?: string) =>
     serial(async () => {
       if (!draft) return;
       const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
@@ -513,15 +514,14 @@ export const storage = {
       if (pick >= 0 && pick < 3) angles[pick] = (angles[pick] ?? 0) + 1;
       // A real rewrite, not a typo fix: worth learning from.
       const options = draft.options ?? [draft.text];
+      const from = base && options.includes(base) ? base : draft.text;
       const edited =
-        pick < 0 &&
-        !options.includes(sent) &&
-        sent.trim() !== draft.text.trim();
+        pick < 0 && !options.includes(sent) && sent.trim() !== from.trim();
       await set(KEYS.stats, {
         ...stats,
         angles,
         edits: edited
-          ? [...stats.edits, { from: draft.text, to: sent }].slice(-5)
+          ? [...stats.edits, { from, to: sent }].slice(-5)
           : stats.edits,
       });
     }),
