@@ -308,7 +308,18 @@ export default defineContentScript({
       }
       if (!isExplorePage(location.href)) return;
       const request = await storage.getHubRequest();
-      if (!request || Date.now() - request.at > 60_000) return;
+      if (!request) return;
+      if (Date.now() - request.at > 60_000) {
+        // Never opened: the hub isn't spent for today, retry it later.
+        await storage.setHubRequest(null);
+        const { hubsDone = {} } = await storage.getAutoSwipe();
+        const day = new Date(request.at).toISOString().slice(0, 10);
+        if (hubsDone[request.hub] === day) {
+          const { [request.hub]: _missed, ...rest } = hubsDone;
+          await storage.setAutoSwipe({ hubsDone: rest });
+        }
+        return;
+      }
       const button = findHubButton(document, request.hub);
       if (!button) return; // grid still loading
       await storage.setHubRequest(null);
