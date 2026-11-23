@@ -440,7 +440,9 @@ export const draftFor = async (
     mode === "date" ||
     (mode === "auto" && c.triage?.category === "needs_reply" && dateReady(c));
   // Asking for her number / Snapchat / Instagram: only that app may come up.
-  const contact = mode === "auto" || mode === "date" ? null : mode;
+  // An opener is never a contact ask, whatever the caller picked.
+  const contact =
+    mode === "auto" || mode === "date" || !c.messages.length ? null : mode;
   const allowed = contact ? WAY_FLAG[contact] : null;
   const { locale, handles } = await storage.getSettings();
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
@@ -458,10 +460,10 @@ export const draftFor = async (
       : contact
         ? `Draft ONE short message to ${c.name} that answers their last message and casually asks for their ${WAY_NAME[contact]} to keep talking there${own ? ` (the user can share theirs too: ${own})` : ""}. Give one light reason, keep it low pressure, and make it easy to say no.`
         : proposeDate
-        ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
-        : c.triage?.category === "stale"
-          ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
-          : `Draft ONE short reply (1-2 sentences) to ${c.name}. Ask something that keeps the conversation going.`;
+          ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
+          : c.triage?.category === "stale"
+            ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
+            : `Draft ONE short reply (1-2 sentences) to ${c.name}. Ask something that keeps the conversation going.`;
   const facts = [
     c.insight
       ? `What you know about ${c.name}: ${c.insight.summary} Interests: ${c.insight.interests.join(", ")}.`

@@ -164,11 +164,19 @@ export const withTriage = (
       ? [conversation.preview]
       : [];
   // The user asked for her Snapchat / number: her sending it is the answer.
+  // Only her first reply carrying it is exempt; anything after is judged.
   const ask = conversation.askedFor;
-  const expected = (m: Message): string | null =>
-    ask && ask.way !== "date" && (!m.sentAt || Date.parse(m.sentAt) >= ask.at - 60_000)
-      ? WAY_FLAG[ask.way]
-      : null;
+  const code = ask && ask.way !== "date" ? WAY_FLAG[ask.way] : null;
+  const answer =
+    ask && code
+      ? messages.find(
+          (m) =>
+            m.role === "them" &&
+            (!m.sentAt || Date.parse(m.sentAt) >= ask.at - 60_000) &&
+            detectFlags(m.content).includes(code),
+        )
+      : undefined;
+  const expected = (m: Message): string | null => (m === answer ? code : null);
   // The user's "it's safe" decision wins over the rules.
   const flags = conversation.safe
     ? []

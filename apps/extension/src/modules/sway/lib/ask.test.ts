@@ -70,7 +70,18 @@ describe("withTriage after an ask", () => {
   it("doesn't flag the contact the user asked for", () => {
     const reply = ["sure, add me on snap @sara.k"];
     expect(withTriage(chat("1", reply)).flags).toEqual(["snapchat"]);
-    expect(withTriage(chat("1", reply, asked("snapchat"))).flags).toBeUndefined();
+    expect(
+      withTriage(chat("1", reply, asked("snapchat"))).flags,
+    ).toBeUndefined();
+  });
+
+  it("judges her later messages again", () => {
+    const c = chat(
+      "1",
+      ["add me on snap @sara.k", "also add my other snap @promo_deals"],
+      asked("snapchat"),
+    );
+    expect(withTriage(c).flags).toEqual(["snapchat"]);
   });
 
   it("still flags anything else", () => {

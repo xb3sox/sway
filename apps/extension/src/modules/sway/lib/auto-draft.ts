@@ -83,9 +83,7 @@ export const autoDraftTick = async () => {
     // Asking out: the way that suits this match (her hints, what worked).
     const { text, kind } = await draftFor(
       c,
-      actionFor(c) === "askOut"
-        ? bestWay(c, fresh, askWay).way
-        : "auto",
+      actionFor(c) === "askOut" ? bestWay(c, fresh, askWay).way : "auto",
     );
     if (!text) return;
     await storage.setDraft(c.matchId, text, c.messages.length, kind);
@@ -162,7 +160,11 @@ export const sendTick = async (doc: Document) => {
       : null;
   // A date or contact ask needs askOut permission, whatever made it.
   const allowed = c?.draft?.kind ? "askOut" : action;
+  // Off-app asks (number, Snapchat, Instagram) are only ever sent by the
+  // user's own tap: autopilot never moves a chat off Tinder.
+  const offApp = Boolean(c?.draft?.kind && c.draft.kind !== "date");
   const auto =
+    !offApp &&
     allowed &&
     settings.actions[allowed] === "auto" &&
     !automation.paused &&

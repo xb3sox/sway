@@ -10,13 +10,13 @@ import { Slider } from "@workspace/ui-web/slider";
 import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
 
+import { ASK_WAYS, askStats } from "~/modules/sway/lib/ask";
 import {
   useConversations,
   useSettings,
   useT,
   useTinderPrefs,
 } from "~/modules/sway/lib/hooks";
-import { ASK_WAYS, askStats } from "~/modules/sway/lib/ask";
 import { learnStyle } from "~/modules/sway/lib/learn";
 import { storage } from "~/modules/sway/lib/storage";
 
@@ -330,7 +330,10 @@ export const AskPicker = () => {
             title={t(`ask.${way}`)}
             desc={
               stats[way].asked
-                ? t("ask.stat", { yes: stats[way].yes, asked: stats[way].asked })
+                ? t("ask.stat", {
+                    yes: stats[way].yes,
+                    asked: stats[way].asked,
+                  })
                 : undefined
             }
             onPick={() => patch({ askWay: way })}
@@ -350,8 +353,11 @@ export const AskPicker = () => {
             autoComplete="off"
             onBlur={(e) => {
               const next = e.target.value.trim();
-              if (next !== handles[app])
-                patch({ handles: { ...handles, [app]: next } });
+              if (next === handles[app]) return;
+              // Merge into the saved handles, never a stale render's copy.
+              void storage
+                .getSettings()
+                .then((s) => patch({ handles: { ...s.handles, [app]: next } }));
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
