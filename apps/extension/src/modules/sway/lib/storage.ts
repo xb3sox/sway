@@ -4,9 +4,11 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
+import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
 import type { Preferences, TinderPrefs } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
+import type { Signal, Taste, Trait } from "./taste";
 
 export type { Provider } from "./providers";
 
@@ -71,6 +73,8 @@ export interface Settings {
   goalNote: string;
   /** Who the user wants to meet, on top of Tinder's own settings. */
   prefs: Preferences;
+  /** Auto-swipe follows the taste learned from the user's own swipes. */
+  useTaste: boolean;
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
@@ -184,6 +188,7 @@ export const DEFAULT_SETTINGS: Settings = {
   intent: "open",
   goalNote: "",
   prefs: DEFAULT_PREFS,
+  useTaste: true,
   boundaries: [],
   onboarded: false,
   actions: MODES.copilot,
@@ -291,6 +296,8 @@ export const KEYS = {
   profile: "profile",
   /** Tinder's discovery settings (age, distance, who), read from /app/settings. */
   tinderPrefs: "tinderPrefs",
+  /** Traits of the people the user likes / skips by hand. */
+  taste: "taste",
   /** Last AI call result — drives the "connect AI" banner. */
   aiOk: "aiOk",
   /** Outcome counters + rejected drafts (learning from corrections). */
@@ -458,6 +465,21 @@ export const storage = {
   setProfile: (profile: Profile) => set(KEYS.profile, profile),
   getTinderPrefs: () => get<TinderPrefs | null>(KEYS.tinderPrefs, null),
   setTinderPrefs: (prefs: TinderPrefs) => set(KEYS.tinderPrefs, prefs),
+  getTaste: () => getMerged(KEYS.taste, EMPTY_TASTE),
+  setTaste: (taste: Taste) => set(KEYS.taste, taste),
+  /** One of the user's own swipes (never SWAY's): learn from its traits. */
+  learnSwipe: (traits: Trait[], signal: Signal) =>
+    serial(async () => {
+      const taste = await getMerged(KEYS.taste, EMPTY_TASTE);
+      await set(KEYS.taste, learnSwipe(taste, traits, signal));
+    }),
+  /** The user removed a trait from their taste: forget it for good. */
+  forgetTrait: (trait: Trait) =>
+    serial(async () => {
+      const taste = await getMerged(KEYS.taste, EMPTY_TASTE);
+      await set(KEYS.taste, forget(taste, trait));
+    }),
+  resetTaste: () => set(KEYS.taste, EMPTY_TASTE),
   setAiOk: (ok: boolean) => set(KEYS.aiOk, ok),
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>

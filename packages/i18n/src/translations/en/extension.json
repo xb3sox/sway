@@ -406,5 +406,32 @@
     "needsBioDesc": "Skip empty profiles",
     "any": "Any",
     "fair": "No filters on looks, body, race or ethnicity."
+  },
+  "taste": {
+    "title": "Your type",
+    "empty": "Swipe by hand on Tinder and SWAY learns your type from interests, goals and lifestyle. Never looks.",
+    "learned": "Learned from {{count}} of your own swipes and your best chats.",
+    "likes": "You tend to like",
+    "skips": "You tend to skip",
+    "use": "Use my type in auto-swipe",
+    "useDesc": "Skips people who clearly aren’t your type, and says why it liked someone.",
+    "notYet": "Starts after {{count}} more swipes by hand.",
+    "reset": "Start over",
+    "resetWarn": "Forgets everything SWAY learned about your type.",
+    "forget": "Forget {{trait}}",
+    "kind": {
+      "lookingFor": "Looking for",
+      "workout": "Workout",
+      "pets": "Pets",
+      "drinking": "Drinking",
+      "smoking": "Smoking",
+      "socialMedia": "Social media",
+      "diet": "Diet",
+      "sleep": "Sleep",
+      "education": "Education",
+      "familyPlans": "Family plans",
+      "communication": "Talks by",
+      "loveStyle": "Love style"
+    }
   }
 }

@@ -14,6 +14,7 @@ import {
   KEYS,
   normalizeSettings,
 } from "./storage";
+import { EMPTY_TASTE } from "./taste";
 
 import type { Locale } from "./i18n";
 import type { TinderPrefs } from "./prefs";
@@ -27,6 +28,7 @@ import type {
   Outbox,
   Settings,
 } from "./storage";
+import type { Taste } from "./taste";
 
 /** Subscribes to a stored value; objects are merged over their defaults. */
 function useWatch<T>(key: string, fallback: T): T {
@@ -88,6 +90,7 @@ export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
 export const useTinderPrefs = () =>
   useWatch<TinderPrefs | null>(KEYS.tinderPrefs, null);
+export const useTaste = () => useWatch<Taste>(KEYS.taste, EMPTY_TASTE);
 /** null = no AI call made yet; false = last call found no provider. */
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);
 /** The signed-in plan includes SWAY Cloud (mirrored by `useAccount`). */

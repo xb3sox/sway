@@ -15,6 +15,7 @@ import {
   readTinderPrefs,
 } from "~/modules/sway/lib/prefs";
 import { storage } from "~/modules/sway/lib/storage";
+import { cardTraits } from "~/modules/sway/lib/taste";
 import {
   decorateMatchList,
   isConversationPage,
@@ -23,6 +24,22 @@ import {
   parseProfileText,
 } from "~/modules/sway/lib/tinder";
 import { syncMatchList, syncOpenThread } from "~/modules/sway/lib/tinder-sync";
+
+import type { Signal } from "~/modules/sway/lib/taste";
+
+/** Tinder's own swipe shortcuts and buttons → what the user meant. */
+const KEY_SIGNAL: Record<string, Signal> = {
+  ArrowRight: "like",
+  ArrowLeft: "pass",
+  Enter: "superLike",
+};
+const BUTTON_SIGNAL: Record<string, Signal> = {
+  like: "like",
+  nope: "pass",
+  "super like": "superLike",
+};
+
+const cardText = () => document.querySelector("main")?.innerText ?? "";
 
 /** Runs `tick` every `ms`, forever, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
@@ -111,6 +128,50 @@ export default defineContentScript({
         return;
       await storage.setTinderPrefs(read);
     });
+
+    // The user's own swipes teach SWAY their taste. SWAY's swipes are
+    // synthetic (untrusted) events, so they never count.
+    let opened = { text: "", at: 0 };
+    every(800, "card watch", async () => {
+      if (location.pathname === "/app/recs/profile")
+        opened = { text: cardText(), at: Date.now() };
+    });
+    const learn = (signal: Signal) => {
+      if (!isRecsPage(location.href)) return;
+      // An opened card shows its lifestyle and interests; a closed one rarely
+      // does, so use the card they opened a moment ago when there is one.
+      const text =
+        location.pathname !== "/app/recs/profile" &&
+        Date.now() - opened.at < 60_000
+          ? opened.text
+          : cardText();
+      opened = { text: "", at: 0 };
+      void storage.learnSwipe(cardTraits(text), signal);
+    };
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (!e.isTrusted || e.repeat) return;
+        const signal = KEY_SIGNAL[e.key];
+        if (signal) learn(signal);
+      },
+      true,
+    );
+    window.addEventListener(
+      "click",
+      (e) => {
+        if (!e.isTrusted || !(e.target instanceof Element)) return;
+        const button = e.target.closest("button");
+        const label = (
+          button?.innerText.trim() ||
+          button?.getAttribute("aria-label") ||
+          ""
+        ).toLowerCase();
+        const signal = BUTTON_SIGNAL[label];
+        if (signal) learn(signal);
+      },
+      true,
+    );
 
     // Watchdog: (re)starts the swipe engine whenever auto-swipe is on, on recs.
     every(4000, "auto-swipe", async () => {

@@ -27,6 +27,7 @@ import {
   WhoPicker,
 } from "~/modules/sway/components/panel/prefs";
 import { openTinderProfile } from "~/modules/sway/components/panel/shared";
+import { TasteView } from "~/modules/sway/components/panel/taste";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
@@ -112,6 +113,10 @@ export const SettingsScreen = () => {
                 ? `${profile.name}${profile.lookingFor ? ` · ${profile.lookingFor}` : ""}`
                 : t("settings.noProfile")}
             </Card>
+          </Section>
+
+          <Section title={t("taste.title")}>
+            <TasteView />
           </Section>
 
           <Section title={t("style.title")}>

@@ -406,5 +406,32 @@
     "needsBioDesc": "Salta perfiles vacíos",
     "any": "Todos",
     "fair": "Sin filtros de apariencia, cuerpo, raza o etnia."
+  },
+  "taste": {
+    "title": "Tu tipo",
+    "empty": "Haz swipe a mano en Tinder y SWAY aprende tu tipo por intereses, metas y estilo de vida. Nunca por el físico.",
+    "learned": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "likes": "Te suelen gustar",
+    "skips": "Sueles saltar",
+    "use": "Usar mi tipo en el swipe automático",
+    "useDesc": "Salta a quien claramente no es tu tipo y dice por qué le gustó alguien.",
+    "notYet": "Empieza tras {{count}} swipes más a mano.",
+    "reset": "Empezar de cero",
+    "resetWarn": "Olvida todo lo que SWAY aprendió de tu tipo.",
+    "forget": "Olvidar {{trait}}",
+    "kind": {
+      "lookingFor": "Busca",
+      "workout": "Ejercicio",
+      "pets": "Mascotas",
+      "drinking": "Beber",
+      "smoking": "Fumar",
+      "socialMedia": "Redes",
+      "diet": "Dieta",
+      "sleep": "Sueño",
+      "education": "Estudios",
+      "familyPlans": "Planes de familia",
+      "communication": "Se comunica",
+      "loveStyle": "Estilo de amor"
+    }
   }
 }

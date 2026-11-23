@@ -1,6 +1,7 @@
 import { detectFlags } from "./analyze";
 import { misfit, parseCard } from "./prefs";
 import { storage } from "./storage";
+import { TASTE_READY, cardTraits, tasteFit, withChats } from "./taste";
 import {
   closeCard,
   dispatchSwipe,
@@ -12,6 +13,7 @@ import {
 
 import type { CardInfo, Preferences } from "./prefs";
 import type { Activity, Profile, Settings } from "./storage";
+import type { Taste } from "./taste";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -20,7 +22,12 @@ export interface Fit {
   card: CardInfo;
   prefs: Preferences;
   intent: Settings["intent"];
+  /** Learned taste; only used once it has enough of the user's own swipes. */
+  taste?: Taste;
 }
+
+/** Below this the card clearly isn't the user's type (mean leaning). */
+const SKIP_BELOW = -0.7;
 
 /**
  * Smart swipe decision for one card. Passes on the user's boundaries, on
@@ -56,13 +63,26 @@ export const decideSwipe = (
     return { direction: "pass" as const, label: `✗ ${miss}`, miss };
   }
 
+  const taste =
+    fit?.taste && fit.taste.swipes >= TASTE_READY
+      ? tasteFit(cardTraits(profileText), fit.taste)
+      : null;
+
+  // Two known traits at least: one alone is too thin to skip anyone.
+  if (taste && taste.known >= 2 && taste.score < SKIP_BELOW) {
+    return { direction: "pass" as const, label: "✗ taste" };
+  }
+
   const shared = (me?.interests ?? []).filter((i) =>
     text.includes(i.toLowerCase()),
   );
 
+  // Why it's a like: interests in common first, then what fits their taste.
+  const why = [...new Set([...shared, ...(taste?.best ?? [])])].slice(0, 2);
+
   return {
     direction: "like" as const,
-    label: shared.length ? `♥ ${shared.slice(0, 2).join(", ")}` : "♥",
+    label: why.length ? `♥ ${why.join(", ")}` : "♥",
   };
 };
 
@@ -92,12 +112,15 @@ export const startAutoSwipe = async () => {
 
   try {
     for (;;) {
-      const [settings, automation, profile, activity] = await Promise.all([
-        storage.getSettings(),
-        storage.getAutomation(),
-        storage.getProfile(),
-        storage.getActivity(),
-      ]);
+      const [settings, automation, profile, activity, taste, conversations] =
+        await Promise.all([
+          storage.getSettings(),
+          storage.getAutomation(),
+          storage.getProfile(),
+          storage.getActivity(),
+          storage.getTaste(),
+          storage.getConversations(),
+        ]);
 
       if (settings.actions.swipe !== "auto") {
         await storage.setAutoSwipe({ status: "idle" });
@@ -136,6 +159,9 @@ export const startAutoSwipe = async () => {
           card: parseCard(text),
           prefs: settings.prefs,
           intent: settings.intent,
+          taste: settings.useTaste
+            ? withChats(taste, conversations)
+            : undefined,
         },
       );
 
