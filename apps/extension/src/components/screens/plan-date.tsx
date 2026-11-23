@@ -127,7 +127,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
       </Section>
 
       <Section title={t("plan.when")}>
-        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        <div className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto">
           {week.map(([d, label]) => (
             <button
               key={d}

@@ -4,13 +4,15 @@ AI dating copilot for Tinder, as a Chrome/Edge side panel. Arabic and English. E
 
 ## Run
 
+From the repo root (this is the `extension` app of the monorepo):
+
 ```bash
 pnpm install
-pnpm dev      # dev build with reload; load .output/chrome-mv3 as an unpacked extension
-pnpm build    # production build (Chrome)
-pnpm zip      # build and zip for testers
-pnpm compile  # typecheck
-pnpm test     # unit tests
+pnpm --filter extension dev        # dev build with reload; load apps/extension/.output/chrome-mv3 unpacked
+pnpm --filter extension build      # production build (Chrome)
+pnpm --filter extension zip        # build and zip for testers
+pnpm --filter extension typecheck  # tsc
+pnpm --filter extension test       # unit tests
 ```
 
 Click the toolbar icon to open the side panel and follow the 5-step first run.

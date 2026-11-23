@@ -155,12 +155,8 @@ export const typeIntoComposer = (
     return false;
   }
 
-  const setter = Object.getOwnPropertyDescriptor(
-    window.HTMLTextAreaElement.prototype,
-    "value",
-  )?.set;
-
-  setter?.call(composer, text);
+  // React tracks the value: go through the native setter, with the composer as `this`.
+  Reflect.set(window.HTMLTextAreaElement.prototype, "value", text, composer);
   composer.dispatchEvent(new Event("input", { bubbles: true }));
 
   if (send) {

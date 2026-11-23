@@ -35,9 +35,10 @@ function useWatch<T>(key: string, fallback: T): T {
 
     // A change event that lands first is newer than the initial read.
     let changed = false;
-    void chrome.storage.local.get(key).then((result) => {
+    void (async () => {
+      const result = await chrome.storage.local.get(key);
       if (!changed) apply(result[key]);
-    });
+    })();
 
     const listener = (
       changes: Record<string, chrome.storage.StorageChange>,

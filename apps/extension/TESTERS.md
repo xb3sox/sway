@@ -19,16 +19,16 @@ Goal: more real dates, less effort. You stay in control.
 
 ## 3. Walk the journey
 
-| Screen | What to try |
-| --- | --- |
-| **Today** | Status and **Pause**. **Needs you** lists what to act on. Recent activity shows what SWAY did. |
-| **Matches** | Open Tinder's Matches once. New matches → **Write an opener** → **Send**. |
-| **Chats** | Filters: All, Your turn, Waiting, Quiet, Scam?. Open a chat, review the suggested reply, **Send** (opens the chat in Tinder and sends). |
-| **Chat** | Edit the reply, get another, or "Not like me" (SWAY learns). **Memory** shows what it knows about them. **Plan a date**, then **Confirm date** when they say yes. |
-| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**. |
-| **Dates** | Upcoming and past, Pending or Confirmed. |
-| **Insights** | Last 7 days: swiped, messages sent, dates confirmed, openers answered, what is working, your style. |
-| **Settings** | Mode, Auto/Ask/Off per action, daily swipe limit, **Pause everything**, preferences, chat style, **Use photos for openers** (off by default; needs an image-capable AI), AI, language, **Delete all data**. |
+| Screen          | What to try                                                                                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Today**       | Status and **Pause**. **Needs you** lists what to act on. Recent activity shows what SWAY did.                                                                                                              |
+| **Matches**     | Open Tinder's Matches once. New matches → **Write an opener** → **Send**.                                                                                                                                   |
+| **Chats**       | Filters: All, Your turn, Waiting, Quiet, Scam?. Open a chat, review the suggested reply, **Send** (opens the chat in Tinder and sends).                                                                     |
+| **Chat**        | Edit the reply, get another, or "Not like me" (SWAY learns). **Memory** shows what it knows about them. **Plan a date**, then **Confirm date** when they say yes.                                           |
+| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                                       |
+| **Dates**       | Upcoming and past, Pending or Confirmed.                                                                                                                                                                    |
+| **Insights**    | Last 7 days: swiped, messages sent, dates confirmed, openers answered, what is working, your style.                                                                                                         |
+| **Settings**    | Mode, Auto/Ask/Off per action, daily swipe limit, **Pause everything**, preferences, chat style, **Use photos for openers** (off by default; needs an image-capable AI), AI, language, **Delete all data**. |
 
 The toolbar badge counts chats waiting on you.
 

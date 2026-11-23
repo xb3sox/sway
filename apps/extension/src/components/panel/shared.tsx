@@ -1,6 +1,5 @@
 import { Check, ChevronDown, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +22,7 @@ import { useGoal, useProfile, useSettings, useT } from "@/lib/hooks";
 import { storage } from "@/lib/storage";
 
 import type { Settings } from "@/lib/storage";
+import type { ComponentProps } from "react";
 
 const DAY = 86_400_000;
 const SPANS = [

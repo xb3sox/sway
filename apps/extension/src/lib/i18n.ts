@@ -447,8 +447,7 @@ const ar: Record<TranslationKey, string> = {
   "chat.confirm": "أكّد الموعد",
   "chat.handle": "SWAY يتولى هذه المحادثة",
   "chat.handleDesc": "إيقاف = SWAY لا يرسل هنا من نفسه.",
-  "chat.scamTip":
-    "لا ترسل فلوس أو رموز أو معلومات شخصية، ولا تنتقل لتطبيق آخر.",
+  "chat.scamTip": "لا ترسل فلوس أو رموز أو معلومات شخصية، ولا تنتقل لتطبيق آخر.",
   "chat.safe": "آمن",
   "memory.none": "SWAY لم يقرأ {name} بعد.",
   "memory.tooEarly": "مبكر — SWAY يتعلم بعد كم رسالة.",
@@ -547,6 +546,10 @@ const ar: Record<TranslationKey, string> = {
 export type Locale = "en" | "ar";
 
 const DICTS: Record<Locale, Record<TranslationKey, string>> = { en, ar };
+
+/** Names that are never translated. */
+export const BRAND = "Sway";
+export const PLATFORM = "Tinder";
 
 export const isRtl = (locale: Locale) => locale === "ar";
 

@@ -1,5 +1,5 @@
 {
-  "name": "sway",
+  "name": "extension",
   "version": "0.3.0",
   "private": true,
   "type": "module",
@@ -7,31 +7,32 @@
     "dev": "wxt",
     "build": "wxt build -b chrome",
     "zip": "wxt zip -b chrome",
-    "compile": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "git clean -xdf .output .wxt .turbo node_modules"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.76.0",
     "radix-ui": "^1.8.1",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
+    "react": "catalog:react19",
+    "react-dom": "catalog:react19",
     "tailwind-merge": "^3.7.0",
     "tw-animate-css": "^1.4.0",
-    "zod": "3.25.76"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.1.11",
+    "@tailwindcss/vite": "4.3.3",
     "@types/chrome": "^0.3.7",
-    "@types/react": "19.1.8",
-    "@types/react-dom": "19.1.6",
+    "@types/react": "catalog:react19",
+    "@types/react-dom": "catalog:react19",
+    "@workspace/vitest-config": "workspace:*",
     "@wxt-dev/module-react": "1.2.2",
-    "playwright": "^1.65.1",
-    "tailwindcss": "4.1.11",
-    "typescript": "5.8.3",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
     "vite": "8.2.4",
-    "vitest": "3.2.4",
+    "vitest": "catalog:",
     "wxt": "0.21.4"
   }
 }

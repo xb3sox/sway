@@ -244,7 +244,7 @@ export const Segmented = <V extends string>({
     role="radiogroup"
     aria-label={label}
     className={cn(
-      "bg-muted flex gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none]",
+      "bg-muted flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl p-1",
       className,
     )}
   >

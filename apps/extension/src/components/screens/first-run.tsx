@@ -25,6 +25,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useProfile, useSettings, useT, useTinderOpen } from "@/lib/hooks";
+import { PLATFORM } from "@/lib/i18n";
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -174,7 +175,7 @@ const Connect = () => {
       <Card className="flex items-center gap-3">
         <Flame className="text-primary size-5 shrink-0" />
         <span className="flex flex-1 flex-col">
-          <span className="text-sm font-medium">Tinder</span>
+          <span className="text-sm font-medium">{PLATFORM}</span>
           <span className="text-muted-foreground text-xs">
             {tinder ? t("onb.connect.open") : t("onb.connect.closed")}
           </span>

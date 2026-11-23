@@ -6,7 +6,8 @@ export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   manifest: {
     name: "SWAY",
-    description: "Your AI dating companion — triage, drafts and match insights, fully local.",
+    description:
+      "Your AI dating companion — triage, drafts and match insights, fully local.",
     permissions: ["storage", "sidePanel"],
     host_permissions: [
       "https://tinder.com/*",

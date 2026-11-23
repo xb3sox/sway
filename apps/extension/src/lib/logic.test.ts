@@ -1,6 +1,6 @@
-import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { describe, expect, it } from "vitest";
 
+import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { detectFlags, triageConversation, withTriage } from "./analyze";
 import { actionFor, sendStatus, sentRecently } from "./auto-draft";
 import { decideSwipe, swipedToday } from "./engine";
@@ -12,8 +12,8 @@ import {
   looksConfirmed,
   nextMoves,
 } from "./learn";
-import { parseProfileText, tinderMatchId } from "./tinder";
 import { MODES, modeOf, serial } from "./storage";
+import { parseProfileText, tinderMatchId } from "./tinder";
 import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
 
 import type { Conversation, Message } from "./storage";
@@ -44,6 +44,17 @@ const convo = (
     },
     NOW,
   );
+
+const ids = (cs: Conversation[]) =>
+  nextMoves(cs).map((m) => `${m.kind}:${m.conversation.matchId}`);
+
+const at = (h: number) => new Date(2026, 10, 22, h).getTime();
+
+const asker = (...replies: string[]) => {
+  let n = 0;
+  const ask = async () => replies[n++] ?? "";
+  return { ask, calls: () => n };
+};
 
 describe("detectFlags", () => {
   it.each([
@@ -272,9 +283,6 @@ describe("dates + next move", () => {
     const date = convo(warm, { matchId: "d" });
     const scam = convo([them("send money")], { matchId: "s" });
 
-    const ids = (cs: Conversation[]) =>
-      nextMoves(cs).map((m) => `${m.kind}:${m.conversation.matchId}`);
-
     expect(ids([quiet, reply, scam])).toEqual(["reply:r", "revive:q"]);
     expect(ids([quiet, reply, date])).toEqual([
       "date:d",
@@ -312,7 +320,6 @@ describe("journey", () => {
   });
 
   it("counts today's swipes for the daily cap", () => {
-    const at = (h: number) => new Date(2026, 10, 22, h).getTime();
     expect(
       swipedToday(
         [
@@ -588,22 +595,20 @@ describe("isSlop", () => {
       "i saw you posted a video of the lake and it was beautiful",
       "would you like to join me for a coffee tomorrow? just call me after.",
     ])
-      expect(isSlop(bad), bad).toBe(true);
+      expect({ text: bad, slop: isSlop(bad) }).toEqual({
+        text: bad,
+        slop: true,
+      });
     for (const ok of [
       "Hey Smile 👋 How’s the weekend? 😊",
       "that trail looks unreal, where was that?",
       "what did you eat this week? 🥔",
     ])
-      expect(isSlop(ok), ok).toBe(false);
+      expect({ text: ok, slop: isSlop(ok) }).toEqual({ text: ok, slop: false });
   });
 });
 
 describe("withoutSlop", () => {
-  const asker = (...replies: string[]) => {
-    let n = 0;
-    const ask = async () => replies[n++] ?? "";
-    return { ask, calls: () => n };
-  };
   it("keeps a clean first draft (one call)", async () => {
     const a = asker("how was the hike?");
     expect(await withoutSlop(a.ask)).toBe("how was the hike?");

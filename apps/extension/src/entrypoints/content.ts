@@ -1,10 +1,10 @@
 import { defineContentScript } from "wxt/utils/define-content-script";
 
+import { detectFlags, withTriage } from "@/lib/analyze";
 import { autoDraftTick, followOpening, sendTick } from "@/lib/auto-draft";
 import { startAutoSwipe } from "@/lib/engine";
-import { storage } from "@/lib/storage";
-import { detectFlags, withTriage } from "@/lib/analyze";
 import { translatorFor } from "@/lib/i18n";
+import { storage } from "@/lib/storage";
 import {
   decorateMatchList,
   isConversationPage,

@@ -22,6 +22,7 @@ import { SettingsScreen } from "@/components/screens/settings";
 import { Today } from "@/components/screens/today";
 import { Button } from "@/components/ui/button";
 import { useGoal, useSettings, useT } from "@/lib/hooks";
+import { BRAND } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import type { Detail, Nav, Tab } from "@/components/panel/kit";
@@ -75,7 +76,7 @@ export const App = () => {
             <header className="flex items-center gap-2 px-4 pt-4 pb-3">
               <Heart className="text-primary size-5 fill-current" aria-hidden />
               <span className="text-base font-semibold tracking-tight">
-                Sway
+                {BRAND}
               </span>
               {goal ? (
                 <span className="bg-primary/15 text-primary flex items-center gap-1 rounded-full px-2 py-0.5 text-xs tabular-nums">

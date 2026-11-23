@@ -84,7 +84,11 @@ export interface Message {
 }
 
 export type TriageCategory =
-  "needs_reply" | "awaiting" | "stale" | "dead" | "flagged";
+  | "needs_reply"
+  | "awaiting"
+  | "stale"
+  | "dead"
+  | "flagged";
 
 export interface Triage {
   category: TriageCategory;
@@ -172,7 +176,12 @@ export interface Stats {
 export const DEFAULT_STATS: Stats = { disliked: [] };
 
 export type ActivityKind =
-  "like" | "pass" | "sent" | "followUp" | "invite" | "date";
+  | "like"
+  | "pass"
+  | "sent"
+  | "followUp"
+  | "invite"
+  | "date";
 
 /** One thing SWAY or the user did — the source of Recent activity + Insights. */
 export interface Activity {

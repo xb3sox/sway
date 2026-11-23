@@ -1,4 +1,5 @@
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
+
 import type * as React from "react";
 
 function Collapsible(

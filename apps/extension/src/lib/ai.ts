@@ -137,7 +137,9 @@ async function runBuiltin(options: ChatOptions): Promise<string> {
 
 async function proxy(request: AiChatRequest): Promise<string> {
   const response = (await chrome.runtime.sendMessage(request)) as
-    { text: string } | { error: string } | undefined;
+    | { text: string }
+    | { error: string }
+    | undefined;
 
   if (!response || "error" in response) {
     throw new Error(response?.error ?? "AI proxy rejected the request");
@@ -233,8 +235,10 @@ export const photoNoteOf = (text: string) =>
 const toBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error);
+    reader.addEventListener("load", () =>
+      resolve((reader.result as string).split(",")[1] ?? ""),
+    );
+    reader.addEventListener("error", () => reject(reader.error));
     reader.readAsDataURL(blob);
   });
 
@@ -498,13 +502,14 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 /** Strips AI tells no texter types: dashes, curly quotes, "!!", emoji runs. */
 export const humanize = (text: string) => {
   let emoji = 0;
-  return [
-    ...text
+  // Array.from splits by code point, so an emoji stays one character.
+  return Array.from(
+    text
       .replace(/\s*[—–]\s*|\s+-\s+/g, ", ")
       .replace(/[‘’]/g, "'")
       .replace(/[“”]/g, '"')
       .replace(/!{2,}/g, "!"),
-  ]
+  )
     .filter((ch) => !EMOJI.test(ch) || ++emoji <= 1)
     .join("")
     .replace(/\s+([,.!?])/g, "$1")
