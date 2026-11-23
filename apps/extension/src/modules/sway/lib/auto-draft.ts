@@ -230,6 +230,11 @@ const sendOnce = async (doc: Document) => {
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
     if (asked) await storage.setOutbox(null);
+  } else if (result === "unsure") {
+    // Submitted but not seen yet. Panel: stays "sending" while the check
+    // at the top watches the thread (then "not sent" on expiry). Autopilot:
+    // counted as sent, so it is never sent twice.
+    if (!asked) await storage.markSent(c, followUp, "auto");
   } else if (asked && outbox && result === "noComposer") {
     // Nothing was typed (the chat was still rendering): a later tick tries.
     await storage.setOutbox(outbox);

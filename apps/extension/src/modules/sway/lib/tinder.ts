@@ -235,13 +235,15 @@ export const waitFor = async (test: () => boolean, ms: number) => {
   return test();
 };
 
-export type SendResult = "sent" | "noComposer" | "notSent";
+/** sent: it shows in the thread. notSent: Tinder kept the text (never
+ * submitted). unsure: submitted, not seen yet — never retyped blindly. */
+export type SendResult = "sent" | "noComposer" | "notSent" | "unsure";
 
 /**
  * Types text into tinder's composer (React-safe) and presses Send. Tinder
  * keeps Send disabled until React re-renders with the text, so wait for it
- * to enable before clicking (clicking at once silently did nothing). Sent =
- * the message shows in the thread, or Tinder emptied its composer.
+ * to enable before clicking (clicking at once silently did nothing). Only
+ * the message showing in the thread counts as sent.
  * Only called by sendTick (panel Send or autopilot).
  */
 export const sendIntoComposer = async (
@@ -264,11 +266,13 @@ export const sendIntoComposer = async (
 
   const landed = await waitFor(
     () =>
-      composer.value === "" ||
-      extractThread(doc).some((m) => m.role === "me" && m.content === text),
+      extractThread(doc)
+        .slice(-3)
+        .some((m) => m.role === "me" && m.content === text),
     4000,
   );
-  return landed ? "sent" : "notSent";
+  if (landed) return "sent";
+  return composer.value === text ? "notSent" : "unsure";
 };
 
 /**

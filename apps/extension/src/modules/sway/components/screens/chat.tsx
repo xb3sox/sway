@@ -326,7 +326,17 @@ const SendState = ({ c }: { c: Conversation }) => {
       {t(`chat.status.${status}`)}
       {/* Retry is the user's tap only; the tinder tab first checks the
           message didn't land after all, so it never sends twice. */}
-      {status === "failed" && outbox?.matchId === c.matchId ? (
+      {/* Submitted but never seen in the thread: it may have landed, so no
+          one-tap resend, only a pointer to check Tinder first. */}
+      {status === "failed" &&
+      outbox?.matchId === c.matchId &&
+      outbox.tried &&
+      !outbox.failed ? (
+        <span className="text-muted-foreground">{t("chat.checkTinder")}</span>
+      ) : null}
+      {status === "failed" &&
+      outbox?.matchId === c.matchId &&
+      (outbox.failed || !outbox.tried) ? (
         <Button
           size="sm"
           variant="outline"

@@ -294,7 +294,8 @@
       "lowEnergy": "energy is low, build it up first"
     },
     "options": "Elige una, edítala, envía",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "checkTinder": "Puede que se haya enviado. Revisa el chat en Tinder."
   },
   "memory": {
     "none": "SWAY hasn't read {{name}} yet.",
