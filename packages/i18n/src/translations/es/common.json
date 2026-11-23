@@ -106,7 +106,7 @@
   "to": "Hasta",
   "sessions": "Sesiones",
   "revokeAll": "Revocar todas",
-  "leave": "Leave",
+  "leave": "Salir",
   "view": "Ver",
   "searchColumns": "Buscar columnas",
   "asc": "Asc",
@@ -261,5 +261,10 @@
       "type": "Solo se aceptan archivos {{types}}."
     }
   },
-  "goBackHome": "Volver al inicio"
+  "goBackHome": "Volver al inicio",
+  "today": "Hoy",
+  "discover": "Descubrir",
+  "conversations": "Conversaciones",
+  "dates": "Citas",
+  "sway": "SWAY"
 }

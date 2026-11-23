@@ -1,3 +1,4 @@
+import { ar } from "./ar";
 import { en } from "./en";
 import { es } from "./es";
 
@@ -8,5 +9,6 @@ export const translations: Record<
   typeof en & typeof es
 > = {
   en,
+  ar,
   es,
 } as const;

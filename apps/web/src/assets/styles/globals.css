@@ -1,4 +1,5 @@
 @import "@workspace/ui-web/globals.css";
+@import "@c15t/nextjs/styles.css";
 
 @source "../../../../../packages/ui";
 @source "../../../../../node_modules/streamdown/dist/*.js";
@@ -28,4 +29,12 @@ html:root[data-theme] {
   --legal-links-focus-color-dark: var(--primary);
   --legal-links-text-decoration: underline;
   --legal-links-text-decoration-hover: none;
+}
+
+/* SWAY: Arabic pages swap in the Arabic typeface and loosen leading. */
+html[lang="ar"] {
+  --font-sans: var(--font-arabic);
+}
+html[dir="rtl"] {
+  letter-spacing: 0;
 }

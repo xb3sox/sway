@@ -18,6 +18,16 @@ import envConfig from "../../../env.config";
 
 import type { auth } from "@workspace/auth/server";
 
+// One Tap only with a real Google client id — the starter placeholder must
+// not load the GSI script (it injects head nodes and trips hydration).
+const googleOneTapClientId = envConfig.NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID;
+
+// Exported so callers only invoke `authClient.oneTap` when the client plugin
+// is actually registered. Without the plugin the proxy method still issues
+// POST /api/auth/one-tap, which does not exist (404 on every login page).
+export const googleOneTapEnabled =
+  Boolean(googleOneTapClientId) && !googleOneTapClientId.includes("<your-");
+
 export const authClient = createAuthClient({
   fetchOptions: {
     headers: {
@@ -37,9 +47,9 @@ export const authClient = createAuthClient({
     }),
     passkeyClient(),
     lastLoginMethodClient(),
-    oneTapClient({
-      clientId: envConfig.NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID,
-    }),
+    ...(googleOneTapEnabled
+      ? [oneTapClient({ clientId: googleOneTapClientId })]
+      : []),
     inferAdditionalFields<typeof auth>(),
   ],
 });
