@@ -164,6 +164,21 @@ const sendOnce = async (doc: Document) => {
       storage.getActivity(),
     ]);
   const c = conversations.find((x) => x.matchId === matchId);
+  // A panel send for this chat (tried or not) whose text already shows in
+  // the thread landed: mark it sent, never type it again.
+  if (
+    c &&
+    outbox?.matchId === matchId &&
+    !outbox.failed &&
+    Date.now() - outbox.at < OUTBOX_TTL &&
+    extractThread(doc)
+      .slice(-3)
+      .some((m) => m.role === "me" && m.content === outbox.text)
+  ) {
+    await storage.markSent(c, false, "panel");
+    await storage.setOutbox(null);
+    return;
+  }
   const action = c ? actionFor(c) : null;
   const followUp = action === "followUp";
   const asked =
@@ -207,18 +222,6 @@ const sendOnce = async (doc: Document) => {
     return;
   }
 
-  // A retried panel send that actually landed the first time: done, not twice.
-  if (
-    asked &&
-    extractThread(doc)
-      .slice(-3)
-      .some((m) => m.role === "me" && m.content === text)
-  ) {
-    await storage.markSent(c, followUp, "panel");
-    await storage.setOutbox(null);
-    return;
-  }
-
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
 
@@ -227,6 +230,9 @@ const sendOnce = async (doc: Document) => {
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
     if (asked) await storage.setOutbox(null);
+  } else if (asked && outbox && result === "noComposer") {
+    // Nothing was typed (the chat was still rendering): a later tick tries.
+    await storage.setOutbox(outbox);
   } else if (asked && outbox) {
     await storage.setOutbox({ ...outbox, tried: true, failed: true });
   } else console.warn("[sway] send not confirmed by tinder", result);
