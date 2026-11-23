@@ -62,7 +62,8 @@ export const tinderMatchId = (url: string) =>
 /** Extracts the visible thread of the open conversation, oldest first. */
 export const extractThread = (doc: Document) => {
   const articles = [
-    ...doc.querySelectorAll('ol[aria-label="Messages"] div[role="article"]'),
+    // The list's label is translated ("Messages" only in English Tinder).
+    ...doc.querySelectorAll('ol[aria-label] div[role="article"]'),
   ].slice(-100);
 
   return articles.flatMap((article) => {

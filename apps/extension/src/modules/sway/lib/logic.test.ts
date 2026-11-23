@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { storage as wxtStorage } from "wxt/utils/storage";
 
 import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { detectFlags, triageConversation, withTriage } from "./analyze";
@@ -24,6 +25,7 @@ import {
   hasAuto,
   modeOf,
   serial,
+  settle,
   toSnapshot,
   withoutAuto,
 } from "./storage";
@@ -745,6 +747,39 @@ describe("serial", () => {
     });
     await Promise.all([bump(), bump(), boom.catch(() => {}), bump()]);
     expect(value).toBe(3);
+  });
+});
+
+describe("settle", () => {
+  it("re-applies a change the other context wrote over", async () => {
+    const key = "local:settleTest";
+    await wxtStorage.setItem(key, { a: 0, b: 0 });
+    let clobbered = false;
+    const read = async () => {
+      const value = (await wxtStorage.getItem<Record<string, number>>(key))!;
+      // The other context (tinder tab) saves its stale copy over our write.
+      if (value.a === 1 && !clobbered) {
+        clobbered = true;
+        await wxtStorage.setItem(key, { a: 0, b: 1 });
+        return { a: 0, b: 1 };
+      }
+      return value;
+    };
+    await settle("settleTest", read, (v) => ({ ...v, a: 1 }));
+    expect(await wxtStorage.getItem(key)).toEqual({ a: 1, b: 1 });
+  });
+
+  it("writes nothing when the change is already in", async () => {
+    let reads = 0;
+    await settle(
+      "settleNoop",
+      async () => {
+        reads++;
+        return { a: 1 };
+      },
+      (v) => ({ ...v, a: 1 }),
+    );
+    expect(reads).toBe(1);
   });
 });
 

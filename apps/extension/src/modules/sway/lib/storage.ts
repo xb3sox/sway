@@ -422,11 +422,13 @@ export const storage = {
   getConversations: () => get<Conversation[]>(KEYS.conversations, []),
   /** Serialized read-modify-write of the whole list (same array back = no write). */
   updateConversations: (next: (list: Conversation[]) => Conversation[]) =>
-    serial(async () => {
-      const list = await get<Conversation[]>(KEYS.conversations, []);
-      const updated = next(list);
-      if (updated !== list) await set(KEYS.conversations, updated);
-    }),
+    serial(() =>
+      settle(
+        KEYS.conversations,
+        () => get<Conversation[]>(KEYS.conversations, []),
+        next,
+      ),
+    ),
   /** Read-modify-write of one thread. */
   updateConversation: (
     matchId: string,
@@ -451,12 +453,14 @@ export const storage = {
     forMessageCount: number,
     kind?: AskWay,
     options?: string[],
-  ) =>
-    storage.updateConversation(matchId, (c) =>
+  ) => {
+    const at = Date.now(); // once, so a retried write stays the same
+    return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at: Date.now(), kind, options } }
+        ? { ...c, draft: { text, at, kind, options } }
         : c,
-    ),
+    );
+  },
   /** A draft was sent (panel or autopilot): logged; a date draft proposes a date. */
   markSent: async (
     c: Conversation,
@@ -470,13 +474,14 @@ export const storage = {
       c.name,
       via,
     );
+    const at = Date.now();
     await storage.updateConversation(c.matchId, (x) => ({
       ...x,
       followedUp: followUp || x.followedUp,
-      askedFor: way ? { way, at: Date.now() } : x.askedFor,
+      askedFor: way ? { way, at } : x.askedFor,
       date:
         invite && x.date?.stage !== "confirmed"
-          ? { ...x.date, stage: "proposed", at: Date.now() }
+          ? { ...x.date, stage: "proposed", at }
           : x.date,
     }));
   },
@@ -494,11 +499,13 @@ export const storage = {
       ),
     ),
   /** The user planned a date in SWAY (day, time, place) — kept on the thread. */
-  planDate: (matchId: string, when: string, place: string) =>
-    storage.updateConversation(matchId, (c) => ({
+  planDate: (matchId: string, when: string, place: string) => {
+    const at = Date.now();
+    return storage.updateConversation(matchId, (c) => ({
       ...c,
-      date: { stage: c.date?.stage ?? "proposed", at: Date.now(), when, place },
-    })),
+      date: { stage: c.date?.stage ?? "proposed", at, when, place },
+    }));
+  },
   /** Wipes everything SWAY stored; the panel returns to first run. */
   clearAll: () =>
     browserStorage.removeItems(Object.values(KEYS).map((key) => local(key))),
@@ -542,10 +549,11 @@ export const storage = {
   /** Date confirmed: advance the thread and count it toward the goal. */
   confirmDate: async (matchId: string) => {
     let name = "";
+    const at = Date.now();
     await storage.updateConversation(matchId, (c) => {
       if (c.date?.stage === "confirmed") return c; // counted once
       name = c.name;
-      return { ...c, date: { ...c.date, stage: "confirmed", at: Date.now() } };
+      return { ...c, date: { ...c.date, stage: "confirmed", at } };
     });
     if (!name) return;
     await storage.logActivity("date", name);
@@ -623,14 +631,45 @@ function merge<T extends object>(
   patch: Partial<T>,
   defaults: T,
 ): Promise<void> {
-  return serial(async () =>
-    set(key, { ...(await getMerged(key, defaults)), ...patch }),
+  return serial(() =>
+    settle(
+      key,
+      () => getMerged(key, defaults),
+      (value) => ({ ...value, ...patch }),
+    ),
   );
 }
 
-// shortcut: one queue per JS context (panel, tinder tab), so a context never
-// loses its own writes; two contexts writing the same key in the same ms can
-// still collide. Upgrade: route writes through the background if that shows up.
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * A read-modify-write that survives the other context (panel vs Tinder tab
+ * write the same keys; they share no lock). After writing, it reads back: if
+ * the other side's write landed on top and dropped this change, the change is
+ * applied again to the fresh value. Only for changes that are safe to repeat
+ * (patches, merges), never appends.
+ */
+export async function settle<T>(
+  key: string,
+  read: () => Promise<T>,
+  change: (value: T) => T,
+  tries = 3,
+): Promise<void> {
+  for (let i = 0; i < tries; i++) {
+    const value = await read();
+    const next = change(value);
+    if (next === value || same(next, value)) return; // nothing (left) to do
+    await set(key, next);
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 60));
+    const after = await read();
+    // Our write stands, or the change is already in what's there now.
+    if (same(after, next) || same(change(after), after)) return;
+  }
+}
+
+// One queue per JS context (panel, tinder tab), so a context never loses its
+// own writes; `settle` covers the other context writing the same key.
 let queue: Promise<unknown> = Promise.resolve();
 /** Runs read-modify-writes one at a time. Callers must not nest serial(). */
 export function serial<T>(fn: () => Promise<T>): Promise<T> {

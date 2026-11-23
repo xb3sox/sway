@@ -5,7 +5,6 @@
     "you": "You:",
     "openTinder": "Open Tinder",
     "openInTinder": "Open in Tinder",
-    "advanced": "Advanced",
     "remove": "Quitar {{item}}"
   },
   "ai": {
@@ -13,7 +12,6 @@
     "banner": "Connect AI to get message drafts",
     "pick": "Añade una IA para tener borradores.",
     "using": "Using {{name}}",
-    "testAll": "Test all",
     "use": "Use",
     "autoOrder": "Auto (in this order)",
     "order": "AI order",
@@ -111,8 +109,7 @@
       "sub": "You can change this any time."
     },
     "ai": {
-      "checking": "Checking…",
-      "ok": "AI ready"
+      "checking": "Checking…"
     }
   },
   "prefs": {
@@ -283,7 +280,6 @@
       "failed": "Not sent. Open the chat in Tinder and try again."
     },
     "justSent": "Just sent. YOVLO waits 10 minutes before sending to {{name}} again.",
-    "planDate": "Plan a date",
     "dateReady": "good moment",
     "saidYes": "Did {{name}} say yes to the date?",
     "confirm": "Confirm date",
@@ -375,13 +371,11 @@
     "stop": "Pause everything",
     "stopDesc": "Emergency stop: no swipes, no messages.",
     "shield": "Scam shield is always on: flagged chats never get automatic messages.",
-    "preferences": "Preferences",
     "profile": "Your profile",
     "reimport": "Re-import",
     "noProfile": "Not imported yet.",
     "ai": {
       "title": "AI",
-      "auto": "Auto (best available)",
       "builtin": "Browser built-in AI",
       "ollama": "Ollama (this computer)",
       "cloud": "YOVLO Cloud (paid plan)"
@@ -408,11 +402,6 @@
     "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos.",
     "autoTo": "Mensajes del piloto automático",
     "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas."
-  },
-  "inbox": {
-    "scam": "Likely scam",
-    "draftReady": "Draft ready",
-    "dateConfirmed": "Date set"
   },
   "account": {
     "title": "Account",

@@ -3,6 +3,7 @@ import { Component } from "react";
 import { useTranslation } from "@workspace/i18n";
 import { captureException } from "@workspace/monitoring-extension";
 import { logger } from "@workspace/shared/logger";
+import { Button } from "@workspace/ui-web/button";
 
 import type { ReactNode } from "react";
 
@@ -20,6 +21,7 @@ const Error = () => {
           {t("error.apologies")}
         </p>
       </div>
+      <Button onClick={() => location.reload()}>{t("tryAgain")}</Button>
     </div>
   );
 };

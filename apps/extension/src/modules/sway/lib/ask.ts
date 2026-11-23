@@ -12,9 +12,6 @@ import type { Conversation } from "./storage";
 export const ASK_WAYS = ["date", "number", "snapchat", "instagram"] as const;
 export type AskWay = (typeof ASK_WAYS)[number];
 
-export const isAskWay = (v: unknown): v is AskWay =>
-  typeof v === "string" && (ASK_WAYS as readonly string[]).includes(v);
-
 const MENTION: Array<[Exclude<AskWay, "date">, RegExp]> = [
   ["snapchat", /\b(snap(chat)?|sc)\b|سناب/i],
   ["instagram", /\b(insta(gram)?|ig)\b|انستا|إنستا/i],
