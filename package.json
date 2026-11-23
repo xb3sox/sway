@@ -1,37 +1,42 @@
 {
-  "name": "sway",
-  "version": "0.3.0",
+  "name": "core",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wxt",
-    "build": "wxt build -b chrome",
-    "zip": "wxt zip -b chrome",
-    "compile": "tsc --noEmit",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^1.76.0",
-    "radix-ui": "^1.8.1",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "tailwind-merge": "^3.7.0",
-    "tw-animate-css": "^1.4.0",
-    "zod": "3.25.76"
+    "build": "pnpm with-env turbo build",
+    "clean": "turbo clean && git clean -xdf .turbo .cache node_modules",
+    "dev": "pnpm with-env turbo dev",
+    "format": "oxfmt --check",
+    "format:fix": "oxfmt",
+    "postinstall": "pnpm lint:ws",
+    "lint": "turbo build --filter=./packages/* && oxlint",
+    "lint:fix": "turbo build --filter=./packages/* && oxlint --fix",
+    "lint:ws": "pnpm dlx sherif@latest -r packages-without-package-json",
+    "services:logs": "docker compose logs -f",
+    "services:setup": "pnpm services:start && pnpm with-env turbo run setup",
+    "services:start": "docker compose up -d --wait",
+    "services:status": "docker compose ps",
+    "services:stop": "docker compose down",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "test:projects": "vitest run",
+    "test:projects:watch": "vitest --watch",
+    "gen": "turbo gen",
+    "with-env": "dotenv -c --"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.1.11",
-    "@types/chrome": "^0.3.7",
-    "@types/react": "19.1.8",
-    "@types/react-dom": "19.1.6",
-    "@wxt-dev/module-react": "1.2.2",
-    "playwright": "^1.65.1",
-    "tailwindcss": "4.1.11",
-    "typescript": "5.8.3",
-    "vite": "8.2.4",
-    "vitest": "3.2.4",
-    "wxt": "0.21.4"
-  }
+    "@turbo/gen": "catalog:turbo",
+    "@workspace/oxfmt": "workspace:*",
+    "@workspace/oxlint": "workspace:*",
+    "cross-env": "10.1.0",
+    "dotenv-cli": "11.0.0",
+    "lefthook": "2.1.10",
+    "turbo": "catalog:turbo",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@12.4.1"
 }

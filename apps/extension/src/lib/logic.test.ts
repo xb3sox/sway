@@ -1,0 +1,627 @@
+import { describe, expect, it } from "vitest";
+
+import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
+import { detectFlags, triageConversation, withTriage } from "./analyze";
+import { actionFor, sendStatus, sentRecently } from "./auto-draft";
+import { decideSwipe, swipedToday } from "./engine";
+import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
+import {
+  dateReady,
+  learnOpeners,
+  learnStyle,
+  looksConfirmed,
+  nextMoves,
+} from "./learn";
+import { MODES, modeOf, serial } from "./storage";
+import { parseProfileText, tinderMatchId } from "./tinder";
+import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
+
+import type { Conversation, Message } from "./storage";
+
+const me = (content: string, sentAt?: string): Message => ({
+  role: "me",
+  content,
+  sentAt,
+});
+const them = (content: string, sentAt?: string): Message => ({
+  role: "them",
+  content,
+  sentAt,
+});
+const NOW = Date.parse("2026-11-22T12:00:00Z");
+const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
+const convo = (
+  messages: Message[],
+  extra: Partial<Conversation> = {},
+): Conversation =>
+  withTriage(
+    {
+      matchId: extra.matchId ?? "m",
+      name: "Sam",
+      updatedAt: 0,
+      messages,
+      ...extra,
+    },
+    NOW,
+  );
+
+const ids = (cs: Conversation[]) =>
+  nextMoves(cs).map((m) => `${m.kind}:${m.conversation.matchId}`);
+
+const at = (h: number) => new Date(2026, 10, 22, h).getTime();
+
+const asker = (...replies: string[]) => {
+  let n = 0;
+  const ask = async () => replies[n++] ?? "";
+  return { ask, calls: () => n };
+};
+
+describe("detectFlags", () => {
+  it.each([
+    ["call me 0501234567", "phone"],
+    ["+971 50 123 4567", "phone"],
+    ["رقمي ٠٥٠١٢٣٤٥٦٧", "phone"],
+    ["add me on snap @lily22", "snapchat"],
+    ["let's talk on telegram @x", "telegram"],
+    ["text me on whatsapp", "whatsapp"],
+    ["I do bitcoin trading signals", "crypto"],
+    ["can you send me money for the ticket", "money"],
+    ["buy me a gift card", "money"],
+    ["ممكن تحويل بسيط", "money"],
+    ["why won't you answer me", "pressure"],
+    ["check https://bit.ly/abc", "link"],
+    // Real tinder list previews (preview + its screen-reader suffix).
+    ["056.834.6598  Jojo’s last message was: 056.8", "phone"],
+    ["+66 61 931 9495 My WhatsApp Nipaporn’s last message", "phone"],
+    ["Hi dating available 0562173057 Fay’s last message", "phone"],
+  ])("flags %s", (text, code) => {
+    expect(detectFlags(text)).toContain(code);
+  });
+
+  it.each([
+    "free on 2026-07-15?",
+    "I'm 28 and 175cm",
+    "running v1.2.3.4",
+    "I love snapping photos",
+    "I'm at work right now",
+    "hey how was your week",
+    "You sent a GIF Your last message was: You sent a GIF",
+    "ع ذوقك Your last message was: ع ذوقك",
+  ])("does not flag %s", (text) => {
+    expect(detectFlags(text)).toEqual([]);
+  });
+});
+
+describe("triage", () => {
+  const triage = (messages: Message[]) =>
+    triageConversation({ name: "Sam", messages }, [], NOW).category;
+
+  it("new match needs an opener", () => expect(triage([])).toBe("needs_reply"));
+  it("their turn needs a reply", () =>
+    expect(triage([me("hi"), them("hey!")])).toBe("needs_reply"));
+  it("fresh wait is awaiting", () =>
+    expect(triage([them("a"), them("b"), me("c", daysAgo(1))])).toBe(
+      "awaiting",
+    ));
+  it("engaged + quiet 4 days is stale", () =>
+    expect(triage([them("a"), them("b"), me("c", daysAgo(4))])).toBe("stale"));
+  it("never engaged + quiet 11 days is dead", () =>
+    expect(triage([me("hi"), me("hello?", daysAgo(11))])).toBe("dead"));
+  it("unknown age counts as fresh", () =>
+    expect(triage([them("a"), them("b"), me("c")])).toBe("awaiting"));
+  it("keeps an earlier scam flag (sticky until 'safe')", () =>
+    expect(convo([them("0501234567"), them("ok see you")]).flags).toEqual([
+      "phone",
+    ]));
+  it("the user's 'safe' decision clears flags", () => {
+    expect(convo([them("send money pls")]).triage?.category).toBe("flagged");
+    expect(
+      convo([them("send money pls")], { safe: true }).triage?.category,
+    ).toBe("needs_reply");
+  });
+});
+
+describe("mergeMessages", () => {
+  it("appends the new tail by overlap and keeps repeats", () => {
+    expect(
+      mergeMessages(
+        [me("lol"), them("haha")],
+        [them("haha"), me("x"), them("haha")],
+      ).map((m) => m.content),
+    ).toEqual(["lol", "haha", "x", "haha"]);
+  });
+  it("no change when the window is already stored", () => {
+    const stored = [me("a"), them("b"), me("c")];
+    expect(mergeMessages(stored, [them("b")])).toBe(stored);
+  });
+  it("takes a superset window (scrolled up)", () =>
+    expect(mergeMessages([them("b")], [me("a"), them("b")]).length).toBe(2));
+  it("prepends older messages when the window ends inside the stored head", () =>
+    expect(
+      mergeMessages([them("b"), me("c")], [me("a"), them("b")]).map(
+        (m) => m.content,
+      ),
+    ).toEqual(["a", "b", "c"]));
+});
+
+describe("mergeThread", () => {
+  const base = {
+    matchId: "1",
+    name: "Sam",
+    updatedAt: 1,
+    messages: [them("hi")],
+    draft: { text: "hey", at: 1 },
+    followedUp: true,
+  };
+  it("drops the draft and resets follow-up when they write", () => {
+    const merged = mergeThread(
+      base,
+      base,
+      [them("hi"), them("you there?")],
+      NOW,
+    );
+    expect(merged.draft).toBeUndefined();
+    expect(merged.followedUp).toBeUndefined();
+  });
+  it("keeps the draft when nothing changed", () =>
+    expect(mergeThread(base, base, [them("hi")], NOW).draft?.text).toBe("hey"));
+});
+
+describe("decideSwipe", () => {
+  it("passes on a boundary, even a short one", () =>
+    expect(decideSwipe("Loves to smoke weed", ["weed"], null).direction).toBe(
+      "pass",
+    ));
+  it("passes on a scam bio", () =>
+    expect(decideSwipe("add me on telegram @cash", [], null).direction).toBe(
+      "pass",
+    ));
+  it("likes and labels shared interests", () =>
+    expect(
+      decideSwipe("Weekend Travel addict", [], { interests: ["Travel"] }).label,
+    ).toContain("Travel"));
+  it("likes by default", () =>
+    expect(decideSwipe("hello", [], null).direction).toBe("like"));
+});
+
+describe("tinder adapter", () => {
+  it("keeps the full 48-char match id (two user ids)", () => {
+    const id = "614d3af97781dd0100876a90697fd15741aac4855a9ce68f";
+    expect(tinderMatchId(`https://tinder.com/app/messages/${id}`)).toBe(id);
+  });
+
+  it("parses the own-profile page text", () => {
+    const text = [
+      "Sam32",
+      "Looking for",
+      "😍",
+      "Long-term, open to short",
+      "About me",
+      "Coffee, books and long walks.",
+      "Essentials",
+      "177 cm",
+      "Interests",
+      "Travel",
+      "Reading",
+      "Foodie",
+      "My anthem",
+      "luther",
+      "View all 20",
+      "Edit Info",
+      "(90% complete)",
+    ].join("\n");
+    expect(parseProfileText(text)).toEqual({
+      name: "Sam",
+      lookingFor: "Long-term, open to short",
+      bio: "Coffee, books and long walks.",
+      interests: ["Travel", "Reading", "Foodie"],
+    });
+  });
+});
+
+describe("memory", () => {
+  const threads = [
+    convo([me("Pizza or sushi? 🍕"), them("sushi!")], { matchId: "a" }),
+    convo([me("Hey"), me("hello?")], { matchId: "b" }),
+    convo(
+      [
+        me("Best trip you've taken lately?"),
+        them("Bali"),
+        me("Nice, solo or with friends?"),
+        me("I'm planning one too"),
+      ],
+      { matchId: "c" },
+    ),
+  ];
+
+  it("learns which openers got replies", () => {
+    expect(learnOpeners(threads)).toEqual({
+      sent: 3,
+      replied: 2,
+      winners: ["Pizza or sushi? 🍕", "Best trip you've taken lately?"],
+    });
+  });
+
+  it("learns the user's style from sent messages", () => {
+    const style = learnStyle(threads)!;
+    expect(style.sample).toBe(6);
+    expect(style.emojiShare).toBeCloseTo(1 / 6);
+    expect(style.arabicShare).toBe(0);
+  });
+});
+
+describe("dates + next move", () => {
+  const warm = [
+    me("a"),
+    them("b"),
+    me("c"),
+    them("d"),
+    me("e"),
+    them("f"),
+    me("g"),
+    them("so what do you do for fun?"),
+  ];
+
+  it("a warm thread is ready for a date", () =>
+    expect(dateReady(convo(warm))).toBe(true));
+  it("a short thread is not", () =>
+    expect(dateReady(convo(warm.slice(-3)))).toBe(false));
+  it("reads a yes after a proposal", () =>
+    expect(
+      looksConfirmed(
+        convo([...warm, me("coffee thursday?"), them("yes sounds good")], {
+          date: { stage: "proposed", at: 0 },
+        }),
+      ),
+    ).toBe(true));
+
+  it("ranks the most valuable moves, one per chat, never scams", () => {
+    const quiet = convo([them("a"), them("b"), me("c", daysAgo(5))], {
+      matchId: "q",
+    });
+    const reply = convo([me("hi"), them("hey")], { matchId: "r" });
+    const date = convo(warm, { matchId: "d" });
+    const scam = convo([them("send money")], { matchId: "s" });
+
+    expect(ids([quiet, reply, scam])).toEqual(["reply:r", "revive:q"]);
+    expect(ids([quiet, reply, date])).toEqual([
+      "date:d",
+      "reply:r",
+      "revive:q",
+    ]);
+    expect(nextMoves([quiet, reply, date], 1)).toHaveLength(1);
+    expect(ids([scam])).toEqual([]);
+  });
+});
+
+describe("pickChatModel", () => {
+  it("prefers an installed instruct model and skips embeddings", async () => {
+    const { pickChatModel } = await import("./ai");
+    expect(
+      pickChatModel([
+        "qwen3-embedding:0.6b",
+        "qwen3.5:4b",
+        "qwen3:4b-instruct-2507-q4_K_M",
+        "qwen2.5:0.5b",
+      ]),
+    ).toBe("qwen3:4b-instruct-2507-q4_K_M");
+    expect(pickChatModel(["qwen3-embedding:0.6b"])).toBeUndefined();
+  });
+});
+
+describe("journey", () => {
+  it("keeps the activity log newest first and capped", async () => {
+    const { appendActivity } = await import("./storage");
+    let log: Parameters<typeof appendActivity>[0] = [];
+    for (let i = 0; i < 305; i++)
+      log = appendActivity(log, { kind: "like", name: String(i), at: i });
+    expect(log).toHaveLength(300);
+    expect(log[0]!.name).toBe("304");
+  });
+
+  it("counts today's swipes for the daily cap", () => {
+    expect(
+      swipedToday(
+        [
+          { kind: "like", name: "", at: at(9) },
+          { kind: "pass", name: "", at: at(8) },
+          { kind: "sent", name: "", at: at(8) },
+          { kind: "like", name: "", at: at(-2) },
+        ],
+        at(12),
+      ),
+    ).toBe(2);
+  });
+
+  it("modes are presets of actions; anything else is custom", () => {
+    expect(modeOf(MODES.autopilot)).toBe("autopilot");
+    expect(modeOf({ ...MODES.copilot, askOut: "off" })).toBe("custom");
+  });
+
+  it("picks the action that covers the next message", () => {
+    expect(actionFor(convo([me("hi"), them("hey")]))).toBe("chat");
+    expect(actionFor(convo([them("a"), them("b"), me("c", daysAgo(5))]))).toBe(
+      "followUp",
+    );
+    expect(actionFor(convo([them("a"), me("c", daysAgo(1))]))).toBeNull();
+  });
+
+  it("splits matches, chats and dates", () => {
+    const fresh = convo([], { matchId: "n" });
+    const talk = convo([them("hey")], { matchId: "t" });
+    const soon = convo([them("x")], {
+      matchId: "s",
+      date: { stage: "confirmed", at: 0, when: daysAgo(-2) },
+    });
+    const gone = convo([them("x")], {
+      matchId: "g",
+      date: { stage: "confirmed", at: 0, when: daysAgo(3) },
+    });
+    expect(matchesOf([fresh, talk]).map((c) => c.matchId)).toEqual(["n"]);
+    expect(chatsOf([fresh, talk]).map((c) => c.matchId)).toEqual(["t"]);
+    const dates = datesOf([soon, gone, talk], NOW);
+    expect(dates.upcoming.map((c) => c.matchId)).toEqual(["s"]);
+    expect(dates.past.map((c) => c.matchId)).toEqual(["g"]);
+  });
+
+  it("insights are real counts from the last 7 days", () => {
+    const i = insightsOf(
+      [
+        { kind: "like", name: "", at: NOW - 1000 },
+        { kind: "pass", name: "", at: NOW - 2000 },
+        { kind: "invite", name: "", at: NOW - 3000 },
+        { kind: "like", name: "", at: NOW - 9 * 86_400_000 },
+      ],
+      [convo([me("hi"), them("yo")])],
+      NOW,
+    );
+    expect([i.swiped, i.liked, i.sent, i.replyRate]).toEqual([2, 1, 1, 1]);
+    expect(i.perDay.at(-1)).toBe(3);
+  });
+});
+
+describe("list sync", () => {
+  it("adds new matches and unopened chats as stubs, never touches synced threads", () => {
+    const synced = convo([me("hi"), them("hey")], { matchId: "a" });
+    const next = mergeList(
+      [synced],
+      [
+        { matchId: "a", name: "Sam", preview: { role: "them", content: "x" } },
+        { matchId: "b", name: "Nora" },
+        {
+          matchId: "c",
+          name: "Stacy",
+          preview: { role: "them", content: "Whatsapp 0593866854" },
+        },
+      ],
+      NOW,
+    );
+    const byId = new Map(next.map((c) => [c.matchId, c]));
+    expect(byId.get("a")).toBe(synced);
+    expect(matchesOf(next).map((c) => c.matchId)).toEqual(["b"]);
+    expect(byId.get("c")!.triage?.category).toBe("flagged");
+    expect(mergeList(next, [{ matchId: "b", name: "Nora" }], NOW)).toBe(next);
+  });
+});
+
+describe("thread sync vs list preview", () => {
+  it("keeps the list preview when the opened thread has no text (GIFs only)", () => {
+    const stub = convo([], {
+      matchId: "g",
+      preview: { role: "me", content: "You sent a GIF" },
+    });
+    const synced = mergeThread(stub, { matchId: "g", name: "Sam" }, [], NOW);
+    expect(synced.preview?.content).toBe("You sent a GIF");
+    expect(
+      mergeList(
+        [synced],
+        [{ matchId: "g", name: "Sam", preview: synced.preview }],
+        NOW,
+      ),
+    ).toEqual([synced]);
+    expect(
+      mergeThread(stub, { matchId: "g", name: "Sam" }, [them("hi")], NOW)
+        .preview,
+    ).toBeUndefined();
+  });
+});
+
+describe("draft safety guard", () => {
+  it("flags off-app drafts so draftFor drops them", () => {
+    expect(
+      detectFlags("I could start a text conversation on WhatsApp right now"),
+    ).not.toEqual([]);
+    expect(
+      detectFlags("Hey Stacy! I'd rather keep chatting here on Tinder 🙂"),
+    ).toEqual([]);
+  });
+});
+
+describe("humanize", () => {
+  it("removes AI tells", () => {
+    expect(humanize("Hey — how’s your week going?? 😊😊✨")).toBe(
+      "Hey, how's your week going?? 😊",
+    );
+    expect(humanize("That sounds fun!! – coffee Sat?")).toBe(
+      "That sounds fun!, coffee Sat?",
+    );
+    expect(humanize("haha same 🙂")).toBe("haha same 🙂");
+  });
+});
+
+describe("list photo sync", () => {
+  it("adds the photo to stubs and opened threads, and is idempotent", () => {
+    const opened = convo([them("hi")], { matchId: "p" });
+    const entries = [{ matchId: "p", name: "Sam", photo: "https://x/1.jpg" }];
+    const next = mergeList([opened], entries, NOW);
+    expect(next[0]?.photo).toBe("https://x/1.jpg");
+    expect(next[0]?.messages).toEqual(opened.messages);
+    expect(mergeList(next, entries, NOW)).toBe(next);
+  });
+});
+
+describe("send safety net", () => {
+  it("blocks a second send to the same chat within 10 minutes", () => {
+    const log = [
+      { kind: "sent" as const, name: "Stacy", at: NOW - 4 * 60_000 },
+    ];
+    expect(sentRecently(log, "Stacy", NOW)).toBe(true);
+    expect(sentRecently(log, "Jany", NOW)).toBe(false);
+    expect(sentRecently(log, "Stacy", NOW + 7 * 60_000)).toBe(false);
+    expect(
+      sentRecently([{ kind: "like", name: "Stacy", at: NOW }], "Stacy", NOW),
+    ).toBe(false);
+  });
+});
+
+describe("sticky scam flags", () => {
+  it("keeps a flag from an earlier message after a normal reply", () => {
+    const c = withTriage(
+      convo([them("whatsapp me 0501234567"), them("how are you?")]),
+    );
+    expect(c.flags).toContain("phone");
+    expect(withTriage({ ...c, safe: true }).flags).toBeUndefined();
+  });
+});
+
+describe("pickVisionModel", () => {
+  it("finds an image-capable Ollama model, or none", async () => {
+    const { pickVisionModel } = await import("./ai");
+    expect(
+      pickVisionModel([
+        "qwen3-embedding:0.6b",
+        "qwen3:4b-instruct",
+        "qwen3.5:4b",
+      ]),
+    ).toBe("qwen3.5:4b");
+    expect(pickVisionModel(["qwen2.5vl:3b"])).toBe("qwen2.5vl:3b");
+    expect(pickVisionModel(["qwen2.5:3b-instruct"])).toBeUndefined();
+  });
+});
+
+describe("humanize spaced hyphen", () => {
+  it("turns a spaced hyphen dash into a comma, keeps real hyphens", () => {
+    expect(humanize("hey Sam - how's it going?")).toBe(
+      "hey Sam, how's it going?",
+    );
+    expect(humanize("a well-known spot")).toBe("a well-known spot");
+  });
+});
+
+describe("sendStatus", () => {
+  const c = { matchId: "m", name: "Sam" };
+  it("sending, failed, sent, none", () => {
+    expect(
+      sendStatus({ matchId: "m", text: "hi", at: NOW - 5_000 }, [], c, NOW),
+    ).toBe("sending");
+    expect(
+      sendStatus({ matchId: "m", text: "hi", at: NOW - 70_000 }, [], c, NOW),
+    ).toBe("failed");
+    expect(
+      sendStatus(
+        { matchId: "m", text: "hi", at: NOW, failed: true },
+        [],
+        c,
+        NOW,
+      ),
+    ).toBe("failed");
+    expect(
+      sendStatus(
+        null,
+        [{ kind: "sent", name: "Sam", at: NOW - 30_000, via: "panel" }],
+        c,
+        NOW,
+      ),
+    ).toBe("sent");
+    expect(
+      sendStatus(
+        null,
+        [{ kind: "sent", name: "Sam", at: NOW - 30_000, via: "auto" }],
+        c,
+        NOW,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("serial", () => {
+  it("runs read-modify-writes one at a time, even after a failure", async () => {
+    let value = 0;
+    const bump = () =>
+      serial(async () => {
+        const read = value;
+        await new Promise((r) => setTimeout(r, 5));
+        value = read + 1;
+      });
+    const boom = serial(async () => {
+      throw new Error("x");
+    });
+    await Promise.all([bump(), bump(), boom.catch(() => {}), bump()]);
+    expect(value).toBe(3);
+  });
+});
+
+describe("photoNoteOf", () => {
+  it("keeps scenes, drops anything about the person", () => {
+    expect(photoNoteOf("Hiking a mountain trail at sunset")).toBe(
+      "Hiking a mountain trail at sunset",
+    );
+    expect(photoNoteOf("Book and doll on floral background")).not.toBe("");
+    for (const t of [
+      "NONE",
+      "A woman posing for a close-up portrait photo indoors.",
+      "Selfie taken on a white bed with pillows.",
+      "A person with dreadlocks wearing a graphic shirt indoors.",
+      "BED",
+      "candlelit forest, searching for fuck.",
+    ])
+      expect(photoNoteOf(t)).toBe("");
+  });
+});
+
+describe("isSlop", () => {
+  it("catches AI-sounding words, not normal texts", () => {
+    expect(isSlop("what's the vibe of that number? 😏")).toBe(true);
+    expect(isSlop("I'd love to hear more")).toBe(true);
+    expect(isSlop("ok that trail looks unreal, where was that?")).toBe(false);
+    expect(isSlop("haha connecting flights are the worst")).toBe(false);
+  });
+  it("catches looks, made-up photos and off-app asks (real bad drafts)", () => {
+    for (const bad of [
+      "hey zarina. just wanted to say hi. you look nice on the match. what are you into?",
+      "what's the story behind your smile today? 😏",
+      "i saw the photo you posted on the beach and it made me smile",
+      "i thought i'd share this quick photo from a lake",
+      "i saw you posted a video of the lake and it was beautiful",
+      "would you like to join me for a coffee tomorrow? just call me after.",
+    ])
+      expect({ text: bad, slop: isSlop(bad) }).toEqual({
+        text: bad,
+        slop: true,
+      });
+    for (const ok of [
+      "Hey Smile 👋 How’s the weekend? 😊",
+      "that trail looks unreal, where was that?",
+      "what did you eat this week? 🥔",
+    ])
+      expect({ text: ok, slop: isSlop(ok) }).toEqual({ text: ok, slop: false });
+  });
+});
+
+describe("withoutSlop", () => {
+  it("keeps a clean first draft (one call)", async () => {
+    const a = asker("how was the hike?");
+    expect(await withoutSlop(a.ask)).toBe("how was the hike?");
+    expect(a.calls()).toBe(1);
+  });
+  it("redrafts once when the first has AI words", async () => {
+    const a = asker("love the vibe", "how was the hike?");
+    expect(await withoutSlop(a.ask)).toBe("how was the hike?");
+    expect(a.calls()).toBe(2);
+  });
+  it("gives up after two slop drafts", async () => {
+    const a = asker("love the vibe", "what a journey", "never asked");
+    expect(await withoutSlop(a.ask)).toBe("");
+    expect(a.calls()).toBe(2);
+  });
+});

@@ -1,0 +1,43 @@
+{
+  "name": "@workspace/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./env": "./src/env.ts",
+    "./utils": "./src/utils/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./lib/*": "./src/lib/*.ts"
+  },
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "4.0.110",
+    "@hono/node-server": "2.1.7",
+    "@hono/zod-validator": "0.8.0",
+    "@workspace/auth": "workspace:*",
+    "@workspace/billing": "workspace:*",
+    "@workspace/billing-mobile": "workspace:*",
+    "@workspace/billing-web": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "@workspace/email": "workspace:*",
+    "@workspace/i18n": "workspace:*",
+    "@workspace/monitoring-web": "workspace:*",
+    "@workspace/shared": "workspace:*",
+    "@workspace/storage": "workspace:*",
+    "ai": "7.0.166",
+    "envin": "catalog:",
+    "hono": "4.13.18",
+    "hono-status-monitor": "1.0.9",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@workspace/tsconfig": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "home": {
+    "seo": {
+      "title": "SWAY — Dating, with better direction.",
+      "description": "Your personal AI dating companion. Profile coaching, conversation intelligence, and a clear next step toward real dates."
+    }
+  },
+  "product": {
+    "title": "Your dating life, with better direction",
+    "description": "SWAY is a personal AI dating companion. It learns your voice, organizes your matches, and moves conversations toward real dates — with your control at every step.",
+    "mobile": {
+      "ios": {
+        "title": "iOS App",
+        "description": "Native experience on iPhone and iPad"
+      },
+      "android": {
+        "title": "Android App",
+        "description": "Optimized for Android phones"
+      }
+    },
+    "extension": {
+      "chrome": {
+        "title": "Chrome Extension",
+        "description": "Integration with Chrome browser"
+      },
+      "firefox": {
+        "title": "Firefox Add-on",
+        "description": "Enhanced browsing for Firefox users"
+      },
+      "edge": {
+        "title": "Edge Add-on",
+        "description": "Powerful tools for Microsoft Edge"
+      }
+    }
+  },
+  "announcement": "SWAY — your personal AI dating companion is here",
+  "shippedWith": "Built private by default",
+  "cta": {
+    "question": "Ready to start?",
+    "button": "Start for free",
+    "buy": {
+      "question": "Ready to start?",
+      "description": "Purchase to unlock full access to the codebase and start shipping your product today. On all platforms.",
+      "button": "Get access",
+      "join": {
+        "description": "Join other founders customizing TurboStarter, share launch tactics, and stay close to new drops.",
+        "button": "Join the community"
+      }
+    }
+  },
+  "editToReload": "Edit <code>{{file}}</code> and save to reload.",
+  "workInProgress": {
+    "title": "We're working on it!",
+    "description": "{{feature}} is currently not available. We're working on it and it will be available soon."
+  },
+  "features": {
+    "label": "Why SWAY",
+    "title": "Everything between match and date",
+    "description": "One connected loop: profile, discovery, conversation, dates, learning.",
+    "feature": {
+      "core": {
+        "title": "Your next best action",
+        "description": "One clear recommendation at a time: what to do, why, and the draft to send. Approve, edit, skip, or snooze."
+      },
+      "ai": {
+        "title": "Conversation intelligence",
+        "description": "Replies in your own voice, openers that get answers, and a nudge when it's time to ask them out. Arabic, English, or mixed."
+      },
+      "mobile": {
+        "title": "Personal AI memory",
+        "description": "A transparent, editable memory of preferences, boundaries and match details. Export or delete everything anytime."
+      },
+      "extension": {
+        "title": "Local-first privacy",
+        "description": "Run on on-device models via Ollama so conversations never leave your machine. Cloud is optional, never required."
+      }
+    }
+  },
+  "testimonials": {
+    "label": "Testimonials",
+    "title": "Teams ship faster with us",
+    "description": "Hear from founders and developers who customized the starter to launch sooner and convert better.",
+    "rating": "{{rating}} from {{count}}+ reviews",
+    "reviews": {
+      "jack": {
+        "name": "Jack",
+        "position": "Software Engineer",
+        "body": "The starter freed our team from boilerplate work. We swapped in our copy over a weekend and focused on features customers actually wanted."
+      },
+      "jill": {
+        "name": "Jill",
+        "position": "Startup Founder",
+        "body": "We launched our MVP in two weeks. Everything from marketing pages to auth was ready—we just rewrote the copy for our audience."
+      },
+      "john": {
+        "name": "John",
+        "position": "Senior Developer",
+        "body": "The DX is unmatched. The stack works out of the box and stays flexible enough to shape around our product narrative."
+      },
+      "sarah": {
+        "name": "Sarah",
+        "position": "Product Manager",
+        "body": "We scaled from prototype to thousands of users without drama. Analytics, billing, and marketing flows were ready to customize."
+      },
+      "mike": {
+        "name": "Mike",
+        "position": "Engineering Lead",
+        "body": "The community is stellar. Fast answers, launch feedback, and constant improvements keep our team moving."
+      }
+    }
+  },
+  "faq": {
+    "title": "Questions, answered",
+    "items": [
+      {
+        "question": "Is SWAY a dating app?",
+        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
+      },
+      {
+        "question": "Will it message people for me?",
+        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
+      },
+      {
+        "question": "Where does my data go?",
+        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+      },
+      {
+        "question": "Does it work in Arabic?",
+        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+      }
+    ],
+    "label": "FAQ",
+    "description": "How SWAY works, what it never does, and where your data stays.",
+    "cta": "See pricing",
+    "question": {
+      "isSwayADatingApp": {
+        "question": "Is SWAY a dating app?",
+        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
+      },
+      "willItMessageForMe": {
+        "question": "Will it message people for me?",
+        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
+      },
+      "whereDoesDataGo": {
+        "question": "Where does my data go?",
+        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+      },
+      "doesItWorkInArabic": {
+        "question": "Does it work in Arabic?",
+        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+      }
+    }
+  },
+  "contact": {
+    "label": "Contact",
+    "title": "Get in touch with us today for support",
+    "cta": "Talk to sales",
+    "description": "Reach us for assistance or feedback",
+    "form": {
+      "name": {
+        "placeholder": "John Doe"
+      },
+      "email": {
+        "placeholder": "your@email.com"
+      },
+      "message": {
+        "placeholder": "How can we help you?"
+      },
+      "submit": "Send message",
+      "success": {
+        "title": "Message sent!",
+        "description": "Thank you for your message. We'll get back to you soon."
+      }
+    },
+    "email": {
+      "subject": "You've received a new contact form submission",
+      "body": "New contact form submission"
+    }
+  },
+  "blog": {
+    "label": "Blog",
+    "title": "News and updates about the platform",
+    "description": "Stay up to date with the latest news, insights, and updates from our platform. Discover new features, best practices, and industry trends.",
+    "timeToRead": "{{time}} min read",
+    "tag": {
+      "learning": "learning",
+      "skills": "skills",
+      "progress": "progress",
+      "product": "product",
+      "development": "development",
+      "prototype": "prototype",
+      "launch": "launch"
+    }
+  },
+  "api": {
+    "title": "API Reference",
+    "description": "Build integrations with our API"
+  },
+  "mcp": {
+    "title": "MCP Server",
+    "description": "Connect to your favorite LLM"
+  },
+  "roadmap": {
+    "title": "Roadmap",
+    "description": "See what's coming next"
+  },
+  "docs": {
+    "title": "Docs",
+    "description": "Learn how to use TurboStarter"
+  },
+  "sourceCode": {
+    "title": "Source code",
+    "description": "Customize and ship your product"
+  },
+  "ai": {
+    "description": "Unlock productivity and innovation with TurboStarter's AI assistant. Get instant answers, automate tasks, and boost your workflow using advanced artificial intelligence—secure, reliable, and designed for modern teams.",
+    "prompt": {
+      "history": "Tell the history of the internet",
+      "capitals": "Quiz me on the world capitals",
+      "quantum": "Explain quantum computing",
+      "realWorld": "Describe a real-world AI case"
+    },
+    "placeholder": "Ask a question...",
+    "cta": "Submit",
+    "thinking": "Thinking..."
+  },
+  "setup": {
+    "steps": {
+      "step": {
+        "start": {
+          "title": "This is a simple step",
+          "description": "You need to press Continue button to proceed to the next step"
+        },
+        "required": {
+          "title": "This is a required step",
+          "description": "You have to complete all the required fields to proceed to the next step",
+          "fields": {
+            "data": "I understand that my data is private and encrypted",
+            "privacy": "I've read and agree to the <a>Privacy Policy</a>"
+          }
+        },
+        "paywall": {
+          "title": "This is a paywall step",
+          "description": "You can encourage users to purchase the product here or allow them to skip for free",
+          "cta": "Present paywall",
+          "state": {
+            "title": "Paywall state",
+            "description": "Live status updates from the paywall flow, including loading, completion, and errors.",
+            "status": {
+              "opening": "Opening paywall…",
+              "dismissed": "Paywall dismissed",
+              "skipped": "Paywall skipped",
+              "error": "Paywall error",
+              "idle": "Paywall idle"
+            }
+          }
+        }
+      }
+    }
+  },
+  "update": {
+    "available": {
+      "title": "New update available!",
+      "description": "A new update is ready to be installed. Click below to install it or dismiss for later."
+    },
+    "installing": {
+      "title": "Installing update...",
+      "description": "The update is being installed. Please wait a moment."
+    }
+  },
+  "buyCta": {
+    "title": "This app can be yours.",
+    "description": "Customize, deploy and start earning $$$. In minutes.",
+    "link": "Get TurboStarter"
+  },
+  "waitlist": {
+    "label": "Waitlist",
+    "description": "Collect emails before official launch",
+    "title": "Get notified when we're launching",
+    "subtitle": "Drive interest, collect emails, and build momentum ahead of your launch",
+    "proof": "You're not alone, <highlight>1,500+</highlight> people joined!",
+    "submit": "Notify me",
+    "success": {
+      "title": "You're on the list!",
+      "description": "We'll notify you when we launch.",
+      "cta": "See ya!"
+    }
+  },
+  "newsletter": {
+    "label": "Newsletter",
+    "title": "Never miss an update",
+    "subtitle": "Product updates, launch tips, and practical advice - straight to your inbox",
+    "submit": "Subscribe",
+    "success": {
+      "title": "You're subscribed!",
+      "description": "Thanks for joining. We'll keep you posted.",
+      "cta": "You're in!"
+    }
+  },
+  "status": {
+    "operational": "All systems operational",
+    "degraded": "Systems degraded"
+  },
+  "featureFlags": {
+    "demo": {
+      "banner": "Feature flag \"{{flag}}\" is enabled"
+    }
+  }
+}
