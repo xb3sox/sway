@@ -224,7 +224,8 @@
     "sent": "Message sent to {{name}}",
     "followUp": "Followed up with {{name}}",
     "invite": "Invited {{name}} on a date",
-    "date": "Date confirmed with {{name}}"
+    "date": "Date confirmed with {{name}}",
+    "superLike": "Super Liked {{name}}"
   },
   "matches": {
     "count": "{{n}} new matches waiting for a first message",
@@ -381,7 +382,9 @@
       "me": "Me",
       "safety": "Safety",
       "app": "App"
-    }
+    },
+    "superLikes": "Super Likes a day",
+    "superLikesDesc": "Only for people who really fit you, and only free ones."
   },
   "inbox": {
     "scam": "Likely scam",
@@ -420,7 +423,11 @@
     "needsBio": "Has a bio",
     "needsBioDesc": "Skip empty profiles",
     "any": "Any",
-    "fair": "No filters on looks, body, race or ethnicity."
+    "fair": "No filters on looks, body, race or ethnicity.",
+    "verifiedOnly": "Verified only",
+    "verifiedOnlyDesc": "Skip people without Tinder's blue check.",
+    "activeOnly": "Recently active only",
+    "activeOnlyDesc": "Skip people who haven't been on Tinder lately."
   },
   "taste": {
     "title": "Your type",
@@ -452,5 +459,37 @@
   "hubs": {
     "title": "Swipe where your type is",
     "sub": "Tinder Explore hubs that fit your goal and interests. Auto-swipe works there too."
+  },
+  "ask": {
+    "title": "Take it further",
+    "sub": "Some people answer a plan, others a Snapchat. Pick your usual; SWAY suggests the best way for each match.",
+    "date": "Ask out",
+    "number": "Ask number",
+    "snapchat": "Ask Snapchat",
+    "instagram": "Ask Instagram",
+    "suggested": "Suggested ask",
+    "stat": "{{yes}} of {{asked}} said yes",
+    "why": {
+      "mentioned": "{{name}} mentioned it",
+      "hesitant": "Not ready to meet yet",
+      "works": "Works best for you",
+      "default": "Your usual"
+    },
+    "handle": {
+      "snapchat": "Your Snapchat (optional, offered when you ask)",
+      "instagram": "Your Instagram (optional, offered when you ask)"
+    }
+  },
+  "boost": {
+    "now": "Good time to Boost now",
+    "next": "Best time to Boost: {{when}}",
+    "learned": "When your matches write most. You tap Boost in Tinder.",
+    "usual": "Tinder's usual peak, until SWAY learns yours. You tap Boost in Tinder."
+  },
+  "check": {
+    "since": "On Tinder since {{when}}",
+    "fresh": "New account · {{count}}d old, be careful",
+    "photo": "Check photo",
+    "photoDesc": "Reverse image search: is this photo someone else's?"
   }
 }

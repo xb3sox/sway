@@ -35,6 +35,7 @@ describe("parseCard", () => {
       drinking: "Socially on weekends",
       familyPlans: "I don’t want children",
       hasBio: false,
+      active: false,
     });
   });
 

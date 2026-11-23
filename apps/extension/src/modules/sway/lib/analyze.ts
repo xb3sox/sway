@@ -1,4 +1,4 @@
-import type { Conversation, Triage, TriageCategory } from "./storage";
+import type { Conversation, Message, Triage, TriageCategory } from "./storage";
 
 /**
  * Deterministic analysis — free, instant, offline. Scam detection and
@@ -146,6 +146,13 @@ export const TRIAGE_ORDER: TriageCategory[] = [
 ];
 
 /** Recomputes flags (any inbound message: a scam ask stays flagged) + triage. */
+/** The off-app flag each contact ask is about; her answer to it isn't a scam. */
+export const WAY_FLAG = {
+  number: "phone",
+  snapchat: "snapchat",
+  instagram: "instagram",
+} as const satisfies Record<string, FlagCode>;
+
 export const withTriage = (
   conversation: Omit<Conversation, "triage" | "flags">,
   now = Date.now(),
@@ -156,6 +163,12 @@ export const withTriage = (
     : conversation.preview
       ? [conversation.preview]
       : [];
+  // The user asked for her Snapchat / number: her sending it is the answer.
+  const ask = conversation.askedFor;
+  const expected = (m: Message): string | null =>
+    ask && ask.way !== "date" && (!m.sentAt || Date.parse(m.sentAt) >= ask.at - 60_000)
+      ? WAY_FLAG[ask.way]
+      : null;
   // The user's "it's safe" decision wins over the rules.
   const flags = conversation.safe
     ? []
@@ -163,7 +176,9 @@ export const withTriage = (
         ...new Set(
           messages
             .filter((m) => m.role === "them")
-            .flatMap((m) => detectFlags(m.content)),
+            .flatMap((m) =>
+              detectFlags(m.content).filter((f) => f !== expected(m)),
+            ),
         ),
       ];
 

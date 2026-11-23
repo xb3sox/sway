@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
@@ -16,14 +16,20 @@ import {
   flagText,
   useNav,
 } from "~/modules/sway/components/panel/kit";
-import { openChat } from "~/modules/sway/components/panel/shared";
+import { checkPhoto, openChat } from "~/modules/sway/components/panel/shared";
 import { draftFor, generateInsight } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
+import { ASK_WAYS, bestWay } from "~/modules/sway/lib/ask";
 import {
   isStub,
   sendStatus,
   sentRecently,
 } from "~/modules/sway/lib/auto-draft";
+import {
+  NEW_ACCOUNT_DAYS,
+  accountCreated,
+  ageInDays,
+} from "~/modules/sway/lib/fake";
 import {
   useActivity,
   useConversations,
@@ -34,6 +40,7 @@ import {
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
 import { storage } from "~/modules/sway/lib/storage";
 
+import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
 import type { Conversation } from "~/modules/sway/lib/storage";
 
@@ -80,6 +87,7 @@ export const ChatScreen = ({ matchId }: { matchId: string }) => {
           </Button>
         }
       />
+      <ProfileCheck c={c} ids={conversations.map((x) => x.matchId)} />
       <Segmented
         label={c.name}
         value={view}
@@ -94,9 +102,61 @@ export const ChatScreen = ({ matchId }: { matchId: string }) => {
   );
 };
 
+/**
+ * Is this person real? How old their Tinder account is (fresh accounts are
+ * often fakes) and a reverse image search of their photo.
+ */
+const ProfileCheck = ({ c, ids }: { c: Conversation; ids: string[] }) => {
+  const { t } = useT();
+  const { locale } = useSettings();
+  const created = accountCreated(c.matchId, ids);
+  if (!created && !c.photo) return null;
+  const days = created ? ageInDays(created) : null;
+  const fresh = days !== null && days < NEW_ACCOUNT_DAYS;
+
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-2 text-xs">
+      {created ? (
+        <span
+          className={cn(
+            "flex items-center gap-1.5",
+            fresh ? "text-destructive font-medium" : "text-muted-foreground",
+          )}
+        >
+          {fresh ? (
+            <Icons.TriangleAlert className="size-3.5 shrink-0" />
+          ) : (
+            <Icons.Calendar className="size-3.5 shrink-0" />
+          )}
+          {fresh
+            ? t("check.fresh", { count: Math.max(days, 1) })
+            : t("check.since", {
+                when: new Date(created).toLocaleDateString(locale, {
+                  month: "short",
+                  year: "numeric",
+                }),
+              })}
+        </span>
+      ) : (
+        <span />
+      )}
+      {c.photo ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-10"
+          onClick={() => checkPhoto(c.photo!)}
+          title={t("check.photoDesc")}
+        >
+          <Icons.ScanSearch /> {t("check.photo")}
+        </Button>
+      ) : null}
+    </div>
+  );
+};
+
 const Thread = ({ c }: { c: Conversation }) => {
   const { t } = useT();
-  const nav = useNav();
   const { actions } = useSettings();
   const flagged = Boolean(c.flags?.length);
   const stub = isStub(c);
@@ -185,21 +245,7 @@ const Thread = ({ c }: { c: Conversation }) => {
       !confirmable &&
       c.date?.stage !== "confirmed" &&
       c.messages.length ? (
-        <Button
-          variant={readiness === "ready" ? "secondary" : "ghost"}
-          onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
-        >
-          <Icons.CalendarHeart /> {t("chat.planDate")}
-          {readiness === "ready" ? (
-            <span className="text-success text-xs">
-              · {t("chat.dateReady")}
-            </span>
-          ) : isWait(readiness) ? (
-            <span className="text-muted-foreground text-xs">
-              · {t(`chat.dateWait.${readiness}`, { name: c.name })}
-            </span>
-          ) : null}
-        </Button>
+        <TakeItFurther c={c} readiness={readiness} />
       ) : null}
 
       {Object.values(actions).some((a) => a === "auto") && !flagged ? (
@@ -327,7 +373,9 @@ const Suggestion = ({ c }: { c: Conversation }) => {
         <Icons.Sparkles className="size-3.5" />
         {c.draft.kind === "date"
           ? t("chat.inviteSuggested")
-          : t("chat.suggested")}
+          : c.draft.kind
+            ? t("ask.suggested")
+            : t("chat.suggested")}
       </span>
       {c.draft.options && c.draft.options.length > 1 ? (
         <div
@@ -511,6 +559,111 @@ const Memory = ({ c }: { c: Conversation }) => {
       </Button>
       {problem}
     </div>
+  );
+};
+
+const WAY_ICON = {
+  date: Icons.CalendarHeart,
+  number: Icons.Phone,
+  snapchat: Icons.Ghost,
+  instagram: Icons.Camera,
+} as const;
+
+/**
+ * Date, number, Snapchat or Instagram: people differ, so the user picks.
+ * SWAY marks the way that suits this match (her hints, what worked for the
+ * user) and drafts the ask in the user's voice; a date opens the planner.
+ */
+const TakeItFurther = ({
+  c,
+  readiness,
+}: {
+  c: Conversation;
+  readiness: DateReadiness;
+}) => {
+  const { t } = useT();
+  const nav = useNav();
+  const { askWay } = useSettings();
+  const all = useConversations();
+  const [busy, setBusy] = useState<AskWay | null>(null);
+  const [failed, setFailed] = useState(false);
+  const best = useMemo(() => bestWay(c, all, askWay), [c, all, askWay]);
+
+  const pick = async (way: AskWay) => {
+    if (way === "date") {
+      nav.open({ screen: "plan", matchId: c.matchId });
+      return;
+    }
+    setBusy(way);
+    setFailed(false);
+    try {
+      const result = await draftFor(c, way, undefined, true);
+      if (result.text)
+        await storage.setDraft(
+          c.matchId,
+          result.text,
+          c.messages.length,
+          result.kind,
+          result.options,
+        );
+      else setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section aria-label={t("ask.title")} className="flex flex-col gap-2">
+      <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-medium">
+        {t("ask.title")}
+        {readiness === "ready" ? (
+          <span className="text-success text-xs font-normal">
+            · {t("chat.dateReady")}
+          </span>
+        ) : isWait(readiness) ? (
+          <span className="text-muted-foreground text-xs font-normal">
+            · {t(`chat.dateWait.${readiness}`, { name: c.name })}
+          </span>
+        ) : null}
+      </span>
+      <div className="grid grid-cols-2 gap-1.5">
+        {ASK_WAYS.map((way) => {
+          const Icon = WAY_ICON[way];
+          const top = best.way === way;
+          return (
+            <button
+              key={way}
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void pick(way)}
+              className={cn(
+                "bg-card hover:border-primary/60 flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-start transition-colors disabled:opacity-60",
+                top && "border-primary bg-primary/10",
+              )}
+            >
+              {busy === way ? (
+                <Icons.Loader2 className="size-4 shrink-0 animate-spin" />
+              ) : (
+                <Icon
+                  className={cn("size-4 shrink-0", top && "text-primary")}
+                />
+              )}
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-medium">{t(`ask.${way}`)}</span>
+                {top ? (
+                  <span className="text-primary text-[11px] leading-tight">
+                    {t(`ask.why.${best.why}`, { name: c.name })}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {failed ? (
+        <p className="text-destructive text-xs">{t("ai.none")}</p>
+      ) : null}
+    </section>
   );
 };
 

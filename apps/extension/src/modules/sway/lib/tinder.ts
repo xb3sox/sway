@@ -147,6 +147,7 @@ const KEY_CODES: Record<string, number> = {
   ArrowUp: 38,
   ArrowRight: 39,
   ArrowDown: 40,
+  " ": 32,
 };
 
 /** Tinder listens on body (2026-11 recon): events sent to document never reach it. */
@@ -156,7 +157,7 @@ const press = (doc: Document, key: string) => {
     doc.body.dispatchEvent(
       new KeyboardEvent(type, {
         key,
-        code: key,
+        code: key === " " ? "Space" : key,
         keyCode,
         which: keyCode,
         bubbles: true,
@@ -169,6 +170,34 @@ const press = (doc: Document, key: string) => {
 /** Tinder's own shortcuts: ↑ opens the top card's full profile, ↓ closes it. */
 export const openCard = (doc: Document) => press(doc, "ArrowUp");
 export const closeCard = (doc: Document) => press(doc, "ArrowDown");
+/** Space shows the card's next photo, like a person flicking through. */
+export const nextPhoto = (doc: Document) => press(doc, " ");
+
+/**
+ * Super Likes left, from the count Tinder prints under its SUPER LIKE
+ * button (2026-11 recon). Unknown = null: never spend one blind, since an
+ * empty count opens Tinder's paid upsell instead.
+ */
+export const superLikesLeft = (doc: Document): number | null => {
+  const lines = (doc.querySelector("main")?.innerText ?? "")
+    .split("\n")
+    .map((l) => l.trim());
+  const at = lines.findIndex((l) => /^super like$/i.test(l));
+  const count = at < 0 ? "" : (lines[at + 1] ?? "");
+  return /^\d+$/.test(count) ? Number(count) : null;
+};
+
+/** Clicks Tinder's own Super Like button; false when it isn't there. */
+export const superLike = (doc: Document): boolean => {
+  const button = [...doc.querySelectorAll("main button")].find((b) =>
+    /^super like/i.test(
+      (b.getAttribute("aria-label") ?? b.textContent ?? "").trim(),
+    ),
+  );
+  if (!(button instanceof HTMLElement)) return false;
+  button.click();
+  return true;
+};
 
 /** Uses the platform's own keyboard shortcut (← Nope, → Like). */
 export const dispatchSwipe = (

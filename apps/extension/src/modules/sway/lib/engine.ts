@@ -7,9 +7,12 @@ import {
   closeCard,
   dispatchSwipe,
   hasRecsCard,
+  nextPhoto,
   openCard,
   readCardSignals,
   stackText,
+  superLike,
+  superLikesLeft,
   recsFingerprint,
   recsProfileText,
 } from "./tinder";
@@ -20,6 +23,7 @@ import type { Taste } from "./taste";
 import type { CardSignals } from "./tinder";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const between = (min: number, max: number) => min + Math.random() * (max - min);
 
 /** The user's picks and the opened card they're checked against. */
 export interface Fit {
@@ -34,6 +38,8 @@ export interface Fit {
 
 /** Below this the card clearly isn't the user's type (mean leaning). */
 const SKIP_BELOW = -0.7;
+/** Above this (3+ known traits) the card is very much the user's type. */
+const STAR_ABOVE = 0.6;
 
 /**
  * Smart swipe decision for one card. Passes on the user's boundaries, on
@@ -93,19 +99,37 @@ export const decideSwipe = (
 
   // Why it's a like: interests in common first, then what fits their taste.
   const why = [...new Set([...shared, ...(taste?.best ?? [])])].slice(0, 2);
+  // Worth a Super Like: strongly the user's type, or verified with a lot in
+  // common (and not against their taste). Never on a borderline card.
+  const star =
+    signs.length === 0 &&
+    ((taste !== null && taste.known >= 3 && taste.score >= STAR_ABOVE) ||
+      (Boolean(fit?.signals?.verified) &&
+        shared.length >= 2 &&
+        (taste?.score ?? 0) >= 0));
 
   return {
     direction: "like" as const,
     label: `♥${fit?.signals?.verified ? " ✓" : ""}${why.length ? ` ${why.join(", ")}` : ""}`,
     unsure: verdict === "unsure",
+    star,
   };
 };
+
+const SWIPES = new Set(["like", "superLike", "pass"]);
 
 /** Auto-swipes since local midnight (the cap is per day). */
 export const swipedToday = (activity: Activity[], now = Date.now()) => {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
+  return activity.filter((a) => a.at >= midnight && SWIPES.has(a.kind))
+    .length;
+};
+
+/** Super Likes SWAY used since local midnight. */
+export const starredToday = (activity: Activity[], now = Date.now()) => {
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
   return activity.filter(
-    (a) => a.at >= midnight && (a.kind === "like" || a.kind === "pass"),
+    (a) => a.at >= midnight && a.kind === "superLike" && a.via === "auto",
   ).length;
 };
 
@@ -124,6 +148,8 @@ export const startAutoSwipe = async () => {
   running = true;
   let fingerprint = recsFingerprint(document);
   let unchanged = 0;
+  // Human pacing: a short break every 20-35 swipes, like a person would.
+  let untilBreak = Math.round(between(20, 35));
 
   try {
     for (;;) {
@@ -161,7 +187,12 @@ export const startAutoSwipe = async () => {
       // Open the card like a person would: its full text holds the
       // lifestyle and "Looking for" lines the picks need. Close, then swipe.
       openCard(document);
-      await sleep(1200 + Math.random() * 1200);
+      await sleep(between(1200, 2400));
+      // Look at a photo or two first, as a person does (not every time).
+      for (let i = Math.floor(between(0, 3)); i > 0; i--) {
+        nextPhoto(document);
+        await sleep(between(700, 1500));
+      }
       const text = stackText(document);
       const signals = readCardSignals(document);
       closeCard(document);
@@ -172,7 +203,7 @@ export const startAutoSwipe = async () => {
         settings.boundaries,
         profile,
         {
-          card: parseCard(text),
+          card: { ...parseCard(text), verified: signals.verified },
           prefs: settings.prefs,
           intent: settings.intent,
           taste: settings.useTaste
@@ -187,13 +218,27 @@ export const startAutoSwipe = async () => {
           ? await aiLooksFake(text)
           : false;
       const direction = fake ? "pass" : decision.direction;
-      const label = fake ? "✗ fake (AI)" : decision.label;
+      // A top-fit card gets a Super Like: within the user's daily number,
+      // only while Tinder shows free ones left (never the paid upsell).
+      const star =
+        !fake &&
+        "star" in decision &&
+        decision.star &&
+        starredToday(activity) < settings.superLikes &&
+        (superLikesLeft(document) ?? 0) > 0 &&
+        superLike(document);
+      const label = fake ? "✗ fake (AI)" : star ? `★${decision.label.slice(1)}` : decision.label;
 
-      dispatchSwipe(document, direction);
-      await storage.logActivity(direction, label);
+      if (!star) dispatchSwipe(document, direction);
+      await storage.logActivity(star ? "superLike" : direction, label, "auto");
       await storage.setAutoSwipe({ status: "running", lastAction: label });
 
-      await sleep(2500 + Math.random() * 4000);
+      await sleep(between(2500, 6500));
+      if (--untilBreak <= 0) {
+        await storage.setAutoSwipe({ status: "running", lastAction: "☕" });
+        await sleep(between(60_000, 180_000));
+        untilBreak = Math.round(between(20, 35));
+      }
 
       const next = recsFingerprint(document);
       unchanged = next === fingerprint ? unchanged + 1 : 0;

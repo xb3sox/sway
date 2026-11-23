@@ -16,6 +16,7 @@ import {
   useT,
   useTinderPrefs,
 } from "~/modules/sway/lib/hooks";
+import { ASK_WAYS, askStats } from "~/modules/sway/lib/ask";
 import { learnStyle } from "~/modules/sway/lib/learn";
 import { storage } from "~/modules/sway/lib/storage";
 
@@ -172,6 +173,20 @@ export const WhoPicker = () => {
           on={prefs.needsBio}
           onChange={(needsBio) => set({ needsBio })}
         />
+        <Toggle
+          id="verified-only"
+          title={t("who.verifiedOnly")}
+          desc={t("who.verifiedOnlyDesc")}
+          on={prefs.verifiedOnly}
+          onChange={(verifiedOnly) => set({ verifiedOnly })}
+        />
+        <Toggle
+          id="active-only"
+          title={t("who.activeOnly")}
+          desc={t("who.activeOnlyDesc")}
+          on={prefs.activeOnly}
+          onChange={(activeOnly) => set({ activeOnly })}
+        />
       </Card>
       <span className="text-muted-foreground flex items-start gap-2 text-xs">
         <Icons.ShieldCheck className="text-success size-4 shrink-0" />
@@ -286,6 +301,63 @@ export const StylePicker = () => {
           desc={s === "mine" ? t("style.mineDesc") : undefined}
           onPick={() => patch({ tone: s })}
         />
+      ))}
+    </div>
+  );
+};
+
+/**
+ * How the user likes to take a chat further (date, number, Snapchat,
+ * Instagram), with how each went so far. Each chat still gets its own pick;
+ * this is the starting point. Handles are optional, offered when asking.
+ */
+export const AskPicker = () => {
+  const { t } = useT();
+  const { askWay, handles } = useSettings();
+  const conversations = useConversations();
+  const stats = askStats(conversations);
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        role="radiogroup"
+        aria-label={t("ask.title")}
+        className="grid grid-cols-2 gap-2"
+      >
+        {ASK_WAYS.map((way) => (
+          <Choice
+            key={way}
+            on={askWay === way}
+            title={t(`ask.${way}`)}
+            desc={
+              stats[way].asked
+                ? t("ask.stat", { yes: stats[way].yes, asked: stats[way].asked })
+                : undefined
+            }
+            onPick={() => patch({ askWay: way })}
+          />
+        ))}
+      </div>
+      {(["snapchat", "instagram"] as const).map((app) => (
+        <label key={app} className="flex flex-col gap-1.5">
+          <span className="text-muted-foreground text-xs">
+            {t(`ask.handle.${app}`)}
+          </span>
+          <Input
+            key={handles[app]}
+            defaultValue={handles[app]}
+            maxLength={40}
+            placeholder="@"
+            autoComplete="off"
+            onBlur={(e) => {
+              const next = e.target.value.trim();
+              if (next !== handles[app])
+                patch({ handles: { ...handles, [app]: next } });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+          />
+        </label>
       ))}
     </div>
   );

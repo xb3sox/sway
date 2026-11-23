@@ -112,6 +112,11 @@ import {
   Trash2,
   Utensils,
   Zap,
+  Camera,
+  Ghost,
+  Phone,
+  Rocket,
+  ScanSearch,
 } from "lucide-react";
 
 import { Icons as GlobalIcons } from "@workspace/ui/assets";
@@ -231,6 +236,11 @@ export const Icons = {
   Trash2,
   Utensils,
   Zap,
+  Camera,
+  Ghost,
+  Phone,
+  Rocket,
+  ScanSearch,
 };
 
 export type Icon = (typeof Icons)[keyof typeof Icons];

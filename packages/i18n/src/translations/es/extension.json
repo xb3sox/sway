@@ -224,7 +224,8 @@
     "sent": "Message sent to {{name}}",
     "followUp": "Followed up with {{name}}",
     "invite": "Invited {{name}} on a date",
-    "date": "Date confirmed with {{name}}"
+    "date": "Date confirmed with {{name}}",
+    "superLike": "Super Like a {{name}}"
   },
   "matches": {
     "count": "{{n}} new matches waiting for a first message",
@@ -381,7 +382,9 @@
       "me": "Yo",
       "safety": "Seguridad",
       "app": "App"
-    }
+    },
+    "superLikes": "Super Likes al día",
+    "superLikesDesc": "Solo para quien de verdad encaja contigo, y solo los gratis."
   },
   "inbox": {
     "scam": "Likely scam",
@@ -420,7 +423,11 @@
     "needsBio": "Tiene bio",
     "needsBioDesc": "Salta perfiles vacíos",
     "any": "Todos",
-    "fair": "Sin filtros de apariencia, cuerpo, raza o etnia."
+    "fair": "Sin filtros de apariencia, cuerpo, raza o etnia.",
+    "verifiedOnly": "Solo verificados",
+    "verifiedOnlyDesc": "Omite a quien no tenga la insignia azul de Tinder.",
+    "activeOnly": "Solo activos recientemente",
+    "activeOnlyDesc": "Omite a quien no ha entrado a Tinder últimamente."
   },
   "taste": {
     "title": "Tu tipo",
@@ -452,5 +459,37 @@
   "hubs": {
     "title": "Haz swipe donde está tu tipo",
     "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses. El swipe automático también funciona ahí."
+  },
+  "ask": {
+    "title": "Dar el siguiente paso",
+    "sub": "Hay quien responde a un plan y quien a un Snapchat. Elige tu forma habitual; SWAY sugiere la mejor para cada match.",
+    "date": "Invitar a salir",
+    "number": "Pedir número",
+    "snapchat": "Pedir Snapchat",
+    "instagram": "Pedir Instagram",
+    "suggested": "Petición sugerida",
+    "stat": "{{yes}} de {{asked}} dijeron que sí",
+    "why": {
+      "mentioned": "{{name}} lo mencionó",
+      "hesitant": "Aún no quiere quedar",
+      "works": "Lo que mejor te funciona",
+      "default": "Tu forma habitual"
+    },
+    "handle": {
+      "snapchat": "Tu Snapchat (opcional, se ofrece al pedir)",
+      "instagram": "Tu Instagram (opcional, se ofrece al pedir)"
+    }
+  },
+  "boost": {
+    "now": "Buen momento para un Boost",
+    "next": "Mejor momento para un Boost: {{when}}",
+    "learned": "Cuando más te escriben tus matches. Tú pulsas Boost en Tinder.",
+    "usual": "El pico habitual de Tinder, hasta que SWAY aprenda el tuyo. Tú pulsas Boost en Tinder."
+  },
+  "check": {
+    "since": "En Tinder desde {{when}}",
+    "fresh": "Cuenta nueva · {{count}} d, ten cuidado",
+    "photo": "Revisar foto",
+    "photoDesc": "Búsqueda inversa: ¿es la foto de otra persona?"
   }
 }

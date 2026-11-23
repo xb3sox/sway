@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+
+import { withTriage } from "./analyze";
+import { askStats, bestWay } from "./ask";
+
+import type { Conversation, Message } from "./storage";
+
+const chat = (
+  id: string,
+  theirs: string[],
+  extra: Partial<Conversation> = {},
+): Conversation => ({
+  matchId: id,
+  name: `M${id}`,
+  messages: theirs.flatMap((content): Message[] => [
+    { role: "me", content: "hey" },
+    { role: "them", content },
+  ]),
+  updatedAt: Number(id),
+  ...extra,
+});
+
+const asked = (way: "date" | "number" | "snapchat" | "instagram") => ({
+  askedFor: { way, at: 0 },
+});
+
+describe("bestWay", () => {
+  it("follows her hint first", () => {
+    const c = chat("1", ["i'm more on snap tbh"]);
+    expect(bestWay(c, [c], "date")).toEqual({
+      way: "snapchat",
+      why: "mentioned",
+    });
+  });
+
+  it("skips the date when she isn't ready to meet", () => {
+    const c = chat("1", ["let's get to know each other first"]);
+    expect(bestWay(c, [c], "date")).toEqual({
+      way: "snapchat",
+      why: "hesitant",
+    });
+  });
+
+  it("learns what works for the user after a few asks", () => {
+    const history = [
+      chat("2", ["sure"], asked("date")),
+      chat("3", ["maybe"], asked("date")),
+      chat("4", ["here: 0551234567"], asked("number")),
+      chat("5", ["0559876543 text me"], asked("number")),
+      chat("6", ["+966 55 111 2222"], asked("number")),
+    ];
+    const c = chat("1", ["haha that's fun"]);
+    expect(askStats(history).number).toEqual({ asked: 3, yes: 3 });
+    expect(bestWay(c, history, "date")).toEqual({
+      way: "number",
+      why: "works",
+    });
+  });
+
+  it("keeps the user's own choice without data", () => {
+    const c = chat("1", ["haha that's fun"]);
+    expect(bestWay(c, [c], "instagram")).toEqual({
+      way: "instagram",
+      why: "default",
+    });
+  });
+});
+
+describe("withTriage after an ask", () => {
+  it("doesn't flag the contact the user asked for", () => {
+    const reply = ["sure, add me on snap @sara.k"];
+    expect(withTriage(chat("1", reply)).flags).toEqual(["snapchat"]);
+    expect(withTriage(chat("1", reply, asked("snapchat"))).flags).toBeUndefined();
+  });
+
+  it("still flags anything else", () => {
+    const c = chat("1", ["join me on telegram @sara_k"], asked("snapchat"));
+    expect(withTriage(c).flags).toEqual(["telegram"]);
+  });
+});

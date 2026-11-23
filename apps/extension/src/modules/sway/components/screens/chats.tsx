@@ -7,7 +7,7 @@ import {
   EmptyState,
   Pill,
   Row,
-  Segmented,
+  FilterChips,
   ago,
   flagText,
   lastLine,
@@ -78,22 +78,25 @@ export const Chats = () => {
 
   return (
     <div className="flex flex-col gap-3">
-      <Segmented
+      <FilterChips
         label={t("tab.chats")}
         value={filter}
         onChange={setFilter}
         options={(Object.keys(FILTERS) as Filter[])
           .filter((f) => f === "all" || f === filter || count(f) > 0)
-          .map((f) => [
-            f,
-            <>
-              {f === "scam" ? <Icons.ShieldAlert /> : null}
-              {t(`chats.${f}`)}
-              {f !== "all" ? (
-                <span className="opacity-70">{count(f)}</span>
-              ) : null}
-            </>,
-          ])}
+          .map((f) => ({
+            value: f,
+            danger: f === "scam",
+            text: (
+              <>
+                {f === "scam" ? <Icons.ShieldAlert /> : null}
+                {t(`chats.${f}`)}
+                {f !== "all" ? (
+                  <span className="tabular-nums opacity-70">{count(f)}</span>
+                ) : null}
+              </>
+            ),
+          }))}
       />
       <div className="flex flex-col gap-2">
         {visible.map((c) => (

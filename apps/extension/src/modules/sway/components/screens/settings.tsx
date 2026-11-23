@@ -21,6 +21,7 @@ import {
   Segmented,
 } from "~/modules/sway/components/panel/kit";
 import {
+  AskPicker,
   Boundaries,
   GoalPicker,
   StyleNotes,
@@ -94,6 +95,12 @@ export const SettingsScreen = () => {
               {t("who.sub")}
             </span>
             <WhoPicker />
+          </Section>
+          <Section title={t("ask.title")}>
+            <span className="text-muted-foreground text-xs">
+              {t("ask.sub")}
+            </span>
+            <AskPicker />
           </Section>
           <Section title={t("prefs.boundaries")}>
             <Boundaries />
@@ -190,6 +197,26 @@ export const SettingsScreen = () => {
                     void storage.setSettings({ autoSwipeCap: Number(v) })
                   }
                   options={["25", "50", "100"].map((n) => [n, n])}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex flex-col">
+                  <span className="text-sm">{t("settings.superLikes")}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("settings.superLikesDesc")}
+                  </span>
+                </span>
+                <Segmented
+                  className="w-44 shrink-0"
+                  label={t("settings.superLikes")}
+                  value={String(settings.superLikes)}
+                  onChange={(v) =>
+                    void storage.setSettings({ superLikes: Number(v) })
+                  }
+                  options={["0", "1", "3"].map((n) => [
+                    n,
+                    n === "0" ? t("level.off") : n,
+                  ])}
                 />
               </div>
             </Card>

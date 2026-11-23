@@ -221,6 +221,49 @@ export const Pill = ({
 );
 
 /** One-of-n pills (filters, small choices). Hidden counts of 0 are the caller's call. */
+/**
+ * Filter chips that wrap to a new line instead of scrolling, so no filter
+ * is ever pushed out of sight. A "danger" chip (scams) reads red.
+ */
+export const FilterChips = <V extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: V;
+  options: Array<{ value: V; text: ReactNode; danger?: boolean }>;
+  onChange: (v: V) => void;
+  label: string;
+}) => (
+  <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+    {options.map((o) => {
+      const on = value === o.value;
+      return (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={on}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
+            on
+              ? o.danger
+                ? "border-destructive bg-destructive text-white"
+                : "border-primary bg-primary text-primary-foreground"
+              : o.danger
+                ? "border-destructive/40 text-destructive hover:bg-destructive/10"
+                : "text-muted-foreground hover:text-foreground hover:border-primary/60",
+          )}
+        >
+          {o.text}
+        </button>
+      );
+    })}
+  </div>
+);
+
 export const Segmented = <V extends string>({
   value,
   options,

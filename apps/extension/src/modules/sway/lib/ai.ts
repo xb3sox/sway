@@ -1,4 +1,4 @@
-import { detectFlags } from "./analyze";
+import { WAY_FLAG, detectFlags } from "./analyze";
 import {
   DIALECT_EXAMPLES,
   DIALECT_NAME,
@@ -10,6 +10,7 @@ import { authHeaders, chainOf, chat, listModels, postJson } from "./llm";
 import { baseUrlOf, isPreset } from "./providers";
 import { storage } from "./storage";
 
+import type { AskWay } from "./ask";
 import type { ChatLanguage, Dialect } from "./language";
 import type { PresetId } from "./providers";
 import type { Conversation, Insight, Settings } from "./storage";
@@ -350,7 +351,14 @@ export const humanize = (text: string) => {
     .trim();
 };
 
-export type DraftMode = "auto" | "date";
+export type DraftMode = "auto" | AskWay;
+
+/** How a contact ask names the thing it asks for. */
+const WAY_NAME = {
+  number: "phone number",
+  snapchat: "Snapchat",
+  instagram: "Instagram",
+} as const;
 
 const DAY_MS = 86_400_000;
 
@@ -411,7 +419,7 @@ export const draftFor = async (
   plan?: string,
   /** Three different options instead of one (the chat screen). */
   many = false,
-): Promise<{ text: string; kind?: "date"; options?: string[] }> => {
+): Promise<{ text: string; kind?: AskWay; options?: string[] }> => {
   let c = thread;
   // Opt-in: an opener may mention what their photo shows (described once, cached).
   if (
@@ -429,8 +437,13 @@ export const draftFor = async (
     if (photoNote) c = { ...c, photoNote };
   }
   const proposeDate =
-    mode === "date" || (c.triage?.category === "needs_reply" && dateReady(c));
-  const { locale } = await storage.getSettings();
+    mode === "date" ||
+    (mode === "auto" && c.triage?.category === "needs_reply" && dateReady(c));
+  // Asking for her number / Snapchat / Instagram: only that app may come up.
+  const contact = mode === "auto" || mode === "date" ? null : mode;
+  const allowed = contact ? WAY_FLAG[contact] : null;
+  const { locale, handles } = await storage.getSettings();
+  const own = contact && contact !== "number" ? handles[contact].trim() : "";
   // Her words decide the language; an opener follows the user's own.
   const language = detectLanguage(
     c.messages.filter((m) => m.role === "them").map((m) => m.content),
@@ -442,7 +455,9 @@ export const draftFor = async (
   const task =
     c.messages.length === 0
       ? `Draft ONE short, specific opener to ${c.name}, a new match. No generic "hey".`
-      : proposeDate
+      : contact
+        ? `Draft ONE short message to ${c.name} that answers their last message and casually asks for their ${WAY_NAME[contact]} to keep talking there${own ? ` (the user can share theirs too: ${own})` : ""}. Give one light reason, keep it low pressure, and make it easy to say no.`
+        : proposeDate
         ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
         : c.triage?.category === "stale"
           ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
@@ -464,7 +479,11 @@ export const draftFor = async (
           count === 3
             ? `${task.replace(/\bONE\b/, "THREE different versions of a")} Make them: ${ANGLES}`
             : task
-        } Use plain, everyday words like a real text message — no poetic metaphors. Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder. ${
+        } Use plain, everyday words like a real text message — no poetic metaphors. ${
+          contact
+            ? `Only the ${WAY_NAME[contact]} may come up: no other apps, links or money.`
+            : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder."
+        } ${
           count === 3
             ? 'Output only JSON: {"options": ["first", "second", "third"]}.'
             : "Output only the message text — no quotes, no explanation."
@@ -483,15 +502,21 @@ export const draftFor = async (
               language.lang === "ar"
                 ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
                 : ""
-            } as a direct answer to that. Keep the chat on Tinder: no phone numbers or other apps.`,
+            } as a direct answer to that. ${
+              contact
+                ? `In it, ask for their ${WAY_NAME[contact]}.`
+                : "Keep the chat on Tinder: no phone numbers or other apps."
+            }`,
       temperature: language.lang === "ar" ? 0.6 : 0.8,
       // Small on-device models write poor Arabic: try stronger ones first.
       arabic: language.lang === "ar",
       json: count === 3,
     });
   const ask = async () => cleanLine(await request(1));
+  // Off-app or risky words, except the one app the user chose to ask for.
+  const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
   const bad = (t: string) =>
-    !t || isSlop(t) || wrongLanguage(t, language) || detectFlags(t).length > 0;
+    !t || isSlop(t) || wrongLanguage(t, language) || risks(t).length > 0;
 
   // Options: one call for three angles; anything off is dropped, never shown.
   const options = many
@@ -512,12 +537,15 @@ export const draftFor = async (
     (await withoutSlop(ask, (t) => isSlop(t) || wrongLanguage(t, language)));
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
-  const risky = detectFlags(text);
+  const risky = risks(text);
   if (risky.length) console.warn("[sway] draft dropped:", risky, text);
   else if (!text) console.warn("[sway] no usable draft for", c.name);
   return {
     text: risky.length ? "" : text,
-    kind: proposeDate && c.messages.length > 0 ? "date" : undefined,
+    kind:
+      c.messages.length === 0
+        ? undefined
+        : (contact ?? (proposeDate ? "date" : undefined)),
     options: options.length > 1 ? options : undefined,
   };
 };

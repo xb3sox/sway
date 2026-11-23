@@ -29,6 +29,10 @@ export interface Preferences {
   kids: "any" | "wants" | "noKids";
   /** Skip empty profiles (no bio, no prompts). */
   needsBio: boolean;
+  /** Only people with Tinder's photo-verified badge. */
+  verifiedOnly: boolean;
+  /** Only people Tinder shows as "Recently Active" (real, reachable). */
+  activeOnly: boolean;
 }
 
 export const DEFAULT_PREFS: Preferences = {
@@ -37,6 +41,8 @@ export const DEFAULT_PREFS: Preferences = {
   drinking: "any",
   kids: "any",
   needsBio: false,
+  verifiedOnly: false,
+  activeOnly: false,
 };
 
 /** What an opened Tinder card says about the person (English UI). */
@@ -47,6 +53,10 @@ export interface CardInfo {
   drinking?: string;
   familyPlans?: string;
   hasBio: boolean;
+  /** Tinder shows "Recently Active" on the card. */
+  active?: boolean;
+  /** Photo-verified badge (read from the page, not the text). */
+  verified?: boolean;
 }
 
 /** Headings that end a card section. */
@@ -96,6 +106,7 @@ export const parseCard = (text: string): CardInfo => {
     smoking: after("Smoking"),
     drinking: after("Drinking"),
     familyPlans: after("Family Plans"),
+    active: lines.some((l) => /^recently active$/i.test(l)),
     hasBio: [
       "About me",
       "People would describe me as…",
@@ -144,6 +155,9 @@ export const misfit = (
     if (prefs.kids === "noKids" && wants) return "kids";
   }
   if (prefs.needsBio && !card.hasBio) return "bio";
+  // Opt-in picks: here a missing badge or line is the reason.
+  if (prefs.verifiedOnly && card.verified === false) return "unverified";
+  if (prefs.activeOnly && !card.active) return "inactive";
   return null;
 };
 

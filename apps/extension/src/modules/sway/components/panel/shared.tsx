@@ -27,6 +27,9 @@ export const openChat = (matchId?: string) => {
   void openTinder(matchId ? `/app/messages/${matchId}` : "/app/messages");
 };
 
+/** Opens the swipe stack (where Tinder's own Boost button is). */
+export const openSwipe = () => void openTinder("/app/recs");
+
 /** Opens the user's own tinder profile; the content script imports it. */
 export const openTinderProfile = () => void openTinder("/app/profile");
 
@@ -43,3 +46,9 @@ export const openHub = async (hub: string) => {
 
 /** Opens tinder's settings; the content script reads only the discovery fields. */
 export const openTinderSettings = () => void openTinder("/app/settings");
+
+/** Reverse image search (Google Lens) of a match's photo: is it someone else's? */
+export const checkPhoto = (photo: string) =>
+  void chrome.tabs.create({
+    url: `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(photo)}`,
+  });

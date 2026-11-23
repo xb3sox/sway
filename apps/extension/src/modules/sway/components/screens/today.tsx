@@ -4,6 +4,7 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { BoostTip } from "~/modules/sway/components/panel/boost";
 import { HubSuggestions } from "~/modules/sway/components/panel/hubs";
 import {
   Card,
@@ -84,6 +85,7 @@ export const Today = () => {
 
       <StatusCard />
       <ModePicker compact />
+      <BoostTip />
       <HubSuggestions />
 
       <div className="grid grid-cols-3 gap-2">
@@ -232,6 +234,7 @@ const StatusCard = () => {
 
 const KIND_ICONS: Record<ActivityKind, typeof Icons.Heart> = {
   like: Icons.Heart,
+  superLike: Icons.Star,
   pass: Icons.X,
   sent: Icons.Send,
   followUp: Icons.RotateCcw,

@@ -1,4 +1,5 @@
 import { draftFor, generateInsight } from "./ai";
+import { bestWay } from "./ask";
 import { dateReady } from "./learn";
 import { storage } from "./storage";
 import {
@@ -54,7 +55,7 @@ export const needsInsight = (c: Conversation) =>
  * learns about matches, then drafts every thread whose action is allowed.
  */
 export const autoDraftTick = async () => {
-  const [{ paused }, { actions }] = await Promise.all([
+  const [{ paused }, { actions, askWay }] = await Promise.all([
     storage.getAutomation(),
     storage.getSettings(),
   ]);
@@ -77,12 +78,14 @@ export const autoDraftTick = async () => {
     }));
   }
 
-  for (const c of (await storage.getConversations()).filter((x) =>
-    needsDraft(x, actions),
-  )) {
+  const fresh = await storage.getConversations();
+  for (const c of fresh.filter((x) => needsDraft(x, actions))) {
+    // Asking out: the way that suits this match (her hints, what worked).
     const { text, kind } = await draftFor(
       c,
-      actionFor(c) === "askOut" ? "date" : "auto",
+      actionFor(c) === "askOut"
+        ? bestWay(c, fresh, askWay).way
+        : "auto",
     );
     if (!text) return;
     await storage.setDraft(c.matchId, text, c.messages.length, kind);
@@ -157,8 +160,8 @@ export const sendTick = async (doc: Document) => {
     Date.now() - outbox.at < OUTBOX_TTL
       ? outbox.text
       : null;
-  // A date draft needs askOut permission, whatever made it.
-  const allowed = c?.draft?.kind === "date" ? "askOut" : action;
+  // A date or contact ask needs askOut permission, whatever made it.
+  const allowed = c?.draft?.kind ? "askOut" : action;
   const auto =
     allowed &&
     settings.actions[allowed] === "auto" &&

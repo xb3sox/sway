@@ -6,6 +6,7 @@ import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
 import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
+import type { AskWay } from "./ask";
 import type { Preferences, TinderPrefs } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
 import type { Signal, Taste, Trait } from "./taste";
@@ -77,6 +78,10 @@ export interface Settings {
   useTaste: boolean;
   /** The user's own notes on how drafts should sound; they override the learned style. */
   styleNotes: string;
+  /** How the user likes to take a chat further; SWAY suggests per match. */
+  askWay: AskWay;
+  /** The user's own handles, offered when asking for hers (optional). */
+  handles: { snapchat: string; instagram: string };
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
@@ -84,6 +89,8 @@ export interface Settings {
   actions: Actions;
   /** Max auto-swipes per day. */
   autoSwipeCap: number;
+  /** Super Likes auto-swipe may use per day on top-fit cards (0 = never). Free ones only. */
+  superLikes: number;
   /** Opt-in: a match's main photo informs openers (never judges looks). */
   usePhotos: boolean;
   /** Opt-in: goal, dates and activity (no names, no chats) sync to the account. */
@@ -160,7 +167,7 @@ export interface Conversation {
   draft?: {
     text: string;
     at: number;
-    kind?: "date";
+    kind?: AskWay;
     /** Other ways to say it (the chat screen offers all of them). */
     options?: string[];
   };
@@ -172,6 +179,8 @@ export interface Conversation {
     when?: string;
     place?: string;
   };
+  /** The user asked for a date or a contact (number, Snapchat, Instagram). */
+  askedFor?: { way: AskWay; at: number };
   /** The user reviewed the scam flags and marked the thread safe. */
   safe?: boolean;
   /** The user turned autopilot off for this thread. */
@@ -198,10 +207,13 @@ export const DEFAULT_SETTINGS: Settings = {
   prefs: DEFAULT_PREFS,
   useTaste: true,
   styleNotes: "",
+  askWay: "date",
+  handles: { snapchat: "", instagram: "" },
   boundaries: [],
   onboarded: false,
   actions: MODES.copilot,
   autoSwipeCap: 50,
+  superLikes: 0,
   usePhotos: false,
   cloudSync: false,
 };
@@ -220,6 +232,7 @@ export const DEFAULT_STATS: Stats = { disliked: [] };
 
 export type ActivityKind =
   | "like"
+  | "superLike"
   | "pass"
   | "sent"
   | "followUp"
@@ -287,8 +300,9 @@ export const toSnapshot = (
     )
     .sort((a, b) => b.at - a.at)
     .slice(0, 200),
+  // The dashboard counts a Super Like as a like (same API, no new kind).
   activity: activity.map(({ kind, at, via }) => ({
-    kind,
+    kind: kind === "superLike" ? ("like" as const) : kind,
     at,
     ...(via && { via }),
   })),
@@ -390,7 +404,7 @@ export const storage = {
     matchId: string,
     text: string,
     forMessageCount: number,
-    kind?: "date",
+    kind?: AskWay,
     options?: string[],
   ) =>
     storage.updateConversation(matchId, (c) =>
@@ -404,7 +418,8 @@ export const storage = {
     followUp: boolean,
     via: "panel" | "auto",
   ) => {
-    const invite = c.draft?.kind === "date";
+    const way = c.draft?.kind;
+    const invite = way === "date";
     await storage.logActivity(
       invite ? "invite" : followUp ? "followUp" : "sent",
       c.name,
@@ -413,6 +428,7 @@ export const storage = {
     await storage.updateConversation(c.matchId, (x) => ({
       ...x,
       followedUp: followUp || x.followedUp,
+      askedFor: way ? { way, at: Date.now() } : x.askedFor,
       date:
         invite && x.date?.stage !== "confirmed"
           ? { ...x.date, stage: "proposed", at: Date.now() }

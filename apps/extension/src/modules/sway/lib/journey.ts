@@ -56,8 +56,8 @@ export const insightsOf = (
   });
 
   return {
-    swiped: count("like", "pass"),
-    liked: count("like"),
+    swiped: count("like", "superLike", "pass"),
+    liked: count("like", "superLike"),
     sent: count("sent", "followUp", "invite"),
     dates: count("date"),
     perDay,
