@@ -1,0 +1,442 @@
+import { createContext, useContext, useState } from "react";
+
+import { cn } from "@workspace/ui";
+import { Button } from "@workspace/ui-web/button";
+/** Small shared pieces every screen uses: navigation, avatar, rows, pickers. */
+import { Icons } from "@workspace/ui-web/icons";
+
+import { useSwayFlags } from "~/modules/sway/lib/flags";
+import { useSettings, useT } from "~/modules/sway/lib/hooks";
+import { MODES, modeOf, storage } from "~/modules/sway/lib/storage";
+import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
+
+import type { ReactNode } from "react";
+import type { TranslationKey } from "~/modules/sway/lib/i18n";
+import type { Conversation, Mode } from "~/modules/sway/lib/storage";
+
+// ── Navigation: a tab plus at most one detail screen on top. ──────────────
+
+export type Tab = "today" | "matches" | "chats" | "dates" | "insights";
+export type Detail =
+  | { screen: "chat"; matchId: string }
+  | { screen: "plan"; matchId: string }
+  | { screen: "settings" };
+
+export interface Nav {
+  tab: Tab;
+  detail: Detail | null;
+  go: (tab: Tab) => void;
+  open: (detail: Detail) => void;
+  back: () => void;
+}
+
+export const NavContext = createContext<Nav | null>(null);
+export const useNav = () => useContext(NavContext)!;
+
+/** Detail screen header: back + title (+ optional right side). */
+export const ScreenHeader = ({
+  title,
+  right,
+}: {
+  title: ReactNode;
+  right?: ReactNode;
+}) => {
+  const { t } = useT();
+  const { back } = useNav();
+  return (
+    <div className="flex items-center gap-2 pb-3">
+      <Button
+        size="icon"
+        variant="ghost"
+        className="size-10 shrink-0"
+        onClick={back}
+        aria-label={t("common.back")}
+      >
+        <Icons.ArrowLeft className="rtl:rotate-180" />
+      </Button>
+      <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h2>
+      {right}
+    </div>
+  );
+};
+
+// ── Display bits. ───────────────────────────────────────────────────────
+
+/** Profile photo when tinder gave one, else the initial; scams get a shield. */
+export const Avatar = ({
+  name,
+  photo,
+  flagged,
+  className,
+}: {
+  name: string;
+  photo?: string;
+  flagged?: boolean;
+  className?: string;
+}) => {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
+        flagged
+          ? "bg-destructive/15 text-destructive"
+          : "bg-primary/20 text-primary",
+        className,
+      )}
+    >
+      {photo && !broken ? (
+        <img
+          src={photo}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+          className="size-full object-cover"
+        />
+      ) : flagged ? (
+        <Icons.ShieldAlert className="size-4" />
+      ) : (
+        name.slice(0, 1)
+      )}
+      {flagged && photo && !broken ? (
+        <Icons.ShieldAlert className="bg-destructive absolute -end-0.5 -bottom-0.5 size-4 rounded-full p-0.5 text-white" />
+      ) : null}
+    </span>
+  );
+};
+
+export const Section = ({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) => (
+  <section className={cn("flex flex-col gap-2", className)}>
+    {title ? (
+      <div className="flex items-center justify-between">
+        <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          {title}
+        </h3>
+        {action}
+      </div>
+    ) : null}
+    {children}
+  </section>
+);
+
+export const Card = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div className={cn("bg-card rounded-xl border p-3", className)} {...props} />
+);
+
+/** Never a blank screen: one line and (optionally) one way forward. */
+export const EmptyState = ({
+  icon,
+  text,
+  action,
+}: {
+  icon: ReactNode;
+  text: string;
+  action?: ReactNode;
+}) => (
+  <div className="text-muted-foreground flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-8 text-center text-sm">
+    <span className="text-primary [&>svg]:size-6">{icon}</span>
+    {text}
+    {action}
+  </div>
+);
+
+/** A tappable row: avatar, title, subtitle, right side, chevron. */
+export const Row = ({
+  name,
+  photo,
+  title,
+  subtitle,
+  right,
+  flagged,
+  onClick,
+}: {
+  name: string;
+  photo?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  right?: ReactNode;
+  flagged?: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={cn(
+      "bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors",
+      flagged && "border-destructive/40",
+    )}
+  >
+    <Avatar name={name} photo={photo} flagged={flagged} />
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="truncate text-sm font-medium">{title}</span>
+      {subtitle ? (
+        <span
+          className={cn(
+            "truncate text-xs",
+            flagged ? "text-destructive" : "text-muted-foreground",
+          )}
+        >
+          {subtitle}
+        </span>
+      ) : null}
+    </span>
+    {right}
+    <Icons.ChevronRight className="text-muted-foreground size-4 shrink-0 rtl:rotate-180" />
+  </button>
+);
+
+/** Small status pill. */
+export const Pill = ({
+  children,
+  tone = "muted",
+}: {
+  children: ReactNode;
+  tone?: "muted" | "primary" | "success" | "danger";
+}) => (
+  <span
+    className={cn(
+      "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium [&>svg]:size-3",
+      {
+        muted: "bg-muted text-muted-foreground",
+        primary: "bg-primary/20 text-primary",
+        success: "bg-success/15 text-success",
+        danger: "bg-destructive/15 text-destructive",
+      }[tone],
+    )}
+  >
+    {children}
+  </span>
+);
+
+/** One-of-n pills (filters, small choices). Hidden counts of 0 are the caller's call. */
+export const Segmented = <V extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  className,
+}: {
+  value: V;
+  options: Array<[V, ReactNode]>;
+  onChange: (v: V) => void;
+  label: string;
+  className?: string;
+}) => (
+  <div
+    role="radiogroup"
+    aria-label={label}
+    className={cn(
+      "bg-muted flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl p-1",
+      className,
+    )}
+  >
+    {options.map(([v, text]) => (
+      <button
+        key={v}
+        type="button"
+        role="radio"
+        aria-checked={value === v}
+        onClick={() => onChange(v)}
+        className={cn(
+          "flex min-h-8 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
+          value === v
+            ? "bg-primary text-primary-foreground shadow-sm"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        {text}
+      </button>
+    ))}
+  </div>
+);
+
+/** Inline "are you sure" for risky taps — no modal. */
+export const ConfirmInline = ({
+  text,
+  confirm,
+  onConfirm,
+  onCancel,
+}: {
+  text: string;
+  confirm: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) => {
+  const { t } = useT();
+  return (
+    <div
+      role="alert"
+      className="bg-destructive/10 flex items-center justify-between gap-2 rounded-xl px-3 py-2"
+    >
+      <span className="text-destructive flex items-center gap-1.5 text-xs">
+        <Icons.TriangleAlert className="size-3.5 shrink-0" /> {text}
+      </span>
+      <div className="flex shrink-0 gap-1">
+        <Button
+          size="icon"
+          variant="ghost"
+          className="size-8"
+          onClick={onCancel}
+          aria-label={t("common.cancel")}
+        >
+          <Icons.X />
+        </Button>
+        <Button size="sm" variant="destructive" onClick={onConfirm}>
+          {confirm}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// ── Mode picker: Autopilot / Copilot / Manual (presets of actions). ───────
+
+const MODE_ICONS = {
+  autopilot: Icons.Bot,
+  copilot: Icons.Zap,
+  manual: Icons.Hand,
+} as const;
+const MODE_ORDER: Mode[] = ["autopilot", "copilot", "manual"];
+
+/** Saves a mode preset and records the switch (mode name only). */
+const apply = (m: Mode) => {
+  void storage.setSettings({ actions: MODES[m] });
+  trackEvent(SwayEvent.MODE_CHANGED, { mode: m });
+};
+
+/** Big cards (first run, settings) or a compact 3-up strip (Today). */
+export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
+  const { t } = useT();
+  const { actions } = useSettings();
+  const { automation } = useSwayFlags();
+  const current = modeOf(actions);
+  const [confirm, setConfirm] = useState(false);
+  const modes = automation
+    ? MODE_ORDER
+    : MODE_ORDER.filter((m) => m !== "autopilot");
+
+  const pick = (m: Mode) => {
+    if (m === "autopilot" && current !== "autopilot") return setConfirm(true);
+    setConfirm(false);
+    apply(m);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        role="radiogroup"
+        aria-label={t("mode.label")}
+        className={cn(
+          compact
+            ? cn(
+                "bg-muted grid gap-1 rounded-xl p-1",
+                modes.length === 3 ? "grid-cols-3" : "grid-cols-2",
+              )
+            : "flex flex-col gap-2",
+        )}
+      >
+        {modes.map((m) => {
+          const Icon = MODE_ICONS[m];
+          const on = current === m;
+          return (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => pick(m)}
+              className={cn(
+                "flex items-center text-start transition-colors",
+                compact
+                  ? "flex-col gap-0.5 rounded-lg px-1 py-2 text-center text-xs"
+                  : "bg-card gap-3 rounded-xl border p-3",
+                on
+                  ? compact
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "border-primary bg-primary/10"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "shrink-0",
+                  compact ? "size-4" : "text-primary size-5",
+                )}
+              />
+              {compact ? (
+                <span className="font-medium">{t(`mode.${m}`)}</span>
+              ) : (
+                <>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-foreground flex items-center gap-2 text-sm font-medium">
+                      {t(`mode.${m}`)}
+                      {m === "copilot" ? (
+                        <Pill tone="primary">{t("mode.recommended")}</Pill>
+                      ) : null}
+                    </span>
+                    <span className="text-xs">{t(`mode.${m}Desc`)}</span>
+                  </span>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-4 shrink-0 rounded-full border-2",
+                      on
+                        ? "border-primary bg-primary"
+                        : "border-muted-foreground/50",
+                    )}
+                  />
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {current === "custom" && !confirm ? (
+        <p className="text-muted-foreground text-xs">{t("mode.custom")}</p>
+      ) : null}
+      {confirm ? (
+        <ConfirmInline
+          text={t("mode.autopilotWarn")}
+          confirm={t("mode.autopilotOn")}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => {
+            setConfirm(false);
+            apply("autopilot");
+          }}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+// ── Time. ───────────────────────────────────────────────────────────────
+
+/** "now", "5m", "3h", "2d" — compact, locale-neutral. */
+export const ago = (at: number, now = Date.now()) => {
+  const m = Math.round((now - at) / 60_000);
+  if (m < 1) return "now";
+  if (m < 60) return `${m}m`;
+  if (m < 60 * 24) return `${Math.round(m / 60)}h`;
+  return `${Math.round(m / 1440)}d`;
+};
+
+/** Last message line for a row ("You: …" for the user's own). */
+export const lastLine = (c: Conversation, you: string) => {
+  const last = c.messages.at(-1) ?? c.preview;
+  return last ? `${last.role === "me" ? `${you} ` : ""}${last.content}` : "";
+};
+
+export const flagText = (c: Conversation, t: (key: TranslationKey) => string) =>
+  (c.flags ?? []).map((f) => t(`flag.${f}` as TranslationKey)).join(" · ");

@@ -3,22 +3,22 @@ import { expect } from "@playwright/test";
 import { e2eUser } from "../constants";
 import { test } from "../fixtures/extension";
 import { LoginPage } from "../pages/login.page";
-import { PopupPage } from "../pages/popup.page";
+import { OptionsPage } from "../pages/options.page";
 
 test.describe.configure({ mode: "serial" });
 
-test("user can sign in from the popup via the web app", async ({
+test("user can sign in from the options page via the web app", async ({
   context,
-  popupPage,
+  optionsPage,
   extensionId,
 }) => {
-  const popup = new PopupPage(popupPage, extensionId);
+  const options = new OptionsPage(optionsPage, extensionId);
 
-  await popup.waitForReady();
-  await expect(popup.signInLink()).toBeVisible();
+  await options.waitForReady();
+  await expect(options.signInLink()).toBeVisible();
 
   const loginPagePromise = context.waitForEvent("page");
-  await popup.signInLink().click();
+  await options.signInLink().click();
 
   const loginPage = await loginPagePromise;
   const login = new LoginPage(loginPage);
@@ -28,6 +28,6 @@ test("user can sign in from the popup via the web app", async ({
   await login.waitForDashboard();
   await loginPage.close();
 
-  await popupPage.reload();
-  await expect(popup.userMenu()).toBeVisible({ timeout: 15_000 });
+  await optionsPage.reload();
+  await expect(options.userMenu()).toBeVisible({ timeout: 15_000 });
 });

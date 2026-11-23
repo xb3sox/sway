@@ -12,19 +12,18 @@ import { Header } from "~/modules/common/layout/header";
 import { Suspense } from "~/modules/common/suspense";
 import { Toaster } from "~/modules/common/toast";
 
-interface LayoutProps {
+interface ShellProps {
   readonly children: React.ReactNode;
   readonly loadingFallback?: React.ReactNode;
   readonly errorFallback?: React.ReactNode;
-  readonly className?: string;
 }
 
-export const Layout = ({
+/** Providers, theme, error + loading boundaries — no page chrome. */
+export const Shell = ({
   children,
-  className,
   loadingFallback,
   errorFallback,
-}: LayoutProps) => {
+}: ShellProps) => {
   const { data: theme } = useStorage(StorageKey.THEME);
 
   const isDark =
@@ -54,21 +53,33 @@ export const Layout = ({
           <ErrorBoundary fallback={errorFallback}>
             <Suspense fallback={loadingFallback}>
               <Toaster />
-              <div
-                className={cn(
-                  "mx-auto flex w-full max-w-7xl grow flex-col items-center justify-between gap-16 p-4",
-                  className,
-                )}
-              >
-                <Header />
-                {children}
-                <Footer />
-              </div>
+              {children}
             </Suspense>
           </ErrorBoundary>
         </div>
       </div>
     </Providers>
+  );
+};
+
+interface LayoutProps extends ShellProps {
+  readonly className?: string;
+}
+
+export const Layout = ({ children, className, ...props }: LayoutProps) => {
+  return (
+    <Shell {...props}>
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-7xl grow flex-col items-center justify-between gap-16 p-4",
+          className,
+        )}
+      >
+        <Header />
+        {children}
+        <Footer />
+      </div>
+    </Shell>
   );
 };
 

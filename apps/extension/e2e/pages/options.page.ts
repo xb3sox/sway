@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { e2eUser } from "../constants";
 
-export class PopupPage {
+export class OptionsPage {
   constructor(
     private readonly page: Page,
     private readonly extensionId: string,
@@ -13,7 +13,7 @@ export class PopupPage {
   }
 
   async open() {
-    await this.page.goto(`chrome-extension://${this.extensionId}/popup.html`);
+    await this.page.goto(`chrome-extension://${this.extensionId}/options.html`);
     await this.page.waitForLoadState("domcontentloaded");
   }
 

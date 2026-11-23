@@ -11,7 +11,7 @@ import { extensionBuildPath } from "../constants";
 interface ExtensionFixtures {
   context: BrowserContext;
   extensionId: string;
-  popupPage: Page;
+  optionsPage: Page;
 }
 
 interface StorageState {
@@ -87,11 +87,11 @@ export const test = base.extend<ExtensionFixtures>({
 
     await use(extensionId);
   },
-  popupPage: async ({ context, extensionId }, use) => {
-    const popup = await context.newPage();
-    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await popup.waitForLoadState("domcontentloaded");
-    await use(popup);
-    await popup.close();
+  optionsPage: async ({ context, extensionId }, use) => {
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options.html`);
+    await options.waitForLoadState("domcontentloaded");
+    await use(options);
+    await options.close();
   },
 });

@@ -1,12 +1,9 @@
-import { Layout, render } from "~/modules/common/layout/layout";
-import { Main } from "~/modules/common/main";
+import { render, Shell } from "~/modules/common/layout/layout";
+import { App } from "~/modules/sway/app";
 
-const SidePanel = () => {
-  return (
-    <Layout className="p-8">
-      <Main filename="app/sidepanel" />
-    </Layout>
-  );
-};
-
-render("root", <SidePanel />);
+render(
+  "root",
+  <Shell>
+    <App />
+  </Shell>,
+);

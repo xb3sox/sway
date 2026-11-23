@@ -60,10 +60,10 @@ Guide for AI agents working on the Turbostarter monorepo.
 apps/
   web/         Next.js App Router (src/app/[locale]/{(marketing),auth,dashboard,admin})
   mobile/      Expo Router (src/app/{(setup),dashboard}, src/modules/)
-  extension/   WXT + React (src/app/{background,content,popup,options,sidepanel,...})
+  extension/   SWAY: WXT + React side panel for Tinder (src/app/{background,content,options,sidepanel}, src/modules/sway/)
 
 packages/
-  api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,storage)
+  api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,storage,sway)
   auth/        @workspace/auth      Better Auth server + clients (src/client/{web,mobile}.ts)
   billing/     @workspace/billing   Shared + web (Stripe,LemonSqueezy,Polar) + mobile (RevenueCat,Superwall)
   flags/       @workspace/flags     OpenFeature helpers + flags-web / flags-mobile / flags-extension

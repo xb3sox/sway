@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useState } from "react";
+import { storage as browserStorage } from "wxt/utils/storage";
+
+import { useTranslation } from "@workspace/i18n";
+
+import { useLocale } from "~/lib/i18n";
+
+import { NAMESPACE, isRtl, toLocale } from "./i18n";
+import { storage } from "./storage";
+import {
+  DEFAULT_AUTO_SWIPE,
+  DEFAULT_AUTOMATION,
+  DEFAULT_SETTINGS,
+  KEYS,
+} from "./storage";
+
+import type { Locale } from "./i18n";
+import type {
+  AutomationState,
+  AutoSwipeState,
+  Conversation,
+  Goal,
+  Profile,
+  Activity,
+  Outbox,
+  Settings,
+} from "./storage";
+
+/** Subscribes to a stored value; objects are merged over their defaults. */
+function useWatch<T>(key: string, fallback: T): T {
+  const [value, setValue] = useState<T>(fallback);
+
+  useEffect(() => {
+    const apply = (raw: unknown) =>
+      setValue(
+        raw === undefined || raw === null
+          ? fallback
+          : fallback && typeof fallback === "object" && !Array.isArray(fallback)
+            ? { ...fallback, ...(raw as object) }
+            : (raw as T),
+      );
+
+    // A change event that lands first is newer than the initial read.
+    let changed = false;
+    void (async () => {
+      const raw = await browserStorage.getItem(`local:${key}`);
+      if (!changed) apply(raw);
+    })();
+
+    return browserStorage.watch(`local:${key}`, (raw) => {
+      changed = true;
+      apply(raw);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fallback is a module constant
+  }, [key]);
+
+  return value;
+}
+
+const NO_CONVERSATIONS: Conversation[] = [];
+
+export const useSettings = () =>
+  useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
+export const useGoal = () => useWatch<Goal | null>(KEYS.goal, null);
+export const useConversations = () =>
+  useWatch<Conversation[]>(KEYS.conversations, NO_CONVERSATIONS);
+export const useAutoSwipe = () =>
+  useWatch<AutoSwipeState>(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE);
+export const useAutomation = () =>
+  useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
+
+const NO_ACTIVITY: Activity[] = [];
+export const useActivity = () =>
+  useWatch<Activity[]>(KEYS.activity, NO_ACTIVITY);
+export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
+export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
+/** null = no AI call made yet; false = last call found no provider. */
+export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);
+/** The signed-in plan includes SWAY Cloud (mirrored by `useAccount`). */
+export const useCloudAi = () => useWatch<boolean>(KEYS.cloudAi, false);
+
+export const useT = () => {
+  const { t, i18n } = useTranslation(NAMESPACE);
+  const locale = toLocale(i18n.language);
+  return { t, locale, rtl: isRtl(locale) };
+};
+
+/**
+ * The extension-wide locale (shared cookie, same as the web app) is the
+ * source of truth; SWAY mirrors it into settings for the content script.
+ */
+export const useSetLocale = () => {
+  const { change } = useLocale();
+  return useCallback(
+    async (locale: Locale) => {
+      await change(locale);
+      await storage.setSettings({ locale });
+    },
+    [change],
+  );
+};
+
+/** Keeps `settings.locale` in step with the extension locale. */
+export const useLocaleMirror = () => {
+  const { locale } = useT();
+  const settings = useSettings();
+  useEffect(() => {
+    if (settings.locale !== locale) void storage.setSettings({ locale });
+  }, [locale, settings.locale]);
+};
+
+const isTinder = (url?: string) =>
+  /^https:\/\/([\w-]+\.)?tinder\.com\//.test(url ?? "");
+
+/**
+ * Is a tinder tab open in this browser? Automation runs there; without
+ * one SWAY is coaching-only. (Tab URLs are only visible for tinder — the
+ * host permission — so this needs no "tabs" permission.)
+ */
+export const useTinderOpen = () => {
+  const [open, setOpen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const check = () =>
+      void chrome.tabs
+        .query({ url: ["https://tinder.com/*", "https://*.tinder.com/*"] })
+        .then((tabs) => setOpen(tabs.some((tab) => isTinder(tab.url))));
+    check();
+    chrome.tabs.onUpdated.addListener(check);
+    chrome.tabs.onRemoved.addListener(check);
+    return () => {
+      chrome.tabs.onUpdated.removeListener(check);
+      chrome.tabs.onRemoved.removeListener(check);
+    };
+  }, []);
+
+  return open;
+};

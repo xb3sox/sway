@@ -1,0 +1,33 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+
+import { handle } from "@workspace/api/utils";
+
+import { api } from "~/lib/api";
+import { authClient } from "~/lib/auth";
+
+import { storage } from "./storage";
+
+/**
+ * The signed-in user and whether their plan includes SWAY Cloud. Mirrors the
+ * answer into storage so drafting (Tinder tab, background) can use it.
+ */
+export const useAccount = () => {
+  const session = authClient.useSession();
+  const user = session.data?.user ?? null;
+
+  const cloud = useQuery({
+    queryKey: ["sway", "cloud", user?.id],
+    queryFn: () => handle(api.sway.cloud.$get)(),
+    enabled: !!user,
+  });
+
+  const cloudAi = !!user && cloud.data?.cloudAi === true;
+  const isPending = session.isPending || (!!user && cloud.isPending);
+
+  useEffect(() => {
+    if (!isPending) void storage.setCloudAi(cloudAi);
+  }, [isPending, cloudAi]);
+
+  return { user, plan: cloud.data?.plan, cloudAi, isPending };
+};

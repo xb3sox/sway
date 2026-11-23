@@ -33,8 +33,22 @@ export default defineConfig({
     const site = URL.canParse(appConfig.url) ? new URL(appConfig.url) : null;
     return {
       name: appConfig.name,
-      permissions: ["storage", "cookies"],
-      host_permissions: site ? [`${site.protocol}//${site.hostname}/*`] : [],
+      description:
+        "Your AI dating companion: triage, drafts and match insights, local-first.",
+      permissions: ["storage", "cookies", "sidePanel"],
+      host_permissions: [
+        ...(site ? [`${site.protocol}//${site.hostname}/*`] : []),
+        "https://tinder.com/*",
+        "https://*.tinder.com/*",
+        // Match photos (Tinder CDN), read only for opt-in photo openers.
+        "https://images-ssl.gotndr1.com/*",
+        "http://localhost:11434/*",
+      ],
+      // Cloud AI endpoints the user configures: requested when settings are
+      // saved, not installed up front (least privilege).
+      optional_host_permissions: ["https://*/*"],
+      action: { default_title: `Open ${appConfig.name}` },
+      minimum_chrome_version: "116",
       browser_specific_settings: {
         gecko: {
           strict_min_version: "140.0",
@@ -54,6 +68,8 @@ export default defineConfig({
       port: 1234,
     },
   },
+  // Keep the tester zip name stable (the package is named "extension").
+  zip: { artifactTemplate: "sway-{{version}}-{{browser}}.zip" },
   srcDir: "src",
   entrypointsDir: "app",
   outDir: "build",

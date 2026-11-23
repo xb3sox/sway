@@ -13,8 +13,8 @@ export default defineEnv({
     VITE_PRODUCT_NAME: z.string(),
     VITE_SITE_URL: z.url(),
     VITE_DEFAULT_LOCALE: z.string().optional().default("en"),
-    VITE_THEME_MODE: z.enum(ThemeMode).optional().default(ThemeMode.SYSTEM),
-    VITE_THEME_COLOR: z.enum(ThemeColor).optional().default(ThemeColor.ORANGE),
+    VITE_THEME_MODE: z.enum(ThemeMode).optional().default(ThemeMode.DARK),
+    VITE_THEME_COLOR: z.enum(ThemeColor).optional().default(ThemeColor.VIOLET),
   },
   env: {
     ...import.meta.env,

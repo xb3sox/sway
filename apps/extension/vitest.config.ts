@@ -1,3 +1,8 @@
+import { mergeConfig } from "vitest/config";
+import { WxtVitest } from "wxt/testing/vitest-plugin";
+
 import baseConfig from "@workspace/vitest-config/base";
 
-export default baseConfig;
+export default mergeConfig(baseConfig, {
+  plugins: [WxtVitest()],
+});
