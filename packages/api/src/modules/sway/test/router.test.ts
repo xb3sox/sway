@@ -9,7 +9,8 @@ import type { BillingPlan } from "@workspace/billing";
 const mocks = vi.hoisted(() => ({
   user: null as { id: string } | null,
   plan: "free" as BillingPlan,
-  generateText: vi.fn<() => Promise<{ text: string }>>(),
+  generateText:
+    vi.fn<(options: { system: string }) => Promise<{ text: string }>>(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
 }));
 
@@ -102,6 +103,24 @@ describe("sway router", () => {
     const response = await draft();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ text: "hey" });
+  });
+
+  it("puts SWAY's own rules before the extension's prompt", async () => {
+    mocks.plan = "premium";
+    await draft();
+    const system = mocks.generateText.mock.calls[0]?.[0]?.system ?? "";
+    expect(system).toMatch(/^You write short replies/);
+    expect(system.endsWith("\n\ns")).toBe(true);
+  });
+
+  it("caps drafts per user", async () => {
+    const { overLimit } = await import("../router");
+    const now = 1_000_000;
+    for (let i = 0; i < 60; i++) expect(overLimit("cap", now + i)).toBe(false);
+    expect(overLimit("cap", now + 61)).toBe(true);
+    expect(overLimit("other", now + 61)).toBe(false);
+    // The burst window passes.
+    expect(overLimit("cap", now + 11 * 60_000)).toBe(false);
   });
 
   it("reports cloud access per plan", async () => {

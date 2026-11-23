@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { storage as browserStorage } from "wxt/utils/storage";
 
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -304,6 +305,7 @@ export const SettingsScreen = () => {
                 />
               </label>
             </Card>
+            <UsageConsent />
             {wipe ? (
               <ConfirmInline
                 text={t("settings.wipeWarn")}
@@ -324,5 +326,44 @@ export const SettingsScreen = () => {
         </TabsContent>
       </Tabs>
     </div>
+  );
+};
+
+/** Read by the analytics and crash-report packages: off until turned on. */
+const CONSENT_KEY = "local:telemetryConsent";
+
+/** Opt-in: anonymous counts and crash reports. Never names or chats. */
+const UsageConsent = () => {
+  const { t } = useT();
+  const [on, setOn] = useState(false);
+
+  useEffect(() => {
+    void browserStorage
+      .getItem<boolean>(CONSENT_KEY)
+      .then((v) => setOn(v === true));
+    return browserStorage.watch<boolean>(CONSENT_KEY, (v) => setOn(v === true));
+  }, []);
+
+  return (
+    <Card>
+      <label
+        htmlFor="usage-consent"
+        className="flex min-h-10 items-center justify-between gap-3"
+      >
+        <span className="flex flex-col">
+          <span className="text-sm font-medium">{t("settings.usage")}</span>
+          <span className="text-muted-foreground text-xs">
+            {t("settings.usageDesc")}
+          </span>
+        </span>
+        <Switch
+          id="usage-consent"
+          checked={on}
+          onCheckedChange={(value) =>
+            void browserStorage.setItem(CONSENT_KEY, value)
+          }
+        />
+      </label>
+    </Card>
   );
 };

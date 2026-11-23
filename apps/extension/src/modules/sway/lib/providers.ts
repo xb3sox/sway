@@ -142,6 +142,20 @@ export const DEFAULT_ORDER: Provider[] = [
   "cloud",
 ];
 
+/**
+ * Where an AI server may live: https anywhere, plain http only on this
+ * computer (Ollama, LM Studio). Keys and chats never travel unencrypted.
+ */
+export const isSafeAiUrl = (url: string) => {
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname } = new URL(url);
+  return (
+    protocol === "https:" ||
+    (protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(hostname))
+  );
+};
+
 export const baseUrlOf = (id: PresetId, config?: ProviderConfig) =>
   (config?.baseUrl || PRESETS[id].baseUrl).replace(/\/+$/, "");
 

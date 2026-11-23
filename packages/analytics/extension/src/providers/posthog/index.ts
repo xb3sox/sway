@@ -51,6 +51,9 @@ export const strategy = {
   },
   identify: (userId, traits) => {
     void (async () => {
+      if (!(await hasTechnicalAndInteractionConsent())) {
+        return;
+      }
       await init();
       posthog.identify(userId, traits);
     })();

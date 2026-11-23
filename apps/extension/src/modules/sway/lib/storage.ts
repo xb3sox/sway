@@ -323,8 +323,8 @@ export const toSnapshot = (
             {
               stage: c.date.stage,
               at: c.date.at,
+              // The time, never the place: where they meet stays on this device.
               ...(c.date.when && { when: c.date.when }),
-              ...(c.date.place && { place: c.date.place }),
             },
           ]
         : [],

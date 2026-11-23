@@ -26,6 +26,7 @@ import {
   PRESETS,
   PRESET_IDS,
   baseUrlOf,
+  isSafeAiUrl,
   isPreset,
 } from "~/modules/sway/lib/providers";
 import { storage } from "~/modules/sway/lib/storage";
@@ -72,12 +73,14 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     // One click grants every hosted provider's site (the prompt must start
     // inside the click). Local AIs don't wait for it; all run side by side.
     const hosted = shown.filter(isPreset);
-    const access = hosted.length
-      ? requestAccess(hosted.map((p) => urlOf(p, settings)))
-      : Promise.resolve(true);
+    const urls = [
+      ...hosted.map((p) => urlOf(p, settings)),
+      ...(shown.includes("ollama") ? [settings.ollamaUrl] : []),
+    ];
+    const access = urls.length ? requestAccess(urls) : Promise.resolve(true);
     await Promise.all(
       shown.map(async (p) => {
-        if (isPreset(p)) await access;
+        if (isPreset(p) || p === "ollama") await access;
         await test(p);
       }),
     );
@@ -185,7 +188,13 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
             result={results[p]}
             open={open === p}
             setUp={isSetUp(p, settings, cloudAi)}
-            accessUrl={isPreset(p) ? urlOf(p, settings) : undefined}
+            accessUrl={
+              isPreset(p)
+                ? urlOf(p, settings)
+                : p === "ollama"
+                  ? settings.ollamaUrl
+                  : undefined
+            }
             onToggle={() => setOpen(open === p ? null : p)}
             onTest={() => void test(p)}
           />
@@ -221,6 +230,10 @@ const AddProvider = ({
       </Button>
       {open ? (
         <div className="flex flex-col gap-2">
+          <span className="text-muted-foreground flex gap-1.5 text-xs">
+            <Icons.Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            {t("ai.hostedNote")}
+          </span>
           {(["free", "paid", "local"] as const).map((tier) => {
             const list = ids.filter((id) => PRESETS[id].tier === tier);
             return list.length ? (
@@ -490,7 +503,12 @@ const OllamaBody = () => {
         id="ollama-url"
         label={t("ai.serverUrl")}
         value={settings.ollamaUrl}
-        onSave={(ollamaUrl) => void storage.setSettings({ ollamaUrl })}
+        validate={isSafeAiUrl}
+        onSave={(url) => {
+          const ollamaUrl = url.replace(/\/+$/, "");
+          void storage.setSettings({ ollamaUrl });
+          void requestAccess([ollamaUrl]);
+        }}
       />
       <ModelPicker
         provider="ollama"
@@ -520,6 +538,7 @@ const PresetBody = ({ id }: { id: PresetId }) => {
           label={t("ai.serverUrl")}
           value={config.baseUrl ?? preset.baseUrl}
           placeholder="https://…/v1"
+          validate={isSafeAiUrl}
           onSave={(baseUrl) => {
             save({ baseUrl: baseUrl.replace(/\/+$/, "") });
             if (baseUrl) void requestAccess([baseUrl]);
@@ -656,6 +675,8 @@ interface FieldProps {
   onSave: (value: string) => void;
   type?: "text" | "password";
   placeholder?: string;
+  /** Rejects a value: not saved, and the field says why. */
+  validate?: (value: string) => boolean;
 }
 
 const FieldInput = ({
@@ -665,10 +686,17 @@ const FieldInput = ({
   onSave,
   type = "text",
   placeholder,
+  validate,
 }: FieldProps) => {
+  const { t } = useT();
   const [draft, setDraft] = useState(value);
+  const [invalid, setInvalid] = useState(false);
   const commit = () => {
-    if (draft.trim() !== value) onSave(draft.trim());
+    const next = draft.trim();
+    if (next === value) return setInvalid(false);
+    if (next && validate && !validate(next)) return setInvalid(true);
+    setInvalid(false);
+    onSave(next);
   };
   return (
     <div className="flex flex-col gap-1">
@@ -683,12 +711,23 @@ const FieldInput = ({
         spellCheck={false}
         value={draft}
         placeholder={placeholder}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? `${id}-error` : undefined}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") commit();
         }}
       />
+      {invalid ? (
+        <span
+          id={`${id}-error`}
+          role="alert"
+          className="text-destructive text-xs"
+        >
+          {t("ai.urlHttps")}
+        </span>
+      ) : null}
     </div>
   );
 };

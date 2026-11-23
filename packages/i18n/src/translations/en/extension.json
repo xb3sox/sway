@@ -37,7 +37,7 @@
     "serverUrl": "Server URL",
     "remove": "Remove",
     "download": "Download the model (one time)",
-    "cloudDesc": "Runs on SWAY's servers. Included in plans with SWAY Cloud AI.",
+    "cloudDesc": "Runs on SWAY's servers. Chat text is sent to write the reply and never stored. Included in plans with SWAY Cloud AI.",
     "ollamaHint": "Free and private on this computer. If it's blocked, start Ollama with OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
       "available": "Ready. Runs privately in this browser.",
@@ -61,7 +61,9 @@
       "unknown": "Didn't answer."
     },
     "noneHint": "Add one below, or check its key.",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "urlHttps": "Use an https:// address. Plain http works only for a server on this computer.",
+    "hostedNote": "An online AI gets the chat text and profile notes it writes for, under that company's privacy terms. Local AIs keep everything on this computer."
   },
   "tab": {
     "today": "Today",
@@ -399,7 +401,9 @@
       "app": "App"
     },
     "superLikes": "Super Likes a day",
-    "superLikesDesc": "Top matches only. Free ones only."
+    "superLikesDesc": "Top matches only. Free ones only.",
+    "usage": "Help improve SWAY",
+    "usageDesc": "Share anonymous usage counts and crash reports. Never names, chats or photos."
   },
   "inbox": {
     "scam": "Likely scam",

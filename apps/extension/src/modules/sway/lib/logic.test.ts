@@ -378,6 +378,17 @@ describe("dates + next move", () => {
 });
 
 describe("providers", () => {
+  it("allows https anywhere, plain http only on this computer", async () => {
+    const { isSafeAiUrl } = await import("./providers");
+    expect(isSafeAiUrl("https://api.example.com/v1")).toBe(true);
+    expect(isSafeAiUrl("http://localhost:11434")).toBe(true);
+    expect(isSafeAiUrl("http://127.0.0.1:1234/v1")).toBe(true);
+    expect(isSafeAiUrl("http://my-server.lan/v1")).toBe(false);
+    expect(isSafeAiUrl("http://localhost.evil.com/v1")).toBe(false);
+    expect(isSafeAiUrl("ftp://x")).toBe(false);
+    expect(isSafeAiUrl("not a url")).toBe(false);
+  });
+
   it("picks the newest model of the best family, never embeddings", async () => {
     const { pickModel } = await import("./providers");
     expect(
@@ -847,13 +858,15 @@ describe("toSnapshot", () => {
       [c],
       [{ kind: "date", name: "Sam", at: 5 }],
     );
+    // The place stays on the device.
     expect(snapshot.dates).toEqual([
-      { stage: "confirmed", at: 5, when: "Fri 8pm", place: "Cafe" },
+      { stage: "confirmed", at: 5, when: "Fri 8pm" },
     ]);
     expect(snapshot.activity).toEqual([{ kind: "date", at: 5 }]);
     const json = JSON.stringify(snapshot);
     expect(json).not.toContain("Sam");
     expect(json).not.toContain("dinner");
+    expect(json).not.toContain("Cafe");
     expect(json).not.toContain("m1");
   });
 });

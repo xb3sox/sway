@@ -17,8 +17,8 @@ export const AnalyticsProvider = ({
     }
 
     if (session.data?.user) {
-      const { id, email, name } = session.data.user;
-      identify(id, { email, name });
+      // The account id only: never email or name.
+      identify(session.data.user.id, {});
     } else {
       reset();
     }

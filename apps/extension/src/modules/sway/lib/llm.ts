@@ -1,5 +1,3 @@
-import { handle } from "@workspace/api/utils";
-
 import { api } from "~/lib/api";
 import { Message, sendMessage } from "~/lib/messaging";
 
@@ -7,6 +5,7 @@ import {
   PRESETS,
   aiError,
   baseUrlOf,
+  isSafeAiUrl,
   errorCode,
   isPreset,
   modelIds,
@@ -243,14 +242,17 @@ export async function runNetwork(
   const temperature = options.temperature ?? 0.8;
 
   if (provider === "cloud") {
-    try {
-      const { text } = await handle(api.sway.draft.$post)({
+    const response = await api.sway.draft
+      .$post({
         json: { system: options.system, prompt: options.prompt, temperature },
-      });
-      return text;
-    } catch (error) {
-      throw aiError(errorCode(error) === "offline" ? "offline" : "plan");
-    }
+      })
+      .catch(() => null);
+    if (!response) throw aiError("offline");
+    // Busy: SWAY Cloud's per-user cap, not the plan.
+    if (response.status === 429) throw aiError("rate");
+    if (!response.ok) throw aiError("plan");
+    const { text } = await response.json();
+    return text;
   }
 
   if (provider === "ollama") {
@@ -365,6 +367,8 @@ async function request(
   timeout: number,
   ollama: boolean,
 ) {
+  // Keys and chats never go over plain http to another computer.
+  if (!isSafeAiUrl(url)) throw aiError("setup");
   if (!(await hasAccess(url))) throw aiError("permission");
   let response: Response;
   try {

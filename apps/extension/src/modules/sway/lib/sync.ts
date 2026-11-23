@@ -23,6 +23,8 @@ export const useCloudSync = () => {
   const conversations = useConversations();
   const activity = useActivity();
   const wasOn = useRef(false);
+  /** Uploads and the delete run one after another, in order. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const enabled = cloudSync && !!user;
 
@@ -30,9 +32,11 @@ export const useCloudSync = () => {
     if (!enabled) return;
     wasOn.current = true;
     const timer = setTimeout(() => {
-      void handle(api.sway.sync.$put)({
-        json: toSnapshot(goal, conversations, activity),
-      }).catch((error: unknown) => logger.warn("[sway] sync failed", error));
+      queue.current = queue.current.then(() =>
+        handle(api.sway.sync.$put)({
+          json: toSnapshot(goal, conversations, activity),
+        }).catch((error: unknown) => logger.warn("[sway] sync failed", error)),
+      );
     }, DEBOUNCE);
     return () => clearTimeout(timer);
   }, [enabled, goal, conversations, activity]);
@@ -40,8 +44,11 @@ export const useCloudSync = () => {
   useEffect(() => {
     if (cloudSync || !user || !wasOn.current) return;
     wasOn.current = false;
-    void handle(api.sway.sync.$delete)().catch((error: unknown) =>
-      logger.warn("[sway] sync delete failed", error),
+    // After any upload still in flight, so the copy can't come back.
+    queue.current = queue.current.then(() =>
+      handle(api.sway.sync.$delete)().catch((error: unknown) =>
+        logger.warn("[sway] sync delete failed", error),
+      ),
     );
   }, [cloudSync, user]);
 };
