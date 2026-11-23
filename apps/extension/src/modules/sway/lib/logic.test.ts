@@ -377,18 +377,92 @@ describe("dates + next move", () => {
   });
 });
 
-describe("pickChatModel", () => {
-  it("prefers an installed instruct model and skips embeddings", async () => {
-    const { pickChatModel } = await import("./ai");
+describe("providers", () => {
+  it("picks the newest model of the best family, never embeddings", async () => {
+    const { pickModel } = await import("./providers");
     expect(
-      pickChatModel([
-        "qwen3-embedding:0.6b",
-        "qwen3.5:4b",
-        "qwen3:4b-instruct-2507-q4_K_M",
-        "qwen2.5:0.5b",
+      pickModel("gemini", [
+        "text-embedding-004",
+        "gemini-2.5-flash",
+        "gemini-3.8-flash",
+        "gemini-3.8-flash-image",
+        "gemini-3.8-pro",
       ]),
-    ).toBe("qwen3:4b-instruct-2507-q4_K_M");
-    expect(pickChatModel(["qwen3-embedding:0.6b"])).toBeUndefined();
+    ).toBe("gemini-3.8-flash");
+    expect(
+      pickModel("openai", [
+        "gpt-4o-mini",
+        "gpt-5.1-mini",
+        "gpt-5-mini",
+        "gpt-image-1",
+      ]),
+    ).toBe("gpt-5.1-mini");
+    expect(
+      pickModel("openrouter", [
+        "openai/gpt-5",
+        "meta-llama/llama-3.3-70b-instruct:free",
+      ]),
+    ).toBe("meta-llama/llama-3.3-70b-instruct:free");
+    expect(pickModel("groq", ["whisper-large-v3"])).toBe("");
+  });
+
+  it("reads model lists in every shape", async () => {
+    const { modelIds } = await import("./providers");
+    expect(modelIds({ data: [{ id: "models/gemini-3.8-flash" }] })).toEqual([
+      "gemini-3.8-flash",
+    ]);
+    expect(modelIds([{ id: "openai/gpt-5" }])).toEqual(["openai/gpt-5"]);
+    expect(modelIds({ models: [{ name: "qwen3:4b" }] })).toEqual(["qwen3:4b"]);
+  });
+
+  it("names why a provider failed", async () => {
+    const { statusCode } = await import("./providers");
+    expect(statusCode(401)).toBe("key");
+    expect(statusCode(403, true)).toBe("origin");
+    expect(statusCode(429)).toBe("rate");
+    expect(statusCode(404)).toBe("model");
+  });
+
+  it("moves the old single API key into its provider's slot", async () => {
+    const { migrateLegacyKey } = await import("./providers");
+    expect(
+      migrateLegacyKey(
+        {
+          openaiKey: "k",
+          openaiBaseUrl: "https://api.groq.com/openai/v1/",
+          openaiModel: "m",
+          aiProvider: "openai",
+        },
+        {},
+      ),
+    ).toEqual({
+      providers: { groq: { key: "k", model: "m" } },
+      aiProvider: "groq",
+    });
+    expect(
+      migrateLegacyKey(
+        { openaiKey: "k", openaiBaseUrl: "https://my.host/v1" },
+        {},
+      )?.providers.custom,
+    ).toEqual({ key: "k", model: "", baseUrl: "https://my.host/v1" });
+    expect(migrateLegacyKey({}, {})).toBeNull();
+  });
+
+  it("auto tries only set-up providers, in the user's order", async () => {
+    const { chainOf } = await import("./llm");
+    const { DEFAULT_SETTINGS, normalizeAi } = await import("./storage");
+    const settings = normalizeAi({
+      ...DEFAULT_SETTINGS,
+      providers: {
+        groq: { key: "k", model: "" },
+        gemini: { key: "", model: "" },
+      },
+    });
+    expect(chainOf(settings, false)).toEqual(["groq", "ollama", "builtin"]);
+    expect(chainOf(settings, true).at(-1)).toBe("cloud");
+    expect(chainOf({ ...settings, aiProvider: "gemini" }, false)).toEqual([
+      "gemini",
+    ]);
   });
 });
 

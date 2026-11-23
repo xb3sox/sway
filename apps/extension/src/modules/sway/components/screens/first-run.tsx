@@ -5,6 +5,7 @@ import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
 import {
   Card,
   ModePicker,
@@ -17,7 +18,6 @@ import {
   StylePicker,
 } from "~/modules/sway/components/panel/prefs";
 import {
-  AiSetup,
   GoalPicker,
   openChat,
   openTinderProfile,

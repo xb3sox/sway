@@ -1,89 +1,13 @@
-import { handle } from "@workspace/api/utils";
-
-import { api } from "~/lib/api";
-import { Message, sendMessage } from "~/lib/messaging";
-
 import { detectFlags } from "./analyze";
 import { dateReady, memoryPrompt } from "./learn";
+import { authHeaders, chainOf, chat, listModels, postJson } from "./llm";
+import { baseUrlOf, isPreset } from "./providers";
 import { storage } from "./storage";
 
-import type { Conversation, Insight, Provider, Settings } from "./storage";
+import type { PresetId } from "./providers";
+import type { Conversation, Insight, Settings } from "./storage";
 
-/**
- * AI chain: Ollama → OpenAI-compatible → Edge/Chrome built-in (strongest
- * configured model first; built-in is the free fallback). The user
- * picks "auto" (first that answers) or pins one provider. No canned
- * fallback: when nothing answers, chat() returns "" and callers show that
- * — a fake draft must never be stored or auto-sent.
- *
- * Where each provider runs:
- * - built-in (window.LanguageModel) exists only in windows — the side
- *   panel and the tinder content script — never in the service worker.
- * - network providers run in extension pages directly; content scripts
- *   proxy them through the background (tinder's page CORS/CSP would block
- *   the fetch, the background has the host permissions).
- */
-
-export interface ChatOptions {
-  system: string;
-  prompt: string;
-  temperature?: number;
-  /** Ask for a JSON object (Ollama enforces it; others follow the prompt). */
-  json?: boolean;
-}
-
-/** Network AI call proxied through the background (see `Message.AI_CHAT`). */
-export interface AiChatRequest extends ChatOptions {
-  provider: Exclude<Provider, "builtin">;
-}
-
-const isExtensionPage = () => location.protocol === "chrome-extension:";
-
-/** Background proxy limits — chat() trims to fit (oldest context goes first). */
-export const MAX_SYSTEM = 8_000;
-export const MAX_PROMPT = 24_000;
-/** Per-provider wait; covers a cold Ollama model load (~1 min on CPU). */
-const AI_TIMEOUT = 120_000;
-
-export const chat = async (input: ChatOptions): Promise<string> => {
-  const options = {
-    ...input,
-    system: input.system.slice(0, MAX_SYSTEM),
-    prompt: input.prompt.slice(-MAX_PROMPT),
-  };
-  const [settings, cloudAi] = await Promise.all([
-    storage.getSettings(),
-    storage.getCloudAi(),
-  ]);
-  const order: Provider[] =
-    settings.aiProvider === "auto"
-      ? // On-device first: fastest to answer, free, and nothing leaves the
-        // browser. SWAY Cloud last, and only on a plan that includes it.
-        ["builtin", "ollama", "openai", ...(cloudAi ? ["cloud" as const] : [])]
-      : [settings.aiProvider];
-
-  for (const provider of order) {
-    try {
-      const text =
-        provider === "builtin"
-          ? await runBuiltin(options)
-          : isExtensionPage()
-            ? await runNetwork(provider, options, settings)
-            : await proxy({ provider, ...options });
-
-      if (text.trim()) {
-        void storage.setAiOk(true);
-        return text.trim();
-      }
-      console.warn(`[sway] ${provider} answered empty`);
-    } catch (error) {
-      console.warn(`[sway] ${provider} unavailable`, error);
-    }
-  }
-
-  void storage.setAiOk(false);
-  return "";
-};
+export { chat } from "./llm";
 
 interface VisionModelApi {
   create: (options: { expectedInputs: Array<{ type: "image" }> }) => Promise<{
@@ -99,129 +23,6 @@ interface VisionModelApi {
   }>;
 }
 
-interface LanguageModelApi {
-  availability: () => Promise<string>;
-  create: (options: {
-    initialPrompts: Array<{ role: "system"; content: string }>;
-    temperature?: number;
-    topK?: number;
-  }) => Promise<{
-    prompt: (text: string) => Promise<string>;
-    destroy: () => void;
-  }>;
-}
-
-/** One fresh session per call — a shared session would leak context between threads. */
-async function runBuiltin(options: ChatOptions): Promise<string> {
-  const lm = (globalThis as { LanguageModel?: LanguageModelApi }).LanguageModel;
-
-  const availability = await lm?.availability();
-
-  // "downloadable"/"downloading": create() fetches the model (first use only,
-  // needs a user click — the panel's Test button). Background loops skip it.
-  if (
-    !lm ||
-    availability === "unavailable" ||
-    (availability !== "available" && !isExtensionPage())
-  ) {
-    throw new Error(`built-in AI ${availability ?? "missing"}`);
-  }
-
-  const session = await lm.create({
-    initialPrompts: [{ role: "system", content: options.system }],
-  });
-
-  try {
-    // On-device prompt has no timeout of its own and can hang; never wait forever.
-    return await Promise.race([
-      session.prompt(options.prompt),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("built-in AI timeout")), AI_TIMEOUT),
-      ),
-    ]);
-  } finally {
-    session.destroy();
-  }
-}
-
-function proxy(request: AiChatRequest): Promise<string> {
-  return sendMessage(Message.AI_CHAT, request);
-}
-
-/** Ollama / OpenAI-compatible call. Runs in the background or an extension page. */
-export async function runNetwork(
-  provider: Exclude<Provider, "builtin">,
-  options: ChatOptions,
-  settings: Settings,
-): Promise<string> {
-  const messages = [
-    { role: "system", content: options.system },
-    { role: "user", content: options.prompt },
-  ];
-  const temperature = options.temperature ?? 0.8;
-
-  if (provider === "cloud") {
-    const { text } = await handle(api.sway.draft.$post)({
-      json: { system: options.system, prompt: options.prompt, temperature },
-    });
-    return text;
-  }
-
-  if (provider === "ollama") {
-    const model = await ollamaModel(settings);
-    const data = await postJson<{ message?: { content?: string } }>(
-      `${settings.ollamaUrl}/api/chat`,
-      {},
-      // keep_alive: the model stays loaded between drafts (a cold load takes ~1 min).
-      {
-        model,
-        messages,
-        stream: false,
-        keep_alive: "30m",
-        options: { temperature },
-        ...(options.json ? { format: "json" } : {}),
-      },
-    );
-    return data.message?.content ?? "";
-  }
-
-  if (!settings.openaiKey) {
-    throw new Error("no openai key");
-  }
-
-  const data = await postJson<{
-    choices?: Array<{ message?: { content?: string } }>;
-  }>(
-    `${settings.openaiBaseUrl}/chat/completions`,
-    { Authorization: `Bearer ${settings.openaiKey}` },
-    { model: settings.openaiModel, messages, temperature },
-  );
-  return data.choices?.[0]?.message?.content ?? "";
-}
-
-/**
- * The configured Ollama model if installed; otherwise the first installed
- * chat model (embedding models skipped), saved so the user never types it.
- */
-async function ollamaModel(settings: Settings): Promise<string> {
-  const response = await fetch(`${settings.ollamaUrl}/api/tags`, {
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error(`ollama ${response.status}`);
-
-  const names =
-    (
-      (await response.json()) as { models?: Array<{ name: string }> }
-    ).models?.map((m) => m.name) ?? [];
-  if (names.includes(settings.ollamaModel)) return settings.ollamaModel;
-
-  const pick = pickChatModel(names);
-  if (!pick) throw new Error("ollama: no chat model installed");
-  await storage.setSettings({ ollamaModel: pick });
-  return pick;
-}
-
-/** Prefers instruct models, never embeddings. */
 /** Installed Ollama models that accept images (by family name). */
 export const pickVisionModel = (names: string[]) =>
   names.find((n) =>
@@ -255,10 +56,11 @@ const toBase64 = (blob: Blob) =>
  * Panel only (it has the photo CDN permission). "" when no AI can see images.
  */
 export const describePhoto = async (url: string): Promise<string> => {
-  if (!isExtensionPage()) return "";
-  const settings = await storage.getSettings();
-  const allow = (p: Provider) =>
-    settings.aiProvider === "auto" || settings.aiProvider === p;
+  if (location.protocol !== "chrome-extension:") return "";
+  const [settings, cloudAi] = await Promise.all([
+    storage.getSettings(),
+    storage.getCloudAi(),
+  ]);
   let blob: Blob;
   try {
     blob = await (
@@ -267,92 +69,94 @@ export const describePhoto = async (url: string): Promise<string> => {
   } catch {
     return "";
   }
-
-  const lm = (globalThis as { LanguageModel?: VisionModelApi }).LanguageModel;
-  if (allow("builtin") && lm) {
-    try {
-      const session = await lm.create({ expectedInputs: [{ type: "image" }] });
-      try {
-        const text = await session.prompt([
-          {
-            role: "user",
-            content: [
-              { type: "text", value: PHOTO_PROMPT },
-              { type: "image", value: blob },
-            ],
-          },
-        ]);
-        if (text.trim()) return photoNoteOf(text);
-      } finally {
-        session.destroy();
-      }
-    } catch {
-      // This device's built-in model can't see images: try the next one.
-    }
-  }
-
   const image = await toBase64(blob);
-  if (allow("ollama")) {
-    try {
-      const tags = (await (
-        await fetch(`${settings.ollamaUrl}/api/tags`, {
-          signal: AbortSignal.timeout(5000),
-        })
-      ).json()) as { models?: Array<{ name: string }> };
-      const model = pickVisionModel(tags.models?.map((m) => m.name) ?? []);
-      if (model) {
-        const data = await postJson<{ message?: { content?: string } }>(
-          `${settings.ollamaUrl}/api/chat`,
-          {},
-          {
-            model,
-            stream: false,
-            keep_alive: "30m",
-            // Thinking models (qwen3.5) spend the whole answer thinking: off.
-            think: false,
-            messages: [
-              { role: "user", content: PHOTO_PROMPT, images: [image] },
-            ],
-          },
-        );
-        if (data.message?.content?.trim())
-          return photoNoteOf(data.message.content);
-      }
-    } catch {
-      // Ollama down or no vision model.
-    }
-  }
 
-  if (allow("openai") && settings.openaiKey) {
+  // Same order as text; providers that can't see images are skipped.
+  for (const provider of chainOf(settings, cloudAi)) {
     try {
-      const data = await postJson<{
-        choices?: Array<{ message?: { content?: string } }>;
-      }>(
-        `${settings.openaiBaseUrl}/chat/completions`,
-        { Authorization: `Bearer ${settings.openaiKey}` },
-        {
-          model: settings.openaiModel,
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "text", text: PHOTO_PROMPT },
-                {
-                  type: "image_url",
-                  image_url: { url: `data:${blob.type};base64,${image}` },
-                },
-              ],
-            },
-          ],
-        },
-      );
-      const text = data.choices?.[0]?.message?.content ?? "";
+      const text =
+        provider === "builtin"
+          ? await builtinVision(blob)
+          : provider === "ollama"
+            ? await ollamaVision(settings, image)
+            : isPreset(provider)
+              ? await hostedVision(provider, settings, blob.type, image)
+              : "";
       if (text.trim()) return photoNoteOf(text);
     } catch {
-      // Model can't take images.
+      // This provider can't take images: try the next one.
     }
   }
   return "";
+};
+
+const builtinVision = async (blob: Blob) => {
+  const lm = (globalThis as { LanguageModel?: VisionModelApi }).LanguageModel;
+  if (!lm) return "";
+  const session = await lm.create({ expectedInputs: [{ type: "image" }] });
+  try {
+    return await session.prompt([
+      {
+        role: "user",
+        content: [
+          { type: "text", value: PHOTO_PROMPT },
+          { type: "image", value: blob },
+        ],
+      },
+    ]);
+  } finally {
+    session.destroy();
+  }
+};
+
+const ollamaVision = async (settings: Settings, image: string) => {
+  const model = pickVisionModel(await listModels("ollama", settings));
+  if (!model) return "";
+  const data = await postJson<{ message?: { content?: string } }>(
+    `${settings.ollamaUrl}/api/chat`,
+    {},
+    {
+      model,
+      stream: false,
+      keep_alive: "30m",
+      // Thinking models (qwen3.5) spend the whole answer thinking: off.
+      think: false,
+      messages: [{ role: "user", content: PHOTO_PROMPT, images: [image] }],
+    },
+  );
+  return data.message?.content ?? "";
+};
+
+const hostedVision = async (
+  provider: PresetId,
+  settings: Settings,
+  type: string,
+  image: string,
+) => {
+  const config = settings.providers[provider];
+  if (!config?.model) return "";
+  const data = await postJson<{
+    choices?: Array<{ message?: { content?: string } }>;
+  }>(
+    `${baseUrlOf(provider, config)}/chat/completions`,
+    authHeaders(provider, config.key),
+    {
+      model: config.model,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: PHOTO_PROMPT },
+            {
+              type: "image_url",
+              image_url: { url: `data:${type};base64,${image}` },
+            },
+          ],
+        },
+      ],
+    },
+  );
+  return data.choices?.[0]?.message?.content ?? "";
 };
 
 const PHOTO_BUDGET = 8000;
@@ -411,30 +215,6 @@ export const withoutSlop = async (ask: () => Promise<string>) => {
   const second = await ask();
   return isSlop(second) ? "" : second;
 };
-
-export const pickChatModel = (names: string[]) => {
-  const chat = names.filter((n) => !/embed/i.test(n));
-  return chat.find((n) => /instruct/i.test(n)) ?? chat[0];
-};
-
-async function postJson<T>(
-  url: string,
-  headers: Record<string, string>,
-  body: unknown,
-): Promise<T> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(AI_TIMEOUT),
-  });
-
-  if (!response.ok) {
-    throw new Error(`${new URL(url).host} ${response.status}`);
-  }
-
-  return (await response.json()) as T;
-}
 
 /**
  * Shared preamble: who the user is (imported profile), how they write

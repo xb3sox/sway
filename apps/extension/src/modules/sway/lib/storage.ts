@@ -2,13 +2,16 @@
 
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
+
+import type { PresetId, Provider, ProviderConfig } from "./providers";
+
+export type { Provider } from "./providers";
+
 export interface AutomationState {
   /** Master switch — pauses everything (drafts, swipes, sending). */
   paused: boolean;
 }
-
-/** cloud = SWAY Cloud (paid plan, runs on SWAY's API). */
-export type Provider = "builtin" | "ollama" | "openai" | "cloud";
 
 export type Mode = "manual" | "copilot" | "autopilot";
 
@@ -50,13 +53,14 @@ export const modeOf = (actions: Actions): Mode | "custom" =>
   ) ?? "custom";
 
 export interface Settings {
-  /** AI provider preference: auto tries built-in → ollama → openai. */
+  /** "auto" tries `aiOrder` (set-up providers only); or one pinned provider. */
   aiProvider: "auto" | Provider;
+  /** The user's fallback order for "auto". */
+  aiOrder: Provider[];
+  /** Hosted / LM Studio providers the user added, each with its own key. */
+  providers: Partial<Record<PresetId, ProviderConfig>>;
   ollamaUrl: string;
   ollamaModel: string;
-  openaiBaseUrl: string;
-  openaiKey: string;
-  openaiModel: string;
   locale: "en" | "ar";
   /** Chat style; "mine" = copy the user's own messages (learned). */
   tone: "mine" | "confident" | "friendly" | "witty" | "respectful";
@@ -167,10 +171,9 @@ export interface AutoSwipeState {
 export const DEFAULT_SETTINGS: Settings = {
   aiProvider: "auto",
   ollamaUrl: "http://localhost:11434",
-  ollamaModel: "qwen2.5:7b",
-  openaiBaseUrl: "https://api.openai.com/v1",
-  openaiKey: "",
-  openaiModel: "gpt-4o-mini",
+  ollamaModel: "",
+  aiOrder: DEFAULT_ORDER,
+  providers: {},
   locale: "en",
   tone: "mine",
   intent: "open",
@@ -309,7 +312,20 @@ export interface Opening {
 }
 
 export const storage = {
-  getSettings: () => getMerged(KEYS.settings, DEFAULT_SETTINGS),
+  getSettings: async () => {
+    const stored = await getMerged(KEYS.settings, DEFAULT_SETTINGS);
+    // 0.4 kept one OpenAI-compatible key: give it its own provider slot.
+    const moved = migrateLegacyKey(stored, stored.providers);
+    if (!moved) return normalizeAi(stored);
+    const settings: Settings = { ...stored, ...moved };
+    await set(
+      KEYS.settings,
+      Object.fromEntries(
+        Object.entries(settings).filter(([k]) => !LEGACY_KEYS.has(k)),
+      ),
+    );
+    return normalizeAi(settings);
+  },
   setSettings: (patch: Partial<Settings>) =>
     merge(KEYS.settings, patch, DEFAULT_SETTINGS),
   getGoal: () => get<Goal | null>(KEYS.goal, null),
@@ -485,4 +501,21 @@ export function serial<T>(fn: () => Promise<T>): Promise<T> {
   const run = queue.then(fn, fn);
   queue = run.catch(() => undefined);
   return run;
+}
+
+const LEGACY_KEYS = new Set(["openaiKey", "openaiBaseUrl", "openaiModel"]);
+
+/** Providers added in later versions join the end of a saved order; a pin
+ * to a provider that no longer exists falls back to auto. */
+export function normalizeAi(settings: Settings): Settings {
+  const order = [
+    ...settings.aiOrder.filter((p) => DEFAULT_ORDER.includes(p)),
+    ...DEFAULT_ORDER.filter((p) => !settings.aiOrder.includes(p)),
+  ];
+  const pinned =
+    settings.aiProvider === "auto" ||
+    DEFAULT_ORDER.includes(settings.aiProvider)
+      ? settings.aiProvider
+      : "auto";
+  return { ...settings, aiOrder: order, aiProvider: pinned };
 }

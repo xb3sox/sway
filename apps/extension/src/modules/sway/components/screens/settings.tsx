@@ -5,6 +5,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Switch } from "@workspace/ui-web/switch";
 
 import { AccountCard } from "~/modules/sway/components/panel/account";
+import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
 import {
   Card,
   ConfirmInline,
@@ -19,7 +20,6 @@ import {
   StylePicker,
 } from "~/modules/sway/components/panel/prefs";
 import {
-  AiSetup,
   GoalPicker,
   openTinderProfile,
 } from "~/modules/sway/components/panel/shared";

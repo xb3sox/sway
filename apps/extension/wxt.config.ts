@@ -46,7 +46,12 @@ export default defineConfig({
       ],
       // Cloud AI endpoints the user configures: requested when settings are
       // saved, not installed up front (least privilege).
-      optional_host_permissions: ["https://*/*"],
+      // Hosted AI providers and local servers (LM Studio), asked one site at a time.
+      optional_host_permissions: [
+        "https://*/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+      ],
       action: { default_title: `Open ${appConfig.name}` },
       minimum_chrome_version: "116",
       browser_specific_settings: {

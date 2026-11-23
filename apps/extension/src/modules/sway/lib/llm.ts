@@ -1,0 +1,404 @@
+import { handle } from "@workspace/api/utils";
+
+import { api } from "~/lib/api";
+import { Message, sendMessage } from "~/lib/messaging";
+
+import {
+  PRESETS,
+  aiError,
+  baseUrlOf,
+  errorCode,
+  isPreset,
+  modelIds,
+  pickModel,
+  statusCode,
+} from "./providers";
+import { storage } from "./storage";
+
+import type { AiErrorCode, PresetId, Provider } from "./providers";
+import type { Settings } from "./storage";
+
+/**
+ * The AI chain. "auto" tries the user's order, skipping providers that
+ * aren't set up; a pin tries only that one. No canned fallback: when
+ * nothing answers, chat() returns "" and callers say so. A fake draft
+ * must never be stored or auto-sent.
+ *
+ * Where each provider runs:
+ * - built-in (window.LanguageModel) exists only in windows (the side
+ *   panel and the tinder content script), never in the service worker.
+ * - network providers run in extension pages directly; content scripts
+ *   proxy them through the background (tinder's CSP blocks the fetch,
+ *   the background holds the host permissions).
+ */
+
+export interface ChatOptions {
+  system: string;
+  prompt: string;
+  temperature?: number;
+  /** Ask for a JSON object (Ollama enforces it; others follow the prompt). */
+  json?: boolean;
+}
+
+/** Network AI call proxied through the background (see `Message.AI_CHAT`). */
+export interface AiChatRequest extends ChatOptions {
+  provider: Exclude<Provider, "builtin">;
+}
+
+/** Background proxy limits: chat() trims to fit (oldest context goes first). */
+export const MAX_SYSTEM = 8_000;
+export const MAX_PROMPT = 24_000;
+/** Per-provider wait; covers a cold Ollama model load (~1 min on CPU). */
+const AI_TIMEOUT = 120_000;
+const TEST_TIMEOUT = 45_000;
+
+const isExtensionPage = () => location.protocol === "chrome-extension:";
+
+/** A provider the auto chain may try: hosted ones need a key (local ones a URL). */
+export const isSetUp = (
+  p: Provider,
+  settings: Settings,
+  cloudAi: boolean,
+): boolean => {
+  if (p === "builtin" || p === "ollama") return true;
+  if (p === "cloud") return cloudAi;
+  const config = settings.providers[p];
+  if (!config) return false;
+  if (p === "custom") return Boolean(config.baseUrl && config.key);
+  return PRESETS[p].tier === "local" || Boolean(config.key);
+};
+
+/** What chat() will try, in order. */
+export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
+  settings.aiProvider === "auto"
+    ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
+    : [settings.aiProvider];
+
+export const chat = async (input: ChatOptions): Promise<string> => {
+  const options = {
+    ...input,
+    system: input.system.slice(0, MAX_SYSTEM),
+    prompt: input.prompt.slice(-MAX_PROMPT),
+  };
+  const [settings, cloudAi] = await Promise.all([
+    storage.getSettings(),
+    storage.getCloudAi(),
+  ]);
+
+  for (const provider of chainOf(settings, cloudAi)) {
+    try {
+      const text = await callProvider(provider, options, settings);
+      if (text.trim()) {
+        void storage.setAiOk(true);
+        return text.trim();
+      }
+      console.warn(`[sway] ${provider} answered empty`);
+    } catch (error) {
+      console.warn(`[sway] ${provider} unavailable:`, errorCode(error), error);
+    }
+  }
+
+  void storage.setAiOk(false);
+  return "";
+};
+
+const callProvider = (
+  provider: Provider,
+  options: ChatOptions,
+  settings: Settings,
+  timeout = AI_TIMEOUT,
+): Promise<string> =>
+  provider === "builtin"
+    ? runBuiltin(options, timeout)
+    : isExtensionPage()
+      ? runNetwork(provider, options, settings, timeout)
+      : sendMessage(Message.AI_CHAT, { provider, ...options });
+
+export type TestResult =
+  | { ok: true; ms: number; model?: string }
+  | { ok: false; code: AiErrorCode };
+
+/** One provider, on its own: does it answer, how fast, or why not. Panel only. */
+export const testProvider = async (provider: Provider): Promise<TestResult> => {
+  const started = Date.now();
+  try {
+    const settings = await storage.getSettings();
+    const text = await callProvider(
+      provider,
+      {
+        system: "Reply with the single word OK.",
+        prompt: "ping",
+        temperature: 0,
+      },
+      settings,
+      TEST_TIMEOUT,
+    );
+    if (!text.trim()) return { ok: false, code: "empty" };
+    const after = await storage.getSettings();
+    return {
+      ok: true,
+      ms: Date.now() - started,
+      model:
+        provider === "ollama"
+          ? after.ollamaModel
+          : isPreset(provider)
+            ? after.providers[provider]?.model
+            : undefined,
+    };
+  } catch (error) {
+    return { ok: false, code: errorCode(error) };
+  }
+};
+
+interface LanguageModelApi {
+  availability: () => Promise<string>;
+  create: (options: {
+    initialPrompts?: Array<{ role: "system"; content: string }>;
+    monitor?: (m: EventTarget) => void;
+  }) => Promise<{
+    prompt: (text: string) => Promise<string>;
+    destroy: () => void;
+  }>;
+}
+
+const languageModel = () =>
+  (globalThis as { LanguageModel?: LanguageModelApi }).LanguageModel;
+
+export type BuiltinStatus =
+  | "available"
+  | "downloadable"
+  | "downloading"
+  | "unavailable";
+
+/** Chrome/Edge on-device model: ready, needs a one-time download, or absent. */
+export const builtinStatus = async (): Promise<BuiltinStatus> => {
+  const lm = languageModel();
+  if (!lm) return "unavailable";
+  try {
+    const status = await lm.availability();
+    return status === "available" ||
+      status === "downloadable" ||
+      status === "downloading"
+      ? status
+      : "unavailable";
+  } catch {
+    return "unavailable";
+  }
+};
+
+/** Starts the one-time model download (needs the user's click). */
+export const downloadBuiltin = async () => {
+  const session = await languageModel()?.create({});
+  session?.destroy();
+};
+
+/** One fresh session per call: a shared session would leak context between threads. */
+async function runBuiltin(
+  options: ChatOptions,
+  timeout: number,
+): Promise<string> {
+  const status = await builtinStatus();
+  // Not downloaded yet: background loops never start a download on their own.
+  if (status === "unavailable") throw aiError("unavailable");
+  if (status !== "available") throw aiError("download");
+
+  const session = await languageModel()!.create({
+    initialPrompts: [{ role: "system", content: options.system }],
+  });
+  try {
+    // On-device prompt has no timeout of its own and can hang.
+    return await Promise.race([
+      session.prompt(options.prompt),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(aiError("timeout")), timeout),
+      ),
+    ]);
+  } finally {
+    session.destroy();
+  }
+}
+
+/** Ollama / hosted / SWAY Cloud call. Runs in the background or an extension page. */
+export async function runNetwork(
+  provider: Exclude<Provider, "builtin">,
+  options: ChatOptions,
+  settings: Settings,
+  timeout = AI_TIMEOUT,
+): Promise<string> {
+  const messages = [
+    { role: "system", content: options.system },
+    { role: "user", content: options.prompt },
+  ];
+  const temperature = options.temperature ?? 0.8;
+
+  if (provider === "cloud") {
+    try {
+      const { text } = await handle(api.sway.draft.$post)({
+        json: { system: options.system, prompt: options.prompt, temperature },
+      });
+      return text;
+    } catch (error) {
+      throw aiError(errorCode(error) === "offline" ? "offline" : "plan");
+    }
+  }
+
+  if (provider === "ollama") {
+    const model = await ollamaModel(settings);
+    const data = await postJson<{ message?: { content?: string } }>(
+      `${settings.ollamaUrl}/api/chat`,
+      {},
+      {
+        model,
+        messages,
+        stream: false,
+        // The model stays loaded between drafts (a cold load takes ~1 min).
+        keep_alive: "30m",
+        options: { temperature },
+        ...(options.json ? { format: "json" } : {}),
+      },
+      timeout,
+      true,
+    );
+    return data.message?.content ?? "";
+  }
+
+  const config = settings.providers[provider];
+  if (!config) throw aiError("setup");
+  const base = baseUrlOf(provider, config);
+  if (!base) throw aiError("setup");
+  const model = config.model || (await pickAndSaveModel(provider, settings));
+  const data = await postJson<{
+    choices?: Array<{ message?: { content?: string } }>;
+  }>(
+    `${base}/chat/completions`,
+    authHeaders(provider, config.key),
+    { model, messages, temperature },
+    timeout,
+  );
+  return data.choices?.[0]?.message?.content ?? "";
+}
+
+export const authHeaders = (
+  provider: PresetId,
+  key: string,
+): Record<string, string> =>
+  !key
+    ? {}
+    : provider === "anthropic"
+      ? {
+          Authorization: `Bearer ${key}`,
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+        }
+      : { Authorization: `Bearer ${key}` };
+
+/** Chat models a provider offers, best first is up to the caller. */
+export const listModels = async (
+  provider: "ollama" | PresetId,
+  settings: Settings,
+): Promise<string[]> => {
+  if (provider === "ollama") {
+    const body = await getJson(`${settings.ollamaUrl}/api/tags`, {}, true);
+    return modelIds(body).filter((n) => !/embed/i.test(n));
+  }
+  const config = settings.providers[provider];
+  const base = baseUrlOf(provider, config);
+  if (!base) throw aiError("setup");
+  const body = await getJson(
+    PRESETS[provider].modelsUrl ?? `${base}/models`,
+    authHeaders(provider, config?.key ?? ""),
+  );
+  return modelIds(body);
+};
+
+/** First use of a provider: pick its best chat model and remember it. */
+async function pickAndSaveModel(
+  provider: PresetId,
+  settings: Settings,
+): Promise<string> {
+  const model = pickModel(provider, await listModels(provider, settings));
+  if (!model) throw aiError("model");
+  const fresh = await storage.getSettings();
+  const config = fresh.providers[provider];
+  if (config)
+    await storage.setSettings({
+      providers: { ...fresh.providers, [provider]: { ...config, model } },
+    });
+  return model;
+}
+
+/** The chosen Ollama model if set; otherwise the best installed one, saved. */
+async function ollamaModel(settings: Settings): Promise<string> {
+  if (settings.ollamaModel) return settings.ollamaModel;
+  const names = await listModels("ollama", settings);
+  const pick = names.find((n) => /instruct/i.test(n)) ?? names[0];
+  if (!pick) throw aiError("model", "ollama: no chat model installed");
+  await storage.setSettings({ ollamaModel: pick });
+  return pick;
+}
+
+/** Website access the user granted (hosted providers are optional permissions). */
+export const originOf = (url: string) => `${new URL(url).origin}/*`;
+
+const hasAccess = async (url: string) => {
+  try {
+    return await chrome.permissions.contains({ origins: [originOf(url)] });
+  } catch {
+    return true; // no permissions API here: let the fetch decide
+  }
+};
+
+async function request(
+  url: string,
+  init: RequestInit,
+  timeout: number,
+  ollama: boolean,
+) {
+  if (!(await hasAccess(url))) throw aiError("permission");
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...init,
+      signal: AbortSignal.timeout(timeout),
+    });
+  } catch (error) {
+    throw aiError(errorCode(error));
+  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    // Hosts name a missing model in a 400/404 body; a bad key is 401/403.
+    throw aiError(
+      statusCode(response.status, ollama),
+      `${new URL(url).host} ${response.status} ${detail.slice(0, 200)}`,
+    );
+  }
+  const body: unknown = await response.json();
+  return body;
+}
+
+const getJson = (
+  url: string,
+  headers: Record<string, string>,
+  ollama = false,
+) => request(url, { headers }, 15_000, ollama);
+
+async function postJson<T>(
+  url: string,
+  headers: Record<string, string>,
+  body: unknown,
+  timeout = AI_TIMEOUT,
+  ollama = false,
+): Promise<T> {
+  return (await request(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    },
+    timeout,
+    ollama,
+  )) as T;
+}
+
+export { postJson };

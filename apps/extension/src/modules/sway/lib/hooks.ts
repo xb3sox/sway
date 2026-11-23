@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import { useTranslation } from "@workspace/i18n";
@@ -12,6 +12,7 @@ import {
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
   KEYS,
+  normalizeAi,
 } from "./storage";
 
 import type { Locale } from "./i18n";
@@ -59,8 +60,18 @@ function useWatch<T>(key: string, fallback: T): T {
 
 const NO_CONVERSATIONS: Conversation[] = [];
 
-export const useSettings = () =>
-  useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
+let migrated = false;
+
+/** Settings as the AI chain sees them (provider order filled in). */
+export const useSettings = () => {
+  const raw = useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
+  useEffect(() => {
+    // One read runs the stored-settings migration (old single API key).
+    if (!migrated) void storage.getSettings();
+    migrated = true;
+  }, []);
+  return useMemo(() => normalizeAi(raw), [raw]);
+};
 export const useGoal = () => useWatch<Goal | null>(KEYS.goal, null);
 export const useConversations = () =>
   useWatch<Conversation[]>(KEYS.conversations, NO_CONVERSATIONS);

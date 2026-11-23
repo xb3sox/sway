@@ -1,6 +1,6 @@
 import { defineExtensionMessaging } from "@webext-core/messaging";
 
-import type { AiChatRequest } from "~/modules/sway/lib/ai";
+import type { AiChatRequest } from "~/modules/sway/lib/llm";
 
 export const Message = {
   /** Content script → background: network AI call (tinder's CSP blocks it). */

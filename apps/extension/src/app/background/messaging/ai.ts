@@ -2,11 +2,16 @@ import { browser } from "wxt/browser";
 import { z } from "zod";
 
 import { Message, onMessage } from "~/lib/messaging";
-import { MAX_PROMPT, MAX_SYSTEM, runNetwork } from "~/modules/sway/lib/ai";
+import { MAX_PROMPT, MAX_SYSTEM, runNetwork } from "~/modules/sway/lib/llm";
+import { DEFAULT_ORDER } from "~/modules/sway/lib/providers";
 import { storage } from "~/modules/sway/lib/storage";
 
+import type { Provider } from "~/modules/sway/lib/providers";
+
 const aiChatRequest = z.object({
-  provider: z.enum(["ollama", "openai", "cloud"]),
+  provider: z.custom<Exclude<Provider, "builtin">>((p) =>
+    DEFAULT_ORDER.some((o) => o === p && o !== "builtin"),
+  ),
   system: z.string().min(1).max(MAX_SYSTEM),
   prompt: z.string().min(1).max(MAX_PROMPT),
   temperature: z.number().min(0).max(2).optional(),
