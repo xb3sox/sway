@@ -24,6 +24,7 @@ import {
   Boundaries,
   GoalPicker,
   StylePicker,
+  WhoPicker,
 } from "~/modules/sway/components/panel/prefs";
 import { openTinderProfile } from "~/modules/sway/components/panel/shared";
 import { useAccount } from "~/modules/sway/lib/account";
@@ -85,6 +86,12 @@ export const SettingsScreen = () => {
               {t("goal.sub")}
             </span>
             <GoalPicker />
+          </Section>
+          <Section title={t("who.title")}>
+            <span className="text-muted-foreground text-xs">
+              {t("who.sub")}
+            </span>
+            <WhoPicker />
           </Section>
           <Section title={t("prefs.boundaries")}>
             <Boundaries />

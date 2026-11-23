@@ -385,5 +385,26 @@
   },
   "options": {
     "description": "SWAY lives in the side panel: click the SWAY icon in your toolbar. Here you can manage your account."
+  },
+  "who": {
+    "title": "A quién quieres conocer",
+    "sub": "El swipe automático salta a quien no encaja. La info que falta nunca cuenta en contra.",
+    "tinder": "De tus ajustes de Tinder",
+    "tinderNone": "Aún no importado",
+    "import": "Importar",
+    "age": "Edad",
+    "sameGoal": "Solo misma meta",
+    "sameGoalDesc": "Salta a quien busca otra cosa",
+    "smoking": "Fumar",
+    "smokingNo": "No fumadores",
+    "drinking": "Beber",
+    "drinkingLight": "Poco o nada",
+    "kids": "Hijos",
+    "kidsWants": "Quiere hijos",
+    "kidsNo": "Sin hijos",
+    "needsBio": "Tiene bio",
+    "needsBioDesc": "Salta perfiles vacíos",
+    "any": "Todos",
+    "fair": "Sin filtros de apariencia, cuerpo, raza o etnia."
   }
 }

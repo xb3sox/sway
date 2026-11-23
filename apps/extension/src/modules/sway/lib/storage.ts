@@ -2,8 +2,10 @@
 
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
 
+import type { Preferences, TinderPrefs } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
 
 export type { Provider } from "./providers";
@@ -67,6 +69,8 @@ export interface Settings {
   intent: "casual" | "serious" | "open";
   /** The goal in the user's own words (optional), for swipes and drafts. */
   goalNote: string;
+  /** Who the user wants to meet, on top of Tinder's own settings. */
+  prefs: Preferences;
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
@@ -179,6 +183,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tone: "mine",
   intent: "open",
   goalNote: "",
+  prefs: DEFAULT_PREFS,
   boundaries: [],
   onboarded: false,
   actions: MODES.copilot,
@@ -284,6 +289,8 @@ export const KEYS = {
   autoSwipe: "autoSwipe",
   automation: "automation",
   profile: "profile",
+  /** Tinder's discovery settings (age, distance, who), read from /app/settings. */
+  tinderPrefs: "tinderPrefs",
   /** Last AI call result — drives the "connect AI" banner. */
   aiOk: "aiOk",
   /** Outcome counters + rejected drafts (learning from corrections). */
@@ -449,6 +456,8 @@ export const storage = {
   },
   getProfile: () => get<Profile | null>(KEYS.profile, null),
   setProfile: (profile: Profile) => set(KEYS.profile, profile),
+  getTinderPrefs: () => get<TinderPrefs | null>(KEYS.tinderPrefs, null),
+  setTinderPrefs: (prefs: TinderPrefs) => set(KEYS.tinderPrefs, prefs),
   setAiOk: (ok: boolean) => set(KEYS.aiOk, ok),
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
@@ -514,7 +523,12 @@ export const normalizeSettings = (settings: Settings): Settings => {
   const ai = normalizeAi(settings);
   // 0.4's Manual mode (everything off) is gone: Copilot only drafts, never sends.
   const allOff = Object.values(ai.actions).every((level) => level === "off");
-  return allOff ? { ...ai, actions: MODES.copilot } : ai;
+  return {
+    ...ai,
+    // Settings saved before a pick existed get its default.
+    prefs: { ...DEFAULT_PREFS, ...ai.prefs },
+    actions: allOff ? MODES.copilot : ai.actions,
+  };
 };
 
 export function normalizeAi(settings: Settings): Settings {

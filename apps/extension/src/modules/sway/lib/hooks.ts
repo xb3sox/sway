@@ -16,6 +16,7 @@ import {
 } from "./storage";
 
 import type { Locale } from "./i18n";
+import type { TinderPrefs } from "./prefs";
 import type {
   AutomationState,
   AutoSwipeState,
@@ -85,6 +86,8 @@ export const useActivity = () =>
   useWatch<Activity[]>(KEYS.activity, NO_ACTIVITY);
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
+export const useTinderPrefs = () =>
+  useWatch<TinderPrefs | null>(KEYS.tinderPrefs, null);
 /** null = no AI call made yet; false = last call found no provider. */
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);
 /** The signed-in plan includes SWAY Cloud (mirrored by `useAccount`). */

@@ -1,14 +1,22 @@
-import { useState } from "react";
+/** What the user wants and how SWAY writes: shared by first run and Settings. */
+import { useId, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
-/** What the user wants and how SWAY writes: shared by first run and Settings. */
+import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
+import { Slider } from "@workspace/ui-web/slider";
+import { Switch } from "@workspace/ui-web/switch";
 
-import { useSettings, useT } from "~/modules/sway/lib/hooks";
+import { useSettings, useT, useTinderPrefs } from "~/modules/sway/lib/hooks";
 import { storage } from "~/modules/sway/lib/storage";
 
+import { Card, Segmented } from "./kit";
+import { openTinderSettings } from "./shared";
+
+import type { ReactNode } from "react";
+import type { Preferences } from "~/modules/sway/lib/prefs";
 import type { Settings } from "~/modules/sway/lib/storage";
 
 const patch = (value: Partial<Settings>) => void storage.setSettings(value);
@@ -56,6 +64,192 @@ export const GoalPicker = () => {
     </div>
   );
 };
+
+/**
+ * Who the user wants to meet: Tinder's own settings (imported) plus a few
+ * lifestyle picks the auto-swipe checks. Never looks, body or ethnicity.
+ */
+export const WhoPicker = () => {
+  const { t } = useT();
+  const { prefs } = useSettings();
+  const tinder = useTinderPrefs();
+  const set = (next: Partial<Preferences>) =>
+    patch({ prefs: { ...prefs, ...next } });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Card className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-col">
+          <span className="text-muted-foreground text-xs">
+            {t("who.tinder")}
+          </span>
+          <span className="truncate text-sm font-medium">
+            {tinder
+              ? [
+                  tinder.showMe,
+                  `${tinder.ageMin}–${tinder.ageMax}`,
+                  `${tinder.distance} ${tinder.unit}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : t("who.tinderNone")}
+          </span>
+        </span>
+        <Button size="sm" variant="ghost" onClick={openTinderSettings}>
+          <Icons.RefreshCw />{" "}
+          {tinder ? t("settings.reimport") : t("who.import")}
+        </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <AgeRange
+          key={`${prefs.ageMin}-${prefs.ageMax}-${tinder?.ageMin}-${tinder?.ageMax}`}
+          min={prefs.ageMin ?? tinder?.ageMin ?? 18}
+          max={prefs.ageMax ?? tinder?.ageMax ?? 100}
+          onCommit={(ageMin, ageMax) =>
+            set({
+              // Same as Tinder's range (or the full range) = no extra filter.
+              ageMin: ageMin === (tinder?.ageMin ?? 18) ? undefined : ageMin,
+              ageMax: ageMax === (tinder?.ageMax ?? 100) ? undefined : ageMax,
+            })
+          }
+        />
+        <Toggle
+          id="same-goal"
+          title={t("who.sameGoal")}
+          desc={t("who.sameGoalDesc")}
+          on={prefs.sameGoal}
+          onChange={(sameGoal) => set({ sameGoal })}
+        />
+        <Row label={t("who.smoking")}>
+          <Segmented
+            className="w-48 shrink-0"
+            label={t("who.smoking")}
+            value={prefs.smoking}
+            onChange={(smoking) => set({ smoking })}
+            options={[
+              ["any", t("who.any")],
+              ["no", t("who.smokingNo")],
+            ]}
+          />
+        </Row>
+        <Row label={t("who.drinking")}>
+          <Segmented
+            className="w-48 shrink-0"
+            label={t("who.drinking")}
+            value={prefs.drinking}
+            onChange={(drinking) => set({ drinking })}
+            options={[
+              ["any", t("who.any")],
+              ["light", t("who.drinkingLight")],
+            ]}
+          />
+        </Row>
+        <Row label={t("who.kids")}>
+          <Segmented
+            className="w-48 shrink-0"
+            label={t("who.kids")}
+            value={prefs.kids}
+            onChange={(kids) => set({ kids })}
+            options={[
+              ["any", t("who.any")],
+              ["wants", t("who.kidsWants")],
+              ["noKids", t("who.kidsNo")],
+            ]}
+          />
+        </Row>
+        <Toggle
+          id="needs-bio"
+          title={t("who.needsBio")}
+          desc={t("who.needsBioDesc")}
+          on={prefs.needsBio}
+          onChange={(needsBio) => set({ needsBio })}
+        />
+      </Card>
+      <span className="text-muted-foreground flex items-start gap-2 text-xs">
+        <Icons.ShieldCheck className="text-success size-4 shrink-0" />
+        {t("who.fair")}
+      </span>
+    </div>
+  );
+};
+
+/** Two-thumb age slider: moves locally, saves when let go. */
+const AgeRange = ({
+  min,
+  max,
+  onCommit,
+}: {
+  min: number;
+  max: number;
+  onCommit: (min: number, max: number) => void;
+}) => {
+  const { t } = useT();
+  const id = useId();
+  const [value, setValue] = useState([min, max]);
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between">
+        <span id={id} className="text-sm">
+          {t("who.age")}
+        </span>
+        <span className="text-muted-foreground text-sm tabular-nums">
+          {value[0]}–{value[1]}
+        </span>
+      </div>
+      <Slider
+        aria-labelledby={id}
+        min={18}
+        max={100}
+        minStepsBetweenValues={1}
+        value={value}
+        onValueChange={(v) => setValue(ages(v))}
+        onValueCommitted={(v) => {
+          const [low = 18, high = 100] = ages(v);
+          onCommit(low, high);
+        }}
+      />
+    </div>
+  );
+};
+
+/** The slider's value as numbers (it reports a number or a list). */
+const ages = (v: unknown): number[] =>
+  (Array.isArray(v) ? v : [v]).filter(
+    (n): n is number => typeof n === "number",
+  );
+
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex items-center justify-between gap-3">
+    <span className="text-sm">{label}</span>
+    {children}
+  </div>
+);
+
+const Toggle = ({
+  id,
+  title,
+  desc,
+  on,
+  onChange,
+}: {
+  id: string;
+  title: string;
+  desc: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) => (
+  <label
+    htmlFor={id}
+    className="flex min-h-10 items-center justify-between gap-3"
+  >
+    <span className="flex flex-col">
+      <span className="text-sm">{title}</span>
+      <span className="text-muted-foreground text-xs">{desc}</span>
+    </span>
+    <Switch id={id} checked={on} onCheckedChange={onChange} />
+  </label>
+);
 
 const STYLES = [
   "mine",

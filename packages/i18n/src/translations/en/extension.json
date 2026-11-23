@@ -385,5 +385,26 @@
   },
   "options": {
     "description": "SWAY lives in the side panel: click the SWAY icon in your toolbar. Here you can manage your account."
+  },
+  "who": {
+    "title": "Who you want to meet",
+    "sub": "Auto-swipe skips people who don’t fit. Missing info never counts against anyone.",
+    "tinder": "From your Tinder settings",
+    "tinderNone": "Not imported yet",
+    "import": "Import",
+    "age": "Age",
+    "sameGoal": "Same goal only",
+    "sameGoalDesc": "Skip people looking for something else",
+    "smoking": "Smoking",
+    "smokingNo": "Non-smokers",
+    "drinking": "Drinking",
+    "drinkingLight": "Light or none",
+    "kids": "Kids",
+    "kidsWants": "Wants kids",
+    "kidsNo": "No kids",
+    "needsBio": "Has a bio",
+    "needsBioDesc": "Skip empty profiles",
+    "any": "Any",
+    "fair": "No filters on looks, body, race or ethnicity."
   }
 }

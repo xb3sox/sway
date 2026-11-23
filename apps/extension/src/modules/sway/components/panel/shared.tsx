@@ -29,3 +29,6 @@ export const openChat = (matchId?: string) => {
 
 /** Opens the user's own tinder profile; the content script imports it. */
 export const openTinderProfile = () => void openTinder("/app/profile");
+
+/** Opens tinder's settings; the content script reads only the discovery fields. */
+export const openTinderSettings = () => void openTinder("/app/settings");

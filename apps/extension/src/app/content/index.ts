@@ -10,6 +10,10 @@ import {
 } from "~/modules/sway/lib/auto-draft";
 import { startAutoSwipe } from "~/modules/sway/lib/engine";
 import { translatorFor } from "~/modules/sway/lib/i18n";
+import {
+  isTinderSettingsPage,
+  readTinderPrefs,
+} from "~/modules/sway/lib/prefs";
 import { storage } from "~/modules/sway/lib/storage";
 import {
   decorateMatchList,
@@ -91,6 +95,21 @@ export default defineContentScript({
       )
         return;
       await storage.setProfile({ ...parsed, importedAt: Date.now() });
+    });
+
+    // Tinder's discovery settings (age, distance, who): read only those fields.
+    every(2000, "prefs import", async () => {
+      if (!isTinderSettingsPage(location.href)) return;
+      const read = readTinderPrefs(document);
+      if (!read) return; // page still loading
+      const saved = await storage.getTinderPrefs();
+      if (
+        saved &&
+        JSON.stringify({ ...saved, at: 0 }) ===
+          JSON.stringify({ ...read, at: 0 })
+      )
+        return;
+      await storage.setTinderPrefs(read);
     });
 
     // Watchdog: (re)starts the swipe engine whenever auto-swipe is on, on recs.

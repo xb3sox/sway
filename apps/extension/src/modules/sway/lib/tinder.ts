@@ -122,18 +122,40 @@ export const parseProfileText = (text: string) => {
 
 export type SwipeDirection = "like" | "pass";
 
+const KEY_CODES: Record<string, number> = {
+  ArrowLeft: 37,
+  ArrowUp: 38,
+  ArrowRight: 39,
+  ArrowDown: 40,
+};
+
+/** Tinder listens on body (2026-11 recon): events sent to document never reach it. */
+const press = (doc: Document, key: string) => {
+  const keyCode = KEY_CODES[key] ?? 0;
+  for (const type of ["keydown", "keyup"] as const) {
+    doc.body.dispatchEvent(
+      new KeyboardEvent(type, {
+        key,
+        code: key,
+        keyCode,
+        which: keyCode,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }
+};
+
+/** Tinder's own shortcuts: ↑ opens the top card's full profile, ↓ closes it. */
+export const openCard = (doc: Document) => press(doc, "ArrowUp");
+export const closeCard = (doc: Document) => press(doc, "ArrowDown");
+
 /** Uses the platform's own keyboard shortcut (← Nope, → Like). */
 export const dispatchSwipe = (
   doc: Document,
   direction: SwipeDirection,
 ): void => {
-  const key = direction === "like" ? "ArrowRight" : "ArrowLeft";
-
-  for (const type of ["keydown", "keyup"] as const) {
-    doc.dispatchEvent(
-      new KeyboardEvent(type, { key, bubbles: true, cancelable: true }),
-    );
-  }
+  press(doc, direction === "like" ? "ArrowRight" : "ArrowLeft");
 };
 
 /** Composer text, or null when no composer is on screen. */

@@ -1,25 +1,38 @@
 import { detectFlags } from "./analyze";
+import { misfit, parseCard } from "./prefs";
 import { storage } from "./storage";
 import {
+  closeCard,
   dispatchSwipe,
   hasRecsCard,
+  openCard,
   recsFingerprint,
   recsProfileText,
 } from "./tinder";
 
+import type { CardInfo, Preferences } from "./prefs";
 import type { Activity, Profile, Settings } from "./storage";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** The user's picks and the opened card they're checked against. */
+export interface Fit {
+  card: CardInfo;
+  prefs: Preferences;
+  intent: Settings["intent"];
+}
+
 /**
- * Smart swipe decision for one card. Passes on the user's boundaries and
- * on bios that push off-app/money (scam patterns); likes everyone else,
- * labelling shared interests. No judging on looks, body or ethnicity.
+ * Smart swipe decision for one card. Passes on the user's boundaries, on
+ * bios that push off-app/money (scam patterns) and on cards that miss the
+ * user's picks; likes everyone else, labelling shared interests. No
+ * judging on looks, body or ethnicity.
  */
 export const decideSwipe = (
   profileText: string,
   boundaries: Settings["boundaries"],
   me: Pick<Profile, "interests"> | null,
+  fit?: Fit,
 ) => {
   const text = profileText.toLowerCase();
   const boundary = boundaries.find(
@@ -35,6 +48,12 @@ export const decideSwipe = (
 
   if (scam) {
     return { direction: "pass" as const, label: `✗ ${scam}`, scam };
+  }
+
+  const miss = fit ? misfit(fit.card, fit.prefs, fit.intent) : null;
+
+  if (miss) {
+    return { direction: "pass" as const, label: `✗ ${miss}`, miss };
   }
 
   const shared = (me?.interests ?? []).filter((i) =>
@@ -101,10 +120,23 @@ export const startAutoSwipe = async () => {
         return;
       }
 
+      // Open the card like a person would: its full text holds the
+      // lifestyle and "Looking for" lines the picks need. Close, then swipe.
+      openCard(document);
+      await sleep(1200 + Math.random() * 1200);
+      const text = document.querySelector("main")?.innerText ?? "";
+      closeCard(document);
+      await sleep(500 + Math.random() * 500);
+
       const { direction, label } = decideSwipe(
-        recsProfileText(document),
+        text || recsProfileText(document),
         settings.boundaries,
         profile,
+        {
+          card: parseCard(text),
+          prefs: settings.prefs,
+          intent: settings.intent,
+        },
       );
 
       dispatchSwipe(document, direction);
