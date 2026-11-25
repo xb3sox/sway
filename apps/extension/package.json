@@ -12,7 +12,7 @@
     "dev:chrome": "wxt",
     "dev:firefox": "wxt -b firefox",
     "postinstall": "wxt prepare",
-    "test": "dotenv -c -- vitest run",
+    "test": "dotenv -c -v SKIP_ENV_VALIDATION=1 -- vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {

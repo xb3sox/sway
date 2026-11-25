@@ -12,7 +12,7 @@ const { chromium } = createRequire(path.join(ext, "package.json"))(
 );
 const out = path.resolve(__dirname, "..");
 const url = (file, hash = "") =>
-  `${pathToFileURL(path.join(__dirname, file))}${hash}`;
+  `${pathToFileURL(path.join(__dirname, file)).href}${hash}`;
 
 const ICONS = [
   ["mark-small.svg", 16, "public/icons/16.png"],
@@ -30,7 +30,7 @@ const ART = [
   ["shot-4", 1280, 800, "screenshot-4-1280x800.png"],
 ];
 
-(async () => {
+void (async () => {
   const browser = await chromium.launch({ channel: "chromium" });
   for (const [svg, size, file] of ICONS) {
     const page = await browser.newPage({

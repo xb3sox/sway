@@ -176,7 +176,7 @@ const shoot = async (scheme, locale, shots) => {
   await ctx.close();
 };
 
-(async () => {
+void (async () => {
   await shoot("light", "en", [
     ["today-en", async () => {}],
     ["chats-en", (p) => p.locator("nav button").nth(2).click()],

@@ -13,10 +13,10 @@ replies in your voice, and helps you plan dates, from a side panel.
 | Permission                                                                 | Why                                                                                                                                                            |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `storage`                                                                  | Keeps matches, chats, drafts and settings on the device (local-first).                                                                                         |
-| `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                         |
+| `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                        |
 | Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and swipes there.                                      |
 | Host `https://images-ssl.gotndr1.com/*`                                    | Reads a match's photo only when the user turns on photo-based openers, to describe it to their chosen AI.                                                      |
-| Host: the YOVLO site                                                        | Sign-in, plan check, YOVLO Cloud AI and opt-in sync.                                                                                                            |
+| Host: the YOVLO site                                                       | Sign-in, plan check, YOVLO Cloud AI and opt-in sync.                                                                                                           |
 | Optional hosts (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Asked one site at a time, only when the user adds an AI provider (a hosted API, their own https endpoint, or a local server such as Ollama). Never at install. |
 
 No `cookies`, `tabs`, `history`, `webRequest` or `scripting` permission.
