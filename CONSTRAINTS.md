@@ -1,0 +1,21 @@
+# Constraints
+
+The quality bar for this project. Agents may raise a limit, never lower one without the user's say.
+Fill the TODO values during the first spec; defaults below are the starting point.
+
+| Area            | Limit                                                | Check                                        |
+| --------------- | ---------------------------------------------------- | -------------------------------------------- |
+| Types           | 0 errors                                             | `pnpm typecheck`                             |
+| Lint and format | 0 errors                                             | `pnpm lint`, `pnpm format`                   |
+| Tests           | all pass; new logic has a test                       | `pnpm test`                                  |
+| Coverage        | changed files >= 80% lines                           | test runner coverage report                  |
+| Accessibility   | WCAG 2.2 AA; 0 axe violations on changed pages       | axe via Playwright                           |
+| Performance     | LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1 on key pages | Lighthouse                                   |
+| Security        | 0 secrets in tracked files                           | `node tooling/scripts/src/secrets.mjs --all` |
+| Dependencies    | no new dependency without a line in `DECISIONS.md`   | review                                       |
+
+## Never
+
+- No `@ts-ignore`, `eslint-disable`, skipped or deleted tests to get to green.
+- No `--no-verify`, no push to `main`, no agent merges.
+- No invented results: show the command output.

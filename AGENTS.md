@@ -144,3 +144,30 @@ Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME
 | Services refused | `pnpm services:start`, verify Docker running |
 | Env not loaded   | Create `.env` at root; use `pnpm with-env`   |
 | Module issues    | `pnpm clean && pnpm install`                 |
+
+<!-- agents-kit:start (managed by ~/.agents/project-kit; edit there) -->
+
+## Shared workflow
+
+- Global standards and the 8-stage pipeline live in `~/.agents/AGENTS.md`. This file wins on conflict; report the conflict.
+- Code search: use CodeGraph first when `.codegraph/` exists.
+- Stage outputs: `PRODUCT.md`, `docs/specs/`, `DESIGN.md`, `DECISIONS.md`, `marketing/`, `media/`.
+- Quality bar: `CONSTRAINTS.md`. Never lower a limit to get to green.
+
+## Done when
+
+A task is finished only when all of these pass and their output is shown, not summarised:
+
+- `pnpm format`
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm test`
+- UI changes: opened in a real browser, with a screenshot and a clean console
+
+## Agent rules
+
+- One task per branch, in its own git worktree.
+- Open a PR; a different model reviews it (`codex review --base main`). Merging follows this project's merge rule; if none is written, the user merges.
+- No `--no-verify`, no push to `main`, no force push. `agent-guard` blocks these.
+
+<!-- agents-kit:end -->
