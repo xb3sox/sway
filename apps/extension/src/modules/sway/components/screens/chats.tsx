@@ -109,9 +109,14 @@ export const Chats = () => {
               <span className="flex items-center gap-1.5">
                 <span className="truncate">{c.name}</span>
                 {handled(c) ? (
-                  <Pill tone="primary">
-                    <Icons.Bot /> AI
-                  </Pill>
+                  <span
+                    role="img"
+                    aria-label={t("chat.autoBadge")}
+                    title={t("chat.autoBadge")}
+                    className="text-primary shrink-0"
+                  >
+                    <Icons.Bot className="size-3.5" aria-hidden />
+                  </span>
                 ) : null}
                 {c.date ? (
                   <Pill tone="success">

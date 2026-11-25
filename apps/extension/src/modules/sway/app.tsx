@@ -6,6 +6,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { StorageKey, useStorage } from "~/lib/storage";
 import { NavContext } from "~/modules/sway/components/panel/kit";
+import { Logo } from "~/modules/sway/components/panel/logo";
 import { ChatScreen } from "~/modules/sway/components/screens/chat";
 import { Chats } from "~/modules/sway/components/screens/chats";
 import { Dates } from "~/modules/sway/components/screens/dates";
@@ -81,16 +82,15 @@ export const App = () => {
         <NavContext.Provider value={nav}>
           {detail ? null : (
             <header className="flex items-center gap-2 px-4 pt-4 pb-3">
-              <Icons.Heart
-                className="text-primary size-5 fill-current"
-                aria-hidden
-              />
+              <Logo />
               <span className="text-base font-semibold tracking-tight">
                 {BRAND}
               </span>
-              <span className="bg-primary/15 text-primary flex items-center gap-1 rounded-full px-2 py-0.5 text-xs">
-                <Icons.Target className="size-3" aria-hidden />
-                {t(`intent.${settings.intent}`)}
+              <span className="bg-primary/15 text-primary flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs whitespace-nowrap">
+                <Icons.Target className="size-3 shrink-0" aria-hidden />
+                <span className="truncate">
+                  {t(`intent.${settings.intent}`)}
+                </span>
               </span>
               <HeaderControls />
               <Button

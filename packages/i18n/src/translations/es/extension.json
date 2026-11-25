@@ -295,7 +295,8 @@
     },
     "options": "Elige una, edítala, envía",
     "retry": "Reintentar",
-    "checkTinder": "Puede que se haya enviado. Revisa el chat en Tinder."
+    "checkTinder": "Puede que se haya enviado. Revisa el chat en Tinder.",
+    "autoBadge": "El piloto automático lleva este chat"
   },
   "memory": {
     "none": "YOVLO hasn't read {{name}} yet.",

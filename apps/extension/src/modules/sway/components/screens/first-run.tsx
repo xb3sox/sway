@@ -11,6 +11,7 @@ import {
   ModePicker,
   Segmented,
 } from "~/modules/sway/components/panel/kit";
+import { Logo } from "~/modules/sway/components/panel/logo";
 import { GoalPicker, StylePicker } from "~/modules/sway/components/panel/prefs";
 import {
   openChat,
@@ -121,9 +122,7 @@ const Welcome = () => {
   return (
     <div className="flex flex-1 flex-col justify-center gap-6">
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="bg-primary/20 text-primary flex size-16 items-center justify-center rounded-2xl">
-          <Icons.Heart className="size-8" />
-        </div>
+        <Logo className="size-16" />
         <h1 className="text-2xl font-semibold tracking-tight">
           {t("onb.welcome")}
         </h1>

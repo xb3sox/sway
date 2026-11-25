@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- YOVLO mark: a chat bubble with a Y cut out. 128 grid; artwork in the
+       96x96 centre, as Chrome's store icon guide asks. -->
+  <rect x="8" y="8" width="112" height="112" rx="30" fill="#F2490C"/>
+  <path fill="#FFFFFF" d="M50 30h28c13.25 0 24 10.75 24 24v6c0 13.25-10.75 24-24 24H58l-17.5 13.6c-1.97 1.53-4.8-.2-4.33-2.65L38.9 82.2C31.13 78.25 26 70.2 26 60v-6c0-13.25 10.75-24 24-24z"/>
+  <path fill="none" stroke="#F2490C" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M50 44l14 14 14-14M64 58v14"/>
+</svg>

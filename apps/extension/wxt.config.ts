@@ -27,6 +27,10 @@ const svgJsxTransformPlugin = (): Plugin => ({
   },
 });
 
+const ICONS = Object.fromEntries(
+  [16, 32, 48, 128].map((size) => [size, `icons/${size}.png`]),
+);
+
 export default defineConfig({
   manifest: async () => {
     const { appConfig } = await import("./src/config/app");
@@ -53,7 +57,9 @@ export default defineConfig({
         "http://localhost/*",
         "http://127.0.0.1/*",
       ].filter((p) => !hosts.includes(p)),
-      action: { default_title: `Open ${appConfig.name}` },
+      // Drawn from store-assets/src: a heavier mark for the small sizes.
+      icons: ICONS,
+      action: { default_title: `Open ${appConfig.name}`, default_icon: ICONS },
       minimum_chrome_version: "116",
       browser_specific_settings: {
         gecko: {
@@ -79,7 +85,7 @@ export default defineConfig({
   srcDir: "src",
   entrypointsDir: "app",
   outDir: "build",
-  modules: ["@wxt-dev/module-react", "@wxt-dev/auto-icons"],
+  modules: ["@wxt-dev/module-react"],
   imports: false,
   vite: () => ({
     plugins: [

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Same mark, drawn for 16-32px: full tile, bigger bubble, heavier Y. -->
+  <rect width="128" height="128" rx="30" fill="#F2490C"/>
+  <g transform="translate(64 64) scale(1.42) translate(-64 -64)">
+    <path fill="#FFFFFF" d="M50 30h28c13.25 0 24 10.75 24 24v6c0 13.25-10.75 24-24 24H58l-17.5 13.6c-1.97 1.53-4.8-.2-4.33-2.65L38.9 82.2C31.13 78.25 26 70.2 26 60v-6c0-13.25 10.75-24 24-24z"/>
+    <path fill="none" stroke="#F2490C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M51 45l13 13 13-13M64 58v13"/>
+  </g>
+</svg>
