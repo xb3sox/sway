@@ -11,3 +11,9 @@ pre-commit:
       stage_fixed: true
       glob:
         - "*.{js,ts,tsx,jsx,mjs,cjs}"
+
+pre-push:
+  commands:
+    no-main:
+      run: node tooling/scripts/src/no-main-push.mjs
+      use_stdin: true

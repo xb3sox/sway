@@ -1,5 +1,4 @@
 import "~/lib/jitless";
-
 import { Icons } from "@workspace/ui-web/icons";
 
 import { Layout, render } from "~/modules/common/layout/layout";
