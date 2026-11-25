@@ -127,7 +127,10 @@ export const isPreset = (p: string): p is PresetId => p in PRESETS;
 
 /** A hosted or LM Studio provider the user added. */
 export interface ProviderConfig {
+  /** Filled only in trusted contexts: chrome.storage keeps "" (see secrets.ts). */
   key: string;
+  /** A key is saved in the secret store (what the Tinder tab can know). */
+  keySet?: boolean;
   /** Picked from the provider's list on first use; editable. */
   model: string;
   /** Custom and LM Studio only: where the server lives. */

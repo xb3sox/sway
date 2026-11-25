@@ -29,6 +29,7 @@ import {
   isSafeAiUrl,
   isPreset,
 } from "~/modules/sway/lib/providers";
+import { getKeys } from "~/modules/sway/lib/secrets";
 import { storage } from "~/modules/sway/lib/storage";
 
 import type { BuiltinStatus, TestResult } from "~/modules/sway/lib/llm";
@@ -527,6 +528,7 @@ const PresetBody = ({ id }: { id: PresetId }) => {
   const settings = useSettings();
   const preset = PRESETS[id];
   const config = settings.providers[id] ?? { key: "", model: "" };
+  const key = useSavedKey(id, config);
   const save = (patch: Partial<ProviderConfig>) =>
     void updateProvider(id, patch);
 
@@ -550,7 +552,7 @@ const PresetBody = ({ id }: { id: PresetId }) => {
           id={`${id}-key`}
           type="password"
           label={t("ai.key")}
-          value={config.key}
+          value={key}
           placeholder={t("ai.keyHint")}
           onSave={(key) => save({ key })}
         />
@@ -762,11 +764,37 @@ const requestAccess = async (urls: string[]) => {
   }
 };
 
+/** The provider's key, read from the secret store (settings keep only `keySet`). */
+const useSavedKey = (id: PresetId, config: ProviderConfig) => {
+  const [key, setKey] = useState("");
+  // Re-read whenever this provider's settings are saved (a new object).
+  const version = config;
+  useEffect(() => {
+    let live = true;
+    getKeys()
+      .then((keys) => live && setKey(keys[id] ?? ""))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- re-read on save
+  }, [id, version]);
+  return key;
+};
+
 const updateProvider = async (id: PresetId, patch: Partial<ProviderConfig>) => {
   const fresh = await storage.getSettings();
   const current = fresh.providers[id] ?? { key: "", model: "" };
   await storage.setSettings({
-    providers: { ...fresh.providers, [id]: { ...current, ...patch } },
+    providers: {
+      ...fresh.providers,
+      // An emptied key field clears the saved key.
+      [id]: {
+        ...current,
+        ...patch,
+        ...(patch.key === "" && { keySet: false }),
+      },
+    },
   });
 };
 

@@ -4,6 +4,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
+import { clearKeys, getKeys, isTrusted, setKeys } from "./secrets";
 import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
 import type { AskWay } from "./ask";
@@ -404,7 +405,7 @@ export const storage = {
     const stored = await getMerged(KEYS.settings, DEFAULT_SETTINGS);
     // 0.4 kept one OpenAI-compatible key: give it its own provider slot.
     const moved = migrateLegacyKey(stored, stored.providers);
-    if (!moved) return normalizeSettings(stored);
+    if (!moved) return withKeys(normalizeSettings(stored));
     const settings: Settings = { ...stored, ...moved };
     await set(
       KEYS.settings,
@@ -412,10 +413,31 @@ export const storage = {
         Object.entries(settings).filter(([k]) => !LEGACY_KEYS.has(k)),
       ),
     );
-    return normalizeSettings(settings);
+    return withKeys(normalizeSettings(settings));
   },
-  setSettings: (patch: Partial<Settings>) =>
-    merge(KEYS.settings, patch, DEFAULT_SETTINGS),
+  /** Provider keys go to the secret store; chrome.storage keeps only `keySet`. */
+  setSettings: async (patch: Partial<Settings>) => {
+    const { providers } = patch;
+    // Only trusted contexts can hold keys: elsewhere (the Tinder tab) the
+    // settings are written as they are, so no key can be dropped there.
+    if (!providers || !isTrusted())
+      return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
+    // A blank key keeps the saved one unless the user cleared it (keySet:
+    // false). Removed providers lose theirs.
+    const saved = await getKeys();
+    const keys = Object.fromEntries(
+      Object.entries(providers).map(([id, c]) => [
+        id,
+        c?.key || (c?.keySet === false ? "" : (saved[id] ?? "")),
+      ]),
+    );
+    await setKeys(keys);
+    return merge(
+      KEYS.settings,
+      { ...patch, providers: withoutKeys(providers, keys) },
+      DEFAULT_SETTINGS,
+    );
+  },
   getGoal: () => get<Goal | null>(KEYS.goal, null),
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
   clearGoal: () => browserStorage.removeItem(local(KEYS.goal)),
@@ -507,8 +529,12 @@ export const storage = {
     }));
   },
   /** Wipes everything SWAY stored; the panel returns to first run. */
-  clearAll: () =>
-    browserStorage.removeItems(Object.values(KEYS).map((key) => local(key))),
+  clearAll: async () => {
+    await clearKeys();
+    await browserStorage.removeItems(
+      Object.values(KEYS).map((key) => local(key)),
+    );
+  },
   getStats: () => getMerged(KEYS.stats, DEFAULT_STATS),
   /** Rejects the thread's draft: remembered (last 5) so future drafts avoid it. */
   dislikeDraft: async (matchId: string, text: string) => {
@@ -677,6 +703,42 @@ export function serial<T>(fn: () => Promise<T>): Promise<T> {
   queue = run.catch(() => undefined);
   return run;
 }
+
+type Providers = Settings["providers"];
+
+/** What chrome.storage keeps: no keys, only whether one is saved. */
+export const withoutKeys = (
+  providers: Providers,
+  keys: Record<string, string>,
+): Providers =>
+  Object.fromEntries(
+    Object.entries(providers).map(([id, c]) => [
+      id,
+      c && { ...c, key: "", keySet: Boolean(keys[id]) },
+    ]),
+  );
+
+/** Trusted contexts get the keys back; a key still in chrome.storage moves. */
+const withKeys = async (settings: Settings): Promise<Settings> => {
+  if (!isTrusted()) return settings;
+  const stored = await getKeys();
+  const plain = Object.entries(settings.providers).filter(([, c]) => c?.key);
+  if (plain.length)
+    await storage.setSettings({ providers: settings.providers });
+  const keys = {
+    ...stored,
+    ...Object.fromEntries(plain.map(([id, c]) => [id, c?.key ?? ""])),
+  };
+  return {
+    ...settings,
+    providers: Object.fromEntries(
+      Object.entries(settings.providers).map(([id, c]) => [
+        id,
+        c && { ...c, key: keys[id] ?? "" },
+      ]),
+    ),
+  };
+};
 
 const LEGACY_KEYS = new Set(["openaiKey", "openaiBaseUrl", "openaiModel"]);
 

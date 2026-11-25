@@ -65,8 +65,9 @@ export const isSetUp = (
   if (p === "cloud") return cloudAi;
   const config = settings.providers[p];
   if (!config) return false;
-  if (p === "custom") return Boolean(config.baseUrl && config.key);
-  return PRESETS[p].tier === "local" || Boolean(config.key);
+  const hasKey = Boolean(config.key || config.keySet);
+  if (p === "custom") return Boolean(config.baseUrl && hasKey);
+  return PRESETS[p].tier === "local" || hasKey;
 };
 
 /** What chat() will try, in order. */

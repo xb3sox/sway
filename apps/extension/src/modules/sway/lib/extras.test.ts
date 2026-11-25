@@ -5,7 +5,9 @@ import { boostTime } from "./boost";
 import { decideSwipe, nextHub, starredToday, swipedToday } from "./engine";
 import { accountCreated } from "./fake";
 import { ALL_HUBS } from "./hubs";
+import { isSetUp } from "./llm";
 import { DEFAULT_PREFS, misfit, parseCard } from "./prefs";
+import { DEFAULT_SETTINGS, withoutKeys } from "./storage";
 
 import type { Activity, Conversation } from "./storage";
 
@@ -228,5 +230,37 @@ describe("Explore rotation", () => {
     expect(new Set(ALL_HUBS).size).toBe(ALL_HUBS.length);
     expect(ALL_HUBS[0]).toBe("Long-term partner");
     expect(ALL_HUBS).toContain("Travel");
+  });
+});
+
+describe("API keys out of chrome.storage", () => {
+  it("counts a key saved elsewhere as set up (the Tinder tab sees no key)", () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      providers: { openai: { key: "", keySet: true, model: "" } },
+    };
+    expect(isSetUp("openai", settings, false)).toBe(true);
+    expect(
+      isSetUp(
+        "openai",
+        { ...settings, providers: { openai: { key: "", model: "" } } },
+        false,
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps only whether a key is saved", () => {
+    expect(
+      withoutKeys(
+        {
+          openai: { key: "sk-test", model: "m" },
+          groq: { key: "", model: "" },
+        },
+        { openai: "sk-test" },
+      ),
+    ).toEqual({
+      openai: { key: "", keySet: true, model: "m" },
+      groq: { key: "", keySet: false, model: "" },
+    });
   });
 });
