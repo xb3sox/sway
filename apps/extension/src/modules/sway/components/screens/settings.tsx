@@ -33,6 +33,7 @@ import {
 } from "~/modules/sway/components/panel/prefs";
 import { openTinderProfile } from "~/modules/sway/components/panel/shared";
 import { TasteView } from "~/modules/sway/components/panel/taste";
+import { YourData } from "~/modules/sway/components/panel/your-data";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
@@ -287,6 +288,7 @@ export const SettingsScreen = () => {
                 }
               />
             </Card>
+            <YourData signedIn={!!user} />
             <UsageConsent />
             {wipe ? (
               <ConfirmInline

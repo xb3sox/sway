@@ -354,6 +354,9 @@ export const toSnapshot = (
 
 export const DEFAULT_AUTOMATION: AutomationState = { paused: false };
 
+/** Usage-sharing opt-in, read by the analytics and crash-report packages. */
+export const CONSENT_KEY = "telemetryConsent";
+
 export const KEYS = {
   settings: "settings",
   goal: "goal",
@@ -532,7 +535,7 @@ export const storage = {
   clearAll: async () => {
     await clearKeys();
     await browserStorage.removeItems(
-      Object.values(KEYS).map((key) => local(key)),
+      [...Object.values(KEYS), CONSENT_KEY].map((key) => local(key)),
     );
   },
   getStats: () => getMerged(KEYS.stats, DEFAULT_STATS),
