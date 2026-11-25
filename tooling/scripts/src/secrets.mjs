@@ -104,8 +104,26 @@ function listTrackedFiles() {
     .filter(Boolean);
 }
 
+// Hook mode scans the staged blob (what will be committed), not the working
+// tree, so a credential that is staged but edited away on disk is still caught.
+function readTarget(absPath, relPath) {
+  if (!scanAll) {
+    try {
+      return execFileSync("git", ["show", `:${relPath}`], {
+        cwd: repoRoot,
+        encoding: "utf8",
+        maxBuffer: MAX_FILE_BYTES * 2,
+        stdio: ["ignore", "pipe", "ignore"],
+      });
+    } catch {
+      // Not in the index (ad-hoc path): fall back to the file on disk.
+    }
+  }
+  return readFileSync(absPath, "utf8");
+}
+
 function scanFile(absPath, relPath, out) {
-  const lines = readFileSync(absPath, "utf8").split("\n");
+  const lines = readTarget(absPath, relPath).split("\n");
   for (const { id, pattern, prefilter, hint } of PATTERNS) {
     for (let i = 0; i < lines.length; i++) {
       if (prefilter && !prefilter.test(lines[i])) continue;
