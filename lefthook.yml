@@ -17,3 +17,6 @@ pre-push:
     no-main:
       run: node tooling/scripts/src/no-main-push.mjs
       use_stdin: true
+    # GitHub Actions is not running for this private repo, so the CI gates run here.
+    verify:
+      run: pnpm format && pnpm lint && pnpm typecheck && pnpm test

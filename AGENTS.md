@@ -48,7 +48,7 @@ A task is finished only when all of these pass and their output is shown, not su
 - `pnpm test`
 - UI changes: opened in a real browser (or device for mobile), with a screenshot and a clean console
 
-These are the same checks as CI (`.github/workflows/tests.yml`). If one fails, report the failing output.
+These are the same checks as CI (`.github/workflows/tests.yml`). GitHub Actions is not running for this repo, so lefthook `pre-push` runs them locally and is the real gate. If one fails, report the failing output.
 
 ## Agent workflow
 
