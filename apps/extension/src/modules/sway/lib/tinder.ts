@@ -27,16 +27,37 @@ export const isSwipePage = (doc: Document, url = doc.location.href) =>
   (new URL(url).pathname === "/app/explore" && hasRecsCard(doc));
 
 /**
- * The stack's text, without an Explore hub's header ("Back to Explore",
- * hub name), so the card's own name comes first.
+ * Tinder's own labels, per UI language. English is from live recon
+ * (2026-11); Arabic and Spanish are best-effort, not yet checked on a live
+ * page. A miss only makes SWAY do less (no swipe, no Super Like).
  */
-export const stackText = (doc: Document) => {
-  const text = doc.querySelector("main")?.innerText ?? "";
+const LABELS = {
+  backToExplore: ["Back to Explore", "Volver a Explorar", "العودة إلى استكشاف"],
+  openProfile: ["Open Profile", "Abrir perfil", "فتح الملف الشخصي"],
+  superLike: ["Super Like", "سوبر لايك"],
+};
+
+const clean = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** The whole line is one of the labels (any case). */
+const isLabel = (labels: string[], text: string) =>
+  labels.some((l) => l.toLowerCase() === clean(text));
+
+/** Starts with a label (an aria-label can add more, e.g. "Super Like, 3"). */
+const startsWithLabel = (labels: string[], text: string) =>
+  labels.some((l) => clean(text).startsWith(l.toLowerCase()));
+
+/** Drops an Explore hub's header ("Back to Explore", hub name). */
+export const withoutHubHeader = (text: string) => {
   const lines = text.split("\n");
-  return lines[0]?.trim() === "Back to Explore"
+  return isLabel(LABELS.backToExplore, lines[0] ?? "")
     ? lines.slice(2).join("\n")
     : text;
 };
+
+/** The stack's text, so the card's own name comes first. */
+export const stackText = (doc: Document) =>
+  withoutHubHeader(doc.querySelector("main")?.innerText ?? "");
 
 /**
  * A card is open to its full profile (↑ on the stack). Hubs keep the same
@@ -92,9 +113,17 @@ export const extractThread = (doc: Document) => {
 
 /** The discovery stack is present and a profile is showing. */
 export const hasRecsCard = (doc: Document) =>
-  /Open Profile|Super Like/i.test(doc.body.innerText) &&
+  showsCardControls(doc.body.innerText) &&
   // Card photos render as CSS backgrounds (2026-11), older builds used <img>.
   Boolean(doc.querySelector('main img, main [style*="background-image"]'));
+
+/** The text shows a card's controls ("Open Profile", "Super Like"). */
+export const showsCardControls = (text: string) => {
+  const all = text.toLowerCase();
+  return [...LABELS.openProfile, ...LABELS.superLike].some((l) =>
+    all.includes(l.toLowerCase()),
+  );
+};
 
 export const recsFingerprint = (doc: Document) =>
   (doc.querySelector("main")?.textContent ?? "").slice(0, 400);
@@ -179,14 +208,16 @@ export type SwipeDirection = "like" | "pass";
  * Gold or Platinum. SWAY reads it to stop; it never taps anything in it.
  */
 const OUT_OF_LIKES =
-  /out of likes|you'?re out of|unlimited likes|get tinder (plus|gold|platinum)|نفدت الإعجابات|إعجابات غير محدودة/i;
+  /out of likes|you'?re out of|unlimited likes|get tinder (plus|gold|platinum)|sin likes|likes ilimitados|consigue tinder (plus|gold|platinum)|نفدت الإعجابات|إعجابات غير محدودة/i;
+
+export const isOutOfLikes = (text: string) => OUT_OF_LIKES.test(text);
 
 export const likesGone = (doc: Document) =>
   [
     ...doc.querySelectorAll<HTMLElement>(
       '[role="dialog"], [aria-modal="true"]',
     ),
-  ].some((d) => OUT_OF_LIKES.test(d.innerText));
+  ].some((d) => isOutOfLikes(d.innerText));
 
 /**
  * Tinder's First Impressions box (message before matching): a text field in
@@ -245,20 +276,25 @@ export const nextPhoto = (doc: Document) => press(doc, " ");
  * button (2026-11 recon). Unknown = null: never spend one blind, since an
  * empty count opens Tinder's paid upsell instead.
  */
-export const superLikesLeft = (doc: Document): number | null => {
-  const lines = (doc.querySelector("main")?.innerText ?? "")
-    .split("\n")
-    .map((l) => l.trim());
-  const at = lines.findIndex((l) => /^super like$/i.test(l));
-  const count = at < 0 ? "" : (lines[at + 1] ?? "");
+export const superLikesLeft = (doc: Document): number | null =>
+  superLikesIn(doc.querySelector("main")?.innerText ?? "");
+
+/** The count on the line under the label, Western or Arabic-Indic digits. */
+export const superLikesIn = (text: string): number | null => {
+  const lines = text.split("\n");
+  const at = lines.findIndex((l) => isLabel(LABELS.superLike, l));
+  const count = (at < 0 ? "" : (lines[at + 1] ?? ""))
+    .trim()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   return /^\d+$/.test(count) ? Number(count) : null;
 };
 
 /** Clicks Tinder's own Super Like button; false when it isn't there. */
 export const superLike = (doc: Document): boolean => {
   const button = [...doc.querySelectorAll("main button")].find((b) =>
-    /^super like/i.test(
-      (b.getAttribute("aria-label") ?? b.textContent ?? "").trim(),
+    startsWithLabel(
+      LABELS.superLike,
+      b.getAttribute("aria-label") ?? b.textContent ?? "",
     ),
   );
   if (!(button instanceof HTMLElement)) return false;

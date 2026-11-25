@@ -29,7 +29,14 @@ import {
   toSnapshot,
   withoutAuto,
 } from "./storage";
-import { parseProfileText, tinderMatchId } from "./tinder";
+import {
+  isOutOfLikes,
+  parseProfileText,
+  showsCardControls,
+  superLikesIn,
+  tinderMatchId,
+  withoutHubHeader,
+} from "./tinder";
 import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
 
 import type { Conversation, Message } from "./storage";
@@ -198,6 +205,33 @@ describe("decideSwipe", () => {
     ).toContain("Travel"));
   it("likes by default", () =>
     expect(decideSwipe("hello", [], null).direction).toBe("like"));
+});
+
+describe("tinder labels in other languages", () => {
+  it("sees card controls in English, Spanish and Arabic", () => {
+    expect(showsCardControls("Lina 26\nOPEN PROFILE")).toBe(true);
+    expect(showsCardControls("Lina 26\nAbrir perfil")).toBe(true);
+    expect(showsCardControls("لينا ٢٦\nسوبر لايك")).toBe(true);
+    expect(showsCardControls("No one new around you")).toBe(false);
+  });
+
+  it("reads the Super Like count, never guesses", () => {
+    expect(superLikesIn("Nope\nSuper Like\n3\nLike")).toBe(3);
+    expect(superLikesIn("سوبر لايك\n٢")).toBe(2);
+    expect(superLikesIn("Super Like\nGet more")).toBeNull();
+    expect(superLikesIn("Super Likes are great\n3")).toBeNull();
+  });
+
+  it("drops the Explore hub header in any language", () => {
+    expect(withoutHubHeader("Volver a Explorar\nHub\nLina 26")).toBe("Lina 26");
+    expect(withoutHubHeader("Lina 26\nBio")).toBe("Lina 26\nBio");
+  });
+
+  it("spots the out-of-likes upsell", () => {
+    expect(isOutOfLikes("You're out of likes!")).toBe(true);
+    expect(isOutOfLikes("Likes ilimitados con Tinder Plus")).toBe(true);
+    expect(isOutOfLikes("It's a match!")).toBe(false);
+  });
 });
 
 describe("tinder adapter", () => {
