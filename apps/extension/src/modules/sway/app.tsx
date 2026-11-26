@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 
-import { cn } from "@workspace/ui";
+import { ThemeMode, cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { StorageKey, useStorage } from "~/lib/storage";
 import { NavContext } from "~/modules/sway/components/panel/kit";
+import { Logo } from "~/modules/sway/components/panel/logo";
 import { ChatScreen } from "~/modules/sway/components/screens/chat";
 import { Chats } from "~/modules/sway/components/screens/chats";
 import { Dates } from "~/modules/sway/components/screens/dates";
@@ -16,8 +18,14 @@ import { SettingsScreen } from "~/modules/sway/components/screens/settings";
 import { Today } from "~/modules/sway/components/screens/today";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useFlagGuards } from "~/modules/sway/lib/flags";
-import { useLocaleMirror, useSettings, useT } from "~/modules/sway/lib/hooks";
+import {
+  useAutomation,
+  useLocaleMirror,
+  useSettings,
+  useT,
+} from "~/modules/sway/lib/hooks";
 import { BRAND } from "~/modules/sway/lib/i18n";
+import { storage } from "~/modules/sway/lib/storage";
 import { useCloudSync } from "~/modules/sway/lib/sync";
 import { useActivityTracking } from "~/modules/sway/lib/telemetry";
 
@@ -74,21 +82,21 @@ export const App = () => {
         <NavContext.Provider value={nav}>
           {detail ? null : (
             <header className="flex items-center gap-2 px-4 pt-4 pb-3">
-              <Icons.Heart
-                className="text-primary size-5 fill-current"
-                aria-hidden
-              />
+              <Logo />
               <span className="text-base font-semibold tracking-tight">
                 {BRAND}
               </span>
-              <span className="bg-primary/15 text-primary flex items-center gap-1 rounded-full px-2 py-0.5 text-xs">
-                <Icons.Target className="size-3" aria-hidden />
-                {t(`intent.${settings.intent}`)}
+              <span className="bg-primary/15 text-primary flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs whitespace-nowrap">
+                <Icons.Target className="size-3 shrink-0" aria-hidden />
+                <span className="truncate">
+                  {t(`intent.${settings.intent}`)}
+                </span>
               </span>
+              <HeaderControls />
               <Button
                 size="icon"
                 variant="ghost"
-                className="ms-auto size-10"
+                className="size-10"
                 onClick={() => nav.open({ screen: "settings" })}
                 aria-label={t("settings.title")}
                 title={t("settings.title")}
@@ -99,6 +107,10 @@ export const App = () => {
           )}
 
           <main className={cn("px-4 pb-24", detail && "pt-3")}>
+            {/* Today has its own title; other tabs get one for screen readers. */}
+            {!detail && tab !== "today" ? (
+              <h1 className="sr-only">{t(`tab.${tab}`)}</h1>
+            ) : null}
             {detail?.screen === "chat" ? (
               <ChatScreen key={detail.matchId} matchId={detail.matchId} />
             ) : detail?.screen === "plan" ? (
@@ -119,7 +131,7 @@ export const App = () => {
           </main>
 
           <nav
-            aria-label="Sway"
+            aria-label={BRAND}
             className="bg-background/95 fixed inset-x-0 bottom-0 grid h-16 grid-cols-5 border-t px-1 backdrop-blur"
           >
             {TABS.map(([value, Icon]) => {
@@ -131,7 +143,7 @@ export const App = () => {
                   aria-current={on ? "page" : undefined}
                   onClick={() => nav.go(value)}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                    "flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
                     on
                       ? "text-primary"
                       : "text-muted-foreground hover:text-foreground",
@@ -152,6 +164,53 @@ export const App = () => {
           </nav>
         </NavContext.Provider>
       )}
+    </div>
+  );
+};
+
+/** Pause / resume (when SWAY acts by itself) and light / dark, beside ⚙️. */
+const HeaderControls = () => {
+  const { t } = useT();
+  const { actions } = useSettings();
+  const { paused } = useAutomation();
+  const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
+  const automated = Object.values(actions).some((a) => a !== "off");
+  const isDark =
+    theme.mode === ThemeMode.DARK ||
+    (theme.mode === ThemeMode.SYSTEM &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const pauseLabel = paused ? t("status.resume") : t("status.pause");
+  const themeLabel = isDark ? t("theme.light") : t("theme.dark");
+
+  return (
+    <div className="ms-auto flex items-center">
+      {automated ? (
+        <Button
+          size="icon"
+          variant="ghost"
+          className={cn("size-10", paused && "text-primary")}
+          aria-label={pauseLabel}
+          title={pauseLabel}
+          onClick={() => void storage.setAutomation({ paused: !paused })}
+        >
+          {paused ? <Icons.Play /> : <Icons.Pause />}
+        </Button>
+      ) : null}
+      <Button
+        size="icon"
+        variant="ghost"
+        className="size-10"
+        aria-label={themeLabel}
+        title={themeLabel}
+        onClick={() =>
+          setTheme({
+            ...theme,
+            mode: isDark ? ThemeMode.LIGHT : ThemeMode.DARK,
+          })
+        }
+      >
+        {isDark ? <Icons.Sun /> : <Icons.Moon />}
+      </Button>
     </div>
   );
 };

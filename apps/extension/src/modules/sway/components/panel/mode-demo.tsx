@@ -48,6 +48,14 @@ const TYPING_MS = 650;
 /** Frames the finished chat stays on screen before it replays. */
 const HOLD = 2;
 
+/** Reduced motion: messages still arrive, they just fade (nothing moves). */
+const fade = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.3 },
+} as const;
+
 const enter = {
   initial: { opacity: 0, y: 10, scale: 0.97 },
   animate: { opacity: 1, y: 0, scale: 1 },
@@ -58,7 +66,7 @@ const enter = {
 /**
  * A tiny looping chat that shows what a mode does: Copilot writes and the
  * user taps Send; Autopilot chats on its own and asks before a date.
- * Decorative (the mode cards carry the same text); still when the user
+ * Decorative (the mode cards carry the same text); plays with fades only when the user
  * prefers reduced motion. Key it by mode so a switch restarts it.
  */
 export const ModeDemo = ({ mode }: { mode: Mode }) => {
@@ -69,15 +77,14 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
   const [frame, setFrame] = useState(1);
 
   useEffect(() => {
-    if (reduce) return;
     const id = setInterval(
       () => setFrame((f) => (f >= last + HOLD ? 1 : f + 1)),
       FRAME_MS,
     );
     return () => clearInterval(id);
-  }, [reduce, last]);
+  }, [last]);
 
-  const now = reduce ? last : Math.min(frame, last);
+  const now = Math.min(frame, last);
   const visible = shownAt(items, now);
   // Copilot: the Send button gets "tapped" one frame before it's sent.
   const tapping = mode === "copilot" && now === 3;
@@ -123,10 +130,10 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
               <motion.li
                 key={item.id}
                 layout={!reduce}
-                {...(reduce ? {} : enter)}
+                {...(reduce ? fade : enter)}
                 className={placeOf(item.kind)}
               >
-                {(item.kind === "them" || item.kind === "bot") && !reduce ? (
+                {item.kind === "them" || item.kind === "bot" ? (
                   <Typed>
                     <Bubble item={item} text={t(item.text)} tapping={tapping} />
                   </Typed>
@@ -158,6 +165,7 @@ const placeOf = (kind: Item["kind"]) =>
 
 /** Three dots first, then the message: someone is typing. */
 const Typed = ({ children }: { children: ReactNode }) => {
+  const reduce = useReducedMotion();
   const [typing, setTyping] = useState(true);
   useEffect(() => {
     const id = setTimeout(() => setTyping(false), TYPING_MS);
@@ -169,7 +177,11 @@ const Typed = ({ children }: { children: ReactNode }) => {
         <motion.span
           key={i}
           className="bg-muted-foreground/60 size-1.5 rounded-full"
-          animate={{ y: [0, -3, 0], opacity: [0.5, 1, 0.5] }}
+          animate={
+            reduce
+              ? { opacity: [0.4, 1, 0.4] }
+              : { y: [0, -3, 0], opacity: [0.5, 1, 0.5] }
+          }
           transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.12 }}
         />
       ))}
@@ -209,7 +221,7 @@ const Bubble = ({
         <span className="flex flex-col items-end gap-0.5">
           {item.kind === "bot" ? (
             <span className="text-primary flex items-center gap-1 text-[10px] font-medium">
-              <Icons.Bot className="size-3" /> SWAY
+              <Icons.Bot className="size-3" /> YOVLO
             </span>
           ) : null}
           <span className="bg-primary text-primary-foreground block rounded-2xl rounded-ee-md px-3 py-2">

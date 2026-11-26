@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { storage as browserStorage } from "wxt/utils/storage";
 
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
-import { Switch } from "@workspace/ui-web/switch";
 import {
   Tabs,
   TabsContent,
@@ -12,6 +12,7 @@ import {
 
 import { AccountCard } from "~/modules/sway/components/panel/account";
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
+import { ExploreHubsPicker } from "~/modules/sway/components/panel/hubs";
 import {
   Card,
   ConfirmInline,
@@ -19,6 +20,8 @@ import {
   ScreenHeader,
   Section,
   Segmented,
+  SettingRow,
+  SwitchRow,
 } from "~/modules/sway/components/panel/kit";
 import {
   AskPicker,
@@ -30,6 +33,7 @@ import {
 } from "~/modules/sway/components/panel/prefs";
 import { openTinderProfile } from "~/modules/sway/components/panel/shared";
 import { TasteView } from "~/modules/sway/components/panel/taste";
+import { YourData } from "~/modules/sway/components/panel/your-data";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
@@ -39,7 +43,7 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
-import { storage } from "~/modules/sway/lib/storage";
+import { CONSENT_KEY, storage } from "~/modules/sway/lib/storage";
 
 import type { Actions, Level } from "~/modules/sway/lib/storage";
 
@@ -132,26 +136,15 @@ export const SettingsScreen = () => {
             <StyleNotes />
             {flags.photos ? (
               <Card>
-                <label
-                  htmlFor="use-photos"
-                  className="flex min-h-10 items-center justify-between gap-3"
-                >
-                  <span className="flex flex-col">
-                    <span className="text-sm font-medium">
-                      {t("style.photos")}
-                    </span>
-                    <span className="text-muted-foreground text-xs">
-                      {t("style.photosDesc")}
-                    </span>
-                  </span>
-                  <Switch
-                    id="use-photos"
-                    checked={settings.usePhotos}
-                    onCheckedChange={(usePhotos) =>
-                      void storage.setSettings({ usePhotos })
-                    }
-                  />
-                </label>
+                <SwitchRow
+                  id="use-photos"
+                  label={t("style.photos")}
+                  desc={t("style.photosDesc")}
+                  checked={settings.usePhotos}
+                  onCheckedChange={(usePhotos) =>
+                    void storage.setSettings({ usePhotos })
+                  }
+                />
               </Card>
             ) : null}
           </Section>
@@ -173,11 +166,7 @@ export const SettingsScreen = () => {
               )
                 .filter(([, levels]) => levels.length > 1)
                 .map(([key, levels]) => (
-                  <div
-                    key={key}
-                    className="flex items-center justify-between gap-3"
-                  >
-                    <span className="text-sm">{t(`action.${key}`)}</span>
+                  <SettingRow key={key} label={t(`action.${key}`)}>
                     <Segmented
                       className="w-44 shrink-0"
                       label={t(`action.${key}`)}
@@ -185,10 +174,24 @@ export const SettingsScreen = () => {
                       onChange={(v) => setAction(key, v)}
                       options={levels.map((l) => [l, t(`level.${l}`)])}
                     />
-                  </div>
+                  </SettingRow>
                 ))}
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm">{t("settings.cap")}</span>
+              <SettingRow
+                label={t("settings.autoTo")}
+                desc={t("settings.autoToDesc")}
+              >
+                <Segmented
+                  className="w-full"
+                  label={t("settings.autoTo")}
+                  value={settings.autoTo}
+                  onChange={(autoTo) => void storage.setSettings({ autoTo })}
+                  options={(["both", "new", "replies"] as const).map((v) => [
+                    v,
+                    t(`autoTo.${v}`),
+                  ])}
+                />
+              </SettingRow>
+              <SettingRow label={t("settings.cap")}>
                 <Segmented
                   className="w-44 shrink-0"
                   label={t("settings.cap")}
@@ -198,14 +201,11 @@ export const SettingsScreen = () => {
                   }
                   options={["25", "50", "100"].map((n) => [n, n])}
                 />
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex flex-col">
-                  <span className="text-sm">{t("settings.superLikes")}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {t("settings.superLikesDesc")}
-                  </span>
-                </span>
+              </SettingRow>
+              <SettingRow
+                label={t("settings.superLikes")}
+                desc={t("settings.superLikesDesc")}
+              >
                 <Segmented
                   className="w-44 shrink-0"
                   label={t("settings.superLikes")}
@@ -218,32 +218,25 @@ export const SettingsScreen = () => {
                     n === "0" ? t("level.off") : n,
                   ])}
                 />
-              </div>
+              </SettingRow>
             </Card>
+          </Section>
+
+          <Section title={t("hubs.pick")} description={t("hubs.pickDesc")}>
+            <ExploreHubsPicker />
           </Section>
 
           <Section title={t("settings.safety")}>
             <Card className="flex flex-col gap-3">
-              <label
-                htmlFor="pause-everything"
-                className="flex min-h-10 items-center justify-between gap-3"
-              >
-                <span className="flex flex-col">
-                  <span className="text-sm font-medium">
-                    {t("settings.stop")}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    {t("settings.stopDesc")}
-                  </span>
-                </span>
-                <Switch
-                  id="pause-everything"
-                  checked={paused}
-                  onCheckedChange={(on) =>
-                    void storage.setAutomation({ paused: on })
-                  }
-                />
-              </label>
+              <SwitchRow
+                id="pause-everything"
+                label={t("settings.stop")}
+                desc={t("settings.stopDesc")}
+                checked={paused}
+                onCheckedChange={(on) =>
+                  void storage.setAutomation({ paused: on })
+                }
+              />
               <span className="text-muted-foreground flex items-start gap-2 text-xs">
                 <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
                 {t("settings.shield")}
@@ -275,35 +268,28 @@ export const SettingsScreen = () => {
             />
           </Section>
 
-          <Section title={t("settings.privacy")}>
-            <span className="text-muted-foreground text-xs">
-              {settings.cloudSync && user
+          <Section
+            title={t("settings.privacy")}
+            description={
+              settings.cloudSync && user
                 ? t("settings.privacySynced")
-                : t("settings.privacyDesc")}
-            </span>
+                : t("settings.privacyDesc")
+            }
+          >
             <Card>
-              <label
-                htmlFor="cloud-sync"
-                className="flex min-h-10 items-center justify-between gap-3"
-              >
-                <span className="flex flex-col">
-                  <span className="text-sm font-medium">
-                    {t("settings.sync")}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    {user ? t("settings.syncDesc") : t("settings.syncSignIn")}
-                  </span>
-                </span>
-                <Switch
-                  id="cloud-sync"
-                  disabled={!user}
-                  checked={settings.cloudSync && !!user}
-                  onCheckedChange={(cloudSync) =>
-                    void storage.setSettings({ cloudSync })
-                  }
-                />
-              </label>
+              <SwitchRow
+                id="cloud-sync"
+                label={t("settings.sync")}
+                desc={user ? t("settings.syncDesc") : t("settings.syncSignIn")}
+                disabled={!user}
+                checked={settings.cloudSync && !!user}
+                onCheckedChange={(cloudSync) =>
+                  void storage.setSettings({ cloudSync })
+                }
+              />
             </Card>
+            <YourData signedIn={!!user} />
+            <UsageConsent />
             {wipe ? (
               <ConfirmInline
                 text={t("settings.wipeWarn")}
@@ -324,5 +310,37 @@ export const SettingsScreen = () => {
         </TabsContent>
       </Tabs>
     </div>
+  );
+};
+
+/** One key, defined in storage (also cleared by Delete all data): off until turned on. */
+const CONSENT_ITEM = `local:${CONSENT_KEY}` as const;
+
+/** Opt-in: anonymous counts and crash reports. Never names or chats. */
+const UsageConsent = () => {
+  const { t } = useT();
+  const [on, setOn] = useState(false);
+
+  useEffect(() => {
+    void browserStorage
+      .getItem<boolean>(CONSENT_ITEM)
+      .then((v) => setOn(v === true));
+    return browserStorage.watch<boolean>(CONSENT_ITEM, (v) =>
+      setOn(v === true),
+    );
+  }, []);
+
+  return (
+    <Card>
+      <SwitchRow
+        id="usage-consent"
+        label={t("settings.usage")}
+        desc={t("settings.usageDesc")}
+        checked={on}
+        onCheckedChange={(value) =>
+          void browserStorage.setItem(CONSENT_ITEM, value)
+        }
+      />
+    </Card>
   );
 };

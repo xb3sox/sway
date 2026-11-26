@@ -4,7 +4,12 @@
  * unless an explicit swipe is requested by the engine.
  */
 
-const COMPOSER = 'textarea[placeholder="Type a message"]';
+/** The chat box: the textarea in the form that has a Send (submit) button.
+ * Structure, not the English placeholder, so any Tinder language works. */
+const findComposer = (doc: Document) =>
+  [...doc.querySelectorAll<HTMLTextAreaElement>("form textarea")].find((t) =>
+    t.closest("form")?.querySelector('button[type="submit"]'),
+  ) ?? null;
 
 export const isConversationPage = (url: string) =>
   /\/app\/messages\/[0-9a-fA-F]{24,}/.test(url);
@@ -14,16 +19,45 @@ export const isRecsPage = (url: string) =>
   /^\/app\/(recs|explore\/[^/]+)/.test(new URL(url).pathname);
 
 /**
- * The stack's text, without an Explore hub's header ("Back to Explore",
- * hub name), so the card's own name comes first.
+ * Where auto-swipe may act. Tinder also shows a hub's stack at the bare
+ * /app/explore URL (live check 2026-11), so there a card must be on screen.
  */
-export const stackText = (doc: Document) => {
-  const text = doc.querySelector("main")?.innerText ?? "";
+export const isSwipePage = (doc: Document, url = doc.location.href) =>
+  isRecsPage(url) ||
+  (new URL(url).pathname === "/app/explore" && hasRecsCard(doc));
+
+/**
+ * Tinder's own labels, per UI language. English is from live recon
+ * (2026-11); Arabic and Spanish are best-effort, not yet checked on a live
+ * page. A miss only makes SWAY do less (no swipe, no Super Like).
+ */
+const LABELS = {
+  backToExplore: ["Back to Explore", "Volver a Explorar", "العودة إلى استكشاف"],
+  openProfile: ["Open Profile", "Abrir perfil", "فتح الملف الشخصي"],
+  superLike: ["Super Like", "سوبر لايك"],
+};
+
+const clean = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** The whole line is one of the labels (any case). */
+const isLabel = (labels: string[], text: string) =>
+  labels.some((l) => l.toLowerCase() === clean(text));
+
+/** Starts with a label (an aria-label can add more, e.g. "Super Like, 3"). */
+const startsWithLabel = (labels: string[], text: string) =>
+  labels.some((l) => clean(text).startsWith(l.toLowerCase()));
+
+/** Drops an Explore hub's header ("Back to Explore", hub name). */
+export const withoutHubHeader = (text: string) => {
   const lines = text.split("\n");
-  return lines[0]?.trim() === "Back to Explore"
+  return isLabel(LABELS.backToExplore, lines[0] ?? "")
     ? lines.slice(2).join("\n")
     : text;
 };
+
+/** The stack's text, so the card's own name comes first. */
+export const stackText = (doc: Document) =>
+  withoutHubHeader(doc.querySelector("main")?.innerText ?? "");
 
 /**
  * A card is open to its full profile (↑ on the stack). Hubs keep the same
@@ -49,7 +83,8 @@ export const tinderMatchId = (url: string) =>
 /** Extracts the visible thread of the open conversation, oldest first. */
 export const extractThread = (doc: Document) => {
   const articles = [
-    ...doc.querySelectorAll('ol[aria-label="Messages"] div[role="article"]'),
+    // The list's label is translated ("Messages" only in English Tinder).
+    ...doc.querySelectorAll('ol[aria-label] div[role="article"]'),
   ].slice(-100);
 
   return articles.flatMap((article) => {
@@ -78,9 +113,17 @@ export const extractThread = (doc: Document) => {
 
 /** The discovery stack is present and a profile is showing. */
 export const hasRecsCard = (doc: Document) =>
-  /Open Profile|Super Like/i.test(doc.body.innerText) &&
+  showsCardControls(doc.body.innerText) &&
   // Card photos render as CSS backgrounds (2026-11), older builds used <img>.
   Boolean(doc.querySelector('main img, main [style*="background-image"]'));
+
+/** The text shows a card's controls ("Open Profile", "Super Like"). */
+export const showsCardControls = (text: string) => {
+  const all = text.toLowerCase();
+  return [...LABELS.openProfile, ...LABELS.superLike].some((l) =>
+    all.includes(l.toLowerCase()),
+  );
+};
 
 export const recsFingerprint = (doc: Document) =>
   (doc.querySelector("main")?.textContent ?? "").slice(0, 400);
@@ -106,7 +149,23 @@ const SECTION = new Set([
   "People would describe me as…",
   "Message me if you also love…",
   "Life’s too short to…",
+  // Arabic tinder UI (best-effort labels, not yet checked on a live page).
+  "أبحث عن",
+  "ابحث عن",
+  "نبذة عني",
+  "عني",
+  "الاهتمامات",
+  "اهتماماتي",
+  "الأساسيات",
+  "نمط الحياة",
 ]);
+
+/** A heading in any UI language SWAY reads (English first). */
+const HEADINGS = {
+  lookingFor: ["Looking for", "أبحث عن", "ابحث عن"],
+  aboutMe: ["About me", "نبذة عني", "عني"],
+  interests: ["Interests", "الاهتمامات", "اهتماماتي"],
+};
 
 const isBoundary = (line: string) =>
   SECTION.has(line) || /^View all|% complete\)$/.test(line);
@@ -114,15 +173,15 @@ const isBoundary = (line: string) =>
 /**
  * Parses a tinder profile from its visible text (main.innerText): the
  * first line is "Name" + age, sections follow their heading line.
- * English tinder UI only — other UI languages yield empty sections.
+ * English and Arabic tinder UI; other languages yield empty sections.
  */
 export const parseProfileText = (text: string) => {
   const lines = text
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const section = (heading: string) => {
-    const start = lines.indexOf(heading);
+  const section = (headings: string[]) => {
+    const start = lines.findIndex((l) => headings.includes(l));
     if (start < 0) return [];
     const out: string[] = [];
     for (const line of lines.slice(start + 1)) {
@@ -133,14 +192,53 @@ export const parseProfileText = (text: string) => {
   };
 
   return {
-    name: (lines[0] ?? "").replace(/\s*\d+$/, ""),
-    lookingFor: section("Looking for").find((l) => /\p{L}/u.test(l)) ?? "",
-    bio: section("About me").join(" ").slice(0, 500),
-    interests: section("Interests").slice(0, 12),
+    // Age after the name, in Western or Arabic-Indic digits.
+    name: (lines[0] ?? "").replace(/\s*[\d٠-٩]+$/, ""),
+    lookingFor:
+      section(HEADINGS.lookingFor).find((l) => /\p{L}/u.test(l)) ?? "",
+    bio: section(HEADINGS.aboutMe).join(" ").slice(0, 500),
+    interests: section(HEADINGS.interests).slice(0, 12),
   };
 };
 
 export type SwipeDirection = "like" | "pass";
+
+/**
+ * Tinder's "out of likes" upsell (free accounts): a popup offering Plus,
+ * Gold or Platinum. SWAY reads it to stop; it never taps anything in it.
+ */
+const OUT_OF_LIKES =
+  /out of likes|you'?re out of|unlimited likes|get tinder (plus|gold|platinum)|sin likes|likes ilimitados|consigue tinder (plus|gold|platinum)|نفدت الإعجابات|إعجابات غير محدودة/i;
+
+export const isOutOfLikes = (text: string) => OUT_OF_LIKES.test(text);
+
+export const likesGone = (doc: Document) =>
+  [
+    ...doc.querySelectorAll<HTMLElement>(
+      '[role="dialog"], [aria-modal="true"]',
+    ),
+  ].some((d) => isOutOfLikes(d.innerText));
+
+/**
+ * Tinder's First Impressions box (message before matching): a text field in
+ * a popup on the swipe page. SWAY fills it; sending stays the user's tap.
+ */
+export const fillImpression = (doc: Document, text: string) => {
+  const field = [
+    ...doc.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
+      '[role="dialog"] textarea, [aria-modal="true"] textarea, [role="dialog"] input[type="text"]',
+    ),
+  ].find((f) => !f.disabled && f.offsetParent !== null);
+  if (!field) return false;
+  const proto = Object.getPrototypeOf(field) as object;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(field, text);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.focus();
+  return true;
+};
+
+/** A free account's likes come back after about 12 hours. */
+export const LIKES_BACK_AFTER = 12 * 60 * 60_000;
 
 const KEY_CODES: Record<string, number> = {
   ArrowLeft: 37,
@@ -178,20 +276,25 @@ export const nextPhoto = (doc: Document) => press(doc, " ");
  * button (2026-11 recon). Unknown = null: never spend one blind, since an
  * empty count opens Tinder's paid upsell instead.
  */
-export const superLikesLeft = (doc: Document): number | null => {
-  const lines = (doc.querySelector("main")?.innerText ?? "")
-    .split("\n")
-    .map((l) => l.trim());
-  const at = lines.findIndex((l) => /^super like$/i.test(l));
-  const count = at < 0 ? "" : (lines[at + 1] ?? "");
+export const superLikesLeft = (doc: Document): number | null =>
+  superLikesIn(doc.querySelector("main")?.innerText ?? "");
+
+/** The count on the line under the label, Western or Arabic-Indic digits. */
+export const superLikesIn = (text: string): number | null => {
+  const lines = text.split("\n");
+  const at = lines.findIndex((l) => isLabel(LABELS.superLike, l));
+  const count = (at < 0 ? "" : (lines[at + 1] ?? ""))
+    .trim()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   return /^\d+$/.test(count) ? Number(count) : null;
 };
 
 /** Clicks Tinder's own Super Like button; false when it isn't there. */
 export const superLike = (doc: Document): boolean => {
   const button = [...doc.querySelectorAll("main button")].find((b) =>
-    /^super like/i.test(
-      (b.getAttribute("aria-label") ?? b.textContent ?? "").trim(),
+    startsWithLabel(
+      LABELS.superLike,
+      b.getAttribute("aria-label") ?? b.textContent ?? "",
     ),
   );
   if (!(button instanceof HTMLElement)) return false;
@@ -209,47 +312,78 @@ export const dispatchSwipe = (
 
 /** Composer text, or null when no composer is on screen. */
 export const composerValue = (doc: Document) =>
-  doc.querySelector<HTMLTextAreaElement>(COMPOSER)?.value ?? null;
+  findComposer(doc)?.value ?? null;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Polls `test` every 100 ms for up to `ms`; true once it passes. */
+export const waitFor = async (test: () => boolean, ms: number) => {
+  for (let t = 0; t < ms; t += 100) {
+    if (test()) return true;
+    await wait(100);
+  }
+  return test();
+};
+
+/** sent: it shows in the thread. notSent: Tinder kept the text (never
+ * submitted). unsure: submitted, not seen yet — never retyped blindly. */
+export type SendResult = "sent" | "noComposer" | "notSent" | "unsure";
 
 /**
- * Types text into tinder's composer (React-safe) and, when send, presses
- * its Send button. Only called by sendTick (panel Send or autopilot).
+ * Types text into tinder's composer (React-safe) and presses Send. Tinder
+ * keeps Send disabled until React re-renders with the text, so wait for it
+ * to enable before clicking (clicking at once silently did nothing). Only
+ * the message showing in the thread counts as sent.
+ * Only called by sendTick (panel Send or autopilot).
  */
-export const typeIntoComposer = (
+export const sendIntoComposer = async (
   doc: Document,
   text: string,
-  send: boolean,
-): boolean => {
-  const composer = doc.querySelector<HTMLTextAreaElement>(COMPOSER);
-
-  if (!composer) {
-    return false;
-  }
+): Promise<SendResult> => {
+  const composer = findComposer(doc);
+  if (!composer) return "noComposer";
 
   // React tracks the value: go through the native setter, with the composer as `this`.
   Reflect.set(window.HTMLTextAreaElement.prototype, "value", text, composer);
   composer.dispatchEvent(new Event("input", { bubbles: true }));
 
-  if (send) {
-    // tinder ignores synthetic Enter (2026-11); its form's Send button works.
-    const button = composer
-      .closest("form")
-      ?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const button = composer
+    .closest("form")
+    ?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (!button || !(await waitFor(() => !button.disabled, 2000)))
+    return "notSent";
+  button.click();
 
-    if (button) {
-      button.click();
-    } else {
-      composer.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Enter",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    }
+  const landed = await waitFor(
+    () =>
+      extractThread(doc)
+        .slice(-3)
+        .some((m) => m.role === "me" && m.content === text),
+    4000,
+  );
+  if (landed) return "sent";
+  return composer.value === text ? "notSent" : "unsure";
+};
+
+/**
+ * Name and age at the top of a swipe card. Status lines come first
+ * ("Recently Active", "Lives in …"), so find the name line by its age:
+ * "Sara 26" / "Sara26", or "Sara" followed by a "26" line.
+ */
+export const cardIdentity = (text: string): { name?: string; age?: number } => {
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  for (const [i, line] of lines.entries()) {
+    const own = /^(\p{L}[\p{L} .'-]{0,30}?)\s?(\d{2})$/u.exec(line);
+    const next = /^\d{2}$/.test(lines[i + 1] ?? "") ? lines[i + 1] : undefined;
+    const name = own?.[1] ?? (next && /^\p{L}/u.test(line) ? line : undefined);
+    const age = Number(own?.[2] ?? next);
+    if (name && age >= 18 && age <= 99) return { name: name.trim(), age };
   }
-
-  return true;
+  return {};
 };
 
 export interface ListEntry {

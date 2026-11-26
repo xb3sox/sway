@@ -1,24 +1,37 @@
+import { Message, sendMessage } from "~/lib/messaging";
 import { storage } from "~/modules/sway/lib/storage";
 
 /**
  * Shows a tinder page in the user's existing tinder tab (focusing it), or
  * opens one. The panel controls; the actions happen in tinder.
  */
-const openTinder = async (path: string) => {
-  const url = `https://tinder.com${path}`;
-  // Tinder allows one active tab: reuse the one used last (a full load reclaims it).
-  const [tab] = (
+/** Tinder allows one active tab: the one used last (a full load reclaims it). */
+export const tinderTab = async () =>
+  (
     await chrome.tabs.query({
       url: ["https://tinder.com/*", "https://*.tinder.com/*"],
     })
-  ).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
+  ).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+
+const openTinder = async (path: string) => {
+  const url = `https://tinder.com${path}`;
+  const tab = await tinderTab();
 
   if (tab?.id === undefined) {
     await chrome.tabs.create({ url });
     return;
   }
 
-  await chrome.tabs.update(tab.id, { url, active: true });
+  // Fast path: the tinder tab switches pages itself, like a click in
+  // Tinder (no reload). A full load only when it can't (old or idle tab).
+  const inPlace = await Promise.race([
+    sendMessage(Message.OPEN_PATH, path, tab.id).catch(() => false),
+    new Promise<false>((r) => setTimeout(() => r(false), 2500)),
+  ]);
+  await chrome.tabs.update(
+    tab.id,
+    inPlace ? { active: true } : { url, active: true },
+  );
   await chrome.windows.update(tab.windowId, { focused: true });
 };
 

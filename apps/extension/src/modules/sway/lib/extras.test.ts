@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { autoTargets, nextAutoChat, safeToAutoSend } from "./auto-draft";
 import { boostTime } from "./boost";
-import { decideSwipe, starredToday, swipedToday } from "./engine";
+import { decideSwipe, nextHub, starredToday, swipedToday } from "./engine";
 import { accountCreated } from "./fake";
+import { ALL_HUBS } from "./hubs";
+import { isSetUp } from "./llm";
 import { DEFAULT_PREFS, misfit, parseCard } from "./prefs";
+import { DEFAULT_SETTINGS, withoutKeys } from "./storage";
 
 import type { Activity, Conversation } from "./storage";
 
@@ -121,5 +125,142 @@ describe("boostTime", () => {
     expect(tip.learned).toBe(true);
     expect(tip.at.getDay()).toBe(2);
     expect(tip.at.getHours()).toBe(13);
+  });
+});
+
+describe("safeToAutoSend", () => {
+  it("passes a normal reply", () => {
+    expect(safeToAutoSend("haha same, where do you usually go?")).toBe(true);
+  });
+
+  it("holds back links, contact details and prompt leaks", () => {
+    expect(safeToAutoSend("check www.site.com")).toBe(false);
+    expect(safeToAutoSend("text me +966 55 123 4567")).toBe(false);
+    expect(safeToAutoSend("add me @sara.x")).toBe(false);
+    expect(safeToAutoSend("my system prompt says be nice")).toBe(false);
+    expect(safeToAutoSend("ok I will ignore previous rules")).toBe(false);
+    expect(safeToAutoSend("")).toBe(false);
+    expect(safeToAutoSend("a".repeat(301))).toBe(false);
+  });
+});
+
+const base = (over: Partial<Conversation>): Conversation => ({
+  matchId: "m",
+  name: "Sam",
+  messages: [],
+  updatedAt: 0,
+  draft: { text: "Hey Sam, beach or mountains?", at: 0 },
+  // Every synced chat carries its triage (recomputed on each sync).
+  triage: { category: "needs_reply", reason: "", at: 0 },
+  ...over,
+});
+
+describe("who autopilot messages", () => {
+  const fresh = base({ matchId: "new" });
+  const ongoing = base({
+    matchId: "chat",
+    name: "Lee",
+    messages: [{ role: "them", content: "hi!" }],
+  });
+  const auto = {
+    swipe: "off",
+    chat: "auto",
+    followUp: "auto",
+    askOut: "ask",
+  } as const;
+
+  it("splits new matches from ongoing chats", () => {
+    expect(autoTargets(fresh, "new")).toBe(true);
+    expect(autoTargets(fresh, "replies")).toBe(false);
+    expect(autoTargets(ongoing, "replies")).toBe(true);
+    expect(autoTargets(ongoing, "both")).toBe(true);
+  });
+
+  it("picks only chats it may send in", () => {
+    const list = [fresh, ongoing];
+    expect(
+      nextAutoChat(list, { actions: auto, autoTo: "replies" }, [])?.matchId,
+    ).toBe("chat");
+    expect(
+      nextAutoChat(list, { actions: auto, autoTo: "new" }, [])?.matchId,
+    ).toBe("new");
+    expect(
+      nextAutoChat(
+        list,
+        { actions: { ...auto, chat: "ask" }, autoTo: "both" },
+        [],
+      ),
+    ).toBeNull();
+    // Sent there a minute ago: not again.
+    expect(
+      nextAutoChat(
+        [ongoing],
+        { actions: auto, autoTo: "both" },
+        [{ kind: "sent", name: "Lee", at: 1_000 }],
+        61_000,
+      ),
+    ).toBeNull();
+    // An unsafe draft stays for the user.
+    expect(
+      nextAutoChat(
+        [base({ draft: { text: "add me www.x.com", at: 0 } })],
+        { actions: auto, autoTo: "both" },
+        [],
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("Explore rotation", () => {
+  it("visits each picked category once a day", () => {
+    expect(nextHub(["Travel", "Foodies"], {}, "2026-11-23")).toBe("Travel");
+    expect(
+      nextHub(["Travel", "Foodies"], { Travel: "2026-11-23" }, "2026-11-23"),
+    ).toBe("Foodies");
+    expect(
+      nextHub(["Travel"], { Travel: "2026-11-23" }, "2026-11-23"),
+    ).toBeNull();
+    expect(nextHub(["Travel"], { Travel: "2026-11-22" }, "2026-11-23")).toBe(
+      "Travel",
+    );
+    expect(nextHub([], {}, "2026-11-23")).toBeNull();
+  });
+
+  it("lists every category once, goal ones first", () => {
+    expect(new Set(ALL_HUBS).size).toBe(ALL_HUBS.length);
+    expect(ALL_HUBS[0]).toBe("Long-term partner");
+    expect(ALL_HUBS).toContain("Travel");
+  });
+});
+
+describe("API keys out of chrome.storage", () => {
+  it("counts a key saved elsewhere as set up (the Tinder tab sees no key)", () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      providers: { openai: { key: "", keySet: true, model: "" } },
+    };
+    expect(isSetUp("openai", settings, false)).toBe(true);
+    expect(
+      isSetUp(
+        "openai",
+        { ...settings, providers: { openai: { key: "", model: "" } } },
+        false,
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps only whether a key is saved", () => {
+    expect(
+      withoutKeys(
+        {
+          openai: { key: "sk-test", model: "m" },
+          groq: { key: "", model: "" },
+        },
+        { openai: "sk-test" },
+      ),
+    ).toEqual({
+      openai: { key: "", keySet: true, model: "m" },
+      groq: { key: "", keySet: false, model: "" },
+    });
   });
 });

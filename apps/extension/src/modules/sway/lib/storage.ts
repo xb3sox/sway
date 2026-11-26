@@ -4,6 +4,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
+import { clearKeys, getKeys, isTrusted, setKeys } from "./secrets";
 import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
 import type { AskWay } from "./ask";
@@ -89,6 +90,10 @@ export interface Settings {
   actions: Actions;
   /** Max auto-swipes per day. */
   autoSwipeCap: number;
+  /** Who autopilot messages: new matches (openers), ongoing chats, or both. */
+  autoTo: AutoTo;
+  /** Tinder Explore categories auto-swipe visits when the main stack runs out. */
+  exploreHubs: string[];
   /** Super Likes auto-swipe may use per day on top-fit cards (0 = never). Free ones only. */
   superLikes: number;
   /** Opt-in: a match's main photo informs openers (never judges looks). */
@@ -189,9 +194,15 @@ export interface Conversation {
   followedUp?: boolean;
 }
 
+export type AutoTo = "both" | "new" | "replies";
+
 export interface AutoSwipeState {
   lastAction: string | null;
-  status: "idle" | "running" | "cap" | "noProfiles" | "paused";
+  status: "idle" | "running" | "cap" | "noProfiles" | "paused" | "outOfLikes";
+  /** Tinder said the free likes ran out: no auto-swipe before this time. */
+  likesOutUntil?: number;
+  /** Explore categories already swiped through, by day (YYYY-MM-DD). */
+  hubsDone?: Record<string, string>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -213,6 +224,8 @@ export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   actions: MODES.copilot,
   autoSwipeCap: 50,
+  autoTo: "both",
+  exploreHubs: [],
   superLikes: 0,
   usePhotos: false,
   cloudSync: false,
@@ -323,8 +336,8 @@ export const toSnapshot = (
             {
               stage: c.date.stage,
               at: c.date.at,
+              // The time, never the place: where they meet stays on this device.
               ...(c.date.when && { when: c.date.when }),
-              ...(c.date.place && { place: c.date.place }),
             },
           ]
         : [],
@@ -340,6 +353,9 @@ export const toSnapshot = (
 });
 
 export const DEFAULT_AUTOMATION: AutomationState = { paused: false };
+
+/** Usage-sharing opt-in, read by the analytics and crash-report packages. */
+export const CONSENT_KEY = "telemetryConsent";
 
 export const KEYS = {
   settings: "settings",
@@ -378,6 +394,8 @@ export interface Outbox {
   at: number;
   /** Tinder didn't take it: shown as "not sent", never retried. */
   failed?: boolean;
+  /** Typing started: one try only, so a later tick never sends it twice. */
+  tried?: boolean;
 }
 
 export interface Opening {
@@ -390,7 +408,7 @@ export const storage = {
     const stored = await getMerged(KEYS.settings, DEFAULT_SETTINGS);
     // 0.4 kept one OpenAI-compatible key: give it its own provider slot.
     const moved = migrateLegacyKey(stored, stored.providers);
-    if (!moved) return normalizeSettings(stored);
+    if (!moved) return withKeys(normalizeSettings(stored));
     const settings: Settings = { ...stored, ...moved };
     await set(
       KEYS.settings,
@@ -398,21 +416,44 @@ export const storage = {
         Object.entries(settings).filter(([k]) => !LEGACY_KEYS.has(k)),
       ),
     );
-    return normalizeSettings(settings);
+    return withKeys(normalizeSettings(settings));
   },
-  setSettings: (patch: Partial<Settings>) =>
-    merge(KEYS.settings, patch, DEFAULT_SETTINGS),
+  /** Provider keys go to the secret store; chrome.storage keeps only `keySet`. */
+  setSettings: async (patch: Partial<Settings>) => {
+    const { providers } = patch;
+    // Only trusted contexts can hold keys: elsewhere (the Tinder tab) the
+    // settings are written as they are, so no key can be dropped there.
+    if (!providers || !isTrusted())
+      return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
+    // A blank key keeps the saved one unless the user cleared it (keySet:
+    // false). Removed providers lose theirs.
+    const saved = await getKeys();
+    const keys = Object.fromEntries(
+      Object.entries(providers).map(([id, c]) => [
+        id,
+        c?.key || (c?.keySet === false ? "" : (saved[id] ?? "")),
+      ]),
+    );
+    await setKeys(keys);
+    return merge(
+      KEYS.settings,
+      { ...patch, providers: withoutKeys(providers, keys) },
+      DEFAULT_SETTINGS,
+    );
+  },
   getGoal: () => get<Goal | null>(KEYS.goal, null),
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
   clearGoal: () => browserStorage.removeItem(local(KEYS.goal)),
   getConversations: () => get<Conversation[]>(KEYS.conversations, []),
   /** Serialized read-modify-write of the whole list (same array back = no write). */
   updateConversations: (next: (list: Conversation[]) => Conversation[]) =>
-    serial(async () => {
-      const list = await get<Conversation[]>(KEYS.conversations, []);
-      const updated = next(list);
-      if (updated !== list) await set(KEYS.conversations, updated);
-    }),
+    serial(() =>
+      settle(
+        KEYS.conversations,
+        () => get<Conversation[]>(KEYS.conversations, []),
+        next,
+      ),
+    ),
   /** Read-modify-write of one thread. */
   updateConversation: (
     matchId: string,
@@ -437,12 +478,14 @@ export const storage = {
     forMessageCount: number,
     kind?: AskWay,
     options?: string[],
-  ) =>
-    storage.updateConversation(matchId, (c) =>
+  ) => {
+    const at = Date.now(); // once, so a retried write stays the same
+    return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at: Date.now(), kind, options } }
+        ? { ...c, draft: { text, at, kind, options } }
         : c,
-    ),
+    );
+  },
   /** A draft was sent (panel or autopilot): logged; a date draft proposes a date. */
   markSent: async (
     c: Conversation,
@@ -456,13 +499,14 @@ export const storage = {
       c.name,
       via,
     );
+    const at = Date.now();
     await storage.updateConversation(c.matchId, (x) => ({
       ...x,
       followedUp: followUp || x.followedUp,
-      askedFor: way ? { way, at: Date.now() } : x.askedFor,
+      askedFor: way ? { way, at } : x.askedFor,
       date:
         invite && x.date?.stage !== "confirmed"
-          ? { ...x.date, stage: "proposed", at: Date.now() }
+          ? { ...x.date, stage: "proposed", at }
           : x.date,
     }));
   },
@@ -480,14 +524,20 @@ export const storage = {
       ),
     ),
   /** The user planned a date in SWAY (day, time, place) — kept on the thread. */
-  planDate: (matchId: string, when: string, place: string) =>
-    storage.updateConversation(matchId, (c) => ({
+  planDate: (matchId: string, when: string, place: string) => {
+    const at = Date.now();
+    return storage.updateConversation(matchId, (c) => ({
       ...c,
-      date: { stage: c.date?.stage ?? "proposed", at: Date.now(), when, place },
-    })),
+      date: { stage: c.date?.stage ?? "proposed", at, when, place },
+    }));
+  },
   /** Wipes everything SWAY stored; the panel returns to first run. */
-  clearAll: () =>
-    browserStorage.removeItems(Object.values(KEYS).map((key) => local(key))),
+  clearAll: async () => {
+    await clearKeys();
+    await browserStorage.removeItems(
+      [...Object.values(KEYS), CONSENT_KEY].map((key) => local(key)),
+    );
+  },
   getStats: () => getMerged(KEYS.stats, DEFAULT_STATS),
   /** Rejects the thread's draft: remembered (last 5) so future drafts avoid it. */
   dislikeDraft: async (matchId: string, text: string) => {
@@ -528,10 +578,11 @@ export const storage = {
   /** Date confirmed: advance the thread and count it toward the goal. */
   confirmDate: async (matchId: string) => {
     let name = "";
+    const at = Date.now();
     await storage.updateConversation(matchId, (c) => {
       if (c.date?.stage === "confirmed") return c; // counted once
       name = c.name;
-      return { ...c, date: { ...c.date, stage: "confirmed", at: Date.now() } };
+      return { ...c, date: { ...c.date, stage: "confirmed", at } };
     });
     if (!name) return;
     await storage.logActivity("date", name);
@@ -609,14 +660,45 @@ function merge<T extends object>(
   patch: Partial<T>,
   defaults: T,
 ): Promise<void> {
-  return serial(async () =>
-    set(key, { ...(await getMerged(key, defaults)), ...patch }),
+  return serial(() =>
+    settle(
+      key,
+      () => getMerged(key, defaults),
+      (value) => ({ ...value, ...patch }),
+    ),
   );
 }
 
-// shortcut: one queue per JS context (panel, tinder tab), so a context never
-// loses its own writes; two contexts writing the same key in the same ms can
-// still collide. Upgrade: route writes through the background if that shows up.
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * A read-modify-write that survives the other context (panel vs Tinder tab
+ * write the same keys; they share no lock). After writing, it reads back: if
+ * the other side's write landed on top and dropped this change, the change is
+ * applied again to the fresh value. Only for changes that are safe to repeat
+ * (patches, merges), never appends.
+ */
+export async function settle<T>(
+  key: string,
+  read: () => Promise<T>,
+  change: (value: T) => T,
+  tries = 3,
+): Promise<void> {
+  for (let i = 0; i < tries; i++) {
+    const value = await read();
+    const next = change(value);
+    if (next === value || same(next, value)) return; // nothing (left) to do
+    await set(key, next);
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 60));
+    const after = await read();
+    // Our write stands, or the change is already in what's there now.
+    if (same(after, next) || same(change(after), after)) return;
+  }
+}
+
+// One queue per JS context (panel, tinder tab), so a context never loses its
+// own writes; `settle` covers the other context writing the same key.
 let queue: Promise<unknown> = Promise.resolve();
 /** Runs read-modify-writes one at a time. Callers must not nest serial(). */
 export function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -624,6 +706,42 @@ export function serial<T>(fn: () => Promise<T>): Promise<T> {
   queue = run.catch(() => undefined);
   return run;
 }
+
+type Providers = Settings["providers"];
+
+/** What chrome.storage keeps: no keys, only whether one is saved. */
+export const withoutKeys = (
+  providers: Providers,
+  keys: Record<string, string>,
+): Providers =>
+  Object.fromEntries(
+    Object.entries(providers).map(([id, c]) => [
+      id,
+      c && { ...c, key: "", keySet: Boolean(keys[id]) },
+    ]),
+  );
+
+/** Trusted contexts get the keys back; a key still in chrome.storage moves. */
+const withKeys = async (settings: Settings): Promise<Settings> => {
+  if (!isTrusted()) return settings;
+  const stored = await getKeys();
+  const plain = Object.entries(settings.providers).filter(([, c]) => c?.key);
+  if (plain.length)
+    await storage.setSettings({ providers: settings.providers });
+  const keys = {
+    ...stored,
+    ...Object.fromEntries(plain.map(([id, c]) => [id, c?.key ?? ""])),
+  };
+  return {
+    ...settings,
+    providers: Object.fromEntries(
+      Object.entries(settings.providers).map(([id, c]) => [
+        id,
+        c && { ...c, key: keys[id] ?? "" },
+      ]),
+    ),
+  };
+};
 
 const LEGACY_KEYS = new Set(["openaiKey", "openaiBaseUrl", "openaiModel"]);
 

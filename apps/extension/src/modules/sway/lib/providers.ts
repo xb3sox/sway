@@ -127,7 +127,10 @@ export const isPreset = (p: string): p is PresetId => p in PRESETS;
 
 /** A hosted or LM Studio provider the user added. */
 export interface ProviderConfig {
+  /** Filled only in trusted contexts: chrome.storage keeps "" (see secrets.ts). */
   key: string;
+  /** A key is saved in the secret store (what the Tinder tab can know). */
+  keySet?: boolean;
   /** Picked from the provider's list on first use; editable. */
   model: string;
   /** Custom and LM Studio only: where the server lives. */
@@ -141,6 +144,20 @@ export const DEFAULT_ORDER: Provider[] = [
   "builtin",
   "cloud",
 ];
+
+/**
+ * Where an AI server may live: https anywhere, plain http only on this
+ * computer (Ollama, LM Studio). Keys and chats never travel unencrypted.
+ */
+export const isSafeAiUrl = (url: string) => {
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname } = new URL(url);
+  return (
+    protocol === "https:" ||
+    (protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(hostname))
+  );
+};
 
 export const baseUrlOf = (id: PresetId, config?: ProviderConfig) =>
   (config?.baseUrl || PRESETS[id].baseUrl).replace(/\/+$/, "");

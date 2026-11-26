@@ -1,0 +1,205 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      src: url("assets/fonts/geist.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Geist", sans-serif;
+      color: #0b0b0e;
+    }
+    .title {
+      position: absolute;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      white-space: nowrap;
+    }
+    .w {
+      display: inline-block;
+    }
+    .accent {
+      color: #f2490c;
+    }
+    .shot {
+      display: block;
+      width: 1140px;
+      height: 2280px;
+      max-width: none;
+    }
+    .cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 60px;
+      height: 76px;
+    }
+    .cursor svg {
+      display: block;
+      width: 60px;
+      height: 76px;
+    }
+
+    #chats-stage {
+      position: absolute;
+      inset: 0;
+    }
+    #chats-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1140px;
+      height: 2280px;
+      border-radius: 60px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 60px 160px rgb(11 11 14 / 0.14);
+    }
+    #chats-title {
+      left: 150px;
+      top: 390px;
+      font-size: 128px;
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="chats"
+    data-width="1920"
+    data-height="1080"
+  >
+    <div
+      id="chats-stage"
+      class="clip"
+      data-start="0"
+      data-duration="3.2"
+      data-track-index="1"
+      data-layout-allow-overflow
+    >
+      <div id="chats-cam">
+        <img class="shot" src="assets/ui/chats.png" alt="" />
+      </div>
+    </div>
+    <div
+      id="chats-title"
+      class="clip title"
+      data-start="0"
+      data-duration="1.9"
+      data-track-index="2"
+    >
+      <span class="w chats-title-w">YOVLO</span>
+      <span class="w chats-title-w accent">sorts</span> <br />
+      <span class="w chats-title-w">your</span>
+      <span class="w chats-title-w">chats</span>
+    </div>
+    <div
+      id="chats-cursor"
+      class="clip cursor"
+      data-start="2.05"
+      data-duration="1.15"
+      data-track-index="3"
+      data-layout-ignore
+    >
+      <div id="chats-cursor-in">
+        <svg viewBox="0 0 30 38" aria-hidden="true">
+          <path
+            d="M3 2v28l7.2-6.6 5 11.6 4.6-2-5-11.4H25z"
+            fill="#0b0b0e"
+            stroke="#fff"
+            stroke-width="2.2"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const wordsIn = (sel, at) =>
+        tl.fromTo(
+          sel,
+          { opacity: 0, filter: "blur(8px)" },
+          {
+            opacity: 1,
+            filter: "blur(0px)",
+            duration: 0.16,
+            stagger: 0.1,
+            ease: "power4.out",
+          },
+          at,
+        );
+      const out = (sel, at, d = 0.22) =>
+        tl.fromTo(
+          sel,
+          { opacity: 1, filter: "blur(0px)" },
+          {
+            opacity: 0,
+            filter: "blur(10px)",
+            duration: d,
+            ease: "power3.in",
+            immediateRender: false,
+          },
+          at,
+        );
+      // Whole panel on the right, then push to the Lina row (image point 570,429).
+      tl.fromTo(
+        "#chats-cam",
+        {
+          x: 1046.6,
+          y: 70,
+          scale: 0.62,
+          transformOrigin: "0 0",
+          opacity: 0,
+          filter: "blur(12px)",
+        },
+        { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" },
+        0,
+      );
+      wordsIn(".chats-title-w", 0.18);
+      out(".chats-title-w", 1.62);
+      tl.to(
+        "#chats-cam",
+        { x: 219, y: -17.7, scale: 1.3, duration: 0.6, ease: "power2.inOut" },
+        1.7,
+      );
+      tl.fromTo(
+        "#chats-cursor-in",
+        { x: 1780, y: 1140 },
+        { x: 1330, y: 585, duration: 0.6, ease: "power3.out" },
+        2.1,
+      );
+      tl.fromTo(
+        "#chats-cursor-in",
+        { scale: 1 },
+        {
+          scale: 0.8,
+          duration: 0.07,
+          ease: "power2.in",
+          transformOrigin: "0 0",
+          immediateRender: false,
+        },
+        2.92,
+      );
+      tl.to(
+        "#chats-cursor-in",
+        { scale: 1, duration: 0.12, ease: "power2.out" },
+        2.99,
+      );
+      tl.to(
+        "#chats-cam",
+        { scale: 1.285, x: 227.5, y: -11.3, duration: 0.07, ease: "power2.in" },
+        2.92,
+      );
+      tl.to(
+        "#chats-cam",
+        { scale: 1.3, x: 219, y: -17.7, duration: 0.12, ease: "power2.out" },
+        2.99,
+      );
+      window.__timelines["chats"] = tl;
+    })();
+  </script>
+</template>

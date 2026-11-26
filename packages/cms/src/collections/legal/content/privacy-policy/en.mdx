@@ -1,46 +1,70 @@
 ---
 title: Privacy Policy
-description: Our privacy policy outlines how we collect, use, and protect your personal information when you use our website and services. Learn about your rights and our commitment to data security.
+description: How YOVLO handles your data. Local-first by design, nothing sold, nothing shared for ads.
 status: published
 ---
 
-This policy describes how we collect, use, and share information when you use the product. It is a starting point — replace it with counsel-reviewed language before you go live.
+YOVLO is a browser extension and website that helps you with dating apps: it sorts your chats, drafts replies in your voice, and helps you plan dates. This policy explains what data YOVLO touches, where it goes, and how you control it.
 
-## Information we collect
+**The short version:** your matches, chats, drafts and notes stay in your browser. We never sell your data, never use it for ads, and never use it to train AI models.
 
-We collect information you provide directly, such as your name, email address, and account details, along with technical data like device type, browser, and approximate location.
+## What stays on your device
 
-- **Account data**: name, email, authentication identifiers
-- **Usage data**: pages viewed, feature usage, diagnostics
-- **Billing data**: handled by our payment provider; we store the minimum needed to manage your subscription
+The extension keeps these in your browser's extension storage only:
 
-## How we use information
+- Your match list, chat history, drafts and the notes YOVLO writes about matches
+- Your goal, preferences, boundaries and writing style
+- Your swipe and send activity log
+- Your AI settings, including any API keys you add
 
-We use this information to operate the product, keep it secure, communicate with you, and improve the experience. We do not sell personal information.
+To read your chats, YOVLO reads the Tinder web page you have open. It does not log in for you and never sees your Tinder password. It does not read your email or phone number.
 
-> If you have questions about a specific processing activity, contact us and we will point you to the relevant section.
+You can delete all of it at any time: **Settings → App → Delete all data**, or uninstall the extension.
 
-## SWAY extension
+## What leaves your device, and only when
 
-SWAY is local-first. Your matches, chats, drafts and settings stay in your browser's extension storage and are deleted when you clear SWAY or uninstall it.
+**AI drafts.** To write a reply, YOVLO sends the chat text and YOVLO's notes for that match to the AI you picked:
 
-- **No account needed**: SWAY works without signing in. Signing in only checks your plan.
-- **AI drafts**: with a local model (built-in or Ollama) nothing leaves your device. With your own OpenAI key, the thread is sent to OpenAI under your key. With SWAY Cloud AI (Premium), the thread is sent to our server and passed to our AI provider to write the draft; we do not store it.
-- **Cloud sync (off by default)**: when you turn it on, we store your goal, your logged dates (newest 200, no names) and daily activity counts. Never match names, chat text or match IDs. Turning sync off deletes the cloud copy; deleting your account deletes it too.
-- **Analytics**: we record counts of actions (for example, drafts sent) and your chosen mode. Never names, messages or match IDs.
+- **Built-in browser AI or a local server (Ollama, LM Studio):** nothing leaves your computer.
+- **An online AI you add (for example OpenAI, Google Gemini, Groq):** the text goes to that company under your own key and their privacy terms. YOVLO asks your browser for access to that one site when you add it.
+- **YOVLO Cloud AI (paid plans):** the text goes to our server, which passes it to our AI provider to write the reply. We do not store it.
 
-## Sharing
+**Your account (optional).** YOVLO works without an account. If you sign in, we store your email, name and sign-in details to run your account and subscription.
 
-We share information with vendors who help us run the product (hosting, analytics, email, payments) under contracts that limit how they can use it. We may also share information if required by law.
+**Cloud sync (off by default).** If you turn on sync, we store your goal, your logged dates (stage and time, no names and no places) and your activity counts, so the web dashboard can show them. Never match names, chat text, photos or match IDs. Turning sync off deletes the cloud copy.
+
+**Usage stats and crash reports (off by default).** If you turn on **Help improve YOVLO**, we collect anonymous counts (for example, how many drafts were sent) and error reports. Never names, chats or photos. Error reports carry no IP address and, if you are signed in, only your account ID.
+
+**Payments.** Our payment provider handles your card details. We only receive your plan and billing status.
+
+## What we never do
+
+- Sell or rent your data
+- Use your chats or matches for advertising
+- Train AI models on your chats
+- Send messages for you unless you turned that on (Autopilot) or tapped Send
+- Share links or contact details from your chats on autopilot
+
+## Who we share with
+
+Only the services that run YOVLO, each limited to what it needs: hosting, the AI provider behind YOVLO Cloud AI, email for sign-in, payments, and (only if you opt in) analytics and error reporting. We may disclose data if the law requires it.
+
+## Keeping and deleting
+
+Data on your device stays until you delete it or uninstall YOVLO. Synced data is deleted when you turn sync off or delete your account. Account data is deleted when you delete your account, except what we must keep by law (such as invoices).
 
 ## Your rights
 
-Depending on where you live, you may have the right to access, correct, delete, or export your personal information, or to object to certain processing.
+Depending on where you live, you can ask to access, correct, export or delete your data, or object to how we use it. Most of this you can do yourself in the extension or your account settings. For anything else, contact us and we will reply within the time the law requires.
 
-1. Open your account settings and update what you can directly.
-2. Email us for requests we cannot fulfill in the product.
-3. We will respond within the time required by applicable law.
+## Children
+
+YOVLO is for adults (18+) only.
+
+## Changes
+
+If we change this policy in a way that matters, we will say so in the extension or by email before it takes effect.
 
 ## Contact
 
-If you have a privacy request, email the address listed on the contact page.
+For privacy questions or requests, use the contact page on our website.

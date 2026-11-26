@@ -1,5 +1,4 @@
 import "~/lib/jitless";
-
 import { defineBackground } from "wxt/utils/define-background";
 import { storage as browserStorage } from "wxt/utils/storage";
 
@@ -30,20 +29,22 @@ const main = () => {
     .setPanelBehavior({ openPanelOnActionClick: true })
     .catch((error: unknown) => logger.error("[sway] panel behavior", error));
 
-  void updateBadge();
+  updateBadge().catch((error: unknown) => logger.error("[sway] badge", error));
 
   // Drafts saved by older builds can break today's rules (looks, made-up
   // photos, AI words): drop them on update so they're drafted again.
-  chrome.runtime.onInstalled.addListener(
-    () =>
-      void storage.updateConversations((list) =>
+  chrome.runtime.onInstalled.addListener(() => {
+    storage
+      .updateConversations((list) =>
         list.some((c) => c.draft && isSlop(c.draft.text))
           ? list.map((c) =>
               c.draft && isSlop(c.draft.text) ? { ...c, draft: undefined } : c,
             )
           : list,
-      ),
-  );
+      )
+      .then(updateBadge)
+      .catch((error: unknown) => logger.error("[sway] update cleanup", error));
+  });
 
   browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
 };

@@ -33,7 +33,7 @@ type Filter = keyof typeof FILTERS;
 
 /** Every chat, scams first, then whose turn it is. */
 export const Chats = () => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const nav = useNav();
   const { actions } = useSettings();
   const raw = useConversations();
@@ -109,9 +109,14 @@ export const Chats = () => {
               <span className="flex items-center gap-1.5">
                 <span className="truncate">{c.name}</span>
                 {handled(c) ? (
-                  <Pill tone="primary">
-                    <Icons.Bot /> AI
-                  </Pill>
+                  <span
+                    role="img"
+                    aria-label={t("chat.autoBadge")}
+                    title={t("chat.autoBadge")}
+                    className="text-primary shrink-0"
+                  >
+                    <Icons.Bot className="size-3.5" aria-hidden />
+                  </span>
                 ) : null}
                 {c.date ? (
                   <Pill tone="success">
@@ -130,7 +135,7 @@ export const Chats = () => {
                 </Pill>
               ) : c.messages.at(-1)?.sentAt ? (
                 <span className="text-muted-foreground text-xs tabular-nums">
-                  {ago(Date.parse(c.messages.at(-1)!.sentAt!))}
+                  {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
                 </span>
               ) : null
             }

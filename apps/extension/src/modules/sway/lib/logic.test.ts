@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { storage as wxtStorage } from "wxt/utils/storage";
 
 import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { detectFlags, triageConversation, withTriage } from "./analyze";
@@ -24,10 +25,18 @@ import {
   hasAuto,
   modeOf,
   serial,
+  settle,
   toSnapshot,
   withoutAuto,
 } from "./storage";
-import { parseProfileText, tinderMatchId } from "./tinder";
+import {
+  isOutOfLikes,
+  parseProfileText,
+  showsCardControls,
+  superLikesIn,
+  tinderMatchId,
+  withoutHubHeader,
+} from "./tinder";
 import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
 
 import type { Conversation, Message } from "./storage";
@@ -198,6 +207,33 @@ describe("decideSwipe", () => {
     expect(decideSwipe("hello", [], null).direction).toBe("like"));
 });
 
+describe("tinder labels in other languages", () => {
+  it("sees card controls in English, Spanish and Arabic", () => {
+    expect(showsCardControls("Lina 26\nOPEN PROFILE")).toBe(true);
+    expect(showsCardControls("Lina 26\nAbrir perfil")).toBe(true);
+    expect(showsCardControls("لينا ٢٦\nسوبر لايك")).toBe(true);
+    expect(showsCardControls("No one new around you")).toBe(false);
+  });
+
+  it("reads the Super Like count, never guesses", () => {
+    expect(superLikesIn("Nope\nSuper Like\n3\nLike")).toBe(3);
+    expect(superLikesIn("سوبر لايك\n٢")).toBe(2);
+    expect(superLikesIn("Super Like\nGet more")).toBeNull();
+    expect(superLikesIn("Super Likes are great\n3")).toBeNull();
+  });
+
+  it("drops the Explore hub header in any language", () => {
+    expect(withoutHubHeader("Volver a Explorar\nHub\nLina 26")).toBe("Lina 26");
+    expect(withoutHubHeader("Lina 26\nBio")).toBe("Lina 26\nBio");
+  });
+
+  it("spots the out-of-likes upsell", () => {
+    expect(isOutOfLikes("You're out of likes!")).toBe(true);
+    expect(isOutOfLikes("Likes ilimitados con Tinder Plus")).toBe(true);
+    expect(isOutOfLikes("It's a match!")).toBe(false);
+  });
+});
+
 describe("tinder adapter", () => {
   it("keeps the full 48-char match id (two user ids)", () => {
     const id = "614d3af97781dd0100876a90697fd15741aac4855a9ce68f";
@@ -229,6 +265,25 @@ describe("tinder adapter", () => {
       lookingFor: "Long-term, open to short",
       bio: "Coffee, books and long walks.",
       interests: ["Travel", "Reading", "Foodie"],
+    });
+  });
+
+  it("parses an Arabic profile page", () => {
+    const text = [
+      "سارة ٢٨",
+      "أبحث عن",
+      "شريك طويل الأمد",
+      "نبذة عني",
+      "قهوة وكتب",
+      "الاهتمامات",
+      "سفر",
+      "قراءة",
+    ].join("\n");
+    expect(parseProfileText(text)).toEqual({
+      name: "سارة",
+      lookingFor: "شريك طويل الأمد",
+      bio: "قهوة وكتب",
+      interests: ["سفر", "قراءة"],
     });
   });
 });
@@ -378,6 +433,17 @@ describe("dates + next move", () => {
 });
 
 describe("providers", () => {
+  it("allows https anywhere, plain http only on this computer", async () => {
+    const { isSafeAiUrl } = await import("./providers");
+    expect(isSafeAiUrl("https://api.example.com/v1")).toBe(true);
+    expect(isSafeAiUrl("http://localhost:11434")).toBe(true);
+    expect(isSafeAiUrl("http://127.0.0.1:1234/v1")).toBe(true);
+    expect(isSafeAiUrl("http://my-server.lan/v1")).toBe(false);
+    expect(isSafeAiUrl("http://localhost.evil.com/v1")).toBe(false);
+    expect(isSafeAiUrl("ftp://x")).toBe(false);
+    expect(isSafeAiUrl("not a url")).toBe(false);
+  });
+
   it("picks the newest model of the best family, never embeddings", async () => {
     const { pickModel } = await import("./providers");
     expect(
@@ -718,6 +784,39 @@ describe("serial", () => {
   });
 });
 
+describe("settle", () => {
+  it("re-applies a change the other context wrote over", async () => {
+    const key = "local:settleTest";
+    await wxtStorage.setItem(key, { a: 0, b: 0 });
+    let clobbered = false;
+    const read = async () => {
+      const value = (await wxtStorage.getItem<Record<string, number>>(key))!;
+      // The other context (tinder tab) saves its stale copy over our write.
+      if (value.a === 1 && !clobbered) {
+        clobbered = true;
+        await wxtStorage.setItem(key, { a: 0, b: 1 });
+        return { a: 0, b: 1 };
+      }
+      return value;
+    };
+    await settle("settleTest", read, (v) => ({ ...v, a: 1 }));
+    expect(await wxtStorage.getItem(key)).toEqual({ a: 1, b: 1 });
+  });
+
+  it("writes nothing when the change is already in", async () => {
+    let reads = 0;
+    await settle(
+      "settleNoop",
+      async () => {
+        reads++;
+        return { a: 1 };
+      },
+      (v) => ({ ...v, a: 1 }),
+    );
+    expect(reads).toBe(1);
+  });
+});
+
 describe("photoNoteOf", () => {
   it("keeps scenes, drops anything about the person", () => {
     expect(photoNoteOf("Hiking a mountain trail at sunset")).toBe(
@@ -847,13 +946,15 @@ describe("toSnapshot", () => {
       [c],
       [{ kind: "date", name: "Sam", at: 5 }],
     );
+    // The place stays on the device.
     expect(snapshot.dates).toEqual([
-      { stage: "confirmed", at: 5, when: "Fri 8pm", place: "Cafe" },
+      { stage: "confirmed", at: 5, when: "Fri 8pm" },
     ]);
     expect(snapshot.activity).toEqual([{ kind: "date", at: 5 }]);
     const json = JSON.stringify(snapshot);
     expect(json).not.toContain("Sam");
     expect(json).not.toContain("dinner");
+    expect(json).not.toContain("Cafe");
     expect(json).not.toContain("m1");
   });
 });

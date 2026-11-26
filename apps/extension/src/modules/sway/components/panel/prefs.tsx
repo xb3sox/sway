@@ -6,7 +6,6 @@ import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Slider } from "@workspace/ui-web/slider";
-import { Switch } from "@workspace/ui-web/switch";
 import { Textarea } from "@workspace/ui-web/textarea";
 
 import { ASK_WAYS, askStats } from "~/modules/sway/lib/ask";
@@ -19,7 +18,15 @@ import {
 import { learnStyle } from "~/modules/sway/lib/learn";
 import { FLAVORS, storage } from "~/modules/sway/lib/storage";
 
-import { Card, ChoiceCard, FilterChips, Segmented } from "./kit";
+import {
+  Card,
+  ChoiceCard,
+  FilterChips,
+  RadioGroup,
+  Segmented,
+  SettingRow,
+  SwitchRow,
+} from "./kit";
 import { openTinderSettings } from "./shared";
 
 import type { ReactNode } from "react";
@@ -41,11 +48,7 @@ export const GoalPicker = () => {
   const { intent, goalNote } = useSettings();
   return (
     <div className="flex flex-col gap-3">
-      <div
-        role="radiogroup"
-        aria-label={t("goal.title")}
-        className="flex flex-col gap-2"
-      >
+      <RadioGroup label={t("goal.title")} className="flex flex-col gap-2">
         {INTENTS.map((v) => {
           const Icon = INTENT_ICONS[v];
           return (
@@ -59,7 +62,7 @@ export const GoalPicker = () => {
             />
           );
         })}
-      </div>
+      </RadioGroup>
       <label className="flex flex-col gap-1.5">
         <span className="text-muted-foreground text-xs">{t("goal.note")}</span>
         {/* Keyed by the saved value: a change elsewhere resets the field. */}
@@ -252,10 +255,7 @@ const ages = (v: unknown): number[] =>
   );
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex items-center justify-between gap-3">
-    <span className="text-sm">{label}</span>
-    {children}
-  </div>
+  <SettingRow label={label}>{children}</SettingRow>
 );
 
 const Toggle = ({
@@ -271,16 +271,13 @@ const Toggle = ({
   on: boolean;
   onChange: (on: boolean) => void;
 }) => (
-  <label
-    htmlFor={id}
-    className="flex min-h-10 items-center justify-between gap-3"
-  >
-    <span className="flex flex-col">
-      <span className="text-sm">{title}</span>
-      <span className="text-muted-foreground text-xs">{desc}</span>
-    </span>
-    <Switch id={id} checked={on} onCheckedChange={onChange} />
-  </label>
+  <SwitchRow
+    id={id}
+    label={title}
+    desc={desc}
+    checked={on}
+    onCheckedChange={onChange}
+  />
 );
 
 export const FLAVOR_EMOJI: Record<Flavor, string> = {
@@ -348,11 +345,7 @@ export const AskPicker = () => {
   const stats = askStats(conversations);
   return (
     <div className="flex flex-col gap-3">
-      <div
-        role="radiogroup"
-        aria-label={t("ask.title")}
-        className="grid grid-cols-2 gap-2"
-      >
+      <RadioGroup label={t("ask.title")} className="grid grid-cols-2 gap-2">
         {ASK_WAYS.map((way) => (
           <ChoiceCard
             key={way}
@@ -369,7 +362,7 @@ export const AskPicker = () => {
             onPick={() => patch({ askWay: way })}
           />
         ))}
-      </div>
+      </RadioGroup>
       {(["snapchat", "instagram"] as const).map((app) => (
         <label key={app} className="flex flex-col gap-1.5">
           <span className="text-muted-foreground text-xs">
@@ -417,8 +410,8 @@ export const Boundaries = () => {
               {b}
               <button
                 type="button"
-                className="hover:text-destructive rounded-full"
-                aria-label={`Remove ${b}`}
+                className="hover:text-destructive flex size-6 items-center justify-center rounded-full"
+                aria-label={t("common.remove", { item: b })}
                 onClick={() =>
                   patch({ boundaries: value.filter((x) => x !== b) })
                 }

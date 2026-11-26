@@ -1,7 +1,13 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-import { ThemeMode, ThemeRadius, cn, THEME_RADIUS_VALUES } from "@workspace/ui";
+import {
+  ThemeFont,
+  ThemeMode,
+  ThemeRadius,
+  cn,
+  THEME_RADIUS_VALUES,
+} from "@workspace/ui";
 
 import "~/assets/styles/globals.css";
 import { Providers } from "~/lib/providers/providers";
@@ -59,7 +65,11 @@ export const Shell = ({
             {
               "--radius":
                 THEME_RADIUS_VALUES[theme.radius ?? ThemeRadius.MEDIUM],
-              "--font-sans": `var(--font-${theme.font})`,
+              // "sans" is --font-sans itself: pointing it at itself is invalid
+              // CSS and drops the app font (Geist / IBM Plex Arabic).
+              ...(theme.font !== ThemeFont.SANS && {
+                "--font-sans": `var(--font-${theme.font})`,
+              }),
             } as React.CSSProperties
           }
         >

@@ -4,6 +4,8 @@
  * Lifestyle and intent only: never looks, body, race or ethnicity.
  */
 
+import { cardIdentity } from "./tinder";
+
 import type { Settings } from "./storage";
 
 /** Tinder's discovery settings, read from /app/settings. */
@@ -81,11 +83,8 @@ export const parseCard = (text: string): CardInfo => {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  // First line is name + age ("Sara30" or "Sara 30"); a collapsed card splits them.
-  const age = Number(
-    (lines[0] ?? "").match(/(\d{2})$/)?.[1] ??
-      (/^\d{2}$/.test(lines[1] ?? "") ? lines[1] : ""),
-  );
+  // Name + age sit under status lines ("Recently Active"): find them by the age.
+  const age = cardIdentity(text).age ?? 0;
   /** The value line right after a label, e.g. "Smoking" → "Non-smoker". */
   const after = (label: string) => {
     const i = lines.indexOf(label);

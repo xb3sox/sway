@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
-import { Switch } from "@workspace/ui-web/switch";
 
 import {
   useConversations,
@@ -20,7 +19,7 @@ import {
   withChats,
 } from "~/modules/sway/lib/taste";
 
-import { Card, ConfirmInline } from "./kit";
+import { Card, ConfirmInline, SwitchRow } from "./kit";
 
 import type { TranslationKey } from "~/modules/sway/lib/i18n";
 import type { Trait } from "~/modules/sway/lib/taste";
@@ -90,26 +89,17 @@ export const TasteView = () => {
       ) : null}
 
       <Card>
-        <label
-          htmlFor="use-taste"
-          className="flex min-h-10 items-center justify-between gap-3"
-        >
-          <span className="flex flex-col">
-            <span className="text-sm font-medium">{t("taste.use")}</span>
-            <span className="text-muted-foreground text-xs">
-              {ready
-                ? t("taste.useDesc")
-                : t("taste.notYet", { count: TASTE_READY - taste.swipes })}
-            </span>
-          </span>
-          <Switch
-            id="use-taste"
-            checked={settings.useTaste}
-            onCheckedChange={(useTaste) =>
-              void storage.setSettings({ useTaste })
-            }
-          />
-        </label>
+        <SwitchRow
+          id="use-taste"
+          label={t("taste.use")}
+          desc={
+            ready
+              ? t("taste.useDesc")
+              : t("taste.notYet", { count: TASTE_READY - taste.swipes })
+          }
+          checked={settings.useTaste}
+          onCheckedChange={(useTaste) => void storage.setSettings({ useTaste })}
+        />
       </Card>
 
       {taste.swipes ? (

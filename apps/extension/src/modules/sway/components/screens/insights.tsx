@@ -63,7 +63,7 @@ export const Insights = () => {
             </span>
             <span className="text-muted-foreground text-xs">{label}</span>
             {sub ? (
-              <span className="text-muted-foreground text-[11px]">{sub}</span>
+              <span className="text-muted-foreground text-xs">{sub}</span>
             ) : null}
           </Card>
         ))}

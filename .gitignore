@@ -75,3 +75,10 @@ dist/
 # local tools and design mockups
 .codegraph/
 .playwright-cli/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# JVM crash logs
+hs_err_pid*.log
+replay_pid*.log

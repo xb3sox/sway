@@ -1,0 +1,250 @@
+<!doctype html>
+<!-- Store art. One frame per #hash, rendered at its exact size by render.cjs. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "Geist";
+        src: url("../../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2")
+          format("woff2");
+        font-weight: 100 900;
+      }
+      :root {
+        --brand: #f2490c;
+        --ink: #0b0b0e;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        background: var(--ink);
+        overflow: hidden;
+      }
+      body {
+        font-family: "Geist", sans-serif;
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+      .frame {
+        display: none;
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(
+            60% 90% at 100% 0%,
+            rgb(242 73 12 / 0.28),
+            transparent 70%
+          ),
+          radial-gradient(
+            50% 70% at 0% 100%,
+            rgb(242 73 12 / 0.12),
+            transparent 70%
+          ),
+          var(--ink);
+      }
+      .frame:target {
+        display: flex;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+      }
+      .word {
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1;
+      }
+      .tag {
+        color: var(--muted);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      .panel {
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 1px rgb(255 255 255 / 0.08),
+          0 30px 80px -20px rgb(0 0 0 / 0.7),
+          0 0 120px -30px rgb(242 73 12 / 0.45);
+      }
+      .panel img {
+        display: block;
+        width: 100%;
+      }
+
+      /* 440 x 280 small promo tile */
+      #small {
+        width: 440px;
+        height: 280px;
+        padding: 0 40px;
+        align-items: center;
+      }
+      #small .brand {
+        gap: 18px;
+      }
+      #small .brand img {
+        width: 76px;
+      }
+      #small .word {
+        font-size: 56px;
+      }
+      #small .tag {
+        font-size: 19px;
+        margin-top: 10px;
+      }
+
+      /* 1400 x 560 marquee */
+      #marquee {
+        width: 1400px;
+        height: 560px;
+        padding: 0 96px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #marquee .brand {
+        gap: 28px;
+      }
+      #marquee .brand img {
+        width: 120px;
+      }
+      #marquee .word {
+        font-size: 104px;
+      }
+      #marquee .tag {
+        font-size: 32px;
+        margin-top: 22px;
+        max-width: 640px;
+        line-height: 1.25;
+      }
+      #marquee .panel {
+        width: 300px;
+        align-self: flex-end;
+        margin-bottom: -150px;
+        transform: rotate(-4deg);
+      }
+
+      /* 1280 x 800 screenshots */
+      .shot {
+        width: 1280px;
+        height: 800px;
+        padding: 0 110px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .shot .copy {
+        max-width: 560px;
+      }
+      .shot .brand {
+        gap: 14px;
+        margin-bottom: 56px;
+      }
+      .shot .brand img {
+        width: 44px;
+      }
+      .shot .brand .word {
+        font-size: 30px;
+      }
+      .shot h1 {
+        font-size: 64px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1.04;
+        text-wrap: balance;
+      }
+      .shot h1 em {
+        font-style: normal;
+        color: var(--brand);
+      }
+      .shot p {
+        margin-top: 24px;
+        font-size: 24px;
+        line-height: 1.4;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      .shot .panel {
+        width: 360px;
+      }
+    </style>
+  </head>
+  <body>
+    <section id="small" class="frame">
+      <div>
+        <div class="brand">
+          <img src="mark.svg" alt="" />
+          <span class="word">YOVLO</span>
+        </div>
+        <p class="tag">From match to real date</p>
+      </div>
+    </section>
+
+    <section id="marquee" class="frame">
+      <div>
+        <div class="brand">
+          <img src="mark.svg" alt="" />
+          <span class="word">YOVLO</span>
+        </div>
+        <p class="tag">Replies in your voice. Dates, not small talk.</p>
+      </div>
+      <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
+    </section>
+
+    <section id="shot-1" class="frame shot">
+      <div class="copy">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
+        </div>
+        <h1>Know who needs a <em>reply</em>.</h1>
+        <p>Every chat sorted: your turn, waiting, or ready to ask out.</p>
+      </div>
+      <div class="panel"><img src="ui/chats-en.png" alt="" /></div>
+    </section>
+
+    <section id="shot-2" class="frame shot">
+      <div class="copy">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
+        </div>
+        <h1>Replies in <em>your</em> voice.</h1>
+        <p>
+          Three drafts that sound like you. Edit, pick, send. Or let Autopilot
+          handle it.
+        </p>
+      </div>
+      <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
+    </section>
+
+    <section id="shot-3" class="frame shot">
+      <div class="copy">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
+        </div>
+        <h1>From match to a <em>real date</em>.</h1>
+        <p>
+          Copilot or Autopilot, Boost timing, and First Impressions, all in a
+          side panel.
+        </p>
+      </div>
+      <div class="panel"><img src="ui/today-en.png" alt="" /></div>
+    </section>
+
+    <section id="shot-4" class="frame shot">
+      <div class="copy">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
+        </div>
+        <h1>Works in <em>Arabic</em>, too.</h1>
+        <p>
+          Full right-to-left panel and drafts in Arabic. Private: your chats
+          stay in your browser.
+        </p>
+      </div>
+      <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
+    </section>
+  </body>
+</html>

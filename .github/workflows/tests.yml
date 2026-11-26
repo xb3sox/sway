@@ -38,5 +38,8 @@ jobs:
       - name: 🛻 Lint
         run: node --run lint -- --format=github
 
+      - name: 🔎 Typecheck
+        run: node --run typecheck
+
       - name: 🧪 Test
         run: node --run test

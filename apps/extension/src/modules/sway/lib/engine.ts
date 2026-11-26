@@ -4,6 +4,10 @@ import { misfit, parseCard } from "./prefs";
 import { storage } from "./storage";
 import { TASTE_READY, cardTraits, tasteFit, withChats } from "./taste";
 import {
+  cardIdentity,
+  LIKES_BACK_AFTER,
+  isSwipePage,
+  likesGone,
   closeCard,
   dispatchSwipe,
   hasRecsCard,
@@ -121,8 +125,7 @@ const SWIPES = new Set(["like", "superLike", "pass"]);
 /** Auto-swipes since local midnight (the cap is per day). */
 export const swipedToday = (activity: Activity[], now = Date.now()) => {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
-  return activity.filter((a) => a.at >= midnight && SWIPES.has(a.kind))
-    .length;
+  return activity.filter((a) => a.at >= midnight && SWIPES.has(a.kind)).length;
 };
 
 /** Super Likes SWAY used since local midnight. */
@@ -140,6 +143,22 @@ let running = false;
  * shortcuts with human-like random delays, capped per day, waits on
  * hidden tabs and the master pause, stops when the stack runs dry.
  */
+const today = (now = new Date()) => now.toISOString().slice(0, 10);
+
+/** The first picked Explore category not swiped through today. */
+export const nextHub = (
+  picked: string[],
+  done: Record<string, string> = {},
+  day = today(),
+) => picked.find((hub) => done[hub] !== day) ?? null;
+
+/** Goes to the Explore grid like a tap on Tinder's own link (no reload). */
+const openExplore = (doc: Document) => {
+  const link = doc.querySelector<HTMLAnchorElement>('a[href="/app/explore"]');
+  link?.click();
+  return Boolean(link);
+};
+
 export const startAutoSwipe = async () => {
   if (running) {
     return;
@@ -168,10 +187,29 @@ export const startAutoSwipe = async () => {
         return;
       }
 
+      // Left the swipe stack (chats, profile…): stop; the watchdog restarts it.
+      if (!isSwipePage(document)) {
+        await storage.setAutoSwipe({ status: "idle" });
+        return;
+      }
+
       if (automation.paused || document.hidden) {
         await storage.setAutoSwipe({ status: "paused" });
         await sleep(4000);
         continue;
+      }
+
+      // Tinder said the free likes ran out: wait for them, never the upsell.
+      const swipeState = await storage.getAutoSwipe();
+      if ((swipeState.likesOutUntil ?? 0) > Date.now() || likesGone(document)) {
+        await storage.setAutoSwipe({
+          status: "outOfLikes",
+          likesOutUntil: Math.max(
+            swipeState.likesOutUntil ?? 0,
+            likesGone(document) ? Date.now() + LIKES_BACK_AFTER : 0,
+          ),
+        });
+        return;
       }
 
       if (swipedToday(activity) >= settings.autoSwipeCap) {
@@ -180,6 +218,17 @@ export const startAutoSwipe = async () => {
       }
 
       if (!hasRecsCard(document) || unchanged >= 2) {
+        // This stack is done: on to the next Explore category the user picked.
+        const hub = nextHub(settings.exploreHubs, swipeState.hubsDone);
+        if (hub && openExplore(document)) {
+          await storage.setHubRequest({ hub, at: Date.now() });
+          await storage.setAutoSwipe({
+            status: "running",
+            lastAction: `→ ${hub}`,
+            hubsDone: { ...swipeState.hubsDone, [hub]: today() },
+          });
+          return;
+        }
         await storage.setAutoSwipe({ status: "noProfiles" });
         return;
       }
@@ -195,8 +244,11 @@ export const startAutoSwipe = async () => {
       }
       const text = stackText(document);
       const signals = readCardSignals(document);
+      const who = cardIdentity(text || recsProfileText(document));
       closeCard(document);
       await sleep(500 + Math.random() * 500);
+      // The user navigated away while the card was open: never swipe blind.
+      if (!isSwipePage(document)) continue;
 
       const decision = decideSwipe(
         text || recsProfileText(document),
@@ -227,10 +279,30 @@ export const startAutoSwipe = async () => {
         starredToday(activity) < settings.superLikes &&
         (superLikesLeft(document) ?? 0) > 0 &&
         superLike(document);
-      const label = fake ? "✗ fake (AI)" : star ? `★${decision.label.slice(1)}` : decision.label;
+      const label = fake
+        ? "✗ fake (AI)"
+        : star
+          ? `★${decision.label.slice(1)}`
+          : decision.label;
 
       if (!star) dispatchSwipe(document, direction);
-      await storage.logActivity(star ? "superLike" : direction, label, "auto");
+      // A like the paywall stopped: not logged, swiping waits for likes.
+      if (direction === "like" && !star) {
+        await sleep(900);
+        if (likesGone(document)) {
+          await storage.setAutoSwipe({
+            status: "outOfLikes",
+            likesOutUntil: Date.now() + LIKES_BACK_AFTER,
+          });
+          return;
+        }
+      }
+      // "Liked Sara, 26" when the card shows both; the decision mark otherwise.
+      await storage.logActivity(
+        star ? "superLike" : direction,
+        who.name ? `${who.name}, ${who.age}` : label,
+        "auto",
+      );
       await storage.setAutoSwipe({ status: "running", lastAction: label });
 
       await sleep(between(2500, 6500));

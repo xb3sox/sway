@@ -11,15 +11,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui-web/select";
-import { Switch } from "@workspace/ui-web/switch";
 
 import {
   Avatar,
   Card,
   EmptyState,
+  RadioGroup,
   ScreenHeader,
   Section,
   Segmented,
+  SwitchRow,
   flagText,
   useNav,
 } from "~/modules/sway/components/panel/kit";
@@ -54,6 +55,15 @@ import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
 export const sendNow = async (c: Conversation, text: string, base?: string) => {
+  // One send in flight at a time: a second chat's Send waits its turn.
+  const pending = await storage.getOutbox();
+  if (
+    pending &&
+    pending.matchId !== c.matchId &&
+    !pending.failed &&
+    Date.now() - pending.at < 60_000
+  )
+    return;
   void storage.learnFromSend(c.draft, text, base);
   await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
   openChat(c.matchId);
@@ -205,7 +215,6 @@ const Thread = ({ c }: { c: Conversation }) => {
           .map((m, i) => (
             <li
               key={i}
-              dir="auto"
               className={cn(
                 "max-w-[85%] rounded-2xl px-3 py-2 text-sm break-words",
                 m.role === "me"
@@ -213,7 +222,13 @@ const Thread = ({ c }: { c: Conversation }) => {
                   : "bg-muted self-start rounded-es-md",
               )}
             >
-              {m.content}
+              <span className="sr-only">
+                {m.role === "me" ? t("common.you") : `${c.name}:`}{" "}
+              </span>
+              {/* Its own direction: the label above must not flip it. */}
+              <span dir="auto" className="block">
+                {m.content}
+              </span>
             </li>
           ))}
       </ol>
@@ -259,23 +274,18 @@ const Thread = ({ c }: { c: Conversation }) => {
       ) : null}
 
       {Object.values(actions).some((a) => a === "auto") && !flagged ? (
-        <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
-          <span className="flex flex-col">
-            {t("chat.handle")}
-            <span className="text-muted-foreground text-xs">
-              {t("chat.handleDesc")}
-            </span>
-          </span>
-          <Switch
-            checked={!c.excluded}
-            onCheckedChange={(on) =>
-              void storage.updateConversation(c.matchId, (x) => ({
-                ...x,
-                excluded: !on,
-              }))
-            }
-          />
-        </label>
+        <SwitchRow
+          id="handle-chat"
+          label={t("chat.handle")}
+          desc={t("chat.handleDesc")}
+          checked={!c.excluded}
+          onCheckedChange={(on) =>
+            void storage.updateConversation(c.matchId, (x) => ({
+              ...x,
+              excluded: !on,
+            }))
+          }
+        />
       ) : null}
     </>
   );
@@ -285,7 +295,8 @@ const Thread = ({ c }: { c: Conversation }) => {
 /** After Send: sending, then sent or not sent (icon + text). */
 const SendState = ({ c }: { c: Conversation }) => {
   const { t } = useT();
-  const status = sendStatus(useOutbox(), useActivity(), c);
+  const outbox = useOutbox();
+  const status = sendStatus(outbox, useActivity(), c);
   const [, tick] = useState(0);
   // Re-check while sending, so an expired send turns into "not sent".
   useEffect(() => {
@@ -314,6 +325,28 @@ const SendState = ({ c }: { c: Conversation }) => {
         <Icons.CircleAlert className="size-3.5" />
       )}
       {t(`chat.status.${status}`)}
+      {/* Retry is the user's tap only; the tinder tab first checks the
+          message didn't land after all, so it never sends twice. */}
+      {/* Submitted but never seen in the thread: it may have landed, so no
+          one-tap resend, only a pointer to check Tinder first. */}
+      {status === "failed" &&
+      outbox?.matchId === c.matchId &&
+      outbox.tried &&
+      !outbox.failed ? (
+        <span className="text-muted-foreground">{t("chat.checkTinder")}</span>
+      ) : null}
+      {status === "failed" &&
+      outbox?.matchId === c.matchId &&
+      (outbox.failed || !outbox.tried) ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="ms-auto h-8"
+          onClick={() => void sendNow(c, outbox.text)}
+        >
+          <Icons.RotateCcw /> {t("chat.retry")}
+        </Button>
+      ) : null}
     </p>
   );
 };
@@ -356,6 +389,8 @@ const Suggestion = ({ c }: { c: Conversation }) => {
     }
   };
 
+  const canSend = Boolean(text.trim()) && !justSent && !busy;
+
   if (!c.draft) {
     return (
       <div className="flex flex-col gap-1">
@@ -394,12 +429,8 @@ const Suggestion = ({ c }: { c: Conversation }) => {
             : t("chat.suggested")}
       </span>
       {c.draft.options && c.draft.options.length > 1 ? (
-        <div
-          role="radiogroup"
-          aria-label={t("chat.options")}
-          className="flex flex-col gap-1.5"
-        >
-          {c.draft.options.map((option) => (
+        <RadioGroup label={t("chat.options")} className="flex flex-col gap-1.5">
+          {c.draft.options.map((option, i) => (
             <button
               key={option}
               type="button"
@@ -411,24 +442,46 @@ const Suggestion = ({ c }: { c: Conversation }) => {
                 setBase(option);
               }}
               className={cn(
-                "rounded-lg border px-3 py-2 text-start text-sm transition-colors",
+                "flex items-start gap-2 rounded-lg border px-3 py-2 text-start text-sm transition-colors",
                 text === option
                   ? "border-primary bg-primary/10"
                   : "hover:border-primary/60",
               )}
             >
-              {option}
+              <span
+                aria-hidden
+                className={cn(
+                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                  text === option
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {i + 1}
+              </span>
+              <span className="line-clamp-2">{option}</span>
             </button>
           ))}
-        </div>
+        </RadioGroup>
       ) : null}
       <textarea
         dir="auto"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={3}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
+            e.preventDefault();
+            void sendNow(c, text.trim(), base);
+          }
+        }}
+        rows={2}
         aria-label={t("chat.suggested")}
-        className="border-input focus-visible:ring-ring/50 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
+        aria-busy={busy}
+        aria-describedby={`send-note-${c.matchId}`}
+        className={cn(
+          "border-input focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+          busy && "opacity-50",
+        )}
       />
       <div className="flex items-center gap-1">
         <Select
@@ -488,14 +541,17 @@ const Suggestion = ({ c }: { c: Conversation }) => {
         </Button>
         <Button
           className="h-10 flex-1"
-          disabled={!text.trim() || justSent}
+          disabled={!canSend}
           onClick={() => void sendNow(c, text.trim(), base)}
         >
           <Icons.SendHorizontal className="rtl:rotate-180" />
           {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}
         </Button>
       </div>
-      <p className="text-muted-foreground text-[11px]">
+      <p
+        id={`send-note-${c.matchId}`}
+        className="text-muted-foreground text-xs"
+      >
         {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
       </p>
       {failed ? (
@@ -703,7 +759,7 @@ const TakeItFurther = ({
               <span className="flex min-w-0 flex-col">
                 <span className="text-sm font-medium">{t(`ask.${way}`)}</span>
                 {top ? (
-                  <span className="text-primary text-[11px] leading-tight">
+                  <span className="text-primary text-xs leading-tight">
                     {t(`ask.why.${best.why}`, { name: c.name })}
                   </span>
                 ) : null}

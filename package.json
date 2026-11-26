@@ -11,7 +11,8 @@
     "postinstall": "pnpm lint:ws",
     "lint": "turbo build --filter=./packages/* && oxlint",
     "lint:fix": "turbo build --filter=./packages/* && oxlint --fix",
-    "lint:ws": "pnpm dlx sherif@latest -r packages-without-package-json",
+    "lint:ws": "pnpm dlx sherif@1.13.0 -r packages-without-package-json",
+    "verify:secrets": "node tooling/scripts/src/secrets.mjs --all",
     "services:logs": "docker compose logs -f",
     "services:setup": "pnpm services:start && pnpm with-env turbo run setup",
     "services:start": "docker compose up -d --wait",
@@ -21,6 +22,7 @@
     "test:e2e": "turbo run test:e2e",
     "test:projects": "vitest run",
     "test:projects:watch": "vitest --watch",
+    "typecheck": "tsc --noEmit -p packages/api && tsc --noEmit -p apps/web && tsc --noEmit -p apps/mobile && tsc --noEmit -p apps/extension",
     "gen": "turbo gen",
     "with-env": "dotenv -c --"
   },

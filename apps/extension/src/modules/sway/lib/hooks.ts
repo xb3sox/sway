@@ -46,10 +46,10 @@ function useWatch<T>(key: string, fallback: T): T {
 
     // A change event that lands first is newer than the initial read.
     let changed = false;
-    void (async () => {
-      const raw = await browserStorage.getItem(`local:${key}`);
-      if (!changed) apply(raw);
-    })();
+    browserStorage
+      .getItem(`local:${key}`)
+      .then((raw) => changed || apply(raw))
+      .catch((error: unknown) => console.warn(`[sway] read ${key}`, error));
 
     return browserStorage.watch(`local:${key}`, (raw) => {
       changed = true;

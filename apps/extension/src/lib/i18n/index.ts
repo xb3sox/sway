@@ -1,29 +1,27 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { browser } from "wxt/browser";
-
-import { config } from "@workspace/i18n";
+import { storage } from "wxt/utils/storage";
 
 import { appConfig } from "~/config/app";
 
 const QUERY_KEY = "locale";
 
+/** The language the user picked, kept in extension storage (no cookies). */
+const LOCALE_KEY = "local:uiLocale";
+
+interface StoredSettings {
+  locale?: string;
+}
+
 export const getLocale = async () => {
-  const cookieLang = await browser.cookies.get({
-    url: appConfig.url,
-    name: config.cookie,
-  });
-
-  const preferencesLang = browser.i18n.getUILanguage();
-
-  return cookieLang?.value ?? (preferencesLang || appConfig.locale);
+  const picked = await storage.getItem<string>(LOCALE_KEY).catch(() => null);
+  if (picked) return picked;
+  // Before this key existed, SWAY mirrored the choice into its settings.
+  const settings = await storage
+    .getItem<StoredSettings>("local:settings")
+    .catch(() => null);
+  return settings?.locale ?? (browser.i18n.getUILanguage() || appConfig.locale);
 };
-
-const setLocaleCookie = async (locale: string) =>
-  browser.cookies.set({
-    url: appConfig.url,
-    name: config.cookie,
-    value: locale,
-  });
 
 export const useLocale = () => {
   const queryClient = useQueryClient();
@@ -33,7 +31,7 @@ export const useLocale = () => {
   });
 
   const change = async (locale: string) => {
-    await setLocaleCookie(locale);
+    await storage.setItem(LOCALE_KEY, locale);
     await queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
   };
 

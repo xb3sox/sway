@@ -12,10 +12,13 @@
     "dev:chrome": "wxt",
     "dev:firefox": "wxt -b firefox",
     "postinstall": "wxt prepare",
-    "test": "dotenv -c -- vitest run",
+    "test": "dotenv -c -v SKIP_ENV_VALIDATION=1 -- vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "5.3.0",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "catalog:",
@@ -47,7 +50,6 @@
     "@types/react-dom": "catalog:react19",
     "@workspace/tsconfig": "workspace:*",
     "@workspace/vitest-config": "workspace:*",
-    "@wxt-dev/auto-icons": "1.1.2",
     "@wxt-dev/module-react": "1.2.2",
     "typescript": "catalog:",
     "vite": "8.2.4",
