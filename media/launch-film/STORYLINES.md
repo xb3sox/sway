@@ -9,7 +9,7 @@ Three films for the YOVLO launch. A is built; B and C are words only.
 - **First two seconds:** the real chat bubble "Coffee, always. What about you?" fills the frame under "Lina replied".
 - **Beats:** hook (the reply) → chats sorted → drafts arrive → you send → date confirmed → privacy claim → end card.
 - **Look:** warm light ground `#F3F1EE`, ink `#0B0B0E`, the panel's orange `#F2490C` as the one accent and as the ground of the payoff; Geist; the real panel at 1.3 to 1.6 times.
-- **Sound:** none yet (no music source in this run). Wants a light, warm pulse near 100 bpm that opens on the date.
+- **Sound:** effects only so far (clicks, whoosh, pop, mark hit); no music yet. Wants a light, warm pulse near 100 bpm that opens on the date.
 
 ## B. Five chats, one evening
 

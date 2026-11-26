@@ -16,12 +16,12 @@ Sources: `apps/extension/STORE.md`, `apps/extension/PRD.md`, `apps/extension/sto
 
 ## Deliverables
 
-| Asset                      | Where                                        | Status                         |
-| -------------------------- | -------------------------------------------- | ------------------------------ |
-| Store listing copy         | `apps/extension/STORE.md`                    | Done (on `feat/store-ready`)   |
-| Store icons and stills     | `apps/extension/store-assets/`               | Done (on `feat/store-ready`)   |
-| Launch film, 19.6 s        | `media/launch-film/renders/yovlo-launch.mp4` | Done, silent; see `REVIEW.md`  |
-| Pitch deck                 | `marketing/deck/OUTLINE.md`                  | Outline with the facts we have |
-| Landing page copy          | `marketing/copy/landing.md`                  | Not started                    |
-| Email sequence             | `marketing/copy/emails.md`                   | Not started                    |
-| Social posts (drafts only) | `marketing/copy/social.md`                   | Not started                    |
+| Asset                      | Where                                        | Status                          |
+| -------------------------- | -------------------------------------------- | ------------------------------- |
+| Store listing copy         | `apps/extension/STORE.md`                    | Done (on `feat/store-ready`)    |
+| Store icons and stills     | `apps/extension/store-assets/`               | Done (on `feat/store-ready`)    |
+| Launch film, 19.6 s        | `media/launch-film/renders/yovlo-launch.mp4` | Done, effects only; `REVIEW.md` |
+| Pitch deck                 | `marketing/deck/OUTLINE.md`                  | Outline with the facts we have  |
+| Landing page copy          | `marketing/copy/landing.md`                  | Not started                     |
+| Email sequence             | `marketing/copy/emails.md`                   | Not started                     |
+| Social posts (drafts only) | `marketing/copy/social.md`                   | Not started                     |
