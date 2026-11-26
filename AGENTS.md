@@ -157,7 +157,6 @@ Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME
 
 ## Shared workflow
 
-- Global standards and the 8-stage pipeline live in `~/.agents/AGENTS.md`. This file wins on conflict; report the conflict.
 - Code search: use CodeGraph first when `.codegraph/` exists.
 - Stage outputs: `PRODUCT.md`, `docs/specs/`, `DESIGN.md`, `DECISIONS.md`, `marketing/`, `media/`.
 - Quality bar: `CONSTRAINTS.md`. Never lower a limit to get to green.
@@ -174,8 +173,8 @@ A task is finished only when all of these pass and their output is shown, not su
 
 ## Agent rules
 
-- One task per branch, in its own git worktree.
-- Open a PR; a different model reviews it (`codex review --base main`). Merging follows this project's merge rule; if none is written, the user merges.
+- One task per branch, in its own git worktree when agents run in parallel.
+- Open a PR; a different model reviews it (`codex review --base origin/main`). Merging follows this project's merge rule; if none is written, the user merges.
 - No `--no-verify`, no push to `main`, no force push. `agent-guard` blocks these.
 
 <!-- agents-kit:end -->
