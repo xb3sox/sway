@@ -1,0 +1,51 @@
+name: "Agent task"
+description: A scoped task an AI agent can pick up and finish alone
+title: "[Agent]: "
+labels: ["agent"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### One task an agent can finish in one PR. Agents follow `AGENTS.md`; the owner merges.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Extension
+        - Web
+        - Mobile
+        - API
+        - DB
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this is done, and why.
+      placeholder: "Drafts respect the user's boundaries list..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Checks a reviewer can verify. Gates in AGENTS.md always apply.
+      placeholder: |
+        - [ ] A test covers ...
+        - [ ] Screenshot of ... in the side panel
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Files, links, out of scope.
+    validations:
+      required: false
