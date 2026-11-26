@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=380, initial-scale=1.0">
+  <title>YOVLO - Dates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Reset & Base */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #FFFFFF;
+      color: #09090B;
+      width: 380px;
+      min-height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.4;
+      font-size: 14px;
+      border-left: 1px solid #E4E4E7;
+      border-right: 1px solid #E4E4E7;
+    }
+
+    /* SVG Icon Helper */
+    .icon {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      vertical-align: middle;
+      stroke-width: 2;
+      stroke: currentColor;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Header */
+    header {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid #E4E4E7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FFFFFF;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-logo {
+      width: 26px;
+      height: 26px;
+      background-color: #F2490C;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      color: #09090B;
+    }
+
+    .goal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background-color: #FDE3DA;
+      color: #09090B;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .goal-chip svg {
+      width: 11px;
+      height: 11px;
+      stroke: #F2490C;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #71717B;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background-color: #F4F4F5;
+      color: #09090B;
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Main Scrollable Area */
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background-color: #FFFFFF;
+    }
+
+    /* Segmented Control */
+    .segmented-control {
+      background-color: #F4F4F5;
+      border-radius: 9999px;
+      padding: 3px;
+      display: flex;
+      gap: 2px;
+    }
+
+    .segment {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 9999px;
+      cursor: pointer;
+      color: #71717B;
+      text-align: center;
+      transition: background 0.15s ease, color 0.15s ease;
+      font-family: inherit;
+    }
+
+    .segment.active {
+      background-color: #F2490C;
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+
+    /* Cards Stack */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .date-card {
+      border: 1px solid #E4E4E7;
+      border-radius: 12px;
+      padding: 12px;
+      background-color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background-color: #FDE3DA;
+      color: #F2490C;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-details {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #09090B;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #71717B;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta-line svg {
+      width: 12px;
+      height: 12px;
+      color: #71717B;
+      flex-shrink: 0;
+    }
+
+    /* State Pills */
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .state-pill.confirmed {
+      background-color: #E4F0E8;
+      color: #2F8F5B;
+    }
+
+    .state-pill.confirmed svg {
+      stroke: #2F8F5B;
+    }
+
+    .state-pill.proposed {
+      background-color: #F4F4F5;
+      color: #71717B;
+    }
+
+    .state-pill.proposed svg {
+      stroke: #71717B;
+    }
+
+    .state-pill svg {
+      width: 11px;
+      height: 11px;
+    }
+
+    /* Button Rows */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      padding: 0 10px;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      opacity: 0.9;
+    }
+
+    .btn-primary {
+      background-color: #F2490C;
+      color: #FFF7ED;
+    }
+
+    .btn-primary svg {
+      stroke: #FFF7ED;
+    }
+
+    .btn-secondary {
+      background-color: #F4F4F5;
+      color: #09090B;
+    }
+
+    .btn-secondary svg {
+      stroke: #09090B;
+    }
+
+    .btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Bottom Tab Bar */
+    nav.tab-bar {
+      border-top: 1px solid #E4E4E7;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 6px 8px 8px;
+      background-color: #FFFFFF;
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-decoration: none;
+      color: #71717B;
+      font-size: 10.5px;
+      font-weight: 500;
+      flex: 1;
+      padding: 4px 0;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tab-item svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+    }
+
+    .tab-item.active {
+      background-color: #FDE3DA;
+      color: #F2490C;
+      border-radius: 9999px;
+      padding: 4px 6px;
+    }
+
+    .tab-item.active svg {
+      stroke: #F2490C;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand-group">
+      <!-- Logo: orange rounded-square with white Y speech bubble -->
+      <div class="brand-logo" aria-label="YOVLO logo">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 3.5L8 8.5M12 3.5L8 8.5M8 8.5V13" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="brand-name">YOVLO</span>
+      <!-- Goal Chip -->
+      <div class="goal-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <circle cx="12" cy="12" r="6"/>
+          <circle cx="12" cy="12" r="2"/>
+        </svg>
+        <span>Long-term partner</span>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <!-- Pause -->
+      <button class="icon-btn" aria-label="Pause" title="Pause assistant">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="4" width="4" height="16" rx="1"/>
+          <rect x="14" y="4" width="4" height="16" rx="1"/>
+        </svg>
+      </button>
+      <!-- Moon (Theme) -->
+      <button class="icon-btn" aria-label="Toggle theme" title="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <!-- Settings -->
+      <button class="icon-btn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Segmented Control -->
+    <nav class="segmented-control" aria-label="Dates filter">
+      <button class="segment active" type="button">Upcoming 3</button>
+      <button class="segment" type="button">Past</button>
+    </nav>
+
+    <!-- Cards Stack -->
+    <section class="card-list" aria-label="Upcoming dates list">
+
+      <!-- Card 1: Confirmed with Lina -->
+      <article class="date-card">
+        <div class="card-top">
+          <div class="avatar" aria-label="Lina">L</div>
+          <div class="card-details">
+            <h2 class="card-title">Date with Lina</h2>
+            <div class="meta-line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>Sat, Nov 28, 7:00 PM</span>
+            </div>
+            <div class="meta-line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              <span>Little Owl Café</span>
+            </div>
+          </div>
+          <div class="state-pill confirmed">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+              <path d="m9 16 2 2 4-4"/>
+            </svg>
+            <span>Confirmed</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" type="button">Open chat</button>
+        </div>
+      </article>
+
+      <!-- Card 2: Proposed with Sara -->
+      <article class="date-card">
+        <div class="card-top">
+          <div class="avatar" aria-label="Sara">S</div>
+          <div class="card-details">
+            <h2 class="card-title">Date with Sara</h2>
+            <div class="meta-line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>Sun, Nov 29, 6:30 PM</span>
+            </div>
+            <div class="meta-line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              <span>Riverside Walk</span>
+            </div>
+          </div>
+          <div class="state-pill proposed">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>Proposed</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+              <path d="m9 16 2 2 4-4"/>
+            </svg>
+            <span>Confirm</span>
+          </button>
+          <button class="btn btn-secondary" type="button">Open chat</button>
+        </div>
+      </article>
+
+      <!-- Card 3: Proposed with Noor (Day not set, calm state) -->
+      <article class="date-card">
+        <div class="card-top">
+          <div class="avatar" aria-label="Noor">N</div>
+          <div class="card-details">
+            <h2 class="card-title">Date with Noor</h2>
+            <div class="meta-line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+                <path d="M10 13c0-.6.4-1 1-1h.5a1.5 1.5 0 0 1 1.5 1.5c0 1-.8 1.3-1 1.5v.5"/>
+                <circle cx="12" cy="18" r="0.5" fill="currentColor"/>
+              </svg>
+              <span>Day not set</span>
+            </div>
+          </div>
+          <div class="state-pill proposed">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>Proposed</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+              <line x1="12" y1="13" x2="12" y2="17"/>
+              <line x1="10" y1="15" x2="14" y2="15"/>
+            </svg>
+            <span>Set day</span>
+          </button>
+          <button class="btn btn-secondary" type="button">Open chat</button>
+        </div>
+      </article>
+
+    </section>
+  </main>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="tab-bar" aria-label="Main navigation">
+    <!-- Today -->
+    <button class="tab-item" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 14 10"/>
+      </svg>
+      <span>Today</span>
+    </button>
+
+    <!-- Matches -->
+    <button class="tab-item" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      <span>Matches</span>
+    </button>
+
+    <!-- Chats -->
+    <button class="tab-item" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>Chats</span>
+    </button>
+
+    <!-- Dates (Active) -->
+    <button class="tab-item active" type="button" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      <span>Dates</span>
+    </button>
+
+    <!-- Insights -->
+    <button class="tab-item" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+      <span>Insights</span>
+    </button>
+  </nav>
+
+</body>
+</html>
