@@ -1,0 +1,255 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      src: url("assets/fonts/geist.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Geist", sans-serif;
+      color: #0b0b0e;
+    }
+    .title {
+      position: absolute;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      white-space: nowrap;
+    }
+    .w {
+      display: inline-block;
+    }
+    .accent {
+      color: #f2490c;
+    }
+    .shot {
+      display: block;
+      width: 1140px;
+      height: 2280px;
+      max-width: none;
+    }
+    .cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 60px;
+      height: 76px;
+    }
+    .cursor svg {
+      display: block;
+      width: 60px;
+      height: 76px;
+    }
+
+    #chat-win {
+      position: absolute;
+      left: 834px;
+      top: 24px;
+      width: 992px;
+      height: 1032px;
+      overflow: hidden;
+      border-radius: 46px;
+      background: #fff;
+      box-shadow: 0 30px 80px rgb(11 11 14 / 0.14);
+    }
+    #chat-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1140px;
+      height: 2280px;
+    }
+    .chat-cover {
+      position: absolute;
+      background: #fff;
+    }
+    #chat-t1,
+    #chat-t2 {
+      left: 110px;
+      top: 400px;
+      font-size: 118px;
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="chat"
+    data-width="1920"
+    data-height="1080"
+  >
+    <div
+      id="chat-win"
+      class="clip"
+      data-start="0"
+      data-duration="4.5"
+      data-track-index="1"
+      data-layout-allow-overflow
+    >
+      <div id="chat-cam">
+        <img class="shot" src="assets/ui/chat.png" alt="" />
+        <div
+          id="chat-c1"
+          class="chat-cover"
+          style="left: 81px; top: 759px; width: 978px; height: 186px"
+        ></div>
+        <div
+          id="chat-c2"
+          class="chat-cover"
+          style="left: 81px; top: 951px; width: 978px; height: 132px"
+        ></div>
+        <div
+          id="chat-c3"
+          class="chat-cover"
+          style="left: 81px; top: 1089px; width: 978px; height: 186px"
+        ></div>
+        <div
+          id="chat-c4"
+          class="chat-cover"
+          style="left: 81px; top: 1287px; width: 978px; height: 204px"
+        ></div>
+        <div
+          id="chat-c5"
+          class="chat-cover"
+          style="left: 60px; top: 1497px; width: 1020px; height: 232px"
+        ></div>
+      </div>
+    </div>
+    <div
+      id="chat-t1"
+      class="clip title"
+      data-start="0"
+      data-duration="2.55"
+      data-track-index="2"
+    >
+      <span class="w chat-t1-w">Replies</span>
+      <span class="w chat-t1-w">in</span> <br />
+      <span class="w chat-t1-w">your</span>
+      <span class="w chat-t1-w accent">voice</span>
+    </div>
+    <div
+      id="chat-t2"
+      class="clip title"
+      data-start="2.55"
+      data-duration="1.95"
+      data-track-index="2"
+    >
+      <span class="w chat-t2-w">You</span>
+      <span class="w chat-t2-w">press</span> <br />
+      <span class="w chat-t2-w accent">send</span>
+    </div>
+    <div
+      id="chat-cursor"
+      class="clip cursor"
+      data-start="2.95"
+      data-duration="1.55"
+      data-track-index="3"
+      data-layout-ignore
+    >
+      <div id="chat-cursor-in">
+        <svg viewBox="0 0 30 38" aria-hidden="true">
+          <path
+            d="M3 2v28l7.2-6.6 5 11.6 4.6-2-5-11.4H25z"
+            fill="#0b0b0e"
+            stroke="#fff"
+            stroke-width="2.2"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const wordsIn = (sel, at) =>
+        tl.fromTo(
+          sel,
+          { opacity: 0, filter: "blur(8px)" },
+          {
+            opacity: 1,
+            filter: "blur(0px)",
+            duration: 0.16,
+            stagger: 0.1,
+            ease: "power4.out",
+          },
+          at,
+        );
+      const out = (sel, at, d = 0.22) =>
+        tl.fromTo(
+          sel,
+          { opacity: 1, filter: "blur(0px)" },
+          {
+            opacity: 0,
+            filter: "blur(10px)",
+            duration: d,
+            ease: "power3.in",
+            immediateRender: false,
+          },
+          at,
+        );
+      // The Suggested reply card (image centre 570,1197) fills the window; it arrives a little large.
+      tl.fromTo(
+        "#chat-cam",
+        { x: -74, y: -681, scale: 1, transformOrigin: "0 0" },
+        { x: -45.5, y: -621.2, scale: 0.95, duration: 0.45, ease: "expo.out" },
+        0,
+      );
+      wordsIn(".chat-t1-w", 0.22);
+      // The three options, the edit box and the actions arrive in turn.
+      [
+        ["#chat-c1", 0.5],
+        ["#chat-c2", 0.82],
+        ["#chat-c3", 1.14],
+        ["#chat-c4", 1.5],
+        ["#chat-c5", 1.8],
+      ].forEach(([sel, at]) =>
+        tl.fromTo(
+          sel,
+          { opacity: 1 },
+          { opacity: 0, duration: 0.2, ease: "power2.out" },
+          at,
+        ),
+      );
+      out(".chat-t1-w", 2.3);
+      // Move down to the Send button (image point 879,1569), keeping the whole card width.
+      tl.to(
+        "#chat-cam",
+        {
+          x: -45.5,
+          y: -974.6,
+          scale: 0.95,
+          duration: 0.6,
+          ease: "power2.inOut",
+        },
+        2.3,
+      );
+      wordsIn(".chat-t2-w", 2.62);
+      tl.fromTo(
+        "#chat-cursor-in",
+        { x: 1900, y: 1140 },
+        { x: 1628, y: 552, duration: 0.65, ease: "power3.out" },
+        3.0,
+      );
+      tl.fromTo(
+        "#chat-cursor-in",
+        { scale: 1 },
+        {
+          scale: 0.8,
+          duration: 0.07,
+          ease: "power2.in",
+          transformOrigin: "0 0",
+          immediateRender: false,
+        },
+        3.9,
+      );
+      tl.to(
+        "#chat-cursor-in",
+        { scale: 1, duration: 0.12, ease: "power2.out" },
+        3.97,
+      );
+      window.__timelines["chat"] = tl;
+    })();
+  </script>
+</template>
