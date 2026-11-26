@@ -23,7 +23,11 @@ pre-push:
       run: node tooling/scripts/src/no-main-push.mjs
       use_stdin: true
     # Same checks as CI, so a push never depends on CI being available.
+    # GOMEMLIMIT caps the type-aware linter (tsgolint, a Go program). Unset, it peaks near
+    # 3.5 GB and dies with "cannot allocate memory" when the machine is short; capped, about 2.3 GB.
     verify:
+      env:
+        GOMEMLIMIT: 1500MiB
       run: pnpm format && pnpm lint && pnpm typecheck && pnpm test
 
 commit-msg:
