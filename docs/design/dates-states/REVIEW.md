@@ -33,7 +33,15 @@ Contrast ratios were recomputed by the author with the WCAG formula and match.
 | 8   | medium   | Mock drifts from tokens: buttons 13 px, pills 11 px, tab labels 10.5 px, white instead of on-primary                                       | None: the build uses kit components, which carry the tokens                                     |
 | 9   | low      | Active tab pill is wide and crowds neighbours                                                                                              | None: the shipped tab bar already uses a smaller pill                                           |
 
-## Open decision for the owner (finding 1)
+## Owner decision (2026-11-26)
+
+Text on the primary orange stays light. Dark text was built and measured on the live panel
+(5.35:1 against 3.5:1 for the light text) in #27, and the owner chose the light text as the
+clearer one to their eye. #27 is closed. The 3.5:1 on primary buttons is a known, accepted
+gap against WCAG 2.2 AA; do not reopen it without the owner. The Confirmed pill and the
+muted-on-muted text are still open.
+
+## Background for that decision (finding 1)
 
 The contrast failures come from brand tokens, so they likely apply to the shipped panel too,
 not only to this mock. Not verified on the live panel: the hex values in `DESIGN.md` are
