@@ -56,7 +56,7 @@ These are the same checks as CI (`.github/workflows/tests.yml`). GitHub Actions 
 - One task per branch, in its own git worktree when agents run in parallel.
 - Never push to `main`; lefthook `pre-push` refuses, and `guard` CI turns red if a commit reaches `main` without a merged PR.
 - Agents open the PR; the owner merges. `tooling/scripts/src/agent-guard.mjs` blocks `gh pr merge`, force pushes and hook bypasses for Claude Code.
-- Review comes from an agent that did not write the code, preferably a different vendor (Claude-authored → Codex review, and the reverse).
+- Review comes from an agent that did not write the code, preferably a different vendor: Claude-authored → `codex review --base origin/main`, and the reverse.
 
 ## Product rules (SWAY / YOVLO)
 
