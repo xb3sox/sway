@@ -13,10 +13,19 @@ pre-commit:
         - "*.{js,ts,tsx,jsx,mjs,cjs}"
 
 pre-push:
+  # In name order, stopping at the first failure.
+  piped: true
   commands:
-    no-main:
+    1_no-main:
       run: node tooling/scripts/src/no-main-push.mjs
       use_stdin: true
-    # GitHub Actions is not running for this private repo, so the CI gates run here.
-    verify:
+    # Records HEAD if the checkout is clean, so 4_signoff knows what was checked.
+    2_snapshot:
+      run: node tooling/scripts/src/signoff.mjs --snapshot
+    # GitHub Actions can't start jobs on this account, so the CI gates run here.
+    3_verify:
       run: pnpm format && pnpm lint && pnpm typecheck && pnpm test
+    # Only after 3_verify passed: post the `local-ci` status on the pushed commit.
+    4_signoff:
+      run: node tooling/scripts/src/signoff.mjs {2}
+      use_stdin: true

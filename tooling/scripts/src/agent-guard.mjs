@@ -28,6 +28,11 @@ const rules = [
     "merging a pull request",
   ],
   [/\blefthook\s+uninstall\b/, "removing git hooks"],
+  // `local-ci` is posted only by the pre-push hook, after the gates pass.
+  [
+    /\bgh\s+api\b[^\n]*\/statuses\/|\bnode\b[^\n;&|]*signoff\.mjs\b/,
+    "posting a CI status by hand",
+  ],
 ];
 
 const hit = rules.find(([pattern]) => pattern.test(command));

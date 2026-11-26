@@ -48,7 +48,7 @@ A task is finished only when all of these pass and their output is shown, not su
 - `pnpm test`
 - UI changes: opened in a real browser (or device for mobile), with a screenshot and a clean console
 
-These are the same checks as CI (`.github/workflows/tests.yml`). GitHub Actions is not running for this repo, so lefthook `pre-push` runs them locally and is the real gate. If one fails, report the failing output.
+These are the same checks as CI (`.github/workflows/tests.yml`). GitHub Actions can't start jobs on this account, so lefthook `pre-push` runs them locally and is the real gate; on a clean tree it then posts a green `local-ci` status on the pushed commit (`tooling/scripts/src/signoff.mjs`). Never post statuses by hand; to re-run, push an empty commit (`git commit --allow-empty -m "ci: re-run local-ci"`). If one fails, report the failing output.
 
 ## Agent workflow
 
