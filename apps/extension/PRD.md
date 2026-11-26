@@ -2,23 +2,31 @@
 
 One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, Arabic and English (Spanish strings exist but are not offered yet). Code and packages still say SWAY.
 
+**For:** Tinder users on desktop Chrome/Edge who want dates without hours of chatting.
+
 **North star:** more confirmed dates, less effort.
+
+## Metrics
+
+- **North star**: confirmed dates per active tester per week.
+- **Guardrails**: drafts sent as-is, "Not like me" rate, Pause and Autopilot-off rate, Tinder restriction reports.
+- Baselines come from the first tester cohort; targets are set after it.
 
 ## Product
 
 Panel: Today · Matches · Chats · Dates · Insights, plus Settings (goal, me, safety, app), a 5-step first run, chat detail and plan date.
 
 1. **Onboarding**: welcome and language, connect Tinder (imports your profile read-only), who you want and deal-breakers, chat style, mode. Taps only. The goal is one tap plus optional words; no counts or deadlines.
-2. **Modes**: Copilot (default) and Autopilot are presets of four actions: swipe (Auto or Off), chat, follow-up and ask out (each Auto, Ask or Off). Editing any action makes it Custom. Autopilot needs a second tap. One **Pause** in the header. Autopilot messages new matches, ongoing chats or both.
+2. **Modes**: Copilot (default) and Autopilot are presets of four actions: swipe (Auto or Off), chat, follow-up and ask out (each Auto, Ask or Off). Editing any action makes it Custom. Autopilot needs a second tap. One **Pause** in the header. Autopilot messages new matches, ongoing chats or both. Automatic drafting, swiping and chat rounds start only in a visible Tinder tab (see Known gaps).
 3. **Drafts in your voice**: openers, replies and one follow-up for quiet chats, with three options and a per-draft flavor. Edit, regenerate, or mark "Not like me"; the last 5 rejections and the last 5 edits steer later drafts.
 4. **Photos for openers** (opt-in, off by default): a match's main photo is noted once (places, activities, pets only; notes about the person are dropped). An opener waits at most 8 seconds for a note.
 5. **Draft guard**: drafts that sound like AI, comment on looks, invent photos, push off-app (except the contact you chose to ask for) or use the wrong language are retried once, then dropped.
 6. **Memory** (local): your style, openers that got replies, per-match interests, date ideas and red flags, and coach notes.
 7. **Needs you**: Today lists up to 3 chats by next move: confirm a date, send a ready reply, ask out, reply, revive.
 8. **Dates**: warm chats get an ask-out draft. The ask can be a date, your number, Snapchat or Instagram (your own handles). Plan a date writes the invitation. A yes surfaces **Confirm date**; confirmed dates count in Insights.
-9. **Safety**: flags phone numbers, off-app pushes (WhatsApp, Telegram, Snapchat, Instagram), money, crypto, investment, pressure and links, in English and Arabic. Flagged chats sort first, get no auto-sends, and can be marked safe.
-10. **Sending**: through an outbox to the Tinder tab. One send per chat per 10 minutes; logged only once Tinder shows it. The tab glows while YOVLO acts.
-11. **Auto-swipe** (Swipe = Auto): likes cards that fit, passes deal-breakers, scam bios and your learned taste. Human-paced, daily cap 25, 50 or 100, optional free Super Likes on top fits. Visits Explore categories when the stack runs out. Stops when Tinder's like limit hits and resumes after.
+9. **Safety**: flags their messages for phone numbers, off-app pushes (WhatsApp, Telegram, Snapchat, Instagram), money, crypto, investment, pressure and links, in English and Arabic. Flagged chats sort first, get no auto-sends, and can be marked safe.
+10. **Sending**: your Send taps go through an outbox to the Tinder tab; Autopilot sends ready drafts directly in the open chat. One send per chat per 10 minutes; logged once Tinder shows it (an unconfirmed Autopilot send is logged too and starts the cooldown). The tab glows while YOVLO acts. Auto-sends must be short (≤300 characters) and pass a best-effort filter for links, contacts and prompt text; anything else stays a draft. Off-app asks (number, Snapchat, Instagram) are always your tap. A tapped Send not confirmed within 60 seconds shows "not sent" and is never retried (it may still have landed; see Known gaps). Pause should cancel queued Sends (see Known gaps).
+11. **Auto-swipe** (Swipe = Auto): likes cards that fit, passes deal-breakers, scam bios and your learned taste. Human-paced, daily cap 25, 50 or 100, optional free Super Likes on top fits. Visits Explore categories when the stack runs out. Stops when Tinder's like limit hits and resumes after. Taste learns from the profile text of your own swipes (never photos, never auto-swipes) plus interests from long chats and confirmed dates, causes no pass before 30 of your swipes, and Settings shows your top traits so you can forget them.
 12. **Insights**: last 7 days of the activity log (swiped, sent, dates confirmed), plus openers answered, what works and your style from stored chats. No estimates. Today shows a Boost timing tip.
 13. **Your data**: Settings shows what YOVLO stores; **Delete all data** wipes everything on this device. The synced copy is deleted separately (best effort).
 
@@ -30,14 +38,26 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 
 - **Sync**: the content script reads Tinder's list and open threads into `chrome.storage`. Triage and scam flags are deterministic and local.
 - **AI**: Auto tries only what you set up, in your saved order. Default order: hosted keys (OpenAI, Anthropic, Gemini, Groq, OpenRouter and others), Ollama, Chrome's built-in model, SWAY Cloud. Arabic moves built-in to the end. No AI, no draft.
-- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up, and for signed-in Premium users in Auto that includes SWAY Cloud (SWAY's API and its AI provider). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `sway_snapshot`; turning it off deletes the copy.
+- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up, and for signed-in Premium users in Auto that includes SWAY Cloud (SWAY's API and its AI provider) until #32 ships; then Cloud needs its own switch. Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `sway_snapshot`; turning it off deletes the copy.
 - **Account** (optional): TurboStarter auth + billing. `SWAY_CLOUD_AI` is a Premium feature checked on the server (`/api/sway`). Dashboard at `/dashboard/sway`.
 - **Kill switches**: flags `sway-automation` and `sway-photo-openers` (applied when the panel opens).
 - **Analytics**: activity counts, onboarding and mode changes only, via `@workspace/analytics-extension`.
 
+## Known gaps
+
+- Cloud drafts need their own consent switch (#32).
+- Auto-sends have no undo or cancel window.
+- An unconfirmed Autopilot send can repeat once the 10-minute cooldown ends.
+- "Not sent" also shows for a submitted but unconfirmed Send, so tapping Send again can duplicate it.
+- Pause may not cancel a queued Send: resuming within 60 seconds can still send it.
+- Visibility is checked only when a step starts, so a step can finish in a background tab; auto-sends are not gated on it.
+- Kill switches apply only when the panel opens.
+- Match logic assumes female matches ("her" hints, feminine Arabic phrases in `ask.ts`).
+- The privacy policy is not yet updated for Cloud and Sync.
+
 ## Decision (2026-11-22)
 
-Local-first extension only, no backend. Ship to 30 to 50 testers (TESTERS.md); measure confirmed dates and trust. A paid tier may come later via TurboStarter (auth, Stripe, Postgres sync); no other infrastructure until a metric demands it. Autopilot stays opt-in and local.
+Superseded by 2026-11-23. Local-first extension only, no backend. Ship to 30 to 50 testers (TESTERS.md); measure confirmed dates and trust. A paid tier may come later via TurboStarter (auth, Stripe, Postgres sync); no other infrastructure until a metric demands it. Autopilot stays opt-in and local.
 
 ## Decision (2026-11-23)
 
