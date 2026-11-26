@@ -46,13 +46,13 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 ## Known gaps
 
 - Cloud drafts need their own consent switch (#32).
-- Auto-sends have no undo or cancel window.
-- An unconfirmed Autopilot send can repeat once the 10-minute cooldown ends.
-- "Not sent" also shows for a submitted but unconfirmed Send, so tapping Send again can duplicate it.
-- Pause may not cancel a queued Send: resuming within 60 seconds can still send it.
-- Visibility is checked only when a step starts, so a step can finish in a background tab; auto-sends are not gated on it.
-- Kill switches apply only when the panel opens.
-- Match logic assumes female matches ("her" hints, feminine Arabic phrases in `ask.ts`).
+- Auto-sends have no undo or cancel window (#38).
+- An unconfirmed Autopilot send can repeat once the 10-minute cooldown ends (#34).
+- "Not sent" also shows for a submitted but unconfirmed Send, so tapping Send again can duplicate it (#35).
+- Pause may not cancel a queued Send: resuming within 60 seconds can still send it (#36).
+- Visibility is checked only when a step starts, so a step can finish in a background tab; auto-sends are not gated on it (#37).
+- Kill switches apply only when the panel opens (#39).
+- Match logic assumes female matches ("her" hints, feminine Arabic phrases in `ask.ts`) (#40).
 - The privacy policy is not yet updated for Cloud and Sync.
 
 ## Decision (2026-11-22)
