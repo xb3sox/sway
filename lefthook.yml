@@ -15,7 +15,7 @@ pre-commit:
     secrets:
       run: node tooling/scripts/src/secrets.mjs {staged_files}
       glob:
-        - "*.{js,ts,tsx,jsx,mjs,cjs,json,jsonc,md,mdx,yml,yaml,sql,sh,env,txt,toml,pem,key,p12}"
+        - "*.{js,ts,tsx,jsx,mjs,cjs,json,jsonc,md,mdx,yml,yaml,sql,sh,env,txt,toml,pem,key,p12,html,css,svg,xml}"
 
 pre-push:
   commands:
