@@ -1,6 +1,6 @@
 # Review: YOVLO launch film
 
-`renders/yovlo-launch.mp4`: 19.6 s, 1920 x 1080, 30 fps, H.264, AAC. Five sound effects, no music.
+`renders/yovlo-launch.mp4`: 19.6 s, 1920 x 1080, 30 fps, H.264, AAC. Music bed and five sound effects.
 
 ## Creative calls
 
@@ -16,11 +16,11 @@
 - `hyperframes check`: 0 errors. Layout, motion, contrast and runtime clean.
 - Looked at: the beat sheet, five seam strips, the phone sheet, and 17 single frames.
 - The rendered file was probed (codec, size, length) and two frames were read back.
-- Nobody has watched it at full speed. Sound was measured, not heard: hits at 5.40, 9.58, 9.86, 11.08 and 16.11 s against pictures at 5.39, 9.57, 9.7 to 10.1, 11.05 and 16.1 s; -22.5 LUFS, true peak -9.2 dB, no clipping.
+- Nobody has watched it at full speed. Sound was measured, not heard: hits at 5.40, 9.58, 9.86, 11.08 and 16.11 s against pictures at 5.39, 9.57, 9.7 to 10.1, 11.05 and 16.1 s; With music: -15.6 LUFS, true peak -1.2 dB, no clipping, no silent gaps.
 
 ## Warnings kept on purpose
 
-- No music: the catalog needs a HeyGen sign-in (`hyperframes auth login`). After that, add a track with `/media-use`, land the date card (9.9 s) and the mark (16.1 s) on strong beats, and bring the mix up to about -16 LUFS.
+- Music is a free CC0 track from Freesound (`assets/music/CREDITS.md`), chosen from its tags and measurements, not by ear. The beat tracker found no usable grid, so the cut point comes from the track's onsets.
 - Effects are from the HyperFrames bundled library (`assets/sfx/`), levels in `index.html`.
 - `timeline_track_too_dense` (two scenes hold 4 to 5 timed clips) and `duplicate_media_discovery_risk` (the Confirmed pill reuses the date screenshot on purpose).
 

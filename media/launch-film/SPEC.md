@@ -4,7 +4,7 @@
 GOAL:    The viewer sees one unanswered message become a confirmed date, and remembers
          "it drafts the reply, I send it, and my chats stay in my browser".
 OUTPUT:  HyperFrames, 1920 x 1080, 30 fps
-TIME:    19 s x 30 = 570 frames. No music yet, so no beat grid. Five sound effects sit on visible actions (two clicks, iris whoosh, Confirmed pop, mark hit).
+TIME:    19 s x 30 = 570 frames. Music: a public-domain bed at 110 bpm, cut so its fill lands on the Send click (9.6 s) and a new phrase starts on the date card (9.9 s). Five sound effects sit on visible actions (two clicks, iris whoosh, Confirmed pop, mark hit).
 LOOK:    ground #F3F1EE flat, no texture; ink #0B0B0E; one accent #F2490C on one word a shot,
          and as the full ground of the payoff (shot 4) only.
          Display: Geist 700, 104 to 150 px, tracking -3%. Quiet lines: Geist 500, 34 to 44 px.
