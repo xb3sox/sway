@@ -33,6 +33,7 @@ import {
 } from "~/modules/sway/components/panel/prefs";
 import { openTinderProfile } from "~/modules/sway/components/panel/shared";
 import { TasteView } from "~/modules/sway/components/panel/taste";
+import { YourData } from "~/modules/sway/components/panel/your-data";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
@@ -42,7 +43,7 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
-import { storage } from "~/modules/sway/lib/storage";
+import { CONSENT_KEY, storage } from "~/modules/sway/lib/storage";
 
 import type { Actions, Level } from "~/modules/sway/lib/storage";
 
@@ -287,6 +288,7 @@ export const SettingsScreen = () => {
                 }
               />
             </Card>
+            <YourData signedIn={!!user} />
             <UsageConsent />
             {wipe ? (
               <ConfirmInline
@@ -311,8 +313,8 @@ export const SettingsScreen = () => {
   );
 };
 
-/** Read by the analytics and crash-report packages: off until turned on. */
-const CONSENT_KEY = "local:telemetryConsent";
+/** One key, defined in storage (also cleared by Delete all data): off until turned on. */
+const CONSENT_ITEM = `local:${CONSENT_KEY}` as const;
 
 /** Opt-in: anonymous counts and crash reports. Never names or chats. */
 const UsageConsent = () => {
@@ -321,9 +323,11 @@ const UsageConsent = () => {
 
   useEffect(() => {
     void browserStorage
-      .getItem<boolean>(CONSENT_KEY)
+      .getItem<boolean>(CONSENT_ITEM)
       .then((v) => setOn(v === true));
-    return browserStorage.watch<boolean>(CONSENT_KEY, (v) => setOn(v === true));
+    return browserStorage.watch<boolean>(CONSENT_ITEM, (v) =>
+      setOn(v === true),
+    );
   }, []);
 
   return (
@@ -334,7 +338,7 @@ const UsageConsent = () => {
         desc={t("settings.usageDesc")}
         checked={on}
         onCheckedChange={(value) =>
-          void browserStorage.setItem(CONSENT_KEY, value)
+          void browserStorage.setItem(CONSENT_ITEM, value)
         }
       />
     </Card>

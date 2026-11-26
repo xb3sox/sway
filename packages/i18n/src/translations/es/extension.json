@@ -391,6 +391,17 @@
     "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats se quedan aquí.",
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
     "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account.",
+    "data": {
+      "title": "What YOVLO stores",
+      "chats": "Chats",
+      "activity": "Activity",
+      "profile": "Your profile",
+      "taste": "Taste",
+      "keys": "AI keys",
+      "device": "This browser only",
+      "synced": "Synced to your account",
+      "none": "None"
+    },
     "tab": {
       "goal": "Meta",
       "me": "Yo",

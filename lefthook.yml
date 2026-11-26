@@ -1,3 +1,4 @@
+# Local gates. Assumes pnpm scripts: format, format:fix, lint, lint:fix, typecheck, test.
 pre-commit:
   parallel: true
   commands:
@@ -12,6 +13,10 @@ pre-commit:
       stage_fixed: true
       glob:
         - "*.{js,ts,tsx,jsx,mjs,cjs}"
+    secrets:
+      run: node tooling/scripts/src/secrets.mjs {staged_files}
+      glob:
+        - "*.{js,ts,tsx,jsx,mjs,cjs,json,jsonc,md,mdx,yml,yaml,sql,sh,env,txt,toml,pem,key,p12,html,css,svg,xml}"
 
 pre-push:
   # In name order, stopping at the first failure.
@@ -23,10 +28,19 @@ pre-push:
     # Records HEAD if the checkout is clean, so 4_signoff knows what was checked.
     2_snapshot:
       run: node tooling/scripts/src/signoff.mjs --snapshot
-    # GitHub Actions can't start jobs on this account, so the CI gates run here.
+    # Same checks as CI; GitHub Actions can't start jobs on this account.
+    # GOMEMLIMIT caps the type-aware linter (tsgolint, a Go program). Unset, it peaks near
+    # 3.5 GB and dies with "cannot allocate memory" when the machine is short; capped, about 2.3 GB.
     3_verify:
+      env:
+        GOMEMLIMIT: 1500MiB
       run: pnpm format && pnpm lint && pnpm typecheck && pnpm test
     # Only after 3_verify passed: post the `local-ci` status on the pushed commit.
     4_signoff:
       run: node tooling/scripts/src/signoff.mjs {2}
       use_stdin: true
+
+commit-msg:
+  commands:
+    conventional:
+      run: node tooling/scripts/src/commit-msg.mjs {1}

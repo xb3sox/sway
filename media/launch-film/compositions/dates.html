@@ -1,0 +1,200 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Geist";
+      src: url("assets/fonts/geist.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Geist", sans-serif;
+      color: #0b0b0e;
+    }
+    .title {
+      position: absolute;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      white-space: nowrap;
+    }
+    .w {
+      display: inline-block;
+    }
+    .accent {
+      color: #f2490c;
+    }
+    .shot {
+      display: block;
+      width: 1140px;
+      height: 2280px;
+      max-width: none;
+    }
+    .cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 60px;
+      height: 76px;
+    }
+    .cursor svg {
+      display: block;
+      width: 60px;
+      height: 76px;
+    }
+
+    #dates-world {
+      position: absolute;
+      inset: 0;
+      background: #f2490c;
+    }
+    #dates-title {
+      left: 0;
+      top: 150px;
+      width: 1920px;
+      text-align: center;
+      font-size: 150px;
+      color: #fff;
+    }
+    #dates-card {
+      position: absolute;
+      left: 438px;
+      top: 515px;
+      width: 1044px;
+      height: 378px;
+      overflow: hidden;
+      border-radius: 48px;
+      background: #fff;
+      box-shadow: 0 30px 80px rgb(11 11 14 / 0.25);
+    }
+    #dates-card > img {
+      position: absolute;
+      left: -48px;
+      top: -360px;
+    }
+    #dates-pill {
+      position: absolute;
+      left: 733px;
+      top: 87px;
+      width: 272px;
+      height: 60px;
+      overflow: hidden;
+      border-radius: 30px;
+    }
+    #dates-pill img {
+      position: absolute;
+      left: -781px;
+      top: -447px;
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="dates"
+    data-width="1920"
+    data-height="1080"
+  >
+    <div
+      id="dates-stage"
+      class="clip"
+      data-start="0"
+      data-duration="3.6"
+      data-track-index="1"
+      data-layout-allow-overflow
+    >
+      <div id="dates-world">
+        <div id="dates-title" class="title">
+          <span class="w dates-title-w">Plan</span>
+          <span class="w dates-title-w">real</span>
+          <span class="w dates-title-w">dates</span>
+        </div>
+        <div id="dates-card">
+          <img class="shot" src="assets/ui/dates.png" alt="" />
+          <div id="dates-pill">
+            <img class="shot" src="assets/ui/dates.png" alt="" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const wordsIn = (sel, at) =>
+        tl.fromTo(
+          sel,
+          { opacity: 0, filter: "blur(8px)" },
+          {
+            opacity: 1,
+            filter: "blur(0px)",
+            duration: 0.16,
+            stagger: 0.1,
+            ease: "power4.out",
+          },
+          at,
+        );
+      const out = (sel, at, d = 0.22) =>
+        tl.fromTo(
+          sel,
+          { opacity: 1, filter: "blur(0px)" },
+          {
+            opacity: 0,
+            filter: "blur(10px)",
+            duration: d,
+            ease: "power3.in",
+            immediateRender: false,
+          },
+          at,
+        );
+      // Iris from the Send click (screen 1632,560) onto the orange world.
+      tl.fromTo(
+        "#dates-world",
+        { clipPath: "circle(0px at 1632px 560px)" },
+        {
+          clipPath: "circle(2300px at 1632px 560px)",
+          duration: 0.4,
+          ease: "power2.in",
+        },
+        0,
+      );
+      tl.fromTo(
+        "#dates-card",
+        { scale: 1.7, opacity: 0, transformOrigin: "50% 50%" },
+        { scale: 1.45, opacity: 1, duration: 0.7, ease: "expo.out" },
+        0.2,
+      );
+      wordsIn(".dates-title-w", 0.5);
+      tl.fromTo(
+        "#dates-pill",
+        { scale: 1, transformOrigin: "50% 50%" },
+        {
+          scale: 1.22,
+          duration: 0.12,
+          ease: "power2.out",
+          immediateRender: false,
+        },
+        1.35,
+      );
+      tl.to(
+        "#dates-pill",
+        { scale: 1, duration: 0.4, ease: "back.out(1.4)" },
+        1.47,
+      );
+      out(".dates-title-w", 3.3, 0.25);
+      tl.fromTo(
+        "#dates-card",
+        { opacity: 1, filter: "blur(0px)" },
+        {
+          opacity: 0,
+          scale: 1.38,
+          filter: "blur(12px)",
+          duration: 0.28,
+          ease: "power3.in",
+          immediateRender: false,
+        },
+        3.28,
+      );
+      window.__timelines["dates"] = tl;
+    })();
+  </script>
+</template>

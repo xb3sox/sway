@@ -1,3 +1,4 @@
 # Git-ignored files Claude Code copies into new worktrees, so gates run there.
+.env
 .env.local
 apps/*/.env.local
