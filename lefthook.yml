@@ -2,7 +2,8 @@ pre-commit:
   parallel: true
   commands:
     format:
-      run: pnpm format:fix {staged_files}
+      # Staged files may all be oxfmt-ignored (e.g. under .claude/).
+      run: pnpm format:fix --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
       glob:
         - "*.{js,ts,tsx,jsx,mjs,cjs,json,css,md,mdx}"

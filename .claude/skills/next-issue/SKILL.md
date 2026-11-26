@@ -11,7 +11,7 @@ Work one GitHub issue end to end, following `AGENTS.md`.
 
 ## Steps
 
-1. **Pick**: `$ARGUMENTS` if given, else the oldest open issue labeled `agent` with no assignee (`gh issue list -l agent --search "no:assignee sort:created-asc" --state open`). None → stop and say so.
+1. **Pick**: `$ARGUMENTS` if given, else the oldest open issue labeled `agent` with no assignee (`gh issue list -l agent --search "no:assignee -label:blocked sort:created-asc" --state open`). None → stop and say so.
 2. **Claim**: `gh issue edit <n> --add-assignee @me`, then `gh issue view <n> --json assignees`. Anyone else assigned → remove yourself and go back to step 1 (another agent got it). Only you → comment that work started.
 3. **Branch**: `git fetch origin main`, then a git worktree from `origin/main` (`claude -w` copies env files via `.worktreeinclude`), on branch `<type>/<n>-<slug>` (Conventional Commit type); run `pnpm install` there.
 4. **Understand**: read the issue's Goal, Done when and Context; use `codegraph_explore` before reading files.
