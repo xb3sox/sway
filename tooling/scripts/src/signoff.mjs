@@ -56,7 +56,7 @@ const signOff = () => {
   // A failed post runs after the hook exits; show it on the next push.
   if (existsSync(errorLog)) {
     console.warn(
-      `local-ci: earlier sign-off failed:\n${readFileSync(errorLog, "utf8")}` +
+      `local-ci: earlier sign-off failed (fine if that push was rejected):\n${readFileSync(errorLog, "utf8")}` +
         'Re-run: git commit --allow-empty -m "ci: re-run local-ci" && git push',
     );
     rmSync(errorLog);
