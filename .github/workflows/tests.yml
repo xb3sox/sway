@@ -2,16 +2,11 @@ name: CI / Tests
 
 on:
   pull_request:
-    branches: ["*"]
-  push:
-    branches: ["main"]
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   merge_group:
   workflow_dispatch:
   workflow_call:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 env:
   FORCE_COLOR: "1"
@@ -23,6 +18,14 @@ env:
 jobs:
   checks:
     name: 📝 Checks
+    # Use no runner for drafts or title/body edits. Keep reusable release checks.
+    if: >-
+      ${{ github.event_name != 'pull_request' ||
+          (!github.event.pull_request.draft &&
+           (github.event.action != 'edited' || github.event.changes.base.ref.from != '')) }}
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
 
     steps:
