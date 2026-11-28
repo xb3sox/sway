@@ -62,7 +62,7 @@ describe("bestWay", () => {
     ["مو جاهز اقابل احد الحين"],
     ["مو جاهزة للقاء"],
     ["مب مستعد"],
-    ["مش مستعدة لسه"],
+    ["مش مستعدة نطلع الحين"],
     ["ماني جاهز"],
     ["خلينا نتعرف على بعض اول"],
   ])("reads %s as not ready to meet", (text) => {
@@ -73,7 +73,12 @@ describe("bestWay", () => {
     });
   });
 
-  it.each([["اتصل علي"], ["اتصلي علي"], ["اتصل بي"]])(
+  it("reads 'not ready' at the end of an earlier message", () => {
+    const c = chat("1", ["مو جاهزة", "هههه اوكي"]);
+    expect(bestWay(c, [c], "date").why).toBe("hesitant");
+  });
+
+  it.each([["اتصلي علي"], ["ممكن تتصل علي؟"], ["تقدري تتصلي بي"]])(
     "reads %s as asking for the number",
     (text) => {
       const c = chat("1", [text]);
@@ -88,6 +93,8 @@ describe("bestWay", () => {
     ["خلينا نتعرف على بعض على القهوة بكرة"],
     ["راسليني هنا"],
     ["راسلني هنا"],
+    ["اتصل علي أخوي امس"],
+    ["مش جاهز للامتحان بكرة"],
   ])("keeps the date for %s", (text) => {
     const c = chat("1", [text]);
     expect(bestWay(c, [c], "date")).toEqual({ way: "date", why: "default" });
