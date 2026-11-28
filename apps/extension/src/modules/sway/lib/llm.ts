@@ -73,10 +73,11 @@ export const loadCloudAllowed = async (): Promise<boolean> => {
 
 /** The stored opt-in belongs to the account signed in right now. */
 const hasCloudConsent = async (): Promise<boolean> => {
-  const consent = await storage.getCloudConsent();
-  if (consent === null) return false;
+  if ((await storage.getCloudConsent()) === null) return false;
   const session = await authClient.getSession().catch(() => null);
-  return session?.user.id === consent;
+  // Read again after the lookup: a switch-off during it still wins.
+  const consent = await storage.getCloudConsent();
+  return consent !== null && session?.user.id === consent;
 };
 
 /**
@@ -97,13 +98,16 @@ export const isSetUp = (
   return PRESETS[p].tier === "local" || hasKey;
 };
 
-/** What chat() will try, in order. Cloud, even pinned, needs `cloudAllowed`. */
+/**
+ * What chat() will try, in order. Cloud needs `cloudAllowed` even when
+ * pinned; a Cloud pin without it falls back to Auto (minus Cloud), so it
+ * never leaves the user with no drafts.
+ */
 export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
-  settings.aiProvider === "auto"
+  settings.aiProvider === "auto" ||
+  (settings.aiProvider === "cloud" && !cloudAi)
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
-    : settings.aiProvider === "cloud" && !cloudAi
-      ? []
-      : [settings.aiProvider];
+    : [settings.aiProvider];
 
 export const chat = async (input: ChatOptions): Promise<string> => {
   const options = {

@@ -537,9 +537,13 @@ describe("providers", () => {
     const settings = normalizeAi(DEFAULT_SETTINGS);
     const pinned = { ...settings, aiProvider: "cloud" as const };
 
-    // Eligible, switch off (the default): no Cloud, even when pinned.
+    // Eligible, switch off (the default): no Cloud, even when pinned
+    // (a Cloud pin then falls back to the rest of the Auto chain).
     expect(chainOf(settings, cloudAllowed(true, null))).not.toContain("cloud");
-    expect(chainOf(pinned, cloudAllowed(true, null))).toEqual([]);
+    expect(chainOf(pinned, cloudAllowed(true, null))).toEqual([
+      "ollama",
+      "builtin",
+    ]);
     // Eligible and switched on.
     expect(chainOf(settings, cloudAllowed(true, "u1"))).toContain("cloud");
     expect(chainOf(pinned, cloudAllowed(true, "u1"))).toEqual(["cloud"]);
