@@ -121,17 +121,15 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
-const TRIED_MAX = 20;
-
 /** Autopilot already typed this text in this chat (confirmed or not). */
 export const autoTriedBefore = (
   c: Pick<Conversation, "autoTried">,
   text: string,
 ) => c.autoTried?.includes(text) ?? false;
 
-/** Remembers an autopilot attempt, newest last, capped. */
+/** Remembers an autopilot attempt, newest last, once. */
 export const withTried = (tried: string[] | undefined, text: string) =>
-  [...(tried ?? []).filter((t) => t !== text), text].slice(-TRIED_MAX);
+  tried?.includes(text) ? tried : [...(tried ?? []), text];
 
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
@@ -254,15 +252,15 @@ const sendOnce = async (doc: Document) => {
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
-  // Autopilot: same text, same chat, once ever — even if Tinder never confirms.
-  else
+
+  // No draft clear: the next sync sees the sent message and drops it.
+  const result = await sendIntoComposer(doc, text);
+  // Autopilot: once Tinder took it (seen or not), never typed here again.
+  if (!asked && (result === "sent" || result === "unsure"))
     await storage.updateConversation(c.matchId, (x) => ({
       ...x,
       autoTried: withTried(x.autoTried, text),
     }));
-
-  // No draft clear: the next sync sees the sent message and drops it.
-  const result = await sendIntoComposer(doc, text);
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
     if (asked) await storage.setOutbox(null);

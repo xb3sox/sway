@@ -720,18 +720,17 @@ describe("send safety net", () => {
 });
 
 describe("autopilot never retypes", () => {
-  it("remembers attempted texts per chat, deduped and capped", () => {
+  it("remembers every attempted text per chat, once", () => {
     const tried = withTried(withTried(undefined, "hey"), "hi");
     expect(autoTriedBefore({ autoTried: tried }, "hey")).toBe(true);
     expect(autoTriedBefore({ autoTried: tried }, "yo")).toBe(false);
     expect(autoTriedBefore({}, "hey")).toBe(false);
-    expect(withTried(tried, "hey")).toEqual(["hi", "hey"]);
-    const many = Array.from({ length: 25 }, (_, i) => `m${i}`).reduce<string[]>(
+    expect(withTried(tried, "hey")).toBe(tried);
+    const many = Array.from({ length: 50 }, (_, i) => `m${i}`).reduce<string[]>(
       (l, t) => withTried(l, t),
       [],
     );
-    expect(many).toHaveLength(20);
-    expect(many.at(-1)).toBe("m24");
+    expect(autoTriedBefore({ autoTried: many }, "m0")).toBe(true);
   });
 });
 
