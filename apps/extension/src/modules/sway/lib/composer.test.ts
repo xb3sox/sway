@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
+
+import { sendIntoComposer } from "./tinder";
+
+const chat = () => {
+  document.body.innerHTML =
+    '<form><textarea></textarea><button type="submit">Send</button></form>';
+  const button = document.querySelector("button")!;
+  const click = vi.fn<() => void>();
+  button.addEventListener("click", (e) => {
+    e.preventDefault();
+    click();
+  });
+  return { click, composer: document.querySelector("textarea")! };
+};
+
+describe("sendIntoComposer", () => {
+  it("never clicks Send once mayClick says no, and takes the text back", async () => {
+    const { click, composer } = chat();
+    const result = await sendIntoComposer(document, "hey", () => false);
+    expect(result).toBe("held");
+    expect(click).not.toHaveBeenCalled();
+    expect(composer.value).toBe("");
+  });
+
+  it("clicks Send when mayClick allows it", async () => {
+    const { click } = chat();
+    // Nothing lands in this fake thread: the text stays, so "notSent".
+    const result = await sendIntoComposer(document, "hey", () => true);
+    expect(click).toHaveBeenCalledOnce();
+    expect(result).toBe("notSent");
+  }, 10_000);
+});

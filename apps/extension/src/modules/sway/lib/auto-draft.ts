@@ -275,9 +275,18 @@ const sendOnce = async (doc: Document) => {
     }
   }
 
+  // Autopilot: the button can take a moment to enable; never click it
+  // once the tab went to the background (the user's own Send still goes).
+  const result = await sendIntoComposer(
+    doc,
+    text,
+    asked ? undefined : () => !doc.hidden,
+  );
+  if (!asked && (result === "noComposer" || result === "held")) {
+    await release(); // nothing was sent: a later tick may try again
+    return;
+  }
   // No draft clear: the next sync sees the sent message and drops it.
-  const result = await sendIntoComposer(doc, text);
-  if (!asked && result === "noComposer") await release();
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
     if (asked) await storage.setOutbox(null);
