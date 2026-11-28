@@ -2,10 +2,16 @@ import "~/lib/jitless";
 import { defineBackground } from "wxt/utils/define-background";
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { Flag } from "@workspace/flags";
+import {
+  getBooleanFlag,
+  onFlagsChange,
+} from "@workspace/flags-extension/client";
 import { logger } from "@workspace/shared/logger";
 
 import { isSlop } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
+import { applyKillSwitches } from "~/modules/sway/lib/kill-switch";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { KEYS, storage } from "~/modules/sway/lib/storage";
 
@@ -22,6 +28,26 @@ const updateBadge = async () => {
   await chrome.action.setBadgeBackgroundColor({ color: "#8b5cf6" });
   await chrome.action.setBadgeText({ text: n ? String(n) : "" });
 };
+
+/** How often the kill switches are re-read with the panel closed. */
+const FLAGS_ALARM = "sway-flags";
+const FLAGS_EVERY_MINUTES = 1;
+
+/**
+ * Kill switches apply even if the panel never opens: a switched-off flag is
+ * written into the settings, which the Tinder tab reads on every tick.
+ */
+const checkFlags = async () => {
+  const [automation, photos] = await Promise.all([
+    getBooleanFlag(Flag.SWAY_AUTOMATION, true),
+    getBooleanFlag(Flag.SWAY_PHOTO_OPENERS, true),
+  ]);
+  await applyKillSwitches({ automation, photos });
+};
+const checkFlagsLogged = () =>
+  void checkFlags().catch((error: unknown) =>
+    logger.error("[sway] kill switches", error),
+  );
 
 const main = () => {
   // Toolbar click opens the side panel — the whole product surface.
@@ -47,6 +73,18 @@ const main = () => {
   });
 
   browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
+
+  checkFlagsLogged();
+  onFlagsChange(checkFlagsLogged);
+  // A settings change (another device's panel, an import) can't re-enable
+  // what a flag switched off.
+  browserStorage.watch(`local:${KEYS.settings}`, checkFlagsLogged);
+  void chrome.alarms.create(FLAGS_ALARM, {
+    periodInMinutes: FLAGS_EVERY_MINUTES,
+  });
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === FLAGS_ALARM) checkFlagsLogged();
+  });
 };
 
 export default defineBackground(main);
