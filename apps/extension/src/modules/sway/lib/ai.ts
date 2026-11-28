@@ -220,11 +220,11 @@ export const isSlop = (text: string) =>
     // Off Tinder.
     /\b(call|text) me\b/i,
     // Arabic: formal / AI phrasing nobody texts.
-    /يسعدني|بكل تأكيد|بالتأكيد|عزيزتي|عزيزي|حقاً|رحلتك|أتمنى لك|لا تتردد|يا جميلتي|بكل سرور/,
+    /يسعدني|بكل تأكيد|بالتأكيد|عزيزتي|عزيزي|حقاً|رحلتك|أتمنى لك|لا تتردد|يا جميلتي|يا جميلي|بكل سرور/,
     // Arabic: comments on looks.
-    /عيونك|عيونچ|ابتسامتك|جسمك|شفايفك|شكلك (حلو|جميل)|(انتي|إنتي|انت|إنت) (حلوة|جميلة|حلو|جميل|كيوت|قمر|مزة)|يا (قمر|جميلة|حلوة|مزة)/,
+    /عيونك|عيونچ|ابتسامتك|جسمك|شفايفك|شكلك (حلو|جميل)|(انتي|إنتي|انت|إنت) (حلوة|جميلة|حلو|جميل|وسيم|كيوت|قمر|مزة|مز)|يا (قمر|جميلة|حلوة|مزة|حلو|جميل|وسيم|مز)/,
     // Arabic: made-up photos, and taking it off Tinder.
-    /(شفت|شاهدت) (صورتك|صورك|الصورة اللي|فيديو)|رقمك|رقم جوالك|كلمني على|ارسل(ي|لي) رقم|اتصل(ي)? (بي|علي)/,
+    /(شفت|شاهدت) (صورتك|صورك|الصورة اللي|فيديو)|رقمك|رقم جوالك|كلم(ي)?ني على|ارسل(ي|لي) رقم|اتصل(ي)? (بي|علي)/,
   ].some((r) => r.test(text));
 
 /** AI-sounding words (or the wrong language) slip past small models: one
@@ -337,7 +337,7 @@ const arabicRules = (dialect: Dialect) =>
   [
     `This chat is in Arabic. Write ONLY in ${DIALECT_NAME[dialect]} Arabic, the way people text on their phones. No English words, no transliteration, no translation.`,
     "Short: under 20 words, one or two lines. Casual spelling is fine (هههه, ايش). No tashkeel/diacritics. At most one emoji.",
-    "Avoid formal or AI phrasing: يسعدني، بكل تأكيد، عزيزتي، حقاً، رحلة، أتمنى لك، لا تتردد.",
+    "Avoid formal or AI phrasing: يسعدني، بكل تأكيد، عزيزتي، عزيزي، حقاً، رحلة، أتمنى لك، لا تتردد.",
     "Arabic is gendered: address them with the same gender forms the chat already uses; if unsure, phrase it so it doesn't need gender.",
     "Reply to what they actually said, then keep it going. Examples of the style (do not copy):",
     ...DIALECT_EXAMPLES[dialect].map((e) => `- ${e}`),
@@ -468,14 +468,14 @@ export const draftFor = async (
   const proposeDate =
     mode === "date" ||
     (mode === "auto" && c.triage?.category === "needs_reply" && dateReady(c));
-  // Asking for her number / Snapchat / Instagram: only that app may come up.
+  // Asking for their number / Snapchat / Instagram: only that app may come up.
   // An opener is never a contact ask, whatever the caller picked.
   const contact =
     mode === "auto" || mode === "date" || !c.messages.length ? null : mode;
   const allowed = contact ? WAY_FLAG[contact] : null;
   const { locale, handles } = await storage.getSettings();
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
-  // Her words decide the language; an opener follows the user's own.
+  // The match's words decide the language; an opener follows the user's own.
   const language = detectLanguage(
     c.messages.filter((m) => m.role === "them").map((m) => m.content),
     c.messages.filter((m) => m.role === "me").map((m) => m.content),

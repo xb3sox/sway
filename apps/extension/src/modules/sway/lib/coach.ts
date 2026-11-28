@@ -46,7 +46,7 @@ const hours = (ms: number) =>
     ? `${Math.max(1, Math.round(ms / 60_000))}m`
     : `${Math.round(ms / HOUR)}h`;
 
-/** How long the user takes to answer her, per reply (known times only). */
+/** How long the user takes to answer the match, per reply (known times only). */
 const replyGaps = (conversations: Conversation[]) =>
   conversations.flatMap((c) =>
     c.messages.flatMap((m, i) => {
@@ -90,18 +90,18 @@ export const coach = (conversations: Conversation[]): CoachNote[] => {
       });
   }
 
-  // Writing much more than she does reads as trying too hard.
+  // Writing much more than the match does reads as trying too hard.
   const mine = talked.flatMap((c) =>
     c.messages.filter((m) => m.role === "me").map((m) => wordsIn(m.content)),
   );
-  const hers = talked.flatMap((c) =>
+  const theirs = talked.flatMap((c) =>
     c.messages.filter((m) => m.role === "them").map((m) => wordsIn(m.content)),
   );
-  if (mine.length >= 10 && hers.length >= 10) {
+  if (mine.length >= 10 && theirs.length >= 10) {
     const ratio =
       mine.reduce((a, b) => a + b, 0) /
       mine.length /
-      Math.max(1, hers.reduce((a, b) => a + b, 0) / hers.length);
+      Math.max(1, theirs.reduce((a, b) => a + b, 0) / theirs.length);
     if (ratio > 2)
       notes.push({
         code: "longer",
@@ -110,7 +110,7 @@ export const coach = (conversations: Conversation[]): CoachNote[] => {
       });
   }
 
-  // Chats where the user sent 2+ in a row and she never answered.
+  // Chats where the user sent 2+ in a row and the match never answered.
   const ended = conversations.filter((c) => c.messages.length >= 3);
   if (ended.length >= 4) {
     const doubled = ended.filter((c) => {
