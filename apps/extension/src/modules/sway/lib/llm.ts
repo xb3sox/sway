@@ -62,7 +62,7 @@ export const isSetUp = (
   cloudAi: boolean,
 ): boolean => {
   if (p === "builtin" || p === "ollama") return true;
-  if (p === "cloud") return cloudAi;
+  if (p === "cloud") return cloudAi && settings.useCloud;
   const config = settings.providers[p];
   if (!config) return false;
   const hasKey = Boolean(config.key || config.keySet);
@@ -70,11 +70,13 @@ export const isSetUp = (
   return PRESETS[p].tier === "local" || hasKey;
 };
 
-/** What chat() will try, in order. */
+/** What chat() will try, in order. SWAY Cloud always needs the user's switch. */
 export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
   settings.aiProvider === "auto"
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
-    : [settings.aiProvider];
+    : settings.aiProvider === "cloud" && !settings.useCloud
+      ? []
+      : [settings.aiProvider];
 
 export const chat = async (input: ChatOptions): Promise<string> => {
   const options = {
@@ -243,6 +245,8 @@ export async function runNetwork(
   const temperature = options.temperature ?? 0.8;
 
   if (provider === "cloud") {
+    // Opt-in only: settings are read per call, so switching off stops Cloud at once.
+    if (!settings.useCloud) throw aiError("setup");
     const response = await api.sway.draft
       .$post({
         json: { system: options.system, prompt: options.prompt, temperature },

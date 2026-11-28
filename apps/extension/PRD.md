@@ -38,14 +38,13 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 
 - **Sync**: the content script reads Tinder's list and open threads into `chrome.storage`. Triage and scam flags are deterministic and local.
 - **AI**: Auto tries only what you set up, in your saved order. Default order: hosted keys (OpenAI, Anthropic, Gemini, Groq, OpenRouter and others), Ollama, Chrome's built-in model, SWAY Cloud. Arabic moves built-in to the end. No AI, no draft.
-- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up, and for signed-in Premium users in Auto that includes SWAY Cloud (SWAY's API and its AI provider) until #32 ships; then Cloud needs its own switch. Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `sway_snapshot`; turning it off deletes the copy.
+- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up. SWAY Cloud (SWAY's API and its AI provider) is used only for Premium users who turn on "Use YOVLO Cloud for drafts" in Settings (off by default, per account; turning it off stops Cloud calls at once). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `sway_snapshot`; turning it off deletes the copy.
 - **Account** (optional): TurboStarter auth + billing. `SWAY_CLOUD_AI` is a Premium feature checked on the server (`/api/sway`). Dashboard at `/dashboard/sway`.
 - **Kill switches**: flags `sway-automation` and `sway-photo-openers` (applied when the panel opens).
 - **Analytics**: activity counts, onboarding and mode changes only, via `@workspace/analytics-extension`.
 
 ## Known gaps
 
-- Cloud drafts need their own consent switch (#32).
 - Auto-sends have no undo or cancel window (#38).
 - An unconfirmed Autopilot send can repeat once the 10-minute cooldown ends (#34).
 - "Not sent" also shows for a submitted but unconfirmed Send, so tapping Send again can duplicate it (#35).

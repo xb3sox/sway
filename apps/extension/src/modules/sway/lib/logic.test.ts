@@ -525,10 +525,18 @@ describe("providers", () => {
       },
     });
     expect(chainOf(settings, false)).toEqual(["groq", "ollama", "builtin"]);
-    expect(chainOf(settings, true).at(-1)).toBe("cloud");
+    expect(chainOf(settings, true)).not.toContain("cloud");
+    expect(chainOf({ ...settings, useCloud: true }, true).at(-1)).toBe("cloud");
+    expect(chainOf({ ...settings, useCloud: true }, false)).not.toContain(
+      "cloud",
+    );
     expect(chainOf({ ...settings, aiProvider: "gemini" }, false)).toEqual([
       "gemini",
     ]);
+    expect(chainOf({ ...settings, aiProvider: "cloud" }, true)).toEqual([]);
+    expect(
+      chainOf({ ...settings, aiProvider: "cloud", useCloud: true }, true),
+    ).toEqual(["cloud"]);
   });
 });
 

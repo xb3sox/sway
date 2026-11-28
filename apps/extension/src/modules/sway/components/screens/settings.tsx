@@ -66,7 +66,7 @@ export const SettingsScreen = () => {
   const profile = useProfile();
   const [wipe, setWipe] = useState(false);
   const flags = useSwayFlags();
-  const { user } = useAccount();
+  const { user, cloudAi } = useAccount();
   const [tab, setTab] = useState<SettingsTab>("goal");
 
   const setAction = (key: keyof Actions, level: Level) =>
@@ -276,7 +276,7 @@ export const SettingsScreen = () => {
                 : t("settings.privacyDesc")
             }
           >
-            <Card>
+            <Card className="flex flex-col gap-3">
               <SwitchRow
                 id="cloud-sync"
                 label={t("settings.sync")}
@@ -285,6 +285,20 @@ export const SettingsScreen = () => {
                 checked={settings.cloudSync && !!user}
                 onCheckedChange={(cloudSync) =>
                   void storage.setSettings({ cloudSync })
+                }
+              />
+              <SwitchRow
+                id="use-cloud"
+                label={t("settings.useCloud")}
+                desc={
+                  cloudAi
+                    ? t("settings.useCloudDesc")
+                    : t("settings.useCloudPlan")
+                }
+                disabled={!cloudAi}
+                checked={settings.useCloud && cloudAi}
+                onCheckedChange={(useCloud) =>
+                  void storage.setSettings({ useCloud })
                 }
               />
             </Card>

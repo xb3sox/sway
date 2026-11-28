@@ -390,6 +390,9 @@
     "sync": "Sync to my account",
     "syncDesc": "Goal, dates and counts for the web dashboard. Chats stay here.",
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
+    "useCloud": "Use YOVLO Cloud for drafts",
+    "useCloudDesc": "Sends the draft prompt (names and recent chat lines) to YOVLO's AI.",
+    "useCloudPlan": "Needs a paid plan. Off until you turn it on.",
     "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account.",
     "data": {
       "title": "What YOVLO stores",
@@ -424,6 +427,7 @@
     "pro": "Plus",
     "upgrade": "Get YOVLO Plus",
     "cloudOn": "YOVLO Cloud is on: drafts work with no AI setup.",
+    "cloudOff": "YOVLO Cloud is ready. Turn it on under Privacy & data to use it for drafts.",
     "plusPerks": "Plus: YOVLO Cloud writes your drafts with no AI setup. 7-day free trial. Everything else stays free with your own AI."
   },
   "options": {

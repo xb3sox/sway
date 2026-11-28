@@ -100,6 +100,8 @@ export interface Settings {
   usePhotos: boolean;
   /** Opt-in: goal, dates and activity (no names, no chats) sync to the account. */
   cloudSync: boolean;
+  /** Opt-in: drafts may use SWAY Cloud (the prompt goes to SWAY's API). */
+  useCloud: boolean;
 }
 
 export interface Goal {
@@ -229,6 +231,7 @@ export const DEFAULT_SETTINGS: Settings = {
   superLikes: 0,
   usePhotos: false,
   cloudSync: false,
+  useCloud: false,
 };
 
 export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
