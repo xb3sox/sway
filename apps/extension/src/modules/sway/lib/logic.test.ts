@@ -5,9 +5,11 @@ import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { detectFlags, triageConversation, withTriage } from "./analyze";
 import {
   actionFor,
+  autoTriedBefore,
   needsInsight,
   sendStatus,
   sentRecently,
+  withTried,
 } from "./auto-draft";
 import { decideSwipe, swipedToday } from "./engine";
 import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
@@ -714,6 +716,22 @@ describe("send safety net", () => {
     expect(
       sentRecently([{ kind: "like", name: "Stacy", at: NOW }], "Stacy", NOW),
     ).toBe(false);
+  });
+});
+
+describe("autopilot never retypes", () => {
+  it("remembers attempted texts per chat, deduped and capped", () => {
+    const tried = withTried(withTried(undefined, "hey"), "hi");
+    expect(autoTriedBefore({ autoTried: tried }, "hey")).toBe(true);
+    expect(autoTriedBefore({ autoTried: tried }, "yo")).toBe(false);
+    expect(autoTriedBefore({}, "hey")).toBe(false);
+    expect(withTried(tried, "hey")).toEqual(["hi", "hey"]);
+    const many = Array.from({ length: 25 }, (_, i) => `m${i}`).reduce<string[]>(
+      (l, t) => withTried(l, t),
+      [],
+    );
+    expect(many).toHaveLength(20);
+    expect(many.at(-1)).toBe("m24");
   });
 });
 

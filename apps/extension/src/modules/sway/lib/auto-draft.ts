@@ -121,6 +121,18 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
+const TRIED_MAX = 20;
+
+/** Autopilot already typed this text in this chat (confirmed or not). */
+export const autoTriedBefore = (
+  c: Pick<Conversation, "autoTried">,
+  text: string,
+) => c.autoTried?.includes(text) ?? false;
+
+/** Remembers an autopilot attempt, newest last, capped. */
+export const withTried = (tried: string[] | undefined, text: string) =>
+  [...(tried ?? []).filter((t) => t !== text), text].slice(-TRIED_MAX);
+
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
 
@@ -216,7 +228,8 @@ const sendOnce = async (doc: Document) => {
     !c?.excluded &&
     c !== undefined &&
     autoTargets(c, settings.autoTo) &&
-    safeToAutoSend(c.draft?.text ?? "")
+    safeToAutoSend(c.draft?.text ?? "") &&
+    !autoTriedBefore(c, c.draft?.text ?? "")
       ? c?.draft?.text
       : null;
   // Pause everything means no messages: a queued panel send is dropped as
@@ -241,6 +254,12 @@ const sendOnce = async (doc: Document) => {
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
+  // Autopilot: same text, same chat, once ever — even if Tinder never confirms.
+  else
+    await storage.updateConversation(c.matchId, (x) => ({
+      ...x,
+      autoTried: withTried(x.autoTried, text),
+    }));
 
   // No draft clear: the next sync sees the sent message and drops it.
   const result = await sendIntoComposer(doc, text);
@@ -250,7 +269,7 @@ const sendOnce = async (doc: Document) => {
   } else if (result === "unsure") {
     // Submitted but not seen yet. Panel: stays "sending" while the check
     // at the top watches the thread (then "not sent" on expiry). Autopilot:
-    // counted as sent, so it is never sent twice.
+    // counted as sent (cooldown); autoTried keeps it from ever being retyped.
     if (!asked) await storage.markSent(c, followUp, "auto");
   } else if (asked && outbox && result === "noComposer") {
     // Nothing was typed (the chat was still rendering): a later tick tries.
@@ -283,6 +302,7 @@ export const nextAutoChat = (
       !isStub(c) &&
       autoTargets(c, settings.autoTo) &&
       safeToAutoSend(c.draft.text) &&
+      !autoTriedBefore(c, c.draft.text) &&
       !sentRecently(activity, c.name, now)
     );
   }) ?? null;
