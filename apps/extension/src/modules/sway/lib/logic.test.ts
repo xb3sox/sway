@@ -6,6 +6,7 @@ import { detectFlags, triageConversation, withTriage } from "./analyze";
 import {
   actionFor,
   autoTriedBefore,
+  withoutTried,
   needsInsight,
   sendStatus,
   sentRecently,
@@ -731,6 +732,8 @@ describe("autopilot never retypes", () => {
       [],
     );
     expect(autoTriedBefore({ autoTried: many }, "m0")).toBe(true);
+    expect(withoutTried(tried, "hey")).toEqual(["hi"]);
+    expect(withoutTried(undefined, "hey")).toBeUndefined();
   });
 });
 

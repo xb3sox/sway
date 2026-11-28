@@ -131,6 +131,10 @@ export const autoTriedBefore = (
 export const withTried = (tried: string[] | undefined, text: string) =>
   tried?.includes(text) ? tried : [...(tried ?? []), text];
 
+/** Undoes withTried when nothing was typed. */
+export const withoutTried = (tried: string[] | undefined, text: string) =>
+  tried?.filter((t) => t !== text);
+
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
 
@@ -252,15 +256,32 @@ const sendOnce = async (doc: Document) => {
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
-
-  // No draft clear: the next sync sees the sent message and drops it.
-  const result = await sendIntoComposer(doc, text);
-  // Autopilot: once Tinder took it (seen or not), never typed here again.
-  if (!asked && (result === "sent" || result === "unsure"))
+  // Autopilot: same text, same chat, once ever — marked before typing so a
+  // closed tab can't lose it, released only if nothing gets typed.
+  const release = () =>
+    storage.updateConversation(c.matchId, (x) => ({
+      ...x,
+      autoTried: withoutTried(x.autoTried, text),
+    }));
+  if (!asked) {
     await storage.updateConversation(c.matchId, (x) => ({
       ...x,
       autoTried: withTried(x.autoTried, text),
     }));
+    // The write awaited: the user may have switched chats or started typing.
+    if (
+      tinderMatchId(location.href) !== matchId ||
+      c.name !== currentMatchName(doc) ||
+      composerValue(doc) !== ""
+    ) {
+      await release();
+      return;
+    }
+  }
+
+  // No draft clear: the next sync sees the sent message and drops it.
+  const result = await sendIntoComposer(doc, text);
+  if (!asked && result === "noComposer") await release();
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
     if (asked) await storage.setOutbox(null);
