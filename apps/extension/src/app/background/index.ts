@@ -11,7 +11,6 @@ import { logger } from "@workspace/shared/logger";
 
 import { isSlop } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
-import { applyKillSwitches } from "~/modules/sway/lib/kill-switch";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { KEYS, storage } from "~/modules/sway/lib/storage";
 
@@ -34,15 +33,15 @@ const FLAGS_ALARM = "sway-flags";
 const FLAGS_EVERY_MINUTES = 1;
 
 /**
- * Kill switches apply even if the panel never opens: a switched-off flag is
- * written into the settings, which the Tinder tab reads on every tick.
+ * Kill switches apply even if the panel never opens: the flags are stored,
+ * and every settings read (the Tinder tab's, each tick) applies them.
  */
 const checkFlags = async () => {
   const [automation, photos] = await Promise.all([
     getBooleanFlag(Flag.SWAY_AUTOMATION, true),
     getBooleanFlag(Flag.SWAY_PHOTO_OPENERS, true),
   ]);
-  await applyKillSwitches({ automation, photos });
+  await storage.setKillSwitches({ automation, photos });
 };
 const checkFlagsLogged = () =>
   void checkFlags().catch((error: unknown) =>
@@ -76,9 +75,6 @@ const main = () => {
 
   checkFlagsLogged();
   onFlagsChange(checkFlagsLogged);
-  // A settings change (another device's panel, an import) can't re-enable
-  // what a flag switched off.
-  browserStorage.watch(`local:${KEYS.settings}`, checkFlagsLogged);
   void chrome.alarms.create(FLAGS_ALARM, {
     periodInMinutes: FLAGS_EVERY_MINUTES,
   });

@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { applyKillSwitches, killSwitchPatch } from "./kill-switch";
-import { MODES, storage } from "./storage";
+import { MODES, killSwitchPatch, storage } from "./storage";
 
 const ON = { automation: true, photos: true };
 
@@ -43,24 +42,45 @@ describe("killSwitchPatch", () => {
   });
 });
 
-describe("applyKillSwitches", () => {
+describe("stored kill switches", () => {
   beforeEach(() => fakeBrowser.reset());
 
-  it("writes the switched-off flags into the saved settings", async () => {
+  it("apply to every settings read, without touching the saved ones", async () => {
     await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
 
-    await applyKillSwitches({ automation: false, photos: false });
+    await storage.setKillSwitches({ automation: false, photos: false });
 
     const settings = await storage.getSettings();
     expect(settings.actions.swipe).toBe("off");
     expect(settings.actions.chat).toBe("ask");
     expect(settings.usePhotos).toBe(false);
+    // The user's choice comes back once the flags are on again.
+    expect((await storage.getSavedSettings()).actions).toEqual(MODES.autopilot);
   });
 
-  it("writes nothing when the flags are on", async () => {
-    await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
+  it("still apply to a settings write made after the flag went off", async () => {
+    await storage.setKillSwitches({ automation: false, photos: true });
 
-    expect(await applyKillSwitches(ON)).toBeNull();
-    expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
+    await storage.setSettings({ actions: MODES.autopilot });
+
+    expect((await storage.getSettings()).actions.swipe).toBe("off");
+  });
+
+  it("keep a newer Off when automation is off (no stale whole-actions write)", async () => {
+    await storage.setKillSwitches({ automation: false, photos: true });
+    await storage.setSettings({
+      actions: { ...MODES.autopilot, chat: "off" },
+    });
+
+    expect((await storage.getSettings()).actions.chat).toBe("off");
+  });
+
+  it("change nothing while the flags are on", async () => {
+    await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
+    await storage.setKillSwitches(ON);
+
+    const settings = await storage.getSettings();
+    expect(settings.actions).toEqual(MODES.autopilot);
+    expect(settings.usePhotos).toBe(true);
   });
 });
