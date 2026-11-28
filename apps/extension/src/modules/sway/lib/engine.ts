@@ -159,6 +159,13 @@ const openExplore = (doc: Document) => {
   return Boolean(link);
 };
 
+/** Auto-swipe may act right now: swipe on Auto, not paused, a visible tab. */
+export const swipeAllowed = (
+  settings: Pick<Settings, "actions">,
+  paused: boolean,
+  hidden: boolean,
+) => settings.actions.swipe === "auto" && !paused && !hidden;
+
 export const startAutoSwipe = async () => {
   if (running) {
     return;
@@ -270,6 +277,17 @@ export const startAutoSwipe = async () => {
           ? await aiLooksFake(text)
           : false;
       const direction = fake ? "pass" : decision.direction;
+      // The card took seconds (and maybe an AI read): the user may have
+      // paused, turned swiping off or left the tab. Check again, then act.
+      const [nowSettings, nowAutomation] = await Promise.all([
+        storage.getSettings(),
+        storage.getAutomation(),
+      ]);
+      if (
+        !swipeAllowed(nowSettings, nowAutomation.paused, document.hidden) ||
+        !isSwipePage(document)
+      )
+        continue;
       // A top-fit card gets a Super Like: within the user's daily number,
       // only while Tinder shows free ones left (never the paid upsell).
       const star =
