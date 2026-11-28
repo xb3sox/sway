@@ -825,6 +825,26 @@ describe("sendStatus", () => {
       ),
     ).toBeNull();
   });
+
+  it("tells a submitted but unconfirmed send from one never attempted", () => {
+    const expired = { matchId: "m", text: "hi", at: NOW - 70_000 };
+    // Typed and submitted, never seen in the thread: it may have landed.
+    expect(sendStatus({ ...expired, tried: true }, [], c, NOW)).toBe("unsure");
+    // Still inside the window: keeps watching the thread.
+    expect(
+      sendStatus({ ...expired, at: NOW - 5_000, tried: true }, [], c, NOW),
+    ).toBe("sending");
+    // Never typed (no composer, wrong chat, ...): plainly not sent.
+    expect(sendStatus(expired, [], c, NOW)).toBe("failed");
+    // Tinder kept the text: not sent, whether or not it was tried.
+    expect(
+      sendStatus({ ...expired, tried: true, failed: true }, [], c, NOW),
+    ).toBe("failed");
+    // Another chat's send says nothing about this one.
+    expect(
+      sendStatus({ ...expired, matchId: "x", tried: true }, [], c, NOW),
+    ).toBeNull();
+  });
 });
 
 describe("serial", () => {
