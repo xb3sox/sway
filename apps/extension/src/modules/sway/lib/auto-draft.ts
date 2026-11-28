@@ -255,12 +255,16 @@ const sendOnce = async (doc: Document) => {
     }));
     // The write awaited: the user may have paused, changed the permission,
     // switched chats or started typing meanwhile.
-    const [nowSettings, nowAutomation] = await Promise.all([
+    const [nowSettings, nowAutomation, nowList] = await Promise.all([
       storage.getSettings(),
       storage.getAutomation(),
+      storage.getConversations(),
     ]);
+    const now = nowList.find((x) => x.matchId === matchId);
     if (
-      autoText(c, nowSettings, nowAutomation.paused) !== text ||
+      !now ||
+      now.flags?.length ||
+      autoText(now, nowSettings, nowAutomation.paused) !== text ||
       tinderMatchId(location.href) !== matchId ||
       c.name !== currentMatchName(doc) ||
       composerValue(doc) !== ""
