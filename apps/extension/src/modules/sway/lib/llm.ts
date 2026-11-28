@@ -1,4 +1,5 @@
 import { api } from "~/lib/api";
+import { authClient } from "~/lib/auth";
 import { Message, sendMessage } from "~/lib/messaging";
 
 import {
@@ -68,6 +69,14 @@ export const loadCloudAllowed = async (): Promise<boolean> => {
     storage.getCloudConsent(),
   ]);
   return cloudAllowed(eligible, consent);
+};
+
+/** The stored opt-in belongs to the account signed in right now. */
+const hasCloudConsent = async (): Promise<boolean> => {
+  const consent = await storage.getCloudConsent();
+  if (consent === null) return false;
+  const session = await authClient.getSession().catch(() => null);
+  return session?.user.id === consent;
 };
 
 /**
@@ -263,9 +272,9 @@ export async function runNetwork(
   const temperature = options.temperature ?? 0.8;
 
   if (provider === "cloud") {
-    // Opt-in only: re-read right before sending, so switching off stops
-    // Cloud even for a draft already in progress.
-    if ((await storage.getCloudConsent()) === null) throw aiError("setup");
+    // Opt-in only, and only for the account that gave it: checked right
+    // before sending, so switching off (or another account) stops Cloud at once.
+    if (!(await hasCloudConsent())) throw aiError("setup");
     const response = await api.sway.draft
       .$post({
         json: { system: options.system, prompt: options.prompt, temperature },

@@ -65,7 +65,9 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     (p) =>
       p === "builtin" ||
       p === "ollama" ||
-      (p === "cloud" && (cloudAi || settings.aiProvider === "cloud")) ||
+      // Cloud is offered (and pinnable) only once the user turned it on.
+      (p === "cloud" &&
+        (cloudAllowed(cloudAi, consent) || settings.aiProvider === "cloud")) ||
       (isPreset(p) && settings.providers[p]),
   );
   const addable = PRESET_IDS.filter((id) => !settings.providers[id]);
