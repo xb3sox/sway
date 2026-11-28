@@ -1,4 +1,5 @@
 import { api } from "~/lib/api";
+import { authClient } from "~/lib/auth";
 import { Message, sendMessage } from "~/lib/messaging";
 
 import {
@@ -55,7 +56,34 @@ const TEST_TIMEOUT = 45_000;
 
 const isExtensionPage = () => location.protocol === "chrome-extension:";
 
-/** A provider the auto chain may try: hosted ones need a key (local ones a URL). */
+/** SWAY Cloud needs both a plan that includes it and the user's opt-in. */
+export const cloudAllowed = (
+  eligible: boolean,
+  consent: string | null,
+): boolean => eligible && consent !== null;
+
+/** The stored answer to `cloudAllowed` (the panel mirrors eligibility). */
+export const loadCloudAllowed = async (): Promise<boolean> => {
+  const [eligible, consent] = await Promise.all([
+    storage.getCloudAi(),
+    storage.getCloudConsent(),
+  ]);
+  return cloudAllowed(eligible, consent);
+};
+
+/** The stored opt-in belongs to the account signed in right now. */
+const hasCloudConsent = async (): Promise<boolean> => {
+  if ((await storage.getCloudConsent()) === null) return false;
+  const session = await authClient.getSession().catch(() => null);
+  // Read again after the lookup: a switch-off during it still wins.
+  const consent = await storage.getCloudConsent();
+  return consent !== null && session?.user.id === consent;
+};
+
+/**
+ * A provider the auto chain may try: hosted ones need a key (local ones a
+ * URL); `cloudAi` is `cloudAllowed`.
+ */
 export const isSetUp = (
   p: Provider,
   settings: Settings,
@@ -70,9 +98,14 @@ export const isSetUp = (
   return PRESETS[p].tier === "local" || hasKey;
 };
 
-/** What chat() will try, in order. */
+/**
+ * What chat() will try, in order. Cloud needs `cloudAllowed` even when
+ * pinned; a Cloud pin without it falls back to Auto (minus Cloud), so it
+ * never leaves the user with no drafts.
+ */
 export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
-  settings.aiProvider === "auto"
+  settings.aiProvider === "auto" ||
+  (settings.aiProvider === "cloud" && !cloudAi)
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
     : [settings.aiProvider];
 
@@ -84,7 +117,7 @@ export const chat = async (input: ChatOptions): Promise<string> => {
   };
   const [settings, cloudAi] = await Promise.all([
     storage.getSettings(),
-    storage.getCloudAi(),
+    loadCloudAllowed(),
   ]);
 
   const chain = chainOf(settings, cloudAi);
@@ -243,6 +276,9 @@ export async function runNetwork(
   const temperature = options.temperature ?? 0.8;
 
   if (provider === "cloud") {
+    // Opt-in only, and only for the account that gave it: checked right
+    // before sending, so switching off (or another account) stops Cloud at once.
+    if (!(await hasCloudConsent())) throw aiError("setup");
     const response = await api.sway.draft
       .$post({
         json: { system: options.system, prompt: options.prompt, temperature },

@@ -13,10 +13,16 @@ import {
   SelectValue,
 } from "@workspace/ui-web/select";
 
-import { useCloudAi, useSettings, useT } from "~/modules/sway/lib/hooks";
+import {
+  useCloudAi,
+  useCloudConsent,
+  useSettings,
+  useT,
+} from "~/modules/sway/lib/hooks";
 import {
   builtinStatus,
   downloadBuiltin,
+  cloudAllowed,
   isSetUp,
   listModels,
   originOf,
@@ -51,6 +57,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   const { t } = useT();
   const settings = useSettings();
   const cloudAi = useCloudAi();
+  const consent = useCloudConsent();
   const [results, setResults] = useState<Partial<Record<Provider, Result>>>({});
   const [open, setOpen] = useState<Provider | null>(null);
 
@@ -58,7 +65,9 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     (p) =>
       p === "builtin" ||
       p === "ollama" ||
-      (p === "cloud" && (cloudAi || settings.aiProvider === "cloud")) ||
+      // Cloud is offered (and pinnable) only once the user turned it on.
+      (p === "cloud" &&
+        (cloudAllowed(cloudAi, consent) || settings.aiProvider === "cloud")) ||
       (isPreset(p) && settings.providers[p]),
   );
   const addable = PRESET_IDS.filter((id) => !settings.providers[id]);
@@ -188,7 +197,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
             provider={p}
             result={results[p]}
             open={open === p}
-            setUp={isSetUp(p, settings, cloudAi)}
+            setUp={isSetUp(p, settings, cloudAllowed(cloudAi, consent))}
             accessUrl={
               isPreset(p)
                 ? urlOf(p, settings)

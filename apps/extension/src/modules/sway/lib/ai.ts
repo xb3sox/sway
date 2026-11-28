@@ -6,7 +6,14 @@ import {
   wrongLanguage,
 } from "./language";
 import { dateReady, memoryPrompt } from "./learn";
-import { authHeaders, chainOf, chat, listModels, postJson } from "./llm";
+import {
+  authHeaders,
+  chainOf,
+  chat,
+  listModels,
+  loadCloudAllowed,
+  postJson,
+} from "./llm";
 import { baseUrlOf, isPreset } from "./providers";
 import { flavorOf, storage } from "./storage";
 
@@ -67,7 +74,7 @@ export const describePhoto = async (url: string): Promise<string> => {
   if (location.protocol !== "chrome-extension:") return "";
   const [settings, cloudAi] = await Promise.all([
     storage.getSettings(),
-    storage.getCloudAi(),
+    loadCloudAllowed(),
   ]);
   let blob: Blob;
   try {

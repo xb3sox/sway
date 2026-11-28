@@ -29,5 +29,18 @@ export const useAccount = () => {
     if (!isPending) void storage.setCloudAi(cloudAi);
   }, [isPending, cloudAi]);
 
+  // Cloud consent belongs to the account that gave it: a different account
+  // signing in starts opted out.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) void dropOtherConsent(userId);
+  }, [userId]);
+
   return { user, plan: cloud.data?.plan, cloudAi, isPending };
+};
+
+const dropOtherConsent = async (userId: string) => {
+  const consent = await storage.getCloudConsent();
+  if (consent !== null && consent !== userId)
+    await storage.setCloudConsent(null);
 };
