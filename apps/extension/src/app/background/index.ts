@@ -37,16 +37,24 @@ const FLAGS_EVERY_MINUTES = 1;
  * and every settings read (the Tinder tab's, each tick) applies them.
  */
 const checkFlags = async () => {
-  const [automation, photos] = await Promise.all([
+  const [automation, photos, known] = await Promise.all([
     getBooleanFlag(Flag.SWAY_AUTOMATION, true),
     getBooleanFlag(Flag.SWAY_PHOTO_OPENERS, true),
+    storage.getKillSwitches(),
   ]);
-  await storage.setKillSwitches({ automation, photos });
+  // A flag that failed to evaluate keeps its last value (an Off stays off).
+  await storage.setKillSwitches({
+    automation: automation ?? known.automation,
+    photos: photos ?? known.photos,
+  });
 };
-const checkFlagsLogged = () =>
-  void checkFlags().catch((error: unknown) =>
-    logger.error("[sway] kill switches", error),
-  );
+/** One check at a time, in order: an older read never lands after a newer one. */
+let checking = Promise.resolve();
+const checkFlagsLogged = () => {
+  checking = checking
+    .then(checkFlags)
+    .catch((error: unknown) => logger.error("[sway] kill switches", error));
+};
 
 const main = () => {
   // Toolbar click opens the side panel — the whole product surface.

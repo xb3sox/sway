@@ -21,10 +21,12 @@ export const useFlagGuards = () => {
   const { actions, usePhotos } = useSettings();
 
   useEffect(() => {
-    const patch = killSwitchPatch(
-      { actions, usePhotos },
-      { automation, photos },
-    );
-    if (patch) void storage.setSettings(patch);
+    if (!killSwitchPatch({ actions, usePhotos }, { automation, photos }))
+      return;
+    // Patch the freshest saved settings, not this render's (a newer Off stays).
+    void storage.getSavedSettings().then((saved) => {
+      const patch = killSwitchPatch(saved, { automation, photos });
+      return patch && storage.setSettings(patch);
+    });
   }, [automation, photos, actions, usePhotos]);
 };
