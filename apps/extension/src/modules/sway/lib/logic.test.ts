@@ -525,18 +525,26 @@ describe("providers", () => {
       },
     });
     expect(chainOf(settings, false)).toEqual(["groq", "ollama", "builtin"]);
-    expect(chainOf(settings, true)).not.toContain("cloud");
-    expect(chainOf({ ...settings, useCloud: true }, true).at(-1)).toBe("cloud");
-    expect(chainOf({ ...settings, useCloud: true }, false)).not.toContain(
-      "cloud",
-    );
+    expect(chainOf(settings, true).at(-1)).toBe("cloud");
     expect(chainOf({ ...settings, aiProvider: "gemini" }, false)).toEqual([
       "gemini",
     ]);
-    expect(chainOf({ ...settings, aiProvider: "cloud" }, true)).toEqual([]);
-    expect(
-      chainOf({ ...settings, aiProvider: "cloud", useCloud: true }, true),
-    ).toEqual(["cloud"]);
+  });
+
+  it("uses SWAY Cloud only when eligible and switched on", async () => {
+    const { chainOf, cloudAllowed } = await import("./llm");
+    const { DEFAULT_SETTINGS, normalizeAi } = await import("./storage");
+    const settings = normalizeAi(DEFAULT_SETTINGS);
+    const pinned = { ...settings, aiProvider: "cloud" as const };
+
+    // Eligible, switch off (the default): no Cloud, even when pinned.
+    expect(chainOf(settings, cloudAllowed(true, null))).not.toContain("cloud");
+    expect(chainOf(pinned, cloudAllowed(true, null))).toEqual([]);
+    // Eligible and switched on.
+    expect(chainOf(settings, cloudAllowed(true, "u1"))).toContain("cloud");
+    expect(chainOf(pinned, cloudAllowed(true, "u1"))).toEqual(["cloud"]);
+    // Switched on but the plan no longer includes it.
+    expect(chainOf(settings, cloudAllowed(false, "u1"))).not.toContain("cloud");
   });
 });
 

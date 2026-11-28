@@ -9,13 +9,13 @@ import { appConfig } from "~/config/app";
 import { authClient } from "~/lib/auth";
 import { Card, Pill } from "~/modules/sway/components/panel/kit";
 import { useAccount } from "~/modules/sway/lib/account";
-import { useSettings, useT } from "~/modules/sway/lib/hooks";
+import { useCloudConsent, useT } from "~/modules/sway/lib/hooks";
 
 /** Optional account: SWAY works signed out; signing in unlocks paid extras. */
 export const AccountCard = () => {
   const { t } = useT();
   const { user, cloudAi, isPending } = useAccount();
-  const { useCloud } = useSettings();
+  const consent = useCloudConsent();
   const signOut = useMutation({
     mutationKey: ["auth", "signOut"],
     mutationFn: () => authClient.signOut(),
@@ -58,7 +58,7 @@ export const AccountCard = () => {
       </div>
       {cloudAi ? (
         <span className="text-muted-foreground text-xs">
-          {useCloud ? t("account.cloudOn") : t("account.cloudOff")}
+          {consent === user.id ? t("account.cloudOn") : t("account.cloudOff")}
         </span>
       ) : (
         <>

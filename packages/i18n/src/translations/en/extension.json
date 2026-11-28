@@ -391,7 +391,7 @@
     "syncDesc": "Goal, dates and counts for the web dashboard. Chats stay here.",
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
     "useCloud": "Use YOVLO Cloud for drafts",
-    "useCloudDesc": "Sends the draft prompt (names and recent chat lines) to YOVLO's AI.",
+    "useCloudDesc": "Sends each draft's prompt to YOVLO's AI: names, recent chat lines, your style notes and examples from your chats.",
     "useCloudPlan": "Needs a paid plan. Off until you turn it on.",
     "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account.",
     "data": {

@@ -100,8 +100,6 @@ export interface Settings {
   usePhotos: boolean;
   /** Opt-in: goal, dates and activity (no names, no chats) sync to the account. */
   cloudSync: boolean;
-  /** Opt-in: drafts may use SWAY Cloud (the prompt goes to SWAY's API). */
-  useCloud: boolean;
 }
 
 export interface Goal {
@@ -231,7 +229,6 @@ export const DEFAULT_SETTINGS: Settings = {
   superLikes: 0,
   usePhotos: false,
   cloudSync: false,
-  useCloud: false,
 };
 
 export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
@@ -389,6 +386,11 @@ export const KEYS = {
   trackedAt: "trackedAt",
   /** The signed-in user's plan includes SWAY Cloud (checked by the panel). */
   cloudAi: "cloudAi",
+  /**
+   * Opt-in for SWAY Cloud drafts: the id of the account that turned it on.
+   * Its own key (not in settings) so no stale settings write can restore it.
+   */
+  cloudConsent: "cloudConsent",
 } as const;
 
 export interface Outbox {
@@ -633,6 +635,8 @@ export const storage = {
   setOpening: (opening: Opening | null) => set(KEYS.opening, opening),
   getCloudAi: () => get<boolean>(KEYS.cloudAi, false),
   setCloudAi: (ok: boolean) => set(KEYS.cloudAi, ok),
+  getCloudConsent: () => get<string | null>(KEYS.cloudConsent, null),
+  setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
   getTrackedAt: () => get<number>(KEYS.trackedAt, 0),
   setTrackedAt: (at: number) => set(KEYS.trackedAt, at),
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),

@@ -38,6 +38,7 @@ import { useAccount } from "~/modules/sway/lib/account";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
   useAutomation,
+  useCloudConsent,
   useProfile,
   useSetLocale,
   useSettings,
@@ -67,6 +68,7 @@ export const SettingsScreen = () => {
   const [wipe, setWipe] = useState(false);
   const flags = useSwayFlags();
   const { user, cloudAi } = useAccount();
+  const consent = useCloudConsent();
   const [tab, setTab] = useState<SettingsTab>("goal");
 
   const setAction = (key: keyof Actions, level: Level) =>
@@ -295,10 +297,10 @@ export const SettingsScreen = () => {
                     ? t("settings.useCloudDesc")
                     : t("settings.useCloudPlan")
                 }
-                disabled={!cloudAi}
-                checked={settings.useCloud && cloudAi}
-                onCheckedChange={(useCloud) =>
-                  void storage.setSettings({ useCloud })
+                disabled={!cloudAi || !user}
+                checked={cloudAi && !!user && consent === user.id}
+                onCheckedChange={(on) =>
+                  void storage.setCloudConsent(on && user ? user.id : null)
                 }
               />
             </Card>

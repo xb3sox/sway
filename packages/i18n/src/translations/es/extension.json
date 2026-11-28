@@ -391,7 +391,7 @@
     "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats se quedan aquí.",
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
     "useCloud": "Usar YOVLO Cloud para borradores",
-    "useCloudDesc": "Envía la petición del borrador (nombres y últimas líneas del chat) a la IA de YOVLO.",
+    "useCloudDesc": "Envía la petición de cada borrador a la IA de YOVLO: nombres, últimas líneas del chat, tus notas de estilo y ejemplos de tus chats.",
     "useCloudPlan": "Requiere un plan de pago. Apagado hasta que lo actives.",
     "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account.",
     "data": {
