@@ -64,7 +64,7 @@ describe("bestWay", () => {
     ["مب مستعد"],
     ["مش مستعدة لسه"],
     ["ماني جاهز"],
-    ["خلينا نتعرف على بعض"],
+    ["خلينا نتعرف على بعض اول"],
   ])("reads %s as not ready to meet", (text) => {
     const c = chat("1", [text]);
     expect(bestWay(c, [c], "date")).toEqual({
@@ -73,7 +73,7 @@ describe("bestWay", () => {
     });
   });
 
-  it.each([["راسلني"], ["راسليني"], ["كلمني"], ["كلميني"], ["اتصلي علي"]])(
+  it.each([["اتصل علي"], ["اتصلي علي"], ["اتصل بي"]])(
     "reads %s as asking for the number",
     (text) => {
       const c = chat("1", [text]);
@@ -83,6 +83,15 @@ describe("bestWay", () => {
       });
     },
   );
+
+  it.each([
+    ["خلينا نتعرف على بعض على القهوة بكرة"],
+    ["راسليني هنا"],
+    ["راسلني هنا"],
+  ])("keeps the date for %s", (text) => {
+    const c = chat("1", [text]);
+    expect(bestWay(c, [c], "date")).toEqual({ way: "date", why: "default" });
+  });
 
   it("keeps the user's own choice without data", () => {
     const c = chat("1", ["haha that's fun"]);

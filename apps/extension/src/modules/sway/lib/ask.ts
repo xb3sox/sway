@@ -16,11 +16,9 @@ export type AskWay = (typeof ASK_WAYS)[number];
 const MENTION: Array<[Exclude<AskWay, "date">, RegExp]> = [
   ["snapchat", /\b(snap(chat)?|sc)\b|سناب/i],
   ["instagram", /\b(insta(gram)?|ig)\b|انستا|إنستا/i],
-  // "Call / text me", said to a man or a woman: كلمني / كلميني, راسلني / راسليني.
-  [
-    "number",
-    /\b(whatsapp|number|call|text me)\b|رقم|واتس|كلم(ي)?ني|راسل(ي)?ني|اتصل(ي)? (بي|علي)/i,
-  ],
+  // "Call me", said to a man or a woman (اتصل / اتصلي). Plain "message me"
+  // (راسلني) can mean right here on Tinder, so it isn't a phone hint.
+  ["number", /\b(whatsapp|number|call|text me)\b|رقم|واتس|اتصل(ي)? (بي|علي)/i],
 ];
 
 /**
@@ -29,7 +27,7 @@ const MENTION: Array<[Exclude<AskWay, "date">, RegExp]> = [
  * مستعد / مستعدة), so the stem matches both.
  */
 const HESITANT =
-  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف|(مو|مب|مش|ماني|مني|لست) (جاهز|مستعد)/i;
+  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف( على بعض)? (اول|أول)|(مو|مب|مش|ماني|مني|لست) (جاهز|مستعد)/i;
 
 export interface WayStat {
   asked: number;

@@ -77,7 +77,14 @@ describe("isSlop (Arabic)", () => {
     expect(isSlop("ارسلي رقمك")).toBe(true);
   });
 
+  it("catches looks comments to a man too", () => {
+    expect(isSlop("انت وسيم")).toBe(true);
+    expect(isSlop("يا وسيم")).toBe(true);
+    expect(isSlop("كلمني على الواتس")).toBe(true);
+  });
+
   it("lets normal texting through", () => {
     expect(isSlop("هههه زين، وش الخطة للويكند؟")).toBe(false);
+    expect(isSlop("يا حلو هالجو اليوم")).toBe(false);
   });
 });
