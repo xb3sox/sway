@@ -245,8 +245,10 @@ export async function runNetwork(
   const temperature = options.temperature ?? 0.8;
 
   if (provider === "cloud") {
-    // Opt-in only: settings are read per call, so switching off stops Cloud at once.
-    if (!settings.useCloud) throw aiError("setup");
+    // Opt-in only: re-read right before sending, so switching off stops
+    // Cloud even for a draft already in progress.
+    const { useCloud } = await storage.getSettings();
+    if (!settings.useCloud || !useCloud) throw aiError("setup");
     const response = await api.sway.draft
       .$post({
         json: { system: options.system, prompt: options.prompt, temperature },
