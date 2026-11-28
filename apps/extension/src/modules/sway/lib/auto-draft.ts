@@ -217,23 +217,8 @@ const sendOnce = async (doc: Document) => {
     Date.now() - outbox.at < OUTBOX_TTL
       ? outbox.text
       : null;
-  // A date or contact ask needs askOut permission, whatever made it.
-  const allowed = c?.draft?.kind ? "askOut" : action;
-  // Off-app asks (number, Snapchat, Instagram) are only ever sent by the
-  // user's own tap: autopilot never moves a chat off Tinder.
-  const offApp = Boolean(c?.draft?.kind && c.draft.kind !== "date");
-  const auto =
-    !offApp &&
-    allowed &&
-    settings.actions[allowed] === "auto" &&
-    !automation.paused &&
-    !c?.excluded &&
-    c !== undefined &&
-    autoTargets(c, settings.autoTo) &&
-    safeToAutoSend(c.draft?.text ?? "") &&
-    !autoTriedBefore(c, c.draft?.text ?? "")
-      ? c?.draft?.text
-      : null;
+  const draft = c ? autoText(c, settings, automation.paused) : null;
+  const auto = c && draft && !autoTriedBefore(c, draft) ? draft : null;
   // Pause everything means no messages: a queued panel send is dropped as
   // "not sent", never held back and sent once resumed.
   if (outbox && asked && automation.paused) {
@@ -268,8 +253,14 @@ const sendOnce = async (doc: Document) => {
       ...x,
       autoTried: withTried(x.autoTried, text),
     }));
-    // The write awaited: the user may have switched chats or started typing.
+    // The write awaited: the user may have paused, changed the permission,
+    // switched chats or started typing meanwhile.
+    const [nowSettings, nowAutomation] = await Promise.all([
+      storage.getSettings(),
+      storage.getAutomation(),
+    ]);
     if (
+      autoText(c, nowSettings, nowAutomation.paused) !== text ||
       tinderMatchId(location.href) !== matchId ||
       c.name !== currentMatchName(doc) ||
       composerValue(doc) !== ""
@@ -296,6 +287,30 @@ const sendOnce = async (doc: Document) => {
   } else if (asked && outbox) {
     await storage.setOutbox({ ...outbox, tried: true, failed: true });
   } else console.warn("[sway] send not confirmed by tinder", result);
+};
+
+/**
+ * The draft autopilot may type in this chat now, or null: an auto
+ * permission, not paused, a chat the user wants autopilot in, nothing risky.
+ * Off-app asks (number, Snapchat, Instagram) are only ever the user's tap.
+ */
+export const autoText = (
+  c: Conversation,
+  settings: Pick<Settings, "actions" | "autoTo">,
+  paused: boolean,
+) => {
+  // A date or contact ask needs askOut permission, whatever made it.
+  const allowed = c.draft?.kind ? "askOut" : actionFor(c);
+  const offApp = Boolean(c.draft?.kind && c.draft.kind !== "date");
+  return !offApp &&
+    allowed &&
+    settings.actions[allowed] === "auto" &&
+    !paused &&
+    !c.excluded &&
+    autoTargets(c, settings.autoTo) &&
+    safeToAutoSend(c.draft?.text ?? "")
+    ? (c.draft?.text ?? null)
+    : null;
 };
 
 /**

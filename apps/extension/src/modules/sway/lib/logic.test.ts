@@ -5,6 +5,7 @@ import { humanize, isSlop, photoNoteOf, withoutSlop } from "./ai";
 import { detectFlags, triageConversation, withTriage } from "./analyze";
 import {
   actionFor,
+  autoText,
   autoTriedBefore,
   withoutTried,
   needsInsight,
@@ -734,6 +735,25 @@ describe("autopilot never retypes", () => {
     expect(autoTriedBefore({ autoTried: many }, "m0")).toBe(true);
     expect(withoutTried(tried, "hey")).toEqual(["hi"]);
     expect(withoutTried(undefined, "hey")).toBeUndefined();
+  });
+
+  it("only offers a draft autopilot may type right now", () => {
+    const c = convo([me("hi"), them("hey!")], {
+      draft: { text: "how was your day?", at: NOW },
+    });
+    const actions = {
+      swipe: "off",
+      chat: "auto",
+      followUp: "off",
+      askOut: "off",
+    } as const;
+    const settings = { actions, autoTo: "both" } as const;
+    expect(autoText(c, settings, false)).toBe("how was your day?");
+    expect(autoText(c, settings, true)).toBeNull();
+    expect(
+      autoText(c, { ...settings, actions: { ...actions, chat: "ask" } }, false),
+    ).toBeNull();
+    expect(autoText({ ...c, excluded: true }, settings, false)).toBeNull();
   });
 });
 
