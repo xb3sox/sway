@@ -192,6 +192,8 @@ export interface Conversation {
   excluded?: boolean;
   /** SWAY already sent one follow-up in this quiet spell. */
   followedUp?: boolean;
+  /** Texts autopilot already typed here (newest last): never typed again. */
+  autoTried?: string[];
 }
 
 export type AutoTo = "both" | "new" | "replies";

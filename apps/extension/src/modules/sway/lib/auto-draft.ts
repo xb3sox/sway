@@ -121,6 +121,20 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
+/** Autopilot already typed this text in this chat (confirmed or not). */
+export const autoTriedBefore = (
+  c: Pick<Conversation, "autoTried">,
+  text: string,
+) => c.autoTried?.includes(text) ?? false;
+
+/** Remembers an autopilot attempt, newest last, once. */
+export const withTried = (tried: string[] | undefined, text: string) =>
+  tried?.includes(text) ? tried : [...(tried ?? []), text];
+
+/** Undoes withTried when nothing was typed. */
+export const withoutTried = (tried: string[] | undefined, text: string) =>
+  tried?.filter((t) => t !== text);
+
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
 
@@ -203,22 +217,8 @@ const sendOnce = async (doc: Document) => {
     Date.now() - outbox.at < OUTBOX_TTL
       ? outbox.text
       : null;
-  // A date or contact ask needs askOut permission, whatever made it.
-  const allowed = c?.draft?.kind ? "askOut" : action;
-  // Off-app asks (number, Snapchat, Instagram) are only ever sent by the
-  // user's own tap: autopilot never moves a chat off Tinder.
-  const offApp = Boolean(c?.draft?.kind && c.draft.kind !== "date");
-  const auto =
-    !offApp &&
-    allowed &&
-    settings.actions[allowed] === "auto" &&
-    !automation.paused &&
-    !c?.excluded &&
-    c !== undefined &&
-    autoTargets(c, settings.autoTo) &&
-    safeToAutoSend(c.draft?.text ?? "")
-      ? c?.draft?.text
-      : null;
+  const draft = c ? autoText(c, settings, automation.paused) : null;
+  const auto = c && draft && !autoTriedBefore(c, draft) ? draft : null;
   // Pause everything means no messages: a queued panel send is dropped as
   // "not sent", never held back and sent once resumed.
   if (outbox && asked && automation.paused) {
@@ -241,16 +241,49 @@ const sendOnce = async (doc: Document) => {
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
+  // Autopilot: same text, same chat, once ever — marked before typing so a
+  // closed tab can't lose it, released only if nothing gets typed.
+  const release = () =>
+    storage.updateConversation(c.matchId, (x) => ({
+      ...x,
+      autoTried: withoutTried(x.autoTried, text),
+    }));
+  if (!asked) {
+    await storage.updateConversation(c.matchId, (x) => ({
+      ...x,
+      autoTried: withTried(x.autoTried, text),
+    }));
+    // The write awaited: the user may have paused, changed the permission,
+    // switched chats or started typing meanwhile.
+    const [nowSettings, nowAutomation, nowList] = await Promise.all([
+      storage.getSettings(),
+      storage.getAutomation(),
+      storage.getConversations(),
+    ]);
+    const now = nowList.find((x) => x.matchId === matchId);
+    if (
+      !now ||
+      now.flags?.length ||
+      autoText(now, nowSettings, nowAutomation.paused) !== text ||
+      tinderMatchId(location.href) !== matchId ||
+      c.name !== currentMatchName(doc) ||
+      composerValue(doc) !== ""
+    ) {
+      await release();
+      return;
+    }
+  }
 
   // No draft clear: the next sync sees the sent message and drops it.
   const result = await sendIntoComposer(doc, text);
+  if (!asked && result === "noComposer") await release();
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
     if (asked) await storage.setOutbox(null);
   } else if (result === "unsure") {
     // Submitted but not seen yet. Panel: stays "sending" while the check
     // at the top watches the thread (then "not sent" on expiry). Autopilot:
-    // counted as sent, so it is never sent twice.
+    // counted as sent (cooldown); autoTried keeps it from ever being retyped.
     if (!asked) await storage.markSent(c, followUp, "auto");
   } else if (asked && outbox && result === "noComposer") {
     // Nothing was typed (the chat was still rendering): a later tick tries.
@@ -258,6 +291,30 @@ const sendOnce = async (doc: Document) => {
   } else if (asked && outbox) {
     await storage.setOutbox({ ...outbox, tried: true, failed: true });
   } else console.warn("[sway] send not confirmed by tinder", result);
+};
+
+/**
+ * The draft autopilot may type in this chat now, or null: an auto
+ * permission, not paused, a chat the user wants autopilot in, nothing risky.
+ * Off-app asks (number, Snapchat, Instagram) are only ever the user's tap.
+ */
+export const autoText = (
+  c: Conversation,
+  settings: Pick<Settings, "actions" | "autoTo">,
+  paused: boolean,
+) => {
+  // A date or contact ask needs askOut permission, whatever made it.
+  const allowed = c.draft?.kind ? "askOut" : actionFor(c);
+  const offApp = Boolean(c.draft?.kind && c.draft.kind !== "date");
+  return !offApp &&
+    allowed &&
+    settings.actions[allowed] === "auto" &&
+    !paused &&
+    !c.excluded &&
+    autoTargets(c, settings.autoTo) &&
+    safeToAutoSend(c.draft?.text ?? "")
+    ? (c.draft?.text ?? null)
+    : null;
 };
 
 /**
@@ -283,6 +340,7 @@ export const nextAutoChat = (
       !isStub(c) &&
       autoTargets(c, settings.autoTo) &&
       safeToAutoSend(c.draft.text) &&
+      !autoTriedBefore(c, c.draft.text) &&
       !sentRecently(activity, c.name, now)
     );
   }) ?? null;
