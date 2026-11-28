@@ -356,9 +356,12 @@ export const sendIntoComposer = async (
   if (!button || !(await waitFor(() => !button.disabled, 2000)))
     return "notSent";
   if (!mayClick()) {
-    // Take the text back, so the composer is empty for the next try.
-    Reflect.set(window.HTMLTextAreaElement.prototype, "value", "", composer);
-    composer.dispatchEvent(new Event("input", { bubbles: true }));
+    // Take the text back, so the composer is empty for the next try —
+    // unless the user edited it meanwhile: their words stay.
+    if (composer.value === text) {
+      Reflect.set(window.HTMLTextAreaElement.prototype, "value", "", composer);
+      composer.dispatchEvent(new Event("input", { bubbles: true }));
+    }
     return "held";
   }
   button.click();
