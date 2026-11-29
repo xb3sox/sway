@@ -123,7 +123,9 @@ export default defineContentScript({
     const onStorage = (changes: Record<string, unknown>, area: string) => {
       if (
         area === "local" &&
-        ("settings" in changes || "automation" in changes)
+        ("settings" in changes ||
+          "automation" in changes ||
+          "killSwitches" in changes)
       )
         syncGlow();
     };

@@ -138,7 +138,8 @@ export const withoutTried = (tried: string[] | undefined, text: string) =>
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
 
-export type SendStatus = "sending" | "sent" | "failed" | null;
+/** unsure: submitted but never seen in the thread, so it may have landed. */
+export type SendStatus = "sending" | "sent" | "unsure" | "failed" | null;
 
 /** What the panel shows after Send, derived from the outbox + activity log. */
 export const sendStatus = (
@@ -147,10 +148,11 @@ export const sendStatus = (
   c: Pick<Conversation, "matchId" | "name">,
   now = Date.now(),
 ): SendStatus => {
-  if (outbox?.matchId === c.matchId && now - outbox.at < SEND_GAP)
-    return outbox.failed || now - outbox.at >= OUTBOX_TTL
-      ? "failed"
-      : "sending";
+  if (outbox?.matchId === c.matchId && now - outbox.at < SEND_GAP) {
+    if (outbox.failed) return "failed";
+    if (now - outbox.at < OUTBOX_TTL) return "sending";
+    return outbox.tried ? "unsure" : "failed";
+  }
   return activity.some(
     (a) => a.name === c.name && a.via === "panel" && now - a.at < 2 * 60_000,
   )
