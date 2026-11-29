@@ -86,6 +86,7 @@ if (behind !== "0")
   refuse(`branch is ${behind} commit(s) behind main; merge main first`);
 
 // Latest result per context: commit statuses (local-ci) and check runs.
+/** @type {Map<string, { state: string, id?: number }>} */
 const results = new Map();
 const statuses = ghJson("api", `repos/${repo}/commits/${sha}/status`).statuses;
 for (const s of statuses) results.set(s.context, { state: s.state });
