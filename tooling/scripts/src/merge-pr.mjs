@@ -13,7 +13,8 @@ import { closeSync, openSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const POLICY =
-  /^(\.github\/|\.gate-checks$|\.claude\/|\.worktreeinclude$|lefthook\.yml$|tooling\/scripts\/src\/(agent-guard|merge-pr|signoff|no-main-push|secrets)\.mjs$|AGENTS\.md$|CONSTRAINTS\.md$)/;
+  // Root package.json and turbo.json define the commands that earn local-ci.
+  /^(\.github\/|\.gate-checks$|\.claude\/|\.worktreeinclude$|lefthook\.yml$|package\.json$|turbo\.json$|tooling\/scripts\/src\/(agent-guard|merge-pr|signoff|no-main-push|secrets)\.mjs$|AGENTS\.md$|CONSTRAINTS\.md$)/;
 // GitHub's annotation when an Actions job was never started (billing lock).
 const NOT_STARTED = /job was not started/i;
 const LOCK_STALE_MS = 10 * 60 * 1000;
@@ -112,7 +113,13 @@ const mainSha = () =>
 const base = mainSha();
 // The exact pair being merged: captured main vs the approved head. Renames list
 // previous_filename too, so a moved policy file still counts.
-const compare = ghJson("api", `repos/${repo}/compare/${base}...${sha}`);
+// Projected server-side: the full response (patches) can overflow the buffer.
+const compare = ghJson(
+  "api",
+  `repos/${repo}/compare/${base}...${sha}`,
+  "--jq",
+  "{behind_by, files: [.files[] | {filename, previous_filename}]}",
+);
 if (compare.behind_by !== 0)
   refuse(
     `branch is ${compare.behind_by} commit(s) behind main; merge main first`,
@@ -144,19 +151,25 @@ for (const line of gh(
   const [context, state] = JSON.parse(line);
   if (!statuses.has(context)) statuses.set(context, state);
 }
-// Every check run is judged on its own; same-named runs don't hide each other.
-/** @type {{ name: string, state: string, id: number }[]} */
-const checkRuns = gh(
+// All runs (not GitHub's default latest-per-name), so same-named runs from
+// different suites don't hide each other; within one suite a rerun replaces
+// the run it reran.
+/** @type {Map<string, { name: string, state: string, id: number }>} */
+const latestRun = new Map();
+for (const line of gh(
   "api",
   "--paginate",
-  `repos/${repo}/commits/${sha}/check-runs?per_page=100`,
+  `repos/${repo}/commits/${sha}/check-runs?filter=all&per_page=100`,
   "--jq",
-  ".check_runs[]",
+  ".check_runs[] | {id, name, suite: .check_suite.id, state: (.conclusion // .status)} | @json",
 )
   .split("\n")
-  .filter(Boolean)
-  .map((line) => JSON.parse(line))
-  .map((r) => ({ name: r.name, state: r.conclusion ?? r.status, id: r.id }));
+  .filter(Boolean)) {
+  const run = JSON.parse(line);
+  const key = `${run.suite}/${run.name}`;
+  if ((latestRun.get(key)?.id ?? -1) < run.id) latestRun.set(key, run);
+}
+const checkRuns = [...latestRun.values()];
 
 let failed = false;
 for (const name of required) {
