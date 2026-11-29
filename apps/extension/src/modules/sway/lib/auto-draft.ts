@@ -243,7 +243,15 @@ const sendOnce = async (doc: Document) => {
   }
 
   // One try: mark it before typing, so no later tick can send it twice.
-  if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
+  if (asked && outbox) {
+    await storage.setOutbox({ ...outbox, tried: true });
+    // A Pause that landed since the read above (its "not sent" was just
+    // overwritten): nothing typed yet, so it stays not sent.
+    if ((await storage.getAutomation()).paused) {
+      await storage.setOutbox({ ...outbox, tried: true, failed: true });
+      return;
+    }
+  }
   // Autopilot: same text, same chat, once ever — marked before typing so a
   // closed tab can't lose it, released only if nothing gets typed.
   const release = () =>
@@ -298,8 +306,10 @@ const sendOnce = async (doc: Document) => {
     // counted as sent (cooldown); autoTried keeps it from ever being retyped.
     if (!asked) await storage.markSent(c, followUp, "auto");
   } else if (asked && outbox && result === "noComposer") {
-    // Nothing was typed (the chat was still rendering): a later tick tries.
-    await storage.setOutbox(outbox);
+    // Nothing was typed (the chat was still rendering): a later tick tries,
+    // unless the user paused meanwhile.
+    const { paused } = await storage.getAutomation();
+    await storage.setOutbox(paused ? { ...outbox, failed: true } : outbox);
   } else if (asked && outbox) {
     await storage.setOutbox({ ...outbox, tried: true, failed: true });
   } else console.warn("[sway] send not confirmed by tinder", result);

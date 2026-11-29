@@ -688,9 +688,24 @@ export const storage = {
       await set(KEYS.killSwitches, flags);
   },
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
-  setAutomation: (patch: Partial<AutomationState>) =>
-    merge(KEYS.automation, patch, DEFAULT_AUTOMATION),
+  /** Pausing also drops a queued panel Send at once, so Resume can't send it. */
+  setAutomation: async (patch: Partial<AutomationState>) => {
+    await merge(KEYS.automation, patch, DEFAULT_AUTOMATION);
+    if (!patch.paused) return;
+    const outbox = await storage.getOutbox();
+    const next = cancelQueued(outbox);
+    if (next !== outbox) await storage.setOutbox(next);
+  },
 };
+
+/**
+ * A queued panel Send, not yet typed, becomes "not sent" (Try again stays the
+ * user's tap). One already being typed is left to its own check: it may land.
+ */
+export const cancelQueued = (outbox: Outbox | null): Outbox | null =>
+  outbox && !outbox.failed && !outbox.tried
+    ? { ...outbox, failed: true }
+    : outbox;
 
 const local = (key: string) => `local:${key}` as const;
 
