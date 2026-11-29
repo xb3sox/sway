@@ -8,6 +8,8 @@ argument-hint: "[issue number]"
 
 Work one GitHub issue end to end, following `AGENTS.md`.
 
+Run only when the user asked to ship issues: they typed `/next-issue`, started a `/loop` or `/run-roadmap` that runs it, or asked in their own words. A question such as "what's next?" gets an answer from step 1 only; no claim, branch or push.
+
 ## Steps
 
 1. **Pick**: `$ARGUMENTS` if given (it must still be open, labeled `agent`, unassigned, not `blocked`/`human`/`epic`, with its **Depends on** closed; else stop and report), else from `gh issue list -l agent --search "no:assignee -label:blocked -label:human -label:epic sort:created-asc" --state open --limit 500 --json number,title,milestone,body` take the earliest milestone (🧪 Tester beta → 🏪 Store launch → 💎 Premium → 🌍 More platforms), then the highest Priority on project 15 (`gh project item-list 15 --owner xb3sox --limit 500 --format json`), then the oldest. Skip an issue whose **Depends on** line names an open issue. None → stop and say so.
