@@ -16,6 +16,8 @@ export interface Style {
   avgWords: number;
   emojiShare: number;
   arabicShare: number;
+  /** Share of messages written in Spanish. */
+  spanishShare: number;
   /** Share of Latin-script messages that start lowercase. */
   lowercaseShare: number;
   /** Share of messages that ask something. */
@@ -93,6 +95,7 @@ export const learnStyle = (conversations: Conversation[]): Style | null => {
     ),
     emojiShare: share(mine, (m) => EMOJI.test(m)),
     arabicShare: share(mine, (m) => ARABIC.test(m)),
+    spanishShare: share(mine, isSpanish),
     lowercaseShare: share(latin, (m) => /^[a-z]/.test(m)),
     questionShare: share(mine, (m) => /[?؟]/.test(m)),
     laugh: top(laughs, 2, 1)[0],
@@ -190,7 +193,7 @@ export const memoryPrompt = (
           // The chat decides the language; without one, describe the user's.
           lang
             ? ""
-            : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? "in Arabic and English" : "mostly in English"}`
+            : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? "in Arabic and English" : style.spanishShare > 0.5 ? "mostly in Spanish" : "mostly in English"}`
         }${habits.length ? `; ${habits.join("; ")}` : ""}. Match it.`
       : "",
     examples.length

@@ -188,26 +188,49 @@ const SPANISH_MARK = /[¿¡ñÑ]/;
 const SPANISH_WORD =
   /(?<!\p{L})(hola|qué|cómo|estás|gracias|también|pero|muy|bien|bueno|vale|tú|usted|dónde|cuándo|porque|nada|mucho|gusto|ahora|después|vamos|quiero|tengo|eres|soy|estoy|jaja+|jeje+)(?!\p{L})/giu;
 
-/** A short message that is only a Spanish greeting or thanks ("hola", "gracias!"). */
-const SPANISH_SHORT =
-  /^\s*(hola|holaa+|gracias|buenas|buenos días|buenas noches|qué tal|adiós|vale)[\s!.?]*$/iu;
+/** Words a short Spanish greeting or thanks starts with ("hola 😊", "gracias, Ana"). */
+const SPANISH_GREETING = new Set([
+  "hola",
+  "holaa",
+  "holaaa",
+  "gracias",
+  "buenas",
+  "buenos",
+  "adiós",
+  "vale",
+]);
 
 /** Words that mark English (rare in Spanish texting). */
 const ENGLISH_WORD =
-  /(?<!\p{L})(the|you|your|and|what|how|are|is|i'm|that|with|for|this|have|was|going)(?!\p{L})/giu;
+  /(?<!\p{L})(the|you|your|and|what|how|are|is|i'm|that|with|for|this|have|was|going|good|see|soon|sounds|yeah|sure|cool|nice|thanks|hey|great|love|really|don't|it's)(?!\p{L})/giu;
+
+const words = (text: string) => text.toLowerCase().match(/\p{L}+/gu) ?? [];
 
 /**
  * Spanish when it has Spanish-only marks, at least two everyday words, or is
- * just a Spanish greeting.
+ * a short greeting (up to 3 words, emoji and a name allowed) with no English.
  */
-export const isSpanish = (text: string) =>
-  SPANISH_MARK.test(text) ||
-  SPANISH_SHORT.test(text) ||
-  (text.match(SPANISH_WORD)?.length ?? 0) >= 2;
+export const isSpanish = (text: string) => {
+  if (SPANISH_MARK.test(text)) return true;
+  if ((text.match(SPANISH_WORD)?.length ?? 0) >= 2) return true;
+  const all = words(text);
+  return (
+    all.length > 0 &&
+    all.length <= 3 &&
+    SPANISH_GREETING.has(all[0]!) &&
+    !text.match(ENGLISH_WORD)
+  );
+};
 
-/** Clearly English text (two English words and nothing Spanish about it). */
-export const isEnglish = (text: string) =>
-  !isSpanish(text) && (text.match(ENGLISH_WORD)?.length ?? 0) >= 2;
+/**
+ * Clearly English text, nothing Spanish about it: two English words, or one
+ * in a short message ("sounds good, see you soon").
+ */
+export const isEnglish = (text: string) => {
+  if (isSpanish(text)) return false;
+  const english = text.match(ENGLISH_WORD)?.length ?? 0;
+  return english >= 2 || (english >= 1 && words(text).length <= 6);
+};
 
 /**
  * The chat's language from the match's recent messages (theirs first,

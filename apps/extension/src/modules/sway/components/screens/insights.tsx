@@ -130,7 +130,9 @@ export const Insights = () => {
                 ? t("insights.langAr")
                 : style.arabicShare > 0.2
                   ? t("insights.langMix")
-                  : t("insights.langEn")}
+                  : style.spanishShare > 0.5
+                    ? t("insights.langEs")
+                    : t("insights.langEn")}
             </Badge>
           </div>
         </Section>
