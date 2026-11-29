@@ -221,7 +221,14 @@ const sendOnce = async (doc: Document) => {
       : null;
   // Autopilot acts only in a visible tab; the user's own Send still goes.
   const draft = c ? autoText(c, settings, automation.paused, doc.hidden) : null;
-  const auto = c && draft && !autoTriedBefore(c, draft) ? draft : null;
+  // A panel Send that ended "not sent" (Pause, or Tinder refused it) stays
+  // the user's Try again: autopilot never sends that text in its place.
+  const notSent =
+    outbox?.matchId === matchId && outbox.failed ? outbox.text : null;
+  const auto =
+    c && draft && draft !== notSent && !autoTriedBefore(c, draft)
+      ? draft
+      : null;
   // Pause everything means no messages: a queued panel send is dropped as
   // "not sent", never held back and sent once resumed.
   if (outbox && asked && automation.paused) {
@@ -248,13 +255,13 @@ const sendOnce = async (doc: Document) => {
     await storage.setOutbox(claimed);
     // The write awaited: the user may have paused (even paused and resumed),
     // sent something newer, switched chats or started typing meanwhile.
-    const [{ paused, pausedAt }, current] = await Promise.all([
-      storage.getAutomation(),
-      storage.getOutbox(),
-    ]);
+    const current = await storage.getOutbox();
     if (current?.matchId !== outbox.matchId || current.at !== outbox.at) {
       return; // a newer Send replaced it: never overwrite that one
     }
+    // Read last, after the claim is confirmed: a Pause any time before this
+    // point (typing hasn't started) still cancels it.
+    const { paused, pausedAt } = await storage.getAutomation();
     if (paused || (pausedAt ?? 0) >= outbox.at) {
       await storage.setOutbox({ ...claimed, failed: true }); // nothing typed
       return;
