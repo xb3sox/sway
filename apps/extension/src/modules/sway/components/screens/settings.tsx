@@ -44,8 +44,13 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
-import { CONSENT_KEY, storage } from "~/modules/sway/lib/storage";
-import { SwayEvent, setPaused, trackEvent } from "~/modules/sway/lib/telemetry";
+import { CONSENT_KEY, modeOf, storage } from "~/modules/sway/lib/storage";
+import {
+  SwayEvent,
+  setPaused,
+  trackEvent,
+  trackModeChange,
+} from "~/modules/sway/lib/telemetry";
 
 import type { Actions, Level } from "~/modules/sway/lib/storage";
 
@@ -72,10 +77,11 @@ export const SettingsScreen = () => {
   const consent = useCloudConsent();
   const [tab, setTab] = useState<SettingsTab>("goal");
 
-  const setAction = (key: keyof Actions, level: Level) =>
-    void storage.setSettings({
-      actions: { ...settings.actions, [key]: level },
-    });
+  const setAction = (key: keyof Actions, level: Level) => {
+    const actions = { ...settings.actions, [key]: level };
+    trackModeChange(modeOf(settings.actions), modeOf(actions));
+    void storage.setSettings({ actions });
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -364,12 +370,23 @@ const UsageConsent = () => {
 /** Tinder limited or warned the account: one tap records it (no details). */
 const ReportRestriction = () => {
   const { t } = useT();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"sent" | "off" | null>(null);
+
+  const report = async () => {
+    // Usage stats off: nothing is sent, and the panel says so.
+    const on = (await browserStorage.getItem<boolean>(CONSENT_ITEM)) === true;
+    if (on) trackEvent(SwayEvent.RESTRICTION_REPORTED);
+    setDone(on ? "sent" : "off");
+  };
 
   if (done)
     return (
       <p role="status" className="text-muted-foreground text-xs">
-        {t("settings.restrictionDone")}
+        {t(
+          done === "sent"
+            ? "settings.restrictionDone"
+            : "settings.restrictionOff",
+        )}
       </p>
     );
   return (
@@ -377,10 +394,7 @@ const ReportRestriction = () => {
       size="sm"
       variant="outline"
       className="self-start"
-      onClick={() => {
-        trackEvent(SwayEvent.RESTRICTION_REPORTED);
-        setDone(true);
-      }}
+      onClick={() => void report()}
     >
       <Icons.ShieldAlert /> {t("settings.restriction")}
     </Button>

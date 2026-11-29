@@ -71,8 +71,12 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
   )
     return;
   void storage.learnFromSend(c.draft, text, base);
-  trackEvent(SwayEvent.DRAFT_SENT, { as: sentAs(c.draft, text) });
-  await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
+  await storage.setOutbox({
+    matchId: c.matchId,
+    text,
+    at: Date.now(),
+    as: sentAs(c.draft, text),
+  });
   openChat(c.matchId);
 };
 

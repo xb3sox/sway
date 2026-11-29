@@ -67,6 +67,23 @@ describe("telemetry", () => {
       expect(sent()).not.toContain(secret);
   });
 
+  it("counts a confirmed date once, however many taps", async () => {
+    await storage.upsertConversation("m2", () => ({
+      matchId: "m2",
+      name: NAME,
+      messages: [],
+      updatedAt: 0,
+      date: { stage: "proposed", at: 0 },
+    }));
+
+    await confirmDate("m2");
+    await confirmDate("m2");
+
+    expect(
+      track.mock.calls.filter(([e]) => e === SwayEvent.DATE_CONFIRMED),
+    ).toHaveLength(1);
+  });
+
   it("tells a draft sent as written from an edited one and the user's own", () => {
     const draft = { text: "hey", at: 0, options: ["hey", "hi there", "yo"] };
     expect(sentAs(draft, "hey")).toBe("asis");

@@ -319,7 +319,12 @@ export interface Activity {
   at: number;
   /** Sends only: what triggered it (a panel tap or an auto permission). */
   via?: "panel" | "auto";
+  /** Panel sends only: SWAY's draft as written, edited, or the user's own. */
+  as?: SentAs;
 }
+
+/** How a panel Send relates to SWAY's draft (a fixed label, never the text). */
+export type SentAs = "asis" | "edited" | "own";
 
 const ACTIVITY_MAX = 300;
 
@@ -435,6 +440,8 @@ export interface Outbox {
   failed?: boolean;
   /** Typing started: one try only, so a later tick never sends it twice. */
   tried?: boolean;
+  /** Logged with the send once Tinder shows it (tester metrics). */
+  as?: SentAs;
 }
 
 export interface Opening {
@@ -538,6 +545,7 @@ export const storage = {
     c: Conversation,
     followUp: boolean,
     via: "panel" | "auto",
+    as?: SentAs,
   ) => {
     const way = c.draft?.kind;
     const invite = way === "date";
@@ -545,6 +553,7 @@ export const storage = {
       invite ? "invite" : followUp ? "followUp" : "sent",
       c.name,
       via,
+      as,
     );
     const at = Date.now();
     await storage.updateConversation(c.matchId, (x) => ({
@@ -558,7 +567,12 @@ export const storage = {
     }));
   },
   getActivity: () => get<Activity[]>(KEYS.activity, []),
-  logActivity: (kind: ActivityKind, name: string, via?: Activity["via"]) =>
+  logActivity: (
+    kind: ActivityKind,
+    name: string,
+    via?: Activity["via"],
+    as?: SentAs,
+  ) =>
     serial(async () =>
       set(
         KEYS.activity,
@@ -567,6 +581,7 @@ export const storage = {
           name,
           at: Date.now(),
           ...(via && { via }),
+          ...(as && { as }),
         }),
       ),
     ),
@@ -623,7 +638,8 @@ export const storage = {
       });
     }),
   /** Date confirmed: advance the thread and count it toward the goal. */
-  confirmDate: async (matchId: string) => {
+  /** True only when this call confirmed it (a second tap changes nothing). */
+  confirmDate: async (matchId: string): Promise<boolean> => {
     let name = "";
     const at = Date.now();
     await storage.updateConversation(matchId, (c) => {
@@ -631,7 +647,7 @@ export const storage = {
       name = c.name;
       return { ...c, date: { ...c.date, stage: "confirmed", at } };
     });
-    if (!name) return;
+    if (!name) return false;
     await storage.logActivity("date", name);
     await serial(async () => {
       const goal = await storage.getGoal();
@@ -641,6 +657,7 @@ export const storage = {
           datesDone: (goal.datesDone ?? 0) + 1,
         });
     });
+    return true;
   },
   getProfile: () => get<Profile | null>(KEYS.profile, null),
   setProfile: (profile: Profile) => set(KEYS.profile, profile),

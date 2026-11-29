@@ -5,7 +5,7 @@ import { track } from "@workspace/analytics-extension";
 import { useActivity } from "./hooks";
 import { countSince, storage } from "./storage";
 
-import type { Conversation } from "./storage";
+import type { Conversation, Mode, SentAs } from "./storage";
 
 /**
  * SWAY's analytics events (opt-in: the analytics package sends nothing
@@ -18,7 +18,7 @@ export const SwayEvent = {
   MODE_CHANGED: "sway_mode_changed",
   /** North star: a date the user confirmed. */
   DATE_CONFIRMED: "sway_date_confirmed",
-  /** Guardrail: a panel Send, as SWAY wrote it or edited (`as`). */
+  /** Guardrail: a panel Send Tinder showed, as SWAY wrote it or edited (`as`). */
   DRAFT_SENT: "sway_draft_sent",
   /** Guardrail: "Not like me" on a draft. */
   NOT_LIKE_ME: "sway_not_like_me",
@@ -73,10 +73,7 @@ export const trackEvent = (event: SwayEvent, data?: EventData) =>
   track(event, safeData(data));
 
 /** How a panel Send relates to SWAY's draft: as written, edited, or the user's own. */
-export const sentAs = (
-  draft: Conversation["draft"],
-  text: string,
-): "asis" | "edited" | "own" => {
+export const sentAs = (draft: Conversation["draft"], text: string): SentAs => {
   if (!draft) return "own";
   const options = draft.options ?? [draft.text];
   return text === draft.text || options.includes(text) ? "asis" : "edited";
@@ -92,8 +89,13 @@ export const setPaused = async (paused: boolean, from: PauseSource) => {
 
 /** Confirm a date, and count it toward the north star (no name, no place). */
 export const confirmDate = async (matchId: string) => {
-  await storage.confirmDate(matchId);
-  trackEvent(SwayEvent.DATE_CONFIRMED);
+  if (await storage.confirmDate(matchId)) trackEvent(SwayEvent.DATE_CONFIRMED);
+};
+
+/** Leaving Autopilot, by preset or by changing one action (Custom). */
+export const trackModeChange = (from: Mode | "custom", to: Mode | "custom") => {
+  if (from === "autopilot" && to !== "autopilot")
+    trackEvent(SwayEvent.AUTOPILOT_OFF);
 };
 
 /**
@@ -114,6 +116,10 @@ export const useActivityTracking = () => {
       for (const row of countSince(activity, since)) {
         trackEvent(SwayEvent.ACTIVITY, row);
       }
+      // Panel sends Tinder showed: as SWAY wrote it, edited, or the user's own.
+      for (const entry of activity)
+        if (entry.at > since && entry.as)
+          trackEvent(SwayEvent.DRAFT_SENT, { as: entry.as });
     })();
   }, [activity]);
 };

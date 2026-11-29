@@ -16,7 +16,11 @@ import { Switch } from "@workspace/ui-web/switch";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import { useSettings, useT } from "~/modules/sway/lib/hooks";
 import { MODES, modeOf, storage } from "~/modules/sway/lib/storage";
-import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
+import {
+  SwayEvent,
+  trackEvent,
+  trackModeChange,
+} from "~/modules/sway/lib/telemetry";
 
 import { ModeDemo } from "./mode-demo";
 
@@ -575,8 +579,7 @@ const MODE_ORDER: Mode[] = ["copilot", "autopilot"];
 const apply = (m: Mode, from: Mode | "custom") => {
   void storage.setSettings({ actions: MODES[m] });
   trackEvent(SwayEvent.MODE_CHANGED, { mode: m });
-  if (from === "autopilot" && m !== "autopilot")
-    trackEvent(SwayEvent.AUTOPILOT_OFF);
+  trackModeChange(from, m);
 };
 
 /** Big cards with an example (first run, settings) or a compact strip (Today). */
