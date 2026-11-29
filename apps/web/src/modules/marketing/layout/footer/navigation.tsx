@@ -10,35 +10,18 @@ import { pathsConfig } from "~/config/paths";
 import { ClientOnly } from "~/modules/common/client-only";
 import { TurboLink } from "~/modules/common/turbo-link";
 
+// YOVLO pages only: the starter's blog posts and demo pages stay hidden.
 const links = [
   {
     label: "common:product",
-    items: [
-      {
-        title: "marketing:contact.label",
-        href: pathsConfig.marketing.contact,
-      },
-    ],
-  },
-  {
-    label: "resources",
-    items: [
-      {
-        title: "marketing:contact.label",
-        href: pathsConfig.marketing.contact,
-      },
-    ],
-  },
-  {
-    label: "about",
     items: [
       {
         title: "billing:pricing.label",
         href: pathsConfig.marketing.pricing,
       },
       {
-        title: "marketing:blog.label",
-        href: pathsConfig.marketing.blog.index,
+        title: "marketing:contact.label",
+        href: pathsConfig.marketing.contact,
       },
     ],
   },

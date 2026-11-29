@@ -13,25 +13,15 @@ import { Navigation } from "./navigation/navigation";
 
 import type { Session } from "~/lib/auth/client";
 
+// YOVLO pages only: the starter's blog posts and demo pages stay hidden.
 const links = [
-  {
-    label: "resources",
-    items: [
-      {
-        title: "marketing:contact.label",
-        description: "marketing:contact.description",
-        href: pathsConfig.marketing.contact,
-        icon: Icons.SendHorizontal,
-      },
-    ],
-  },
   {
     label: "billing:pricing.label",
     href: pathsConfig.marketing.pricing,
   },
   {
-    label: "marketing:blog.label",
-    href: pathsConfig.marketing.blog.index,
+    label: "marketing:contact.label",
+    href: pathsConfig.marketing.contact,
   },
 ] as const;
 

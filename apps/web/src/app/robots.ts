@@ -7,7 +7,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api", "/dashboard", "/auth"],
+      // The starter's blog samples and waitlist demo aren't YOVLO pages.
+      disallow: ["/api", "/dashboard", "/auth", "/blog", "/waitlist"],
     },
     sitemap: `${appConfig.url}/sitemap.xml`,
   };
