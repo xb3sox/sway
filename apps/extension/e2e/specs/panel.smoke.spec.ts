@@ -71,6 +71,8 @@ test("every panel screen opens with seeded data", async ({
 }) => {
   const page = await context.newPage();
   const errors = watchErrors(page);
+  // Side-panel size, as users see it (and as the store captures use).
+  await page.setViewportSize({ width: 380, height: 760 });
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   await page.evaluate((data) => chrome.storage.local.set(data), seed);
   await page.reload();
