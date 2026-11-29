@@ -46,9 +46,8 @@ import {
 } from "~/modules/sway/lib/hooks";
 import { CONSENT_KEY, modeOf, storage } from "~/modules/sway/lib/storage";
 import {
-  SwayEvent,
+  reportRestriction,
   setPaused,
-  trackEvent,
   trackModeChange,
 } from "~/modules/sway/lib/telemetry";
 
@@ -374,9 +373,7 @@ const ReportRestriction = () => {
 
   const report = async () => {
     // Usage stats off: nothing is sent, and the panel says so.
-    const on = (await browserStorage.getItem<boolean>(CONSENT_ITEM)) === true;
-    if (on) trackEvent(SwayEvent.RESTRICTION_REPORTED);
-    setDone(on ? "sent" : "off");
+    setDone((await reportRestriction()) ? "sent" : "off");
   };
 
   if (done)

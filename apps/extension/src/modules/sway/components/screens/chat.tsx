@@ -75,7 +75,7 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
     matchId: c.matchId,
     text,
     at: Date.now(),
-    as: sentAs(c.draft, text),
+    as: sentAs(c.draft, text, base),
   });
   openChat(c.matchId);
 };

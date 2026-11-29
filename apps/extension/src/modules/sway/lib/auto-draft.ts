@@ -206,7 +206,14 @@ const sendOnce = async (doc: Document) => {
       .slice(-3)
       .some((m) => m.role === "me" && m.content === outbox.text)
   ) {
-    await storage.markSent(c, false, "panel", outbox.as);
+    // Counted as a send only if this attempt was typed: an untried one may
+    // just match an older message with the same text.
+    await storage.markSent(
+      c,
+      false,
+      "panel",
+      outbox.tried ? outbox.as : undefined,
+    );
     await storage.setOutbox(null);
     return;
   }

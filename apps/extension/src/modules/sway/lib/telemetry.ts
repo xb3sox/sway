@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { track } from "@workspace/analytics-extension";
+import { hasUsageConsent, track } from "@workspace/analytics-extension";
 
 import { useActivity } from "./hooks";
 import { countSince, storage } from "./storage";
@@ -72,8 +72,17 @@ export const safeData = (data: EventData = {}): EventData =>
 export const trackEvent = (event: SwayEvent, data?: EventData) =>
   track(event, safeData(data));
 
-/** How a panel Send relates to SWAY's draft: as written, edited, or the user's own. */
-export const sentAs = (draft: Conversation["draft"], text: string): SentAs => {
+/**
+ * How a panel Send relates to what SWAY wrote: as written, edited, or the
+ * user's own. `base` is the text SWAY wrote when it isn't the stored draft
+ * (an invitation from Plan a date, an option the user started from).
+ */
+export const sentAs = (
+  draft: Conversation["draft"],
+  text: string,
+  base?: string,
+): SentAs => {
+  if (base) return text === base ? "asis" : "edited";
   if (!draft) return "own";
   const options = draft.options ?? [draft.text];
   return text === draft.text || options.includes(text) ? "asis" : "edited";
@@ -90,6 +99,13 @@ export const setPaused = async (paused: boolean, from: PauseSource) => {
 /** Confirm a date, and count it toward the north star (no name, no place). */
 export const confirmDate = async (matchId: string) => {
   if (await storage.confirmDate(matchId)) trackEvent(SwayEvent.DATE_CONFIRMED);
+};
+
+/** Records a Tinder restriction report; false when usage stats are off (nothing sent). */
+export const reportRestriction = async () => {
+  if (!(await hasUsageConsent())) return false;
+  trackEvent(SwayEvent.RESTRICTION_REPORTED);
+  return true;
 };
 
 /** Leaving Autopilot, by preset or by changing one action (Custom). */

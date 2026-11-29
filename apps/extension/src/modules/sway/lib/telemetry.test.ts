@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import {
   SwayEvent,
   confirmDate,
+  reportRestriction,
   safeData,
   sentAs,
   setPaused,
@@ -14,7 +15,13 @@ import {
 const { track } = vi.hoisted(() => ({
   track: vi.fn<(event: string, data?: Record<string, unknown>) => void>(),
 }));
-vi.mock("@workspace/analytics-extension", () => ({ track }));
+const { consent } = vi.hoisted(() => ({
+  consent: vi.fn<() => Promise<boolean>>(),
+}));
+vi.mock("@workspace/analytics-extension", () => ({
+  track,
+  hasUsageConsent: consent,
+}));
 // The panel hooks (and their i18n JSX) are not needed here.
 vi.mock("./hooks", () => ({ useActivity: () => [] }));
 
@@ -90,5 +97,18 @@ describe("telemetry", () => {
     expect(sentAs(draft, "hi there")).toBe("asis");
     expect(sentAs(draft, "hey you")).toBe("edited");
     expect(sentAs(undefined, "hey")).toBe("own");
+    // An invitation SWAY wrote outside the stored draft (Plan a date).
+    expect(sentAs(undefined, "coffee sat?", "coffee sat?")).toBe("asis");
+    expect(sentAs(draft, "coffee sun?", "coffee sat?")).toBe("edited");
+  });
+
+  it("sends a restriction report only with usage stats on, and says so", async () => {
+    consent.mockResolvedValueOnce(false);
+    expect(await reportRestriction()).toBe(false);
+    expect(track).not.toHaveBeenCalled();
+
+    consent.mockResolvedValueOnce(true);
+    expect(await reportRestriction()).toBe(true);
+    expect(track).toHaveBeenCalledWith(SwayEvent.RESTRICTION_REPORTED, {});
   });
 });
