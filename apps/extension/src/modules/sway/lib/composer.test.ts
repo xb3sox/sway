@@ -34,6 +34,17 @@ describe("sendIntoComposer", () => {
     expect(composer.value).toBe("hey you");
   });
 
+  it("holds back while Send is still disabled once mayClick says no", async () => {
+    const { click, composer } = chat();
+    document.querySelector("button")!.disabled = true;
+    let visible = true;
+    setTimeout(() => (visible = false), 150);
+    const result = await sendIntoComposer(document, "hey", () => visible);
+    expect(result).toBe("held");
+    expect(click).not.toHaveBeenCalled();
+    expect(composer.value).toBe("");
+  });
+
   it("clicks Send when mayClick allows it", async () => {
     const { click } = chat();
     // Nothing lands in this fake thread: the text stays, so "notSent".

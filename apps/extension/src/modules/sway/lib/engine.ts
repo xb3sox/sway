@@ -256,6 +256,8 @@ export const startAutoSwipe = async () => {
       await sleep(500 + Math.random() * 500);
       // The user navigated away while the card was open: never swipe blind.
       if (!isSwipePage(document)) continue;
+      // The card this decision is about: swipe only while it is still on top.
+      const judged = recsFingerprint(document);
 
       const decision = decideSwipe(
         text || recsProfileText(document),
@@ -278,14 +280,16 @@ export const startAutoSwipe = async () => {
           : false;
       const direction = fake ? "pass" : decision.direction;
       // The card took seconds (and maybe an AI read): the user may have
-      // paused, turned swiping off or left the tab. Check again, then act.
+      // paused, turned swiping off, left the tab or moved the stack on.
+      // Check again, then act.
       const [nowSettings, nowAutomation] = await Promise.all([
         storage.getSettings(),
         storage.getAutomation(),
       ]);
       if (
         !swipeAllowed(nowSettings, nowAutomation.paused, document.hidden) ||
-        !isSwipePage(document)
+        !isSwipePage(document) ||
+        recsFingerprint(document) !== judged
       )
         continue;
       // A top-fit card gets a Super Like: within the user's daily number,

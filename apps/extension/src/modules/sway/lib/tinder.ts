@@ -353,8 +353,9 @@ export const sendIntoComposer = async (
   const button = composer
     .closest("form")
     ?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  if (!button || !(await waitFor(() => !button.disabled, 2000)))
-    return "notSent";
+  if (!button) return "notSent";
+  // Stop waiting as soon as mayClick says no: that text is taken back.
+  await waitFor(() => !button.disabled || !mayClick(), 2000);
   if (!mayClick()) {
     // Take the text back, so the composer is empty for the next try —
     // unless the user edited it meanwhile: their words stay.
@@ -364,6 +365,7 @@ export const sendIntoComposer = async (
     }
     return "held";
   }
+  if (button.disabled) return "notSent";
   button.click();
 
   const landed = await waitFor(
