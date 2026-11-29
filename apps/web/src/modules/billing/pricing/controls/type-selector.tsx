@@ -26,6 +26,9 @@ export const TypeSelector = () => {
     value: type,
   }));
 
+  // One option (YOVLO sells flat recurring plans only): nothing to pick.
+  if (items.length < 2) return null;
+
   return (
     <div className="flex flex-col items-start gap-2">
       <Label htmlFor="type-selector">{t("common:type")}</Label>

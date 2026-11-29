@@ -2,7 +2,7 @@
   "pricing": {
     "label": "Pricing",
     "title": "Simple, transparent pricing",
-    "description": "Start free. Upgrade when SWAY earns its keep — no surprise charges.",
+    "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
     "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge."
   },
   "settings": {
@@ -43,39 +43,23 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "Start improving your dating life — basic profile coaching and limited conversation help."
+      "description": "Drafts with your own AI — a local model or your own key. Everything stays on your device."
     },
     "premium": {
-      "name": "Pro",
-      "description": "Advanced conversation intelligence, persistent match memory and date planning.",
+      "name": "Premium",
+      "description": "Everything in Free, plus drafts from YOVLO Cloud — no model or key to set up.",
       "badge": "Most popular"
     },
     "enterprise": {
-      "name": "Autopilot",
-      "description": "Configurable automation, Telegram control and advanced personal AI memory."
+      "name": "Premium",
+      "description": "Everything in Free, plus drafts from YOVLO Cloud — no model or key to set up."
     }
   },
   "feature": {
-    "sync": "Seamless sync across devices",
-    "basicSupport": "Basic email support",
-    "limitedStorage": "Limited cloud storage",
-    "emailNotifications": "Email alert notifications",
-    "basicReports": "Basic usage reports",
-    "advancedSync": "Advanced real-time sync",
-    "prioritySupport": "Priority customer support",
-    "moreStorage": "More cloud storage space",
-    "teamCollaboration": "Team collaboration tools",
-    "smsNotifications": "SMS alert notifications",
-    "advancedReports": "Advanced analytics reports",
-    "unlimitedStorage": "Unlimited cloud storage",
-    "customBranding": "Custom branding options",
-    "dedicatedSupport": "Dedicated account support",
-    "apiAccess": "Full API access",
-    "userRoles": "Full user roles management",
-    "auditLogs": "Compliance audit logs",
-    "singleSignOn": "Enterprise single sign-on",
-    "advancedAnalytics": "Advanced usage analytics",
-    "swayCloudAi": "AI drafts with no setup (SWAY Cloud)"
+    "ownAi": "AI drafts with a local model or your own key",
+    "onDevice": "Names, chats and places stay on your device",
+    "sync": "Opt-in sync of goals, dates and activity counts",
+    "swayCloudAi": "AI drafts with no setup (YOVLO Cloud)"
   },
   "error": {
     "checkout": "An error occurred while checking out.",

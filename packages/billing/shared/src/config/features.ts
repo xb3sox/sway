@@ -1,44 +1,32 @@
 import { BillingPlan } from "../types";
 
+/** YOVLO Free: drafts with the user's own AI, all data on the device. */
 const FREE_FEATURES = {
+  /** Drafts from a local model (Ollama) or the user's own AI key. */
+  OWN_AI: "OWN_AI",
+  /** Names, chats and places never leave the device. */
+  ON_DEVICE: "ON_DEVICE",
+  /** Opt-in sync of goals, dates and activity counts (never chats). */
   SYNC: "SYNC",
-  BASIC_SUPPORT: "BASIC_SUPPORT",
-  LIMITED_STORAGE: "LIMITED_STORAGE",
-  EMAIL_NOTIFICATIONS: "EMAIL_NOTIFICATIONS",
-  BASIC_REPORTS: "BASIC_REPORTS",
 } as const;
 
+/** YOVLO Premium: everything in Free, plus hosted drafts. */
 const PREMIUM_FEATURES = {
   ...FREE_FEATURES,
-  ADVANCED_SYNC: "ADVANCED_SYNC",
-  PRIORITY_SUPPORT: "PRIORITY_SUPPORT",
-  MORE_STORAGE: "MORE_STORAGE",
-  TEAM_COLLABORATION: "TEAM_COLLABORATION",
-  SMS_NOTIFICATIONS: "SMS_NOTIFICATIONS",
-  ADVANCED_REPORTS: "ADVANCED_REPORTS",
-  /** SWAY: drafts from SWAY's hosted AI (no local model or key needed). */
+  /** Drafts from YOVLO's hosted AI (no local model or key needed). */
   SWAY_CLOUD_AI: "SWAY_CLOUD_AI",
 } as const;
 
-const ENTERPRISE_FEATURES = {
-  ...PREMIUM_FEATURES,
-  UNLIMITED_STORAGE: "UNLIMITED_STORAGE",
-  CUSTOM_BRANDING: "CUSTOM_BRANDING",
-  DEDICATED_SUPPORT: "DEDICATED_SUPPORT",
-  API_ACCESS: "API_ACCESS",
-  USER_ROLES: "USER_ROLES",
-  AUDIT_LOGS: "AUDIT_LOGS",
-  SINGLE_SIGN_ON: "SINGLE_SIGN_ON",
-  ADVANCED_ANALYTICS: "ADVANCED_ANALYTICS",
-} as const;
-
+/**
+ * YOVLO sells no Enterprise plan. The id stays in `BillingPlan` (and its
+ * name in billing.json) for the billing utils, with Premium's features.
+ */
 export const FEATURES = {
   [BillingPlan.FREE]: FREE_FEATURES,
   [BillingPlan.PREMIUM]: PREMIUM_FEATURES,
-  [BillingPlan.ENTERPRISE]: ENTERPRISE_FEATURES,
+  [BillingPlan.ENTERPRISE]: PREMIUM_FEATURES,
 } as const;
 
 export type Feature =
   | (typeof FREE_FEATURES)[keyof typeof FREE_FEATURES]
-  | (typeof PREMIUM_FEATURES)[keyof typeof PREMIUM_FEATURES]
-  | (typeof ENTERPRISE_FEATURES)[keyof typeof ENTERPRISE_FEATURES];
+  | (typeof PREMIUM_FEATURES)[keyof typeof PREMIUM_FEATURES];

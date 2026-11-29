@@ -27,6 +27,9 @@ export const ModelSelector = () => {
     value: model,
   }));
 
+  // One option (YOVLO sells flat recurring plans only): nothing to pick.
+  if (items.length < 2) return null;
+
   return (
     <div className="flex flex-col items-start gap-2">
       <Label htmlFor="mode-selector">{t("common:model")}</Label>
