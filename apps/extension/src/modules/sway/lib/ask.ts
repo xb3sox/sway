@@ -21,7 +21,7 @@ const MENTION: Array<[Exclude<AskWay, "date">, RegExp]> = [
   // me" (راسلني) can mean right here on Tinder, so neither is a phone hint.
   [
     "number",
-    /\b(whatsapp|number|call|text me)\b|رقم|واتس|(اتصلي|(ممكن|تقدر|تقدري) تتصل(ي)?) (بي|علي)(?![ء-ي])/i,
+    /\b(whatsapp|number|call|text me)\b|رقم|واتس|(?<![ء-ي])(اتصلي|(ممكن|تقدر|تقدري) تتصل(ي)?) (بي|علي)(?![ء-ي])/i,
   ],
 ];
 
@@ -32,7 +32,7 @@ const MENTION: Array<[Exclude<AskWay, "date">, RegExp]> = [
  * (not "not ready for the exam").
  */
 const HESITANT =
-  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف( على بعض)? (اول|أول)|(مو|مب|مش|ماني|مني|لست) (جاهزة?|مستعدة?)(?=\s*($|[.!?،؟]|الحين|لسه|لسا|هلق|توني|[^.!?،؟\n]{0,20}(قابل|نطلع|اطلع|أطلع|لقاء|للقا|موعد|نشوف بعض)))/im;
+  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف( على بعض)? (اول|أول)|(مو|مب|مش|ماني|مني|لست) (جاهزة?|مستعدة?)(?=\s*($|[.!?،؟]|الحين|لسه|لسا|هلق|توني|[^.!?،؟\n]{0,20}(قابل|نطلع|اطلع|أطلع|لقاء|للقا|موعد|شوفك|تشوفني|نشوف بعض)))/im;
 
 export interface WayStat {
   asked: number;
