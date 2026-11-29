@@ -1,24 +1,17 @@
 import { config } from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
+import { disallowedPaths } from "~/lib/seo/crawl";
 
 import type { MetadataRoute } from "next";
-
-const BLOCKED = ["/api", "/dashboard", "/auth", "/blog", "/waitlist"];
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      // The starter's blog samples and waitlist demo aren't YOVLO pages,
-      // in any locale ("/es/blog", "/ar/waitlist").
-      disallow: [
-        ...BLOCKED,
-        ...config.locales.flatMap((locale) =>
-          BLOCKED.map((path) => `/${locale}${path}`),
-        ),
-      ],
+      // App-only routes and the starter's demo pages, in every locale.
+      disallow: disallowedPaths(config.locales),
     },
     sitemap: `${appConfig.url}/sitemap.xml`,
   };
