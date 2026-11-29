@@ -358,9 +358,11 @@ const UsageConsent = () => {
         label={t("settings.usage")}
         desc={t("settings.usageDesc")}
         checked={on}
-        onCheckedChange={(value) =>
-          void browserStorage.setItem(CONSENT_ITEM, value)
-        }
+        onCheckedChange={(value) => {
+          // Opting in starts counting now: nothing from before is sent.
+          if (value) void storage.setTrackedAt(Date.now());
+          void browserStorage.setItem(CONSENT_ITEM, value);
+        }}
       />
     </Card>
   );
@@ -370,8 +372,10 @@ const UsageConsent = () => {
 const ReportRestriction = () => {
   const { t } = useT();
   const [done, setDone] = useState<"sent" | "off" | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const report = async () => {
+    setBusy(true); // one report per tap, even on a double click
     // Usage stats off: nothing is sent, and the panel says so.
     setDone((await reportRestriction()) ? "sent" : "off");
   };
@@ -391,6 +395,7 @@ const ReportRestriction = () => {
       size="sm"
       variant="outline"
       className="self-start"
+      disabled={busy}
       onClick={() => void report()}
     >
       <Icons.ShieldAlert /> {t("settings.restriction")}

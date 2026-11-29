@@ -4,7 +4,7 @@ How the PRD's north star and guardrails are measured during the tester beta.
 
 ## Privacy
 
-- Off until the tester turns on usage stats (`telemetryConsent`). The analytics package sends nothing without it.
+- Off until the tester turns on usage stats (`telemetryConsent`). The analytics package sends nothing without it, and turning it on starts the count from that moment (earlier activity is never sent).
 - Events carry counts, yes/no and fixed labels only. `safeData` in `src/modules/sway/lib/telemetry.ts` drops any other text, and `telemetry.test.ts` checks that no name, chat or place gets through.
 - One tester = one PostHog `person_id` (an anonymous install id unless they sign in).
 
@@ -33,8 +33,9 @@ SELECT
     if(properties.at IS NOT NULL, fromUnixTimestamp64Milli(toInt64(properties.at)), timestamp)
   ) AS week,
   countIf(event = 'sway_date_confirmed') AS confirmed_dates,
-  countIf(event = 'sway_draft_sent' AND properties.as IN ('asis', 'edited')) AS drafts_sent,
-  countIf(event = 'sway_draft_sent' AND properties.as = 'asis') AS sent_as_is,
+  -- One per send (its `at`), even if two panel windows flushed it.
+  uniqExactIf(properties.at, event = 'sway_draft_sent' AND properties.as IN ('asis', 'edited')) AS drafts_sent,
+  uniqExactIf(properties.at, event = 'sway_draft_sent' AND properties.as = 'asis') AS sent_as_is,
   countIf(event = 'sway_not_like_me') AS not_like_me,
   countIf(event = 'sway_paused' AND properties.paused = true) AS pauses,
   countIf(event = 'sway_autopilot_off') AS autopilot_off,
