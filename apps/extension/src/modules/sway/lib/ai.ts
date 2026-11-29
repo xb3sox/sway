@@ -234,7 +234,8 @@ const OFF_APP_ASKS = {
   snapchat: /(?<!\p{L})(your|tu|su) snap(chat)?(?!\p{L})/iu,
   instagram: /(?<!\p{L})(your|tu|su) (insta|instagram|ig)(?!\p{L})/iu,
   whatsapp: /(?<!\p{L})whats ?app(?!\p{L})/iu,
-  call: /(?<!\p{L})(call me|text me|llámame|llamame|escríbeme|escribeme)(?!\p{L})/iu,
+  // A call is off Tinder; "write to me here" is not.
+  call: /(?<!\p{L})(call me|llámame|llamame)(?!\p{L})/iu,
 } as const;
 
 /**

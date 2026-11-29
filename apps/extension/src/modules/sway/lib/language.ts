@@ -206,12 +206,14 @@ const words = (text: string) => text.toLowerCase().match(/[\p{L}']+/gu) ?? [];
 
 /** How many of the text's words belong to each language. */
 const score = (text: string) => {
-  let es = ACCENT.test(text) ? 1 : 0;
+  let es = 0;
   let en = 0;
   for (const word of words(text)) {
     if (SPANISH_WORDS.has(word)) es += 1;
     if (ENGLISH_WORDS.has(word)) en += 1;
   }
+  // An accent backs up Spanish words; alone ("Café Roma at 7?") it proves nothing.
+  if (es > 0 && ACCENT.test(text)) es += 1;
   return { es, en };
 };
 
@@ -243,9 +245,13 @@ export const detectLanguage = (
   if (!text.trim()) return { lang: fallback };
   if (arabicShare(text) >= 0.5)
     return { lang: "ar", dialect: detectDialect(text) };
+  // Spanish marks are decisive, even beside an Arabizi-looking token ("B2B").
+  if (SPANISH_MARK.test(text)) return { lang: "es" };
   if (ARABIZI.test(text)) return { lang: "en", arabizi: true };
   if (isSpanish(text)) return { lang: "es" };
-  return { lang: "en" };
+  if (isEnglish(text)) return { lang: "en" };
+  // No evidence either way: the user's own language decides.
+  return { lang: fallback === "ar" ? "en" : fallback };
 };
 
 /** How the dialect is named to the model. */

@@ -117,6 +117,9 @@ describe("Spanish chats", () => {
     expect(isSpanish("hasta luego")).toBe(true);
     expect(detectLanguage(["No worries"]).lang).toBe("en");
     expect(detectLanguage(["Tell me more"]).lang).toBe("en");
+    expect(detectLanguage(["Café Roma at 7?"]).lang).toBe("en");
+    expect(detectLanguage(["Me apetece salir"], [], "es").lang).toBe("es");
+    expect(detectLanguage(["¿Trabajas en B2B?"]).lang).toBe("es");
   });
 
   it("drafts follow the match's Spanish, else the app language", () => {
@@ -157,6 +160,9 @@ describe("off-Tinder asks", () => {
     expect(unaskedOffApp("what's your number?", null)).toBe(true);
     expect(unaskedOffApp("pásame tu insta", "number")).toBe(true);
     expect(unaskedOffApp("llámame luego", null)).toBe(true);
+    expect(unaskedOffApp("escríbeme por aquí cuando llegues", null)).toBe(
+      false,
+    );
     expect(unaskedOffApp("qué tal tu finde?", null)).toBe(false);
   });
 });
