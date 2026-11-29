@@ -249,10 +249,10 @@ export const startAutoSwipe = async () => {
       // Open the card like a person would: its full text holds the
       // lifestyle and "Looking for" lines the picks need. Close, then swipe.
       // The card this decision is about (name and age stay the same across
-      // its photos): swipe only while it is still the one on top.
-      const judged = cardIdentity(recsProfileText(document));
-      const onTop = () =>
-        sameCard(judged, cardIdentity(recsProfileText(document)));
+      // its photos): swipe only while it is still the one on top. Tinder
+      // shows no profile id; an unreadable name falls back to no check.
+      const judged = cardIdentity(stackText(document));
+      const onTop = () => sameCard(judged, cardIdentity(stackText(document)));
       openCard(document);
       await sleep(between(1200, 2400));
       // Look at a photo or two first, as a person does (not every time).
