@@ -16,23 +16,18 @@ export type AskWay = (typeof ASK_WAYS)[number];
 const MENTION: Array<[Exclude<AskWay, "date">, RegExp]> = [
   ["snapchat", /\b(snap(chat)?|sc)\b|سناب/i],
   ["instagram", /\b(insta(gram)?|ig)\b|انستا|إنستا/i],
-  // "Call me", asked of a man or a woman: اتصلي علي, or ممكن تتصل علي.
-  // Bare اتصل علي is also past tense ("he called me"), and plain "message
-  // me" (راسلني) can mean right here on Tinder, so neither is a phone hint.
-  [
-    "number",
-    /\b(whatsapp|number|call|text me)\b|رقم|واتس|(?<![ء-ي])(اتصلي|(ممكن|تقدر|تقدري) تتصل(ي)?) (بي|علي)(?![ء-ي])/i,
-  ],
+  // رقم / واتس don't change with gender. Arabic "call / message me" verbs
+  // aren't hints: اتصل علي is also past tense, and راسلني can mean "here".
+  ["number", /\b(whatsapp|number|call|text me)\b|رقم|واتس/i],
 ];
 
 /**
  * The match would rather not meet yet ("get to know first", "not ready").
- * Arabic "not ready" follows the speaker's gender (جاهز / جاهزة,
- * مستعد / مستعدة): either form, said on its own or about meeting
- * (not "not ready for the exam").
+ * Arabic "not ready" follows the speaker's gender: جاهز / جاهزة and
+ * مستعد / مستعدة, after مو / مب / مش / ماني / مني / لست.
  */
 const HESITANT =
-  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف( على بعض)? (اول|أول)|(مو|مب|مش|ماني|مني|لست) (جاهزة?|مستعدة?)(?=\s*($|[.!?،؟]|الحين|لسه|لسا|هلق|توني|[^.!?،؟\n]{0,20}(قابل|نطلع|اطلع|أطلع|لقاء|للقا|موعد|شوفك|تشوفني|نشوف بعض)))/im;
+  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف( على بعض)? (اول|أول)|(مو|مب|مش|ماني|مني|لست) (جاهز|مستعد)/i;
 
 export interface WayStat {
   asked: number;
