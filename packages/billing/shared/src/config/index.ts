@@ -81,7 +81,7 @@ export const config = billingConfigSchema.parse({
         },
 
         /* Rotated-out web prices: still Premium for those paying on them. */
-        ...RETIRED_PREMIUM_PRICE_IDS.map((id) => ({
+        ...RETIRED_PREMIUM_PRICE_IDS.map((id: string) => ({
           id,
           cost: 0,
           type: BillingType.FLAT,

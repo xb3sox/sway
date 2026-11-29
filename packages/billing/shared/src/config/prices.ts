@@ -17,7 +17,7 @@ export const RETIRED_PREMIUM_PRICE_IDS = (
   process.env.NEXT_PUBLIC_BILLING_PREMIUM_RETIRED_PRICE_IDS ?? ""
 )
   .split(",")
-  .map((id) => id.trim())
+  .map((id: string) => id.trim())
   .filter(Boolean);
 
 function priceId(value: string | undefined) {
