@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "../fixtures/extension";
-import { expectNoA11yViolations } from "../helpers/a11y";
+import { expectNoA11yViolations, watchErrors } from "../helpers/a11y";
 
 import type { Page } from "@playwright/test";
 
@@ -48,49 +48,31 @@ const seed = {
   ],
 };
 
-/**
- * Collects console errors, page crashes and failed extension requests for one
- * page. A failed third-party request (analytics with a test key) is the test
- * build's, not the panel's, so it's judged by its URL rather than its console
- * line.
- */
-const watchErrors = (page: Page) => {
-  const errors: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error" && !m.text().startsWith("Failed to load resource"))
-      errors.push(m.text());
-  });
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("response", (r) => {
-    if (r.status() >= 400 && r.url().startsWith("chrome-extension://"))
-      errors.push(`${r.status()} ${r.url()}`);
-  });
-  return errors;
-};
-
 /** Labels the test clicks, per panel language. */
 const LOCALES = {
   en: {
     tabs: ["Matches", "Chats", "Dates", "Insights"],
     settings: "Settings",
-    safety: "Safety",
+    settingsTabs: ["Goal", "Me", "Safety", "App"],
     mode: "Mode",
     askOut: "Ask out",
     when: "When",
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
     suggested: "Suggested reply",
+    dark: "Dark theme",
   },
   ar: {
     tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
     settings: "الإعدادات",
-    safety: "الأمان",
+    settingsTabs: ["الهدف", "أنا", "الأمان", "التطبيق"],
     mode: "الوضع",
     askOut: "اطلب موعد",
     when: "متى",
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
     suggested: "رد مقترح",
+    dark: "الوضع الداكن",
   },
 } as const;
 
@@ -104,75 +86,92 @@ const expectHealthy = async (page: Page, errors: string[], screen: string) => {
   await expectNoA11yViolations(page, screen);
 };
 
-for (const [locale, l] of Object.entries(LOCALES)) {
-  test(`every panel screen opens with seeded data (${locale})`, async ({
-    context,
-    extensionId,
-  }) => {
-    const page = await context.newPage();
-    const errors = watchErrors(page);
-    // Side-panel size, as users see it (and as the store captures use).
-    await page.setViewportSize({ width: 380, height: 760 });
-    await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
-    await page.evaluate((data) => chrome.storage.local.set(data), {
-      ...seed,
-      settings: { ...seed.settings, locale },
+for (const [locale, l] of Object.entries(LOCALES))
+  for (const mode of ["light", "dark"] as const)
+    test(`every panel screen opens with seeded data (${locale}, ${mode})`, async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await context.newPage();
+      const errors = watchErrors(page);
+      // Side-panel size, as users see it (and as the store captures use).
+      await page.setViewportSize({ width: 380, height: 760 });
+      await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+      await page.evaluate((data) => chrome.storage.local.set(data), {
+        ...seed,
+        settings: { ...seed.settings, locale },
+      });
+      await page.reload();
+      // Arabic lays the panel out right to left.
+      await expect(page.locator("[dir]").first()).toHaveAttribute(
+        "dir",
+        locale === "ar" ? "rtl" : "ltr",
+      );
+
+      // Dark mode through the header toggle (light is the test default).
+      if (mode === "dark") {
+        await page.getByRole("button", { name: l.dark }).click();
+        await expect(page.getByRole("button", { name: l.dark })).toHaveCount(0);
+        // Let the colors finish their transition before axe reads them.
+        await page.waitForTimeout(1000);
+      }
+
+      // Today is the first screen.
+      await expect(
+        page.getByRole("radiogroup", { name: l.mode }),
+      ).toBeVisible();
+      await expectHealthy(page, errors, "today");
+
+      const tab = (name: string) =>
+        page.getByRole("button", { name, exact: true }).click();
+      const [matches, chats, dates, insights] = l.tabs;
+
+      await tab(matches);
+      await expect(page.getByText("Noa").first()).toBeVisible();
+      await expectHealthy(page, errors, "matches");
+
+      await tab(chats);
+      await expect(page.getByText("Lea").first()).toBeVisible();
+      await expectHealthy(page, errors, "chats");
+
+      // A chat: the thread and YOVLO's draft.
+      await page.getByText("Lea").first().click();
+      await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
+      const draft = page.getByRole("textbox", { name: l.suggested });
+      await expect(draft).toBeVisible();
+      await expect(draft).toHaveValue(
+        "Coffee sounds perfect, any favorite spot?",
+      );
+      await expectHealthy(page, errors, "chat");
+
+      // Plan a date, from the chat's Ask out.
+      await page
+        .getByRole("button", { name: new RegExp(`^${l.askOut}`) })
+        .click();
+      await expect(
+        page.getByText(l.when, { exact: true }).first(),
+      ).toBeVisible();
+      await expectHealthy(page, errors, "plan");
+
+      await tab(dates);
+      await expect(page.getByText(l.dateWithMia)).toBeVisible();
+      await expectHealthy(page, errors, "dates");
+
+      await tab(insights);
+      // The seeded activity shows up: exactly one send in the last 7 days.
+      await expect(page.getByText(l.sent).locator("..")).toHaveText(
+        new RegExp(String.raw`^\s*1\s*${l.sent}\s*$`),
+      );
+      await expectHealthy(page, errors, "insights");
+
+      // Settings: every tab, each scanned once it's open.
+      await page.getByRole("button", { name: l.settings }).click();
+      for (const name of l.settingsTabs) {
+        const settingsTab = page.getByRole("tab", { name });
+        await settingsTab.click();
+        await expect(settingsTab).toHaveAttribute("aria-selected", "true");
+        await expectHealthy(page, errors, `settings/${name}`);
+      }
+
+      await page.close();
     });
-    await page.reload();
-    // Arabic lays the panel out right to left.
-    await expect(page.locator("[dir]").first()).toHaveAttribute(
-      "dir",
-      locale === "ar" ? "rtl" : "ltr",
-    );
-
-    // Today is the first screen.
-    await expect(page.getByRole("radiogroup", { name: l.mode })).toBeVisible();
-    await expectHealthy(page, errors, "today");
-
-    const tab = (name: string) =>
-      page.getByRole("button", { name, exact: true }).click();
-    const [matches, chats, dates, insights] = l.tabs;
-
-    await tab(matches);
-    await expect(page.getByText("Noa").first()).toBeVisible();
-    await expectHealthy(page, errors, "matches");
-
-    await tab(chats);
-    await expect(page.getByText("Lea").first()).toBeVisible();
-    await expectHealthy(page, errors, "chats");
-
-    // A chat: the thread and YOVLO's draft.
-    await page.getByText("Lea").first().click();
-    await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
-    const draft = page.getByRole("textbox", { name: l.suggested });
-    await expect(draft).toBeVisible();
-    await expect(draft).toHaveValue(
-      "Coffee sounds perfect, any favorite spot?",
-    );
-    await expectHealthy(page, errors, "chat");
-
-    // Plan a date, from the chat's Ask out.
-    await page
-      .getByRole("button", { name: new RegExp(`^${l.askOut}`) })
-      .click();
-    await expect(page.getByText(l.when, { exact: true }).first()).toBeVisible();
-    await expectHealthy(page, errors, "plan");
-
-    await tab(dates);
-    await expect(page.getByText(l.dateWithMia)).toBeVisible();
-    await expectHealthy(page, errors, "dates");
-
-    await tab(insights);
-    // The seeded activity shows up: exactly one send in the last 7 days.
-    await expect(page.getByText(l.sent).locator("..")).toHaveText(
-      new RegExp(String.raw`^\s*1\s*${l.sent}\s*$`),
-    );
-    await expectHealthy(page, errors, "insights");
-
-    await page.getByRole("button", { name: l.settings }).click();
-    await expect(page.getByRole("tab", { name: l.safety })).toBeVisible();
-    await expectHealthy(page, errors, "settings");
-
-    await page.close();
-  });
-}

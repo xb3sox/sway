@@ -21,3 +21,34 @@ export const expectNoA11yViolations = async (page: Page, screen: string) => {
     ),
   ).toEqual([]);
 };
+
+const isExtension = (url: string) => url.startsWith("chrome-extension://");
+
+/** Third-party analytics/monitoring hosts: a test build's key may be rejected. */
+const ANALYTICS =
+  /^https:\/\/[^/]*(posthog\.com|sentry\.io|google-analytics\.com)\//;
+
+/**
+ * Collects console errors, page crashes and failed extension requests. Only a
+ * console error raised by a request to a known analytics host is ignored (a
+ * placeholder key in test builds); anything else stays an error.
+ */
+export const watchErrors = (page: Page) => {
+  const errors: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() >= 400 && isExtension(r.url()))
+      errors.push(`${r.status()} ${r.url()}`);
+  });
+  page.on("requestfailed", (r) => {
+    const reason = r.failure()?.errorText ?? "failed";
+    // A load cut short by navigation (reload) is not a missing file.
+    if (reason !== "net::ERR_ABORTED" && isExtension(r.url()))
+      errors.push(`${reason} ${r.url()}`);
+  });
+  page.on("console", (m) => {
+    if (m.type() !== "error" || ANALYTICS.test(m.location().url)) return;
+    errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  return errors;
+};
