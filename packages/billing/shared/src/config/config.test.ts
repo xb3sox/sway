@@ -26,8 +26,8 @@ describe("YOVLO billing config", () => {
   });
 
   it("offers flat monthly and yearly prices only", async () => {
-    const { config } = await import(".");
-    for (const plan of config.plans)
+    const { getFilteredPlans } = await import("../utils");
+    for (const plan of getFilteredPlans({ hidden: false }))
       for (const variant of plan.variants) {
         expect(variant.type).toBe(BillingType.FLAT);
         expect(variant.model).toBe(BillingModel.RECURRING);
@@ -51,6 +51,21 @@ describe("YOVLO billing config", () => {
     const { config } = await import(".");
     const [month, year] = config.plans[1]?.variants ?? [];
     expect(month).toMatchObject({ custom: true, href: "/contact" });
+    expect(month).not.toHaveProperty("trialDays");
     expect(year).toMatchObject({ id: "price_y", custom: false });
+  });
+
+  it("keeps retired ids resolving to Premium, never offered", async () => {
+    const { findPlanByVariantId, getFilteredPlans } = await import("../utils");
+    for (const id of [
+      "price_1SnNneF6GIkBZmgVdX4GP7O8",
+      "core_premium_one_time_flat",
+      "price_1TUNWKF6GIkBZmgVuWfsC5vV",
+    ])
+      expect(findPlanByVariantId(id).plan?.id).toBe(BillingPlan.PREMIUM);
+    const offered = getFilteredPlans({ hidden: false }).flatMap((plan) =>
+      plan.variants.map((variant) => variant.id),
+    );
+    expect(offered).not.toContain("price_1SnNneF6GIkBZmgVdX4GP7O8");
   });
 });

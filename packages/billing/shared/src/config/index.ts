@@ -7,6 +7,7 @@ import {
   BillingType,
 } from "../types";
 import { FEATURES } from "./features";
+import { RETIRED_PREMIUM_VARIANTS } from "./legacy";
 import { PREMIUM_PRICE_IDS } from "./prices";
 import { billingConfigSchema } from "./schema";
 
@@ -66,6 +67,9 @@ export const config = billingConfigSchema.parse({
           trialDays: 14,
           hidden: true,
         },
+
+        /* Retired ids: entitlement lookup only (see legacy.ts) */
+        ...RETIRED_PREMIUM_VARIANTS,
       ],
     },
   ],
@@ -78,10 +82,11 @@ function webVariant(
   cost: number,
   trialDays: number,
 ) {
-  const base = { model: BillingModel.RECURRING, interval, trialDays };
+  const base = { model: BillingModel.RECURRING, interval };
   return id
-    ? { ...base, id, cost, type: BillingType.FLAT }
+    ? { ...base, id, cost, trialDays, type: BillingType.FLAT }
     : {
+        // No trialDays: an unpriced offer must not start a checkout.
         ...base,
         id: `premium-${interval}-unpriced`,
         type: BillingType.FLAT,

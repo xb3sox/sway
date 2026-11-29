@@ -22,7 +22,7 @@ export const ModelSelector = () => {
   const { t } = useTranslation(["billing", "common"]);
   const { controls, setControls } = usePricingControls();
 
-  const items = getAvailableModels().map((model) => ({
+  const items = getAvailableModels({ hidden: false }).map((model) => ({
     label: t(`model.${model}`),
     value: model,
   }));

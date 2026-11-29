@@ -17,7 +17,7 @@ export const IntervalSelector = () => {
   const { t } = useTranslation("common");
   const { controls, setControls } = usePricingControls();
 
-  const items = getAvailableIntervals().map((interval) => ({
+  const items = getAvailableIntervals({ hidden: false }).map((interval) => ({
     label: <span className="capitalize">{t(interval)}</span>,
     value: interval,
   }));

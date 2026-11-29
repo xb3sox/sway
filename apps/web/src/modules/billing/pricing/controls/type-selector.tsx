@@ -21,7 +21,7 @@ export const TypeSelector = () => {
   const { t } = useTranslation(["billing", "common"]);
   const { controls, setControls } = usePricingControls();
 
-  const items = getAvailableTypes().map((type) => ({
+  const items = getAvailableTypes({ hidden: false }).map((type) => ({
     label: t(`type.${type}`),
     value: type,
   }));
