@@ -7,23 +7,12 @@ import { pathsConfig } from "~/config/paths";
 import { ThemeControls } from "~/modules/common/theme";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { CtaButton } from "~/modules/marketing/layout/cta-button";
+import { marketingLinks } from "~/modules/marketing/layout/links";
 
 import { MobileNavigation } from "./navigation/mobile-navigation";
 import { Navigation } from "./navigation/navigation";
 
 import type { Session } from "~/lib/auth/client";
-
-// YOVLO pages only: the starter's blog posts and demo pages stay hidden.
-const links = [
-  {
-    label: "billing:pricing.label",
-    href: pathsConfig.marketing.pricing,
-  },
-  {
-    label: "marketing:contact.label",
-    href: pathsConfig.marketing.contact,
-  },
-] as const;
 
 export const Header = ({
   initialSession,
@@ -43,7 +32,7 @@ export const Header = ({
           <Icons.LogoText className="text-foreground h-4" />
         </TurboLink>
 
-        <Navigation links={links} />
+        <Navigation links={marketingLinks} />
 
         <div className="flex items-center justify-center lg:gap-2">
           <ThemeControls />
@@ -51,7 +40,10 @@ export const Header = ({
             className="hidden lg:inline-flex"
             initialSession={initialSession}
           />
-          <MobileNavigation links={links} initialSession={initialSession} />
+          <MobileNavigation
+            links={marketingLinks}
+            initialSession={initialSession}
+          />
         </div>
       </div>
     </header>

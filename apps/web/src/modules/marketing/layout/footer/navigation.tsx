@@ -9,21 +9,13 @@ import { Icons } from "@workspace/ui-web/components/icons";
 import { pathsConfig } from "~/config/paths";
 import { ClientOnly } from "~/modules/common/client-only";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { marketingLinks } from "~/modules/marketing/layout/links";
 
 // YOVLO pages only: the starter's blog posts and demo pages stay hidden.
 const links = [
   {
     label: "common:product",
-    items: [
-      {
-        title: "billing:pricing.label",
-        href: pathsConfig.marketing.pricing,
-      },
-      {
-        title: "marketing:contact.label",
-        href: pathsConfig.marketing.contact,
-      },
-    ],
+    items: marketingLinks.map(({ label, href }) => ({ title: label, href })),
   },
   {
     label: "legal.label",
