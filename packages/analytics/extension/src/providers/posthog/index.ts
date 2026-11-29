@@ -90,6 +90,9 @@ export const strategy = {
     // identity and the install id it would start from. The next start gets a
     // fresh one, as an SDK reset would.
     globalThis.localStorage?.removeItem(storedIdentityKey());
-    pendingReset = chrome.storage.local.remove("posthog_distinct_id");
+    // A failed removal must not block later starts in this panel.
+    pendingReset = chrome.storage.local
+      .remove("posthog_distinct_id")
+      .catch((error: unknown) => console.warn("[analytics] reset", error));
   },
 } satisfies Omit<AnalyticsProviderClientStrategy, "Provider">;
