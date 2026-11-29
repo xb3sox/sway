@@ -93,6 +93,11 @@ test("every panel screen opens with seeded data", async ({
   // A chat: the thread and YOVLO's draft.
   await page.getByText("Lea").first().click();
   await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
+  await expect(
+    page.locator("textarea", {
+      hasText: "Coffee sounds perfect, any favorite spot?",
+    }),
+  ).toHaveCount(1);
   await expectHealthy(page, errors);
 
   // Plan a date, from the chat's Ask out.
@@ -106,7 +111,10 @@ test("every panel screen opens with seeded data", async ({
 
   await tab("Insights");
   // The seeded activity shows up (not the empty state).
-  await expect(page.getByText("Messages sent")).toBeVisible();
+  // One seeded send in the last 7 days.
+  await expect(page.getByText("Messages sent").locator("..")).toContainText(
+    "1",
+  );
   await expectHealthy(page, errors);
 
   await page.getByRole("button", { name: "Settings" }).click();
