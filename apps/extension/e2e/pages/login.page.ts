@@ -28,8 +28,14 @@ export class LoginPage {
     await expect(
       this.page.getByRole("heading", { name: "Welcome back! 👋" }),
     ).toBeVisible();
-    // Until the form hydrates, a submit is a plain GET that never signs in.
-    await this.page.waitForLoadState("networkidle");
+    // Until React hydrates the form, a submit is a plain GET that never signs
+    // in: wait until the form carries React's fiber (set on hydration).
+    await this.page.waitForFunction(() => {
+      const form = document.querySelector("#password-login-form");
+      return Boolean(
+        form && Object.keys(form).some((key) => key.startsWith("__reactFiber")),
+      );
+    });
   }
 
   async selectTab(tab: keyof typeof LOGIN_TABS) {

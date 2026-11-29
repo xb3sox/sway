@@ -108,10 +108,9 @@ test("every panel screen opens with seeded data", async ({
   await expectHealthy(page, errors);
 
   await tab("Insights");
-  // The seeded activity shows up (not the empty state).
-  // One seeded send in the last 7 days.
-  await expect(page.getByText("Messages sent").locator("..")).toContainText(
-    "1",
+  // The seeded activity shows up: exactly one send in the last 7 days.
+  await expect(page.getByText("Messages sent").locator("..")).toHaveText(
+    /^\s*1\s*Messages sent\s*$/,
   );
   await expectHealthy(page, errors);
 
