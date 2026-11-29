@@ -9,6 +9,8 @@ import type { AnalyticsProviderClientStrategy } from "@workspace/analytics";
 const posthog = new PostHog();
 /** Bumped by every reset: an identify that started earlier is dropped. */
 let resets = 0;
+/** The last cold reset's storage removal: a start waits for it. */
+let pendingReset: Promise<void> = Promise.resolve();
 
 /** Where PostHog keeps its identity (`persistence: "localStorage"`). */
 const storedIdentityKey = () => `ph_${env.VITE_POSTHOG_KEY}_posthog`;
@@ -29,7 +31,16 @@ const init = async () => {
     return;
   }
 
-  const distinctID = await getSharedDistinctId();
+  // A sign-out during this read would leave a stale, account-linked id:
+  // wait for any cold reset, and read again if one happened meanwhile.
+  let distinctID: string;
+  let seen: number;
+  do {
+    seen = resets;
+    await pendingReset;
+    distinctID = await getSharedDistinctId();
+  } while (seen !== resets);
+  if (posthog.__loaded) return;
   posthog.init(env.VITE_POSTHOG_KEY, {
     bootstrap: {
       distinctID,
@@ -79,6 +90,6 @@ export const strategy = {
     // identity and the install id it would start from. The next start gets a
     // fresh one, as an SDK reset would.
     globalThis.localStorage?.removeItem(storedIdentityKey());
-    void chrome.storage.local.remove("posthog_distinct_id");
+    pendingReset = chrome.storage.local.remove("posthog_distinct_id");
   },
 } satisfies Omit<AnalyticsProviderClientStrategy, "Provider">;
