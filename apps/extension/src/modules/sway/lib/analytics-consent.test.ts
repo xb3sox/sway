@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-const { init, reset, capture } = vi.hoisted(() => ({
+const { init, reset, capture, identify } = vi.hoisted(() => ({
   init: vi.fn<() => void>(),
   reset: vi.fn<() => void>(),
   capture: vi.fn<() => void>(),
+  identify: vi.fn<() => void>(),
 }));
 vi.mock("posthog-js/dist/module.no-external", () => ({
   PostHog: function PostHog(this: Record<string, unknown>) {
@@ -15,7 +16,7 @@ vi.mock("posthog-js/dist/module.no-external", () => ({
     };
     this.reset = reset;
     this.capture = capture;
-    this.identify = vi.fn<() => void>();
+    this.identify = identify;
   },
 }));
 
@@ -83,5 +84,17 @@ describe("analytics before opt-in", () => {
 
     expect(init).toHaveBeenCalledTimes(1);
     expect(capture).toHaveBeenCalledTimes(1);
+  });
+
+  it("a sign-out while identify is starting keeps the account id out", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser, reset: resetAnalytics } = await load();
+
+    identifyUser("account-1", {});
+    resetAnalytics(); // signed out before PostHog finished starting
+    await settle();
+    await settle();
+
+    expect(identify).not.toHaveBeenCalled();
   });
 });

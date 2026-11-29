@@ -7,6 +7,9 @@ import { env } from "./env";
 import type { AnalyticsProviderClientStrategy } from "@workspace/analytics";
 
 const posthog = new PostHog();
+/** Bumped by every reset: an identify that started earlier is dropped. */
+let resets = 0;
+
 /** Where PostHog keeps its identity (`persistence: "localStorage"`). */
 const storedIdentityKey = () => `ph_${env.VITE_POSTHOG_KEY}_posthog`;
 
@@ -52,11 +55,14 @@ export const strategy = {
     })();
   },
   identify: (userId, traits) => {
+    const started = resets;
     void (async () => {
       if (!(await hasTechnicalAndInteractionConsent())) {
         return;
       }
       await init();
+      // Signed out while this was starting: don't store the account again.
+      if (resets !== started) return;
       posthog.identify(userId, traits);
     })();
   },
@@ -64,6 +70,7 @@ export const strategy = {
   // opted in. Before start, forget the stored identity directly instead, so an
   // earlier account's id can't come back on a later start (any panel).
   reset: () => {
+    resets += 1;
     if (posthog.__loaded) posthog.reset();
     else globalThis.localStorage?.removeItem(storedIdentityKey());
   },
