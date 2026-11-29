@@ -190,7 +190,7 @@ const ACCENT = /[áéíóú]/i;
 
 /** Everyday Spanish words (articles, pronouns, texting words). */
 const SPANISH_WORDS = new Set(
-  "hola holaa holaaa gracias buenas buenos adiós vale qué que cómo como estás está tú tu te me mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí no lo se nos más también encanta jaja jajaja jeje tal finde".split(
+  "hola holaa holaaa gracias buenas buenos adiós vale qué que cómo como estás está tú tu te mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí si lo se nos más también encanta jaja jajaja jeje tal finde perfecto hasta luego claro genial pues oye guapa guapo nos vemos".split(
     " ",
   ),
 );
@@ -299,5 +299,7 @@ export const wrongLanguage = (text: string, target: ChatLanguage) => {
   if (target.lang === "ar") return share < 0.5;
   // A Spanish chat: Arabic or clearly English text is the wrong language.
   if (target.lang === "es") return share > 0.5 || isEnglish(text);
-  return !target.arabizi && share > 0.5;
+  // An English chat: Arabic script or clearly Spanish text is wrong
+  // (Arabizi chats keep their Latin-letter Arabic).
+  return !target.arabizi && (share > 0.5 || isSpanish(text));
 };

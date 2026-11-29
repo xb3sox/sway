@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { isSlop, voiceSystem } from "./ai";
+import { isSlop, unaskedOffApp, voiceSystem } from "./ai";
 import { toLocale } from "./i18n";
 
 // i18n.ts needs only RtlLocales from the (JSX) i18n package.
@@ -113,6 +113,10 @@ describe("Spanish chats", () => {
     expect(isSpanish("hola 😊")).toBe(true);
     expect(isSpanish("hola, Ana")).toBe(true);
     expect(isSpanish("me encanta, cuándo?")).toBe(true);
+    expect(isSpanish("perfecto")).toBe(true);
+    expect(isSpanish("hasta luego")).toBe(true);
+    expect(detectLanguage(["No worries"]).lang).toBe("en");
+    expect(detectLanguage(["Tell me more"]).lang).toBe("en");
   });
 
   it("drafts follow the match's Spanish, else the app language", () => {
@@ -130,6 +134,8 @@ describe("Spanish drafts", () => {
     expect(wrongLanguage("jaja vale", es)).toBe(false);
     expect(wrongLanguage("sounds good, see you soon", es)).toBe(true);
     expect(wrongLanguage("I miss u", es)).toBe(true);
+    expect(wrongLanguage("¿nos vemos mañana?", { lang: "en" })).toBe(true);
+    expect(wrongLanguage("see you tomorrow?", { lang: "en" })).toBe(false);
     expect(wrongLanguage("nos vemos pronto", es)).toBe(false);
     expect(wrongLanguage("me encanta, cuándo?", es)).toBe(false);
   });
@@ -141,6 +147,17 @@ describe("Spanish drafts", () => {
     expect(await voiceSystem("", { lang: "en" })).not.toContain(
       "Write ONLY in Spanish",
     );
+  });
+});
+
+describe("off-Tinder asks", () => {
+  it("are dropped unless the user chose that way, in English or Spanish", () => {
+    expect(unaskedOffApp("¿me pasas tu número?", null)).toBe(true);
+    expect(unaskedOffApp("¿me pasas tu número?", "number")).toBe(false);
+    expect(unaskedOffApp("what's your number?", null)).toBe(true);
+    expect(unaskedOffApp("pásame tu insta", "number")).toBe(true);
+    expect(unaskedOffApp("llámame luego", null)).toBe(true);
+    expect(unaskedOffApp("qué tal tu finde?", null)).toBe(false);
   });
 });
 

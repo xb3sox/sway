@@ -227,6 +227,25 @@ export const isSlop = (text: string) =>
     /(شفت|شاهدت) (صورتك|صورك|الصورة اللي|فيديو)|رقمك|رقم جوالك|كلم(ي)?ني على|ارسل(ي|لي) رقم|اتصل(ي)? (بي|علي)/,
   ].some((r) => r.test(text));
 
+/** Asking for a way to talk off Tinder, in English or Spanish ("tu número"). */
+const OFF_APP_ASKS = {
+  number:
+    /(?<!\p{L})(your|tu|su) (phone )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})/iu,
+  snapchat: /(?<!\p{L})(your|tu|su) snap(chat)?(?!\p{L})/iu,
+  instagram: /(?<!\p{L})(your|tu|su) (insta|instagram|ig)(?!\p{L})/iu,
+  whatsapp: /(?<!\p{L})whats ?app(?!\p{L})/iu,
+  call: /(?<!\p{L})(call me|text me|llámame|llamame|escríbeme|escribeme)(?!\p{L})/iu,
+} as const;
+
+/**
+ * An ask to move off Tinder that the user didn't choose (they picked one way,
+ * e.g. "number", in the chat's Take it further).
+ */
+export const unaskedOffApp = (text: string, chosen?: string | null) =>
+  Object.entries(OFF_APP_ASKS).some(
+    ([way, re]) => way !== chosen && re.test(text),
+  );
+
 /** AI-sounding words (or the wrong language) slip past small models: one
  * more try, then nothing rather than a draft that reads like AI. */
 export const withoutSlop = async (
@@ -554,7 +573,11 @@ export const draftFor = async (
   // Off-app or risky words, except the one app the user chose to ask for.
   const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
   const bad = (t: string) =>
-    !t || isSlop(t) || wrongLanguage(t, language) || risks(t).length > 0;
+    !t ||
+    isSlop(t) ||
+    wrongLanguage(t, language) ||
+    risks(t).length > 0 ||
+    unaskedOffApp(t, contact);
 
   // Options: one call for three angles; anything off is dropped, never shown.
   const options = many
@@ -572,7 +595,11 @@ export const draftFor = async (
     : [];
   const text =
     options[0] ??
-    (await withoutSlop(ask, (t) => isSlop(t) || wrongLanguage(t, language)));
+    (await withoutSlop(
+      ask,
+      (t) =>
+        isSlop(t) || wrongLanguage(t, language) || unaskedOffApp(t, contact),
+    ));
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = risks(text);
