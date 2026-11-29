@@ -19,16 +19,27 @@ vi.mock("posthog-js/dist/module.no-external", () => ({
   },
 }));
 
-const { reset: resetAnalytics, track } =
-  await import("@workspace/analytics-extension");
+/** A fresh provider (not started) for each test. */
+const load = async () => {
+  vi.resetModules();
+  return import("@workspace/analytics-extension");
+};
 
 /** Lets the fire-and-forget strategy calls finish. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const stored = new Map<string, string>();
 
 describe("analytics before opt-in", () => {
   beforeEach(() => {
     fakeBrowser.reset();
     vi.clearAllMocks();
+    stored.clear();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+      removeItem: (key: string) => stored.delete(key),
+    });
     // Chrome has no browser-managed data consent: the opt-in switch decides.
     fakeBrowser.permissions.getAll = async () => ({
       permissions: [],
@@ -36,15 +47,25 @@ describe("analytics before opt-in", () => {
     });
   });
 
-  it("a signed-out reset never starts PostHog", async () => {
+  it("a signed-out reset forgets the stored identity without starting PostHog", async () => {
+    const { env } = await import("@workspace/analytics-extension/env");
+    const identity = `ph_${env.VITE_POSTHOG_KEY}_posthog`;
+    stored.set(identity, '{"distinct_id":"old-account"}');
+    stored.set("unrelated", "kept");
+    const { reset: resetAnalytics } = await load();
+
     resetAnalytics();
     await settle();
 
     expect(init).not.toHaveBeenCalled();
     expect(reset).not.toHaveBeenCalled();
+    expect(stored.has(identity)).toBe(false);
+    expect(stored.get("unrelated")).toBe("kept");
   });
 
   it("tracking without consent never starts PostHog", async () => {
+    const { track } = await load();
+
     track("sway_onboarded", {});
     await settle();
 
@@ -52,17 +73,15 @@ describe("analytics before opt-in", () => {
     expect(capture).not.toHaveBeenCalled();
   });
 
-  it("starts once the user opted in, and applies the earlier reset first", async () => {
+  it("starts and captures once the user opted in", async () => {
     await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { track } = await load();
 
     track("sway_onboarded", {});
     await settle();
     await settle();
 
     expect(init).toHaveBeenCalledTimes(1);
-    // The signed-out reset asked for before start runs now, so an old
-    // account's stored identity can't come back.
-    expect(reset).toHaveBeenCalledTimes(1);
     expect(capture).toHaveBeenCalledTimes(1);
   });
 });
