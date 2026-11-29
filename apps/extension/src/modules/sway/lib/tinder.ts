@@ -326,19 +326,22 @@ export const waitFor = async (test: () => boolean, ms: number) => {
 };
 
 /** sent: it shows in the thread. notSent: Tinder kept the text (never
- * submitted). unsure: submitted, not seen yet — never retyped blindly. */
-export type SendResult = "sent" | "noComposer" | "notSent" | "unsure";
+ * submitted). unsure: submitted, not seen yet — never retyped blindly.
+ * held: `mayClick` said no at the last moment; the text was taken back. */
+export type SendResult = "sent" | "noComposer" | "notSent" | "unsure" | "held";
 
 /**
  * Types text into tinder's composer (React-safe) and presses Send. Tinder
  * keeps Send disabled until React re-renders with the text, so wait for it
  * to enable before clicking (clicking at once silently did nothing). Only
  * the message showing in the thread counts as sent.
+ * `mayClick` is asked right before the click (autopilot: tab still visible).
  * Only called by sendTick (panel Send or autopilot).
  */
 export const sendIntoComposer = async (
   doc: Document,
   text: string,
+  mayClick: () => boolean = () => true,
 ): Promise<SendResult> => {
   const composer = findComposer(doc);
   if (!composer) return "noComposer";
@@ -350,8 +353,19 @@ export const sendIntoComposer = async (
   const button = composer
     .closest("form")
     ?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  if (!button || !(await waitFor(() => !button.disabled, 2000)))
-    return "notSent";
+  if (!button) return "notSent";
+  // Stop waiting as soon as mayClick says no: that text is taken back.
+  await waitFor(() => !button.disabled || !mayClick(), 2000);
+  if (!mayClick()) {
+    // Take the text back, so the composer is empty for the next try —
+    // unless the user edited it meanwhile: their words stay.
+    if (composer.value === text) {
+      Reflect.set(window.HTMLTextAreaElement.prototype, "value", "", composer);
+      composer.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return "held";
+  }
+  if (button.disabled) return "notSent";
   button.click();
 
   const landed = await waitFor(

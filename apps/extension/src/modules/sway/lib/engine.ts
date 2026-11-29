@@ -159,6 +159,19 @@ const openExplore = (doc: Document) => {
   return Boolean(link);
 };
 
+/** Auto-swipe may act right now: swipe on Auto, not paused, a visible tab. */
+export const swipeAllowed = (
+  settings: Pick<Settings, "actions">,
+  paused: boolean,
+  hidden: boolean,
+) => settings.actions.swipe === "auto" && !paused && !hidden;
+
+/** Same swipe card: name and age match (both unknown counts as the same). */
+export const sameCard = (
+  a: { name?: string; age?: number },
+  b: { name?: string; age?: number },
+) => a.name === b.name && a.age === b.age;
+
 export const startAutoSwipe = async () => {
   if (running) {
     return;
@@ -235,6 +248,11 @@ export const startAutoSwipe = async () => {
 
       // Open the card like a person would: its full text holds the
       // lifestyle and "Looking for" lines the picks need. Close, then swipe.
+      // The card this decision is about (name and age stay the same across
+      // its photos): swipe only while it is still the one on top. Tinder
+      // shows no profile id; an unreadable name falls back to no check.
+      const judged = cardIdentity(stackText(document));
+      const onTop = () => sameCard(judged, cardIdentity(stackText(document)));
       openCard(document);
       await sleep(between(1200, 2400));
       // Look at a photo or two first, as a person does (not every time).
@@ -247,8 +265,8 @@ export const startAutoSwipe = async () => {
       const who = cardIdentity(text || recsProfileText(document));
       closeCard(document);
       await sleep(500 + Math.random() * 500);
-      // The user navigated away while the card was open: never swipe blind.
-      if (!isSwipePage(document)) continue;
+      // The user navigated away or swiped meanwhile: never swipe blind.
+      if (!isSwipePage(document) || !onTop()) continue;
 
       const decision = decideSwipe(
         text || recsProfileText(document),
@@ -270,6 +288,19 @@ export const startAutoSwipe = async () => {
           ? await aiLooksFake(text)
           : false;
       const direction = fake ? "pass" : decision.direction;
+      // The card took seconds (and maybe an AI read): the user may have
+      // paused, turned swiping off, left the tab or moved the stack on.
+      // Check again, then act.
+      const [nowSettings, nowAutomation] = await Promise.all([
+        storage.getSettings(),
+        storage.getAutomation(),
+      ]);
+      if (
+        !swipeAllowed(nowSettings, nowAutomation.paused, document.hidden) ||
+        !isSwipePage(document) ||
+        !onTop()
+      )
+        continue;
       // A top-fit card gets a Super Like: within the user's daily number,
       // only while Tinder shows free ones left (never the paid upsell).
       const star =

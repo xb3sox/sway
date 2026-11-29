@@ -219,7 +219,8 @@ const sendOnce = async (doc: Document) => {
     Date.now() - outbox.at < OUTBOX_TTL
       ? outbox.text
       : null;
-  const draft = c ? autoText(c, settings, automation.paused) : null;
+  // Autopilot acts only in a visible tab; the user's own Send still goes.
+  const draft = c ? autoText(c, settings, automation.paused, doc.hidden) : null;
   const auto = c && draft && !autoTriedBefore(c, draft) ? draft : null;
   // Pause everything means no messages: a queued panel send is dropped as
   // "not sent", never held back and sent once resumed.
@@ -256,7 +257,7 @@ const sendOnce = async (doc: Document) => {
       autoTried: withTried(x.autoTried, text),
     }));
     // The write awaited: the user may have paused, changed the permission,
-    // switched chats or started typing meanwhile.
+    // switched chats or tabs, or started typing meanwhile.
     const [nowSettings, nowAutomation, nowList] = await Promise.all([
       storage.getSettings(),
       storage.getAutomation(),
@@ -266,7 +267,7 @@ const sendOnce = async (doc: Document) => {
     if (
       !now ||
       now.flags?.length ||
-      autoText(now, nowSettings, nowAutomation.paused) !== text ||
+      autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       tinderMatchId(location.href) !== matchId ||
       c.name !== currentMatchName(doc) ||
       composerValue(doc) !== ""
@@ -276,9 +277,18 @@ const sendOnce = async (doc: Document) => {
     }
   }
 
+  // Autopilot: the button can take a moment to enable; never click it
+  // once the tab went to the background (the user's own Send still goes).
+  const result = await sendIntoComposer(
+    doc,
+    text,
+    asked ? undefined : () => !doc.hidden,
+  );
+  if (!asked && (result === "noComposer" || result === "held")) {
+    await release(); // nothing was sent: a later tick may try again
+    return;
+  }
   // No draft clear: the next sync sees the sent message and drops it.
-  const result = await sendIntoComposer(doc, text);
-  if (!asked && result === "noComposer") await release();
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
     if (asked) await storage.setOutbox(null);
@@ -297,13 +307,15 @@ const sendOnce = async (doc: Document) => {
 
 /**
  * The draft autopilot may type in this chat now, or null: an auto
- * permission, not paused, a chat the user wants autopilot in, nothing risky.
+ * permission, not paused, a visible tab, a chat the user wants autopilot
+ * in, nothing risky.
  * Off-app asks (number, Snapchat, Instagram) are only ever the user's tap.
  */
 export const autoText = (
   c: Conversation,
   settings: Pick<Settings, "actions" | "autoTo">,
   paused: boolean,
+  hidden: boolean,
 ) => {
   // A date or contact ask needs askOut permission, whatever made it.
   const allowed = c.draft?.kind ? "askOut" : actionFor(c);
@@ -312,6 +324,7 @@ export const autoText = (
     allowed &&
     settings.actions[allowed] === "auto" &&
     !paused &&
+    !hidden &&
     !c.excluded &&
     autoTargets(c, settings.autoTo) &&
     safeToAutoSend(c.draft?.text ?? "")

@@ -17,7 +17,7 @@ One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side pa
 Panel: Today · Matches · Chats · Dates · Insights, plus Settings (goal, me, safety, app), a 5-step first run, chat detail and plan date.
 
 1. **Onboarding**: welcome and language, connect Tinder (imports your profile read-only), who you want and deal-breakers, chat style, mode. Taps only. The goal is one tap plus optional words; no counts or deadlines.
-2. **Modes**: Copilot (default) and Autopilot are presets of four actions: swipe (Auto or Off), chat, follow-up and ask out (each Auto, Ask or Off). Editing any action makes it Custom. Autopilot needs a second tap. One **Pause** in the header. Autopilot messages new matches, ongoing chats or both. Automatic drafting, swiping and chat rounds start only in a visible Tinder tab (see Known gaps).
+2. **Modes**: Copilot (default) and Autopilot are presets of four actions: swipe (Auto or Off), chat, follow-up and ask out (each Auto, Ask or Off). Editing any action makes it Custom. Autopilot needs a second tap. One **Pause** in the header. Autopilot messages new matches, ongoing chats or both. Automatic drafting, swiping and chat rounds start only in a visible Tinder tab; auto-sends and swipes check again right before acting, so none lands in a background tab (your own Send taps still go).
 3. **Drafts in your voice**: openers, replies and one follow-up for quiet chats, with three options and a per-draft flavor. Edit, regenerate, or mark "Not like me"; the last 5 rejections and the last 5 edits steer later drafts.
 4. **Photos for openers** (opt-in, off by default): a match's main photo is noted once (places, activities, pets only; notes about the person are dropped). An opener waits at most 8 seconds for a note.
 5. **Draft guard**: drafts that sound like AI, comment on looks, invent photos, push off-app (except the contact you chose to ask for) or use the wrong language are retried once, then dropped.
@@ -47,7 +47,6 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 
 - Auto-sends have no undo or cancel window (#38).
 - Pause may not cancel a queued Send: resuming within 60 seconds can still send it (#36).
-- Visibility is checked only when a step starts, so a step can finish in a background tab; auto-sends are not gated on it (#37).
 - The privacy policy is not yet updated for Cloud and Sync.
 
 ## Decision (2026-11-22)

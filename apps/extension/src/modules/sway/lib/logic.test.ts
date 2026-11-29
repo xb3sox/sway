@@ -13,7 +13,7 @@ import {
   sentRecently,
   withTried,
 } from "./auto-draft";
-import { decideSwipe, swipedToday } from "./engine";
+import { decideSwipe, sameCard, swipeAllowed, swipedToday } from "./engine";
 import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
 import {
   dateReadiness,
@@ -209,6 +209,36 @@ describe("decideSwipe", () => {
     ).toContain("Travel"));
   it("likes by default", () =>
     expect(decideSwipe("hello", [], null).direction).toBe("like"));
+});
+
+describe("swipeAllowed", () => {
+  const actions = {
+    swipe: "auto",
+    chat: "off",
+    followUp: "off",
+    askOut: "off",
+  } as const;
+
+  it("swipes only on Auto, unpaused, in a visible tab", () => {
+    expect(swipeAllowed({ actions }, false, false)).toBe(true);
+    expect(swipeAllowed({ actions }, true, false)).toBe(false);
+    expect(swipeAllowed({ actions }, false, true)).toBe(false);
+    expect(
+      swipeAllowed({ actions: { ...actions, swipe: "off" } }, false, false),
+    ).toBe(false);
+  });
+});
+
+describe("sameCard", () => {
+  it("tells the judged card from the next one", () => {
+    expect(sameCard({ name: "Sara", age: 26 }, { name: "Sara", age: 26 })).toBe(
+      true,
+    );
+    expect(sameCard({ name: "Sara", age: 26 }, { name: "Lina", age: 26 })).toBe(
+      false,
+    );
+    expect(sameCard({ name: "Sara", age: 26 }, {})).toBe(false);
+  });
 });
 
 describe("tinder labels in other languages", () => {
@@ -748,12 +778,21 @@ describe("autopilot never retypes", () => {
       askOut: "off",
     } as const;
     const settings = { actions, autoTo: "both" } as const;
-    expect(autoText(c, settings, false)).toBe("how was your day?");
-    expect(autoText(c, settings, true)).toBeNull();
+    expect(autoText(c, settings, false, false)).toBe("how was your day?");
+    expect(autoText(c, settings, true, false)).toBeNull();
+    // A background Tinder tab: autopilot waits until it is visible again.
+    expect(autoText(c, settings, false, true)).toBeNull();
     expect(
-      autoText(c, { ...settings, actions: { ...actions, chat: "ask" } }, false),
+      autoText(
+        c,
+        { ...settings, actions: { ...actions, chat: "ask" } },
+        false,
+        false,
+      ),
     ).toBeNull();
-    expect(autoText({ ...c, excluded: true }, settings, false)).toBeNull();
+    expect(
+      autoText({ ...c, excluded: true }, settings, false, false),
+    ).toBeNull();
   });
 });
 
