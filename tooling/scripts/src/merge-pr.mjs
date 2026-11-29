@@ -72,23 +72,6 @@ if (view.baseRefName !== "main")
   refuse(`base is ${view.baseRefName}, not main`);
 if (view.mergeable !== "MERGEABLE") refuse(`mergeable=${view.mergeable}`);
 
-// REST lists renames with previous_filename, so a moved policy file still counts.
-const files = gh(
-  "api",
-  "--paginate",
-  `repos/${repo}/pulls/${pr}/files?per_page=100`,
-  "--jq",
-  ".[] | .filename, (.previous_filename // empty)",
-)
-  .split("\n")
-  .filter(Boolean);
-if (files.length >= 100) refuse("100+ files changed; the owner merges it");
-const policy = files.filter((p) => POLICY.test(p));
-if (policy.length && !policyOk)
-  refuse(
-    `changes gate policy files, the owner merges it:\n  ${policy.join("\n  ")}`,
-  );
-
 // Agents post under the owner's login; nobody else's comment counts.
 const owner = repo.split("/")[0];
 const approved = view.comments.some(
@@ -127,21 +110,40 @@ process.on("exit", () => rmSync(lock, { force: true }));
 const mainSha = () =>
   gh("api", `repos/${repo}/branches/main`, "--jq", ".commit.sha");
 const base = mainSha();
-const behind = gh(
-  "api",
-  `repos/${repo}/compare/${base}...${sha}`,
-  "--jq",
-  ".behind_by",
-);
-if (behind !== "0")
-  refuse(`branch is ${behind} commit(s) behind main; merge main first`);
+// The exact pair being merged: captured main vs the approved head. Renames list
+// previous_filename too, so a moved policy file still counts.
+const compare = ghJson("api", `repos/${repo}/compare/${base}...${sha}`);
+if (compare.behind_by !== 0)
+  refuse(
+    `branch is ${compare.behind_by} commit(s) behind main; merge main first`,
+  );
+if (compare.files.length >= 100)
+  refuse("100+ files changed; the owner merges it");
+const policy = compare.files
+  .flatMap((f) => [f.filename, f.previous_filename])
+  .filter((path) => path && POLICY.test(path));
+if (policy.length && !policyOk)
+  refuse(
+    `changes gate policy files, the owner merges it:\n  ${policy.join("\n  ")}`,
+  );
 
 // Required names are commit statuses only (local-ci is posted by pre-push), so a
-// check run can't stand in for one. Latest status per context.
+// check run can't stand in for one. Every page, newest first: the first seen
+// per context is its latest.
 /** @type {Map<string, string>} */
 const statuses = new Map();
-for (const s of ghJson("api", `repos/${repo}/commits/${sha}/status`).statuses)
-  statuses.set(s.context, s.state);
+for (const line of gh(
+  "api",
+  "--paginate",
+  `repos/${repo}/commits/${sha}/statuses?per_page=100`,
+  "--jq",
+  ".[] | [.context, .state] | @json",
+)
+  .split("\n")
+  .filter(Boolean)) {
+  const [context, state] = JSON.parse(line);
+  if (!statuses.has(context)) statuses.set(context, state);
+}
 // Every check run is judged on its own; same-named runs don't hide each other.
 /** @type {{ name: string, state: string, id: number }[]} */
 const checkRuns = gh(
