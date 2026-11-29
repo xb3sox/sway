@@ -7,15 +7,16 @@ import {
   BillingType,
 } from "../types";
 import { FEATURES } from "./features";
-import { PREMIUM_PRICE_IDS } from "./prices";
+import { PREMIUM_PRICE_IDS, RETIRED_PREMIUM_PRICE_IDS } from "./prices";
 import { billingConfigSchema } from "./schema";
 
 import type { BillingConfig } from "./schema";
 
 /*
- * The starter shipped demo price ids from TurboStarter's own Stripe
- * account. YOVLO never sold them (no purchase can reference them), so they
- * are removed outright rather than kept for entitlement lookup.
+ * The starter's web demo price ids belong to TurboStarter's own Stripe
+ * account: YOVLO never sold them, so they are gone. Store products (mobile)
+ * and rotated-out YOVLO prices stay as hidden variants, so anyone who paid
+ * under them keeps Premium; hidden variants are never offered.
  */
 export const config = billingConfigSchema.parse({
   plans: [
@@ -71,6 +72,23 @@ export const config = billingConfigSchema.parse({
           trialDays: 14,
           hidden: true,
         },
+        {
+          id: "core_premium_one_time_flat",
+          cost: 19_900,
+          type: BillingType.FLAT,
+          model: BillingModel.ONE_TIME,
+          hidden: true,
+        },
+
+        /* Rotated-out web prices: still Premium for those paying on them. */
+        ...RETIRED_PREMIUM_PRICE_IDS.map((id) => ({
+          id,
+          cost: 0,
+          type: BillingType.FLAT,
+          model: BillingModel.RECURRING,
+          interval: RecurringInterval.MONTH,
+          hidden: true,
+        })),
       ],
     },
   ],

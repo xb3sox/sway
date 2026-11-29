@@ -9,6 +9,17 @@ export const PREMIUM_PRICE_IDS = {
   year: priceId(process.env.NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID),
 } as const;
 
+/**
+ * Web price ids YOVLO sold before a price change (comma-separated). Kept
+ * hidden so subscribers paying on an old price keep Premium.
+ */
+export const RETIRED_PREMIUM_PRICE_IDS = (
+  process.env.NEXT_PUBLIC_BILLING_PREMIUM_RETIRED_PRICE_IDS ?? ""
+)
+  .split(",")
+  .map((id) => id.trim())
+  .filter(Boolean);
+
 function priceId(value: string | undefined) {
   return value?.trim() || undefined;
 }

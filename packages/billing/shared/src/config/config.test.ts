@@ -54,4 +54,19 @@ describe("YOVLO billing config", () => {
     expect(month).not.toHaveProperty("trialDays");
     expect(year).toMatchObject({ id: "price_y", custom: false });
   });
+
+  it("keeps paid-for hidden ids on Premium, never offered", async () => {
+    vi.stubEnv(
+      "NEXT_PUBLIC_BILLING_PREMIUM_RETIRED_PRICE_IDS",
+      "price_old, price_older",
+    );
+    const { findPlanByVariantId, getFilteredPlans } = await import("../utils");
+    for (const id of ["price_old", "price_older", "core_premium_one_time_flat"])
+      expect(findPlanByVariantId(id).plan?.id).toBe(BillingPlan.PREMIUM);
+    const offered = getFilteredPlans({ hidden: false }).flatMap((plan) =>
+      plan.variants.map((variant) => variant.id),
+    );
+    expect(offered).not.toContain("price_old");
+    expect(offered).not.toContain("core_premium_one_time_flat");
+  });
 });
