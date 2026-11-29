@@ -20,6 +20,11 @@ export class LoginPage {
     await expect(
       this.page.getByRole("heading", { name: "Welcome back! 👋" }),
     ).toBeVisible();
+    // The cookie banner covers the sign-in button: decline it when it shows.
+    await this.page
+      .getByRole("button", { name: "Reject All" })
+      .click({ timeout: 3000 })
+      .catch(() => undefined);
   }
 
   async selectTab(tab: keyof typeof LOGIN_TABS) {
@@ -36,12 +41,13 @@ export class LoginPage {
   }
 
   async waitForDashboard() {
-    await expect(this.page).toHaveURL(/\/dashboard/);
+    // A dev server compiles the dashboard on first visit: allow for it.
+    await expect(this.page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
     await expect(
       this.page
         .getByRole("navigation", { name: "breadcrumb" })
         .getByRole("link", { name: "Home" }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30_000 });
   }
 
   async requestMagicLink(email: string) {
