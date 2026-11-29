@@ -10,11 +10,13 @@ From the repo root (this is the `extension` app of the monorepo):
 pnpm install
 pnpm --filter extension dev                   # dev build with reload; load apps/extension/build/chrome-mv3-dev unpacked
 pnpm --filter extension build:chrome:unpacked # production build (Chrome) in build/chrome-mv3
-pnpm --filter extension build:chrome          # tester zip: build/yovlo-<version>-chrome.zip
-pnpm --filter extension build:edge            # tester zip: build/yovlo-<version>-edge.zip
+pnpm with-env pnpm --filter extension build:chrome  # tester zip: build/yovlo-<version>-chrome.zip
+pnpm with-env pnpm --filter extension build:edge    # tester zip: build/yovlo-<version>-edge.zip
 pnpm --filter extension typecheck  # tsc
 pnpm --filter extension test       # unit tests
 ```
+
+Tester zips need `VITE_PRODUCT_NAME=YOVLO`, `VITE_SITE_URL` (the YOVLO site) and `VITE_POSTHOG_KEY` in the root `.env` (or `apps/extension/.env.local`); the build stops with "Invalid environment variables" without them.
 
 Click the toolbar icon to open the side panel and follow the 5-step first run.
 
