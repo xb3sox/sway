@@ -19,8 +19,10 @@ const rules = [
   // through the environment, not only with `git config`.
   [/core\.hookspath/i, "changing hooks path"],
   [/\bGIT_CONFIG_(PARAMETERS|COUNT|KEY_\d+)=/, "git config via environment"],
-  // The owner merges. Agents open the PR and stop there.
-  [/\bgh\s+pr\s+merge\b/, "merging a pull request"],
+  // Agents merge only through the gate (tooling/scripts/src/merge-pr.mjs),
+  // never directly, and never pass the owner's --policy-ok.
+  [/\bgh\s+pr\s+merge\b/, "merging a pull request outside merge-pr.mjs"],
+  [/merge-pr\.mjs\b[^\n]*--policy-ok/, "--policy-ok is the owner's call"],
   // The REST merge endpoints do the same: PUT .../pulls/<n>/merge and
   // POST .../merges (merges a branch straight into another).
   [
@@ -38,7 +40,7 @@ const rules = [
 const hit = rules.find(([pattern]) => pattern.test(command));
 if (hit) {
   console.error(
-    `BLOCKED by agent-guard: ${hit[1]}. Push a branch, open a PR, and leave the merge to the owner.`,
+    `BLOCKED by agent-guard: ${hit[1]}. Push a branch, open a PR, and merge only with node tooling/scripts/src/merge-pr.mjs <pr>.`,
   );
   process.exit(2);
 }

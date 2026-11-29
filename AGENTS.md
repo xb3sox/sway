@@ -52,10 +52,11 @@ These are the same checks as CI (`.github/workflows/tests.yml`). GitHub Actions 
 
 ## Agent workflow
 
-- Work comes from GitHub issues labeled `agent` (template: `.github/ISSUE_TEMPLATE/agent_task.yml`); run `/next-issue` (`.claude/skills/next-issue/`) to pick and ship one.
+- Plan: GitHub Project "YOVLO" (users/xb3sox/projects/15). Epics are parent issues (label `epic`), tasks are their sub-issues with Priority (P0 → P2), Size and Milestone (🧪 Tester beta → 🏪 Store launch → 💎 Premium → 🌍 More platforms). Label `human` = only the owner can do it; agents skip it.
+- Work comes from GitHub issues labeled `agent` (template: `.github/ISSUE_TEMPLATE/agent_task.yml`); run `/next-issue` (`.claude/skills/next-issue/`) to pick and ship one, `/run-roadmap` to keep several going.
 - One task per branch, in its own git worktree when agents run in parallel.
 - Never push to `main`; lefthook `pre-push` refuses, and `guard` CI turns red if a commit reaches `main` without a merged PR.
-- Agents open the PR; the owner merges. `tooling/scripts/src/agent-guard.mjs` blocks `gh pr merge`, force pushes and hook bypasses for Claude Code.
+- Merge rule (owner's standing authorization, 2026-11-29): agents merge their own PR, only with `node tooling/scripts/src/merge-pr.mjs <pr>`, after Codex approves the exact head commit and the agent posts `codex-review: approve <head sha>` on the PR. The script checks `.gate-checks` (`local-ci`) on that commit, that the branch contains main, and that main did not move. A PR touching gate policy files (the list in `merge-pr.mjs`: workflows, hooks, the guard, the gate, `.claude/`, this file, `CONSTRAINTS.md`) is merged by the owner. `tooling/scripts/src/agent-guard.mjs` blocks direct `gh pr merge`, `--policy-ok`, force pushes and hook bypasses for Claude Code.
 - Review comes from an agent that did not write the code, preferably a different vendor: Claude-authored → `codex review --base origin/main`, and the reverse.
 
 ## Product rules (SWAY / YOVLO)
@@ -174,7 +175,7 @@ A task is finished only when all of these pass and their output is shown, not su
 ## Agent rules
 
 - One task per branch, in its own git worktree when agents run in parallel.
-- Open a PR; a different model reviews it (`codex review --base origin/main`). Merging follows this project's merge rule; if none is written, the user merges.
+- Open a PR; a different model reviews it (`codex review --base origin/main`). Merging follows this project's merge rule (Agent workflow above).
 - No `--no-verify`, no push to `main`, no force push. `agent-guard` blocks these.
 
 <!-- agents-kit:end -->
