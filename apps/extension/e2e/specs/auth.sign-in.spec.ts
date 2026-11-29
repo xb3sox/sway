@@ -12,6 +12,7 @@ test("user can sign in from the options page via the web app", async ({
   optionsPage,
   extensionId,
 }) => {
+  test.slow(); // a dev server compiles the dashboard on first visit
   const options = new OptionsPage(optionsPage, extensionId);
 
   await options.waitForReady();
