@@ -1,3 +1,5 @@
+import { isSpanish } from "./language";
+
 import type { Conversation, Message } from "./storage";
 
 /**
@@ -147,8 +149,13 @@ export const memoryPrompt = (
 ): string => {
   const style = learnStyle(conversations);
   const openers = learnOpeners(conversations);
+  // Arabic by script; Spanish and English told apart, so no other-language
+  // example pulls the draft away from the chat's language.
   const sameLanguage = (text: string) =>
-    !lang || ARABIC.test(text) === (lang === "ar");
+    !lang ||
+    (lang === "ar"
+      ? ARABIC.test(text)
+      : !ARABIC.test(text) && isSpanish(text) === (lang === "es"));
   const examples = style?.examples.filter(sameLanguage) ?? [];
   const winners = openers.winners.filter(sameLanguage);
   const sparks = sparked(conversations).filter(sameLanguage);

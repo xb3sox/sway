@@ -106,6 +106,10 @@ describe("Spanish chats", () => {
     expect(isSpanish("jajaja vale, mañana")).toBe(true);
     expect(isSpanish("hey, how was your weekend?")).toBe(false);
     expect(isSpanish("I love tacos")).toBe(false);
+    // Short greetings alone.
+    expect(isSpanish("hola")).toBe(true);
+    expect(isSpanish("Gracias!")).toBe(true);
+    expect(isSpanish("hola everyone, how are you")).toBe(false);
   });
 
   it("drafts follow the match's Spanish, else the app language", () => {
@@ -116,6 +120,13 @@ describe("Spanish chats", () => {
 });
 
 describe("Spanish drafts", () => {
+  it("reject a clearly English draft for a Spanish chat", () => {
+    const es = { lang: "es" } as const;
+    expect(wrongLanguage("how was your weekend?", es)).toBe(true);
+    expect(wrongLanguage("qué tal tu finde?", es)).toBe(false);
+    expect(wrongLanguage("jaja vale", es)).toBe(false);
+  });
+
   it("tell the model to write only in Spanish, informally", async () => {
     const prompt = await voiceSystem("", { lang: "es" });
     expect(prompt).toContain("This chat is in Spanish. Write ONLY in Spanish");

@@ -188,9 +188,26 @@ const SPANISH_MARK = /[¿¡ñÑ]/;
 const SPANISH_WORD =
   /(?<!\p{L})(hola|qué|cómo|estás|gracias|también|pero|muy|bien|bueno|vale|tú|usted|dónde|cuándo|porque|nada|mucho|gusto|ahora|después|vamos|quiero|tengo|eres|soy|estoy|jaja+|jeje+)(?!\p{L})/giu;
 
-/** Spanish when it has Spanish-only marks or at least two everyday words. */
+/** A short message that is only a Spanish greeting or thanks ("hola", "gracias!"). */
+const SPANISH_SHORT =
+  /^\s*(hola|holaa+|gracias|buenas|buenos días|buenas noches|qué tal|adiós|vale)[\s!.?]*$/iu;
+
+/** Words that mark English (rare in Spanish texting). */
+const ENGLISH_WORD =
+  /(?<!\p{L})(the|you|your|and|what|how|are|is|i'm|that|with|for|this|have|was|going)(?!\p{L})/giu;
+
+/**
+ * Spanish when it has Spanish-only marks, at least two everyday words, or is
+ * just a Spanish greeting.
+ */
 export const isSpanish = (text: string) =>
-  SPANISH_MARK.test(text) || (text.match(SPANISH_WORD)?.length ?? 0) >= 2;
+  SPANISH_MARK.test(text) ||
+  SPANISH_SHORT.test(text) ||
+  (text.match(SPANISH_WORD)?.length ?? 0) >= 2;
+
+/** Clearly English text (two English words and nothing Spanish about it). */
+export const isEnglish = (text: string) =>
+  !isSpanish(text) && (text.match(ENGLISH_WORD)?.length ?? 0) >= 2;
 
 /**
  * The chat's language from the match's recent messages (theirs first,
@@ -259,5 +276,8 @@ export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
 export const wrongLanguage = (text: string, target: ChatLanguage) => {
   if (!text.trim()) return false;
   const share = arabicShare(text);
-  return target.lang === "ar" ? share < 0.5 : !target.arabizi && share > 0.5;
+  if (target.lang === "ar") return share < 0.5;
+  // A Spanish chat: Arabic or clearly English text is the wrong language.
+  if (target.lang === "es") return share > 0.5 || isEnglish(text);
+  return !target.arabizi && share > 0.5;
 };
