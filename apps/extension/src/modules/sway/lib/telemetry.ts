@@ -144,7 +144,12 @@ export const useActivityTracking = () => {
     // One flush at a time: each reads the cursor the previous one advanced,
     // so no entry is counted twice.
     const flush = async () => {
-      const since = await storage.getTrackedAt();
+      const [tracked, optedIn] = await Promise.all([
+        storage.getTrackedAt(),
+        storage.getOptedInAt(),
+      ]);
+      // After the last flush and after opt-in: nothing older is ever sent.
+      const since = Math.max(tracked, optedIn);
       if (newest <= since) return;
       await storage.setTrackedAt(newest);
       for (const row of countSince(activity, since)) {

@@ -360,7 +360,7 @@ const UsageConsent = () => {
         checked={on}
         onCheckedChange={(value) => {
           // Opting in starts counting now: nothing from before is sent.
-          if (value) void storage.setTrackedAt(Date.now());
+          if (value) void storage.setOptedInAt(Date.now());
           void browserStorage.setItem(CONSENT_ITEM, value);
         }}
       />
@@ -376,29 +376,33 @@ const ReportRestriction = () => {
 
   const report = async () => {
     setBusy(true); // one report per tap, even on a double click
-    // Usage stats off: nothing is sent, and the panel says so.
+    // Usage stats off: nothing is sent, the panel says so, and a retry stays.
     setDone((await reportRestriction()) ? "sent" : "off");
+    setBusy(false);
   };
 
-  if (done)
+  if (done === "sent")
     return (
       <p role="status" className="text-muted-foreground text-xs">
-        {t(
-          done === "sent"
-            ? "settings.restrictionDone"
-            : "settings.restrictionOff",
-        )}
+        {t("settings.restrictionDone")}
       </p>
     );
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      className="self-start"
-      disabled={busy}
-      onClick={() => void report()}
-    >
-      <Icons.ShieldAlert /> {t("settings.restriction")}
-    </Button>
+    <>
+      {done === "off" ? (
+        <p role="status" className="text-muted-foreground text-xs">
+          {t("settings.restrictionOff")}
+        </p>
+      ) : null}
+      <Button
+        size="sm"
+        variant="outline"
+        className="self-start"
+        disabled={busy}
+        onClick={() => void report()}
+      >
+        <Icons.ShieldAlert /> {t("settings.restriction")}
+      </Button>
+    </>
   );
 };

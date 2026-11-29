@@ -418,6 +418,8 @@ export const KEYS = {
   activity: "activity",
   /** Newest activity already sent to analytics (counts only, never names). */
   trackedAt: "trackedAt",
+  /** When usage stats were last turned on: nothing older is ever sent. */
+  optedInAt: "optedInAt",
   /** The signed-in user's plan includes SWAY Cloud (checked by the panel). */
   cloudAi: "cloudAi",
   /**
@@ -698,6 +700,8 @@ export const storage = {
   setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
   getTrackedAt: () => get<number>(KEYS.trackedAt, 0),
   setTrackedAt: (at: number) => set(KEYS.trackedAt, at),
+  getOptedInAt: () => get<number>(KEYS.optedInAt, 0),
+  setOptedInAt: (at: number) => set(KEYS.optedInAt, at),
   getKillSwitches: () => getMerged(KEYS.killSwitches, DEFAULT_KILL_SWITCHES),
   /** Writes only on a change, so a check every minute costs no storage event. */
   setKillSwitches: async (flags: KillSwitches) => {
