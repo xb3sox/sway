@@ -166,6 +166,12 @@ export const swipeAllowed = (
   hidden: boolean,
 ) => settings.actions.swipe === "auto" && !paused && !hidden;
 
+/** Same swipe card: name and age match (both unknown counts as the same). */
+export const sameCard = (
+  a: { name?: string; age?: number },
+  b: { name?: string; age?: number },
+) => a.name === b.name && a.age === b.age;
+
 export const startAutoSwipe = async () => {
   if (running) {
     return;
@@ -242,6 +248,11 @@ export const startAutoSwipe = async () => {
 
       // Open the card like a person would: its full text holds the
       // lifestyle and "Looking for" lines the picks need. Close, then swipe.
+      // The card this decision is about (name and age stay the same across
+      // its photos): swipe only while it is still the one on top.
+      const judged = cardIdentity(recsProfileText(document));
+      const onTop = () =>
+        sameCard(judged, cardIdentity(recsProfileText(document)));
       openCard(document);
       await sleep(between(1200, 2400));
       // Look at a photo or two first, as a person does (not every time).
@@ -254,10 +265,8 @@ export const startAutoSwipe = async () => {
       const who = cardIdentity(text || recsProfileText(document));
       closeCard(document);
       await sleep(500 + Math.random() * 500);
-      // The user navigated away while the card was open: never swipe blind.
-      if (!isSwipePage(document)) continue;
-      // The card this decision is about: swipe only while it is still on top.
-      const judged = recsFingerprint(document);
+      // The user navigated away or swiped meanwhile: never swipe blind.
+      if (!isSwipePage(document) || !onTop()) continue;
 
       const decision = decideSwipe(
         text || recsProfileText(document),
@@ -289,7 +298,7 @@ export const startAutoSwipe = async () => {
       if (
         !swipeAllowed(nowSettings, nowAutomation.paused, document.hidden) ||
         !isSwipePage(document) ||
-        recsFingerprint(document) !== judged
+        !onTop()
       )
         continue;
       // A top-fit card gets a Super Like: within the user's daily number,

@@ -13,7 +13,7 @@ import {
   sentRecently,
   withTried,
 } from "./auto-draft";
-import { decideSwipe, swipeAllowed, swipedToday } from "./engine";
+import { decideSwipe, sameCard, swipeAllowed, swipedToday } from "./engine";
 import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
 import {
   dateReadiness,
@@ -226,6 +226,18 @@ describe("swipeAllowed", () => {
     expect(
       swipeAllowed({ actions: { ...actions, swipe: "off" } }, false, false),
     ).toBe(false);
+  });
+});
+
+describe("sameCard", () => {
+  it("tells the judged card from the next one", () => {
+    expect(sameCard({ name: "Sara", age: 26 }, { name: "Sara", age: 26 })).toBe(
+      true,
+    );
+    expect(sameCard({ name: "Sara", age: 26 }, { name: "Lina", age: 26 })).toBe(
+      false,
+    );
+    expect(sameCard({ name: "Sara", age: 26 }, {})).toBe(false);
   });
 });
 
