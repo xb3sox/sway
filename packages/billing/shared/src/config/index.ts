@@ -7,12 +7,16 @@ import {
   BillingType,
 } from "../types";
 import { FEATURES } from "./features";
-import { RETIRED_PREMIUM_VARIANTS } from "./legacy";
 import { PREMIUM_PRICE_IDS } from "./prices";
 import { billingConfigSchema } from "./schema";
 
 import type { BillingConfig } from "./schema";
 
+/*
+ * The starter shipped demo price ids from TurboStarter's own Stripe
+ * account. YOVLO never sold them (no purchase can reference them), so they
+ * are removed outright rather than kept for entitlement lookup.
+ */
 export const config = billingConfigSchema.parse({
   plans: [
     {
@@ -67,9 +71,6 @@ export const config = billingConfigSchema.parse({
           trialDays: 14,
           hidden: true,
         },
-
-        /* Retired ids: entitlement lookup only (see legacy.ts) */
-        ...RETIRED_PREMIUM_VARIANTS,
       ],
     },
   ],
