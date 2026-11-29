@@ -308,6 +308,7 @@ const sendOnce = async (doc: Document) => {
     if (
       !now ||
       // The user tapped Send on this same text meanwhile: theirs to send.
+      now.manual?.includes(text) ||
       (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
       now.flags?.length ||
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
