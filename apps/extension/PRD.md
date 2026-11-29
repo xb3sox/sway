@@ -40,7 +40,7 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 - **AI**: Auto tries only what you set up, in your saved order. Default order: hosted keys (OpenAI, Anthropic, Gemini, Groq, OpenRouter and others), Ollama, Chrome's built-in model, SWAY Cloud. Arabic moves built-in to the end. No AI, no draft.
 - **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up. SWAY Cloud (SWAY's API and its AI provider) is used only for Premium users who turn on "Use YOVLO Cloud for drafts" in Settings (off by default, per account; turning it off stops Cloud calls at once). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `sway_snapshot`; turning it off deletes the copy.
 - **Account** (optional): TurboStarter auth + billing. `SWAY_CLOUD_AI` is a Premium feature checked on the server (`/api/sway`). Dashboard at `/dashboard/sway`.
-- **Kill switches**: flags `sway-automation` and `sway-photo-openers` (applied when the panel opens).
+- **Kill switches**: flags `sway-automation` and `sway-photo-openers`, applied by the background every minute even with the panel closed; the Tinder tab stops on its next tick.
 - **Analytics**: activity counts, onboarding and mode changes only, via `@workspace/analytics-extension`.
 
 ## Known gaps
@@ -48,7 +48,6 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 - Auto-sends have no undo or cancel window (#38).
 - Pause may not cancel a queued Send: resuming within 60 seconds can still send it (#36).
 - Visibility is checked only when a step starts, so a step can finish in a background tab; auto-sends are not gated on it (#37).
-- Kill switches apply only when the panel opens (#39).
 - Match logic assumes female matches ("her" hints, feminine Arabic phrases in `ask.ts`) (#40).
 - The privacy policy is not yet updated for Cloud and Sync.
 

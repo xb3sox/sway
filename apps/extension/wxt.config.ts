@@ -46,7 +46,7 @@ export default defineConfig({
       name: appConfig.name,
       description:
         "Your AI dating companion: triage, drafts and match insights, local-first.",
-      permissions: ["storage", "sidePanel"],
+      permissions: ["storage", "sidePanel", "alarms"],
       host_permissions: hosts,
       // AI the user adds (a hosted provider, their own https endpoint, or a
       // local server: Ollama, LM Studio), asked one site at a time when they
