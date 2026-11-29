@@ -65,6 +65,7 @@ const LOCALES = {
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
     suggested: "Suggested reply",
+    openTinder: "Open Tinder",
   },
   ar: {
     tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
@@ -76,6 +77,7 @@ const LOCALES = {
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
     suggested: "رد مقترح",
+    openTinder: "افتح تيندر",
   },
 } as const;
 
@@ -120,6 +122,9 @@ for (const [locale, l] of Object.entries(LOCALES))
         page.getByRole("radiogroup", { name: l.mode }),
       ).toBeVisible();
       await expectHealthy(page, errors, "today");
+      // A primary button while hovered (its hover color must pass too).
+      await page.getByRole("button", { name: l.openTinder }).hover();
+      await expectNoA11yViolations(page, "today (hover)");
 
       const tab = (name: string) =>
         page.getByRole("button", { name, exact: true }).click();
