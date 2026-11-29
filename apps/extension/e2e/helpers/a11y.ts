@@ -52,3 +52,22 @@ export const watchErrors = (page: Page) => {
   page.on("pageerror", (e) => errors.push(e.message));
   return errors;
 };
+
+/** The theme the panel ships with: the YOVLO orange, in light or dark. */
+export const brandTheme = (mode: "light" | "dark") => ({
+  mode,
+  color: "orange",
+  radius: "medium",
+  font: "sans",
+});
+
+/** The seeded theme is the one applied (mode class and palette). */
+export const expectTheme = async (page: Page, mode: "light" | "dark") => {
+  await expect(page.locator("html")).toHaveClass(
+    new RegExp(String.raw`\b${mode}\b`),
+  );
+  await expect(page.locator("[data-theme]").first()).toHaveAttribute(
+    "data-theme",
+    "orange",
+  );
+};

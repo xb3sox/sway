@@ -1,7 +1,12 @@
 import { expect } from "@playwright/test";
 
 import { test } from "../fixtures/extension";
-import { expectNoA11yViolations, watchErrors } from "../helpers/a11y";
+import {
+  brandTheme,
+  expectNoA11yViolations,
+  expectTheme,
+  watchErrors,
+} from "../helpers/a11y";
 
 import type { Page } from "@playwright/test";
 
@@ -60,7 +65,6 @@ const LOCALES = {
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
     suggested: "Suggested reply",
-    dark: "Dark theme",
   },
   ar: {
     tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
@@ -72,7 +76,6 @@ const LOCALES = {
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
     suggested: "رد مقترح",
-    dark: "الوضع الداكن",
   },
 } as const;
 
@@ -97,24 +100,19 @@ for (const [locale, l] of Object.entries(LOCALES))
       // Side-panel size, as users see it (and as the store captures use).
       await page.setViewportSize({ width: 380, height: 760 });
       await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+      // The shipped theme, set explicitly: a checked-in default may differ.
       await page.evaluate((data) => chrome.storage.local.set(data), {
         ...seed,
         settings: { ...seed.settings, locale },
+        theme: brandTheme(mode),
       });
       await page.reload();
+      await expectTheme(page, mode);
       // Arabic lays the panel out right to left.
       await expect(page.locator("[dir]").first()).toHaveAttribute(
         "dir",
         locale === "ar" ? "rtl" : "ltr",
       );
-
-      // Dark mode through the header toggle (light is the test default).
-      if (mode === "dark") {
-        await page.getByRole("button", { name: l.dark }).click();
-        await expect(page.getByRole("button", { name: l.dark })).toHaveCount(0);
-        // Let the colors finish their transition before axe reads them.
-        await page.waitForTimeout(1000);
-      }
 
       // Today is the first screen.
       await expect(
