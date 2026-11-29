@@ -43,21 +43,21 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "Drafts with your own AI — a local model or your own key. Everything stays on your device."
+      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick."
     },
     "premium": {
       "name": "Premium",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud — no model or key to set up.",
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI.",
       "badge": "Most popular"
     },
     "enterprise": {
       "name": "Premium",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud — no model or key to set up."
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI."
     }
   },
   "feature": {
     "ownAi": "AI drafts with a local model or your own key",
-    "onDevice": "Names, chats and places stay on your device",
+    "onDevice": "Names, chats and places are stored on your device and never synced",
     "sync": "Opt-in sync of goals, dates and activity counts",
     "swayCloudAi": "AI drafts with no setup (YOVLO Cloud)"
   },

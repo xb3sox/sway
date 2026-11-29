@@ -1,19 +1,14 @@
 /**
  * Web price ids for YOVLO Premium, from the billing provider (Stripe test
  * or live). Public: the pricing page needs them to start a checkout.
- * Unset → a placeholder id, so pricing renders but checkout fails loudly.
+ * Unset → `undefined`: the offer shows "Contact us" instead of a checkout
+ * that the provider would reject.
  */
 export const PREMIUM_PRICE_IDS = {
-  month: priceId(
-    process.env.NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID,
-    "yovlo-premium-monthly",
-  ),
-  year: priceId(
-    process.env.NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID,
-    "yovlo-premium-yearly",
-  ),
+  month: priceId(process.env.NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID),
+  year: priceId(process.env.NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID),
 } as const;
 
-function priceId(value: string | undefined, fallback: string) {
-  return value?.trim() || fallback;
+function priceId(value: string | undefined) {
+  return value?.trim() || undefined;
 }

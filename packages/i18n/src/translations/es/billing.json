@@ -43,21 +43,21 @@
   "plan": {
     "free": {
       "name": "Gratis",
-      "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Todo se queda en tu dispositivo."
+      "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Tus datos se guardan en tu dispositivo; los borradores van solo a la IA que elijas."
     },
     "premium": {
       "name": "Premium",
-      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar.",
+      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO.",
       "badge": "Más popular"
     },
     "enterprise": {
       "name": "Premium",
-      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar."
+      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO."
     }
   },
   "feature": {
     "ownAi": "Borradores con IA usando un modelo local o tu propia clave",
-    "onDevice": "Nombres, chats y lugares se quedan en tu dispositivo",
+    "onDevice": "Nombres, chats y lugares se guardan en tu dispositivo y nunca se sincronizan",
     "sync": "Sincronización opcional de metas, citas y conteos de actividad",
     "swayCloudAi": "Borradores con IA sin configuración (YOVLO Cloud)"
   },

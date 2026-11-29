@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BillingPlan, BillingType } from "../types";
+import { BillingModel, BillingPlan, BillingType } from "../types";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -30,6 +30,7 @@ describe("YOVLO billing config", () => {
     for (const plan of config.plans)
       for (const variant of plan.variants) {
         expect(variant.type).toBe(BillingType.FLAT);
+        expect(variant.model).toBe(BillingModel.RECURRING);
         expect("interval" in variant && variant.interval).toMatch(
           /^(month|year)$/,
         );
@@ -44,9 +45,12 @@ describe("YOVLO billing config", () => {
     expect(ids).toEqual(expect.arrayContaining(["price_m", "price_y"]));
   });
 
-  it("falls back to placeholder ids when env is unset", async () => {
+  it("shows Contact us, not a checkout, when a price id is unset", async () => {
     vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "");
-    const { PREMIUM_PRICE_IDS } = await import("./prices");
-    expect(PREMIUM_PRICE_IDS.month).toBe("yovlo-premium-monthly");
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");
+    const { config } = await import(".");
+    const [month, year] = config.plans[1]?.variants ?? [];
+    expect(month).toMatchObject({ custom: true, href: "/contact" });
+    expect(year).toMatchObject({ id: "price_y", custom: false });
   });
 });

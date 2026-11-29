@@ -44,22 +44,8 @@ export const config = billingConfigSchema.parse({
       features: Object.values(FEATURES[BillingPlan.PREMIUM]),
       variants: [
         /* WEB: price ids from env (see prices.ts) */
-        {
-          id: PREMIUM_PRICE_IDS.month,
-          cost: 1_900,
-          type: BillingType.FLAT,
-          model: BillingModel.RECURRING,
-          interval: RecurringInterval.MONTH,
-          trialDays: 7,
-        },
-        {
-          id: PREMIUM_PRICE_IDS.year,
-          cost: 8_900,
-          type: BillingType.FLAT,
-          model: BillingModel.RECURRING,
-          interval: RecurringInterval.YEAR,
-          trialDays: 14,
-        },
+        webVariant(RecurringInterval.MONTH, PREMIUM_PRICE_IDS.month, 1_900, 7),
+        webVariant(RecurringInterval.YEAR, PREMIUM_PRICE_IDS.year, 8_900, 14),
 
         /* MOBILE: store product ids */
         {
@@ -84,6 +70,26 @@ export const config = billingConfigSchema.parse({
     },
   ],
 }) satisfies BillingConfig;
+
+/** A Premium web offer: checkout with its price id, or "Contact us" if unset. */
+function webVariant(
+  interval: RecurringInterval,
+  id: string | undefined,
+  cost: number,
+  trialDays: number,
+) {
+  const base = { model: BillingModel.RECURRING, interval, trialDays };
+  return id
+    ? { ...base, id, cost, type: BillingType.FLAT }
+    : {
+        ...base,
+        id: `premium-${interval}-unpriced`,
+        type: BillingType.FLAT,
+        custom: true as const,
+        label: "common:contactUs",
+        href: "/contact",
+      };
+}
 
 export * from "./features";
 export * from "./schema";
