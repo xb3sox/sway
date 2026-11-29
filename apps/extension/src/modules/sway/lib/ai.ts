@@ -264,7 +264,8 @@ const INTENT = {
   open: "open to see where it goes",
 } as const;
 
-const voiceSystem = async (
+/** The draft system prompt: voice, language and safety rules. */
+export const voiceSystem = async (
   extra: string,
   language: ChatLanguage,
   /** A flavor for this draft only (the chat screen's quick switch). */
@@ -282,6 +283,7 @@ const voiceSystem = async (
     storage.getStats(),
   ]);
   const arabic = language.lang === "ar";
+  const spanish = language.lang === "es";
   const flavor = flavorFor ?? flavorOf(tone);
   const favorite = stats.angles.indexOf(Math.max(...stats.angles));
 
@@ -294,11 +296,13 @@ const voiceSystem = async (
     // Anti-slop: what makes a draft read like AI instead of a real text.
     arabic
       ? arabicRules(language.dialect ?? "msa")
-      : `Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.${
-          language.arabizi
-            ? " They mix in Arabic written in Latin letters (Arabizi): you may do the same, lightly."
-            : ""
-        }`,
+      : spanish
+        ? "This chat is in Spanish. Write ONLY in Spanish, the way people text: short (under 25 words), casual, tú (never usted), lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. No English words."
+        : `Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.${
+            language.arabizi
+              ? " They mix in Arabic written in Latin letters (Arabizi): you may do the same, lightly."
+              : ""
+          }`,
     profile
       ? // Bio stays out: small models quote it verbatim into openers.
         `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
@@ -533,7 +537,9 @@ export const draftFor = async (
           : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\nTheir last message: "${lastTheirs}"\nDraft the user's next message${
               language.lang === "ar"
                 ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
-                : ""
+                : language.lang === "es"
+                  ? ", in Spanish,"
+                  : ""
             } as a direct answer to that. ${
               contact
                 ? `In it, ask for their ${WAY_NAME[contact]}.`
@@ -611,7 +617,7 @@ const insightSystem = (locale: Settings["locale"]) =>
     "Return ONLY one JSON object, no other text, with keys:",
     "summary (1-2 sentences about who they are), interests (array of concrete interests they mentioned), vibe (2-4 words about their energy), dateIdeas (2-3 simple date ideas that fit them), redFlags (array: scam patterns, inconsistency, pushiness; [] if none).",
     "Use only facts from the messages, never invent. With few messages, keep it short and leave arrays empty.",
-    `Write the values in ${locale === "ar" ? "Arabic" : "English"}.`,
+    `Write the values in ${{ ar: "Arabic", es: "Spanish", en: "English" }[locale]}.`,
   ].join("\n");
 
 const toInsight = (raw: string, messages: number): Insight | null => {

@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { isSlop } from "./ai";
-import { detectDialect, detectLanguage, wrongLanguage } from "./language";
+import { isSlop, voiceSystem } from "./ai";
+import { toLocale } from "./i18n";
+
+// i18n.ts needs only RtlLocales from the (JSX) i18n package.
+vi.mock("@workspace/i18n", () => ({ RtlLocales: new Set(["ar"]) }));
+import {
+  detectDialect,
+  detectLanguage,
+  isSpanish,
+  wrongLanguage,
+} from "./language";
 
 describe("detectDialect", () => {
   it("names the dialect from its own words", () => {
@@ -87,5 +96,41 @@ describe("isSlop (Arabic)", () => {
     expect(isSlop("هههه زين، وش الخطة للويكند؟")).toBe(false);
     expect(isSlop("يا حلو هالجو اليوم")).toBe(false);
     expect(isSlop("هلا يا وسيم، كيف يومك؟")).toBe(false);
+  });
+});
+
+describe("Spanish chats", () => {
+  it("are detected from Spanish marks or everyday words", () => {
+    expect(isSpanish("¿qué tal tu finde?")).toBe(true);
+    expect(isSpanish("hola, muy bien y tú")).toBe(true);
+    expect(isSpanish("jajaja vale, mañana")).toBe(true);
+    expect(isSpanish("hey, how was your weekend?")).toBe(false);
+    expect(isSpanish("I love tacos")).toBe(false);
+  });
+
+  it("drafts follow the match's Spanish, else the app language", () => {
+    expect(detectLanguage(["hola! cómo estás?"]).lang).toBe("es");
+    expect(detectLanguage(["hey there, how are you?"]).lang).toBe("en");
+    expect(detectLanguage([], [], "es").lang).toBe("es");
+  });
+});
+
+describe("Spanish drafts", () => {
+  it("tell the model to write only in Spanish, informally", async () => {
+    const prompt = await voiceSystem("", { lang: "es" });
+    expect(prompt).toContain("This chat is in Spanish. Write ONLY in Spanish");
+    expect(prompt).toContain("tú (never usted)");
+    expect(await voiceSystem("", { lang: "en" })).not.toContain(
+      "Write ONLY in Spanish",
+    );
+  });
+});
+
+describe("app locale", () => {
+  it("maps i18n languages to the three panel languages", () => {
+    expect(toLocale("es")).toBe("es");
+    expect(toLocale("es-MX")).toBe("es");
+    expect(toLocale("ar")).toBe("ar");
+    expect(toLocale("fr")).toBe("en");
   });
 });

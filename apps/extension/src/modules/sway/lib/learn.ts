@@ -143,7 +143,7 @@ export const sparked = (conversations: Conversation[], max = 3): string[] =>
  * Arabic draft into English, and the other way round. */
 export const memoryPrompt = (
   conversations: Conversation[],
-  lang?: "ar" | "en",
+  lang?: "ar" | "en" | "es",
 ): string => {
   const style = learnStyle(conversations);
   const openers = learnOpeners(conversations);

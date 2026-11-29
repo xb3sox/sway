@@ -13,7 +13,7 @@ export type Dialect =
   | "msa";
 
 export interface ChatLanguage {
-  lang: "ar" | "en";
+  lang: "ar" | "en" | "es";
   /** Arabic only. */
   dialect?: Dialect;
   /** Arabic written in Latin letters ("kifak", "3amel eh"). */
@@ -183,6 +183,15 @@ export const detectDialect = (text: string): Dialect => {
   return best;
 };
 
+/** Spanish punctuation and letters, or everyday Spanish words. */
+const SPANISH_MARK = /[¿¡ñÑ]/;
+const SPANISH_WORD =
+  /(?<!\p{L})(hola|qué|cómo|estás|gracias|también|pero|muy|bien|bueno|vale|tú|usted|dónde|cuándo|porque|nada|mucho|gusto|ahora|después|vamos|quiero|tengo|eres|soy|estoy|jaja+|jeje+)(?!\p{L})/giu;
+
+/** Spanish when it has Spanish-only marks or at least two everyday words. */
+export const isSpanish = (text: string) =>
+  SPANISH_MARK.test(text) || (text.match(SPANISH_WORD)?.length ?? 0) >= 2;
+
 /**
  * The chat's language from the match's recent messages (theirs first,
  * then the user's): Arabic when most letters are Arabic.
@@ -190,7 +199,7 @@ export const detectDialect = (text: string): Dialect => {
 export const detectLanguage = (
   theirs: string[],
   mine: string[] = [],
-  fallback: "ar" | "en" = "en",
+  fallback: ChatLanguage["lang"] = "en",
 ): ChatLanguage => {
   const source = theirs.length ? theirs : mine;
   const text = source.slice(-10).join("\n");
@@ -198,6 +207,7 @@ export const detectLanguage = (
   if (arabicShare(text) >= 0.5)
     return { lang: "ar", dialect: detectDialect(text) };
   if (ARABIZI.test(text)) return { lang: "en", arabizi: true };
+  if (isSpanish(text)) return { lang: "es" };
   return { lang: "en" };
 };
 
