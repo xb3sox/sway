@@ -358,11 +358,14 @@ const UsageConsent = () => {
         label={t("settings.usage")}
         desc={t("settings.usageDesc")}
         checked={on}
-        onCheckedChange={(value) => {
-          // Opting in starts counting now: nothing from before is sent.
-          if (value) void storage.setOptedInAt(Date.now());
-          void browserStorage.setItem(CONSENT_ITEM, value);
-        }}
+        onCheckedChange={(value) =>
+          void (async () => {
+            // Opting in starts counting now: the cutoff is saved before the
+            // switch, so a flush that sees consent also sees the cutoff.
+            if (value) await storage.setOptedInAt(Date.now());
+            await browserStorage.setItem(CONSENT_ITEM, value);
+          })()
+        }
       />
     </Card>
   );

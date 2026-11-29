@@ -47,7 +47,7 @@ GROUP BY person_id, week
 ORDER BY week DESC, confirmed_dates DESC
 ```
 
-- **North star:** `confirmed_dates` per active tester per week. A tester is active in a week if they sent any `sway_*` event that week.
+- **North star:** `confirmed_dates` per active tester per week. A tester is active in a week if they have any `sway_*` event other than `sway_activity` that week (`sway_activity` batches counts when the panel opens, so it can land in a later week).
 - **Drafts sent as-is:** `sent_as_is / drafts_sent` (the tester's own messages, `as = 'own'`, are left out).
 - **"Not like me" rate:** `not_like_me / drafts_sent`.
 - **Pause and Autopilot-off rate:** `pauses` and `autopilot_off` per active tester.

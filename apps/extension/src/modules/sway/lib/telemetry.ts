@@ -144,6 +144,14 @@ export const useActivityTracking = () => {
     // One flush at a time: each reads the cursor the previous one advanced,
     // so no entry is counted twice.
     const flush = async () => {
+      // Usage stats off: skip this batch for good (it is never sent later).
+      if (!(await hasUsageConsent())) {
+        await storage.setTrackedAt(
+          Math.max(newest, await storage.getTrackedAt()),
+        );
+        return;
+      }
+      // Read after consent: opting in saves the cutoff before the switch.
       const [tracked, optedIn] = await Promise.all([
         storage.getTrackedAt(),
         storage.getOptedInAt(),
