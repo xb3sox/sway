@@ -108,7 +108,7 @@ export interface Settings {
   styleNotes: string;
   /** How the user likes to take a chat further; SWAY suggests per match. */
   askWay: AskWay;
-  /** The user's own handles, offered when asking for hers (optional). */
+  /** The user's own handles, offered when asking for theirs (optional). */
   handles: { snapchat: string; instagram: string };
   boundaries: string[];
   /** First-run setup finished. */

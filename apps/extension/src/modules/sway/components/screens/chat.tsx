@@ -671,7 +671,7 @@ const WAY_ICON = {
 
 /**
  * Date, number, Snapchat or Instagram: people differ, so the user picks.
- * SWAY marks the way that suits this match (her hints, what worked for the
+ * SWAY marks the way that suits this match (their hints, what worked for the
  * user) and drafts the ask in the user's voice; a date opens the planner.
  */
 const TakeItFurther = ({

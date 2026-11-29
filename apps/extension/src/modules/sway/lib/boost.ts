@@ -9,7 +9,7 @@ import type { Conversation } from "./storage";
 
 const HOUR = 3_600_000;
 const WINDOW = 90 * 24 * HOUR;
-/** Below this many of her messages, the usual peak still leads. */
+/** Below this many of their messages, the usual peak still leads. */
 export const BOOST_LEARNED = 20;
 
 /** Usual peak: evenings, Sunday strongest, Friday/Saturday nights out. */

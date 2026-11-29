@@ -146,7 +146,7 @@ export const TRIAGE_ORDER: TriageCategory[] = [
 ];
 
 /** Recomputes flags (any inbound message: a scam ask stays flagged) + triage. */
-/** The off-app flag each contact ask is about; her answer to it isn't a scam. */
+/** The off-app flag each contact ask is about; their answer to it isn't a scam. */
 export const WAY_FLAG = {
   number: "phone",
   snapchat: "snapchat",
@@ -163,8 +163,8 @@ export const withTriage = (
     : conversation.preview
       ? [conversation.preview]
       : [];
-  // The user asked for her Snapchat / number: her sending it is the answer.
-  // Only her first reply carrying it is exempt; anything after is judged.
+  // The user asked for their Snapchat / number: them sending it is the answer.
+  // Only their first reply carrying it is exempt; anything after is judged.
   const ask = conversation.askedFor;
   const code = ask && ask.way !== "date" ? WAY_FLAG[ask.way] : null;
   const answer =

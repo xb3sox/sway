@@ -96,7 +96,7 @@ export const autoDraftTick = async () => {
 
   const fresh = await storage.getConversations();
   for (const c of fresh.filter((x) => needsDraft(x, actions))) {
-    // Asking out: the way that suits this match (her hints, what worked).
+    // Asking out: the way that suits this match (their hints, what worked).
     const { text, kind } = await draftFor(
       c,
       actionFor(c) === "askOut" ? bestWay(c, fresh, askWay).way : "auto",
