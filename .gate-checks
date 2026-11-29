@@ -1,4 +1,4 @@
 # Checks that must be green on a PR's head commit before merge-pr.mjs merges it.
-# One name per line: a commit status context or a check run name.
+# One commit status context per line (check runs cannot satisfy these).
 # local-ci: posted by lefthook pre-push after format, lint, typecheck and test pass.
 local-ci
