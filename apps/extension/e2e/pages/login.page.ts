@@ -17,14 +17,19 @@ export class LoginPage {
   }
 
   async waitForReady() {
+    // Both sign-in flows call this first. The cookie banner can mount late
+    // and cover the sign-in button: decline it whenever it shows up.
+    await this.page.addLocatorHandler(
+      this.page.getByRole("button", { name: "Reject All" }),
+      async (reject) => {
+        await reject.click();
+      },
+    );
     await expect(
       this.page.getByRole("heading", { name: "Welcome back! 👋" }),
     ).toBeVisible();
-    // The cookie banner covers the sign-in button: decline it when it shows.
-    await this.page
-      .getByRole("button", { name: "Reject All" })
-      .click({ timeout: 3000 })
-      .catch(() => undefined);
+    // Until the form hydrates, a submit is a plain GET that never signs in.
+    await this.page.waitForLoadState("networkidle");
   }
 
   async selectTab(tab: keyof typeof LOGIN_TABS) {

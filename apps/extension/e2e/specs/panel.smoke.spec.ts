@@ -93,11 +93,9 @@ test("every panel screen opens with seeded data", async ({
   // A chat: the thread and YOVLO's draft.
   await page.getByText("Lea").first().click();
   await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
-  await expect(
-    page.locator("textarea", {
-      hasText: "Coffee sounds perfect, any favorite spot?",
-    }),
-  ).toHaveCount(1);
+  const draft = page.getByRole("textbox", { name: "Suggested reply" });
+  await expect(draft).toBeVisible();
+  await expect(draft).toHaveValue("Coffee sounds perfect, any favorite spot?");
   await expectHealthy(page, errors);
 
   // Plan a date, from the chat's Ask out.
