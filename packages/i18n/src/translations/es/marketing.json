@@ -1,13 +1,13 @@
 {
   "home": {
     "seo": {
-      "title": "YOVLO - lanza tu SaaS más rápido con un kit de inicio full-stack",
-      "description": "Your personal AI dating companion. Profile coaching, conversation intelligence, and a clear next step toward real dates."
+      "title": "YOVLO — Citas, con mejor rumbo.",
+      "description": "Tu compañero personal de citas con IA. Consejos para tu perfil, inteligencia en las conversaciones y un siguiente paso claro hacia citas reales."
     }
   },
   "product": {
-    "title": "Esta podría ser tu propia startup de 1 millón de dólares",
-    "description": "Una aplicación YOVLO totalmente personalizable. Sustituye tu contenido y lanza tu producto más rápido que nunca.",
+    "title": "Tu vida amorosa, con mejor rumbo",
+    "description": "YOVLO es un compañero personal de citas con IA. Aprende tu estilo, organiza tus matches y lleva las conversaciones hacia citas reales, con tu control en cada paso.",
     "mobile": {
       "ios": {
         "title": "App para iOS",
