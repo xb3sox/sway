@@ -244,12 +244,27 @@ const sendOnce = async (doc: Document) => {
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) {
-    await storage.setOutbox({ ...outbox, tried: true });
-    // A Pause since the read above (even one already resumed): nothing typed
-    // yet, so it stays not sent.
-    const { paused, pausedAt } = await storage.getAutomation();
+    const claimed = { ...outbox, tried: true };
+    await storage.setOutbox(claimed);
+    // The write awaited: the user may have paused (even paused and resumed),
+    // sent something newer, switched chats or started typing meanwhile.
+    const [{ paused, pausedAt }, current] = await Promise.all([
+      storage.getAutomation(),
+      storage.getOutbox(),
+    ]);
+    if (current?.matchId !== outbox.matchId || current.at !== outbox.at) {
+      return; // a newer Send replaced it: never overwrite that one
+    }
     if (paused || (pausedAt ?? 0) >= outbox.at) {
-      await storage.setOutbox({ ...outbox, tried: true, failed: true });
+      await storage.setOutbox({ ...claimed, failed: true }); // nothing typed
+      return;
+    }
+    if (
+      tinderMatchId(location.href) !== matchId ||
+      c.name !== currentMatchName(doc) ||
+      composerValue(doc) !== ""
+    ) {
+      await storage.setOutbox(outbox); // nothing typed: a later tick tries
       return;
     }
   }
