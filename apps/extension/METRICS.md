@@ -42,6 +42,7 @@ SELECT
   countIf(event = 'sway_restriction_reported') AS restrictions
 FROM events
 WHERE event LIKE 'sway_%'
+  AND event != 'sway_activity'
   AND timestamp >= now() - INTERVAL 8 WEEK
 GROUP BY person_id, week
 ORDER BY week DESC, confirmed_dates DESC
