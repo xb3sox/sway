@@ -201,7 +201,7 @@ export const memoryPrompt = (
 };
 
 const HOUR = 3_600_000;
-/** Her reply must be this fresh, and have come this fast, to ask her out. */
+/** Their reply must be this fresh, and have come this fast, to ask them out. */
 const FRESH = 48 * HOUR;
 
 const timeOf = (m?: Message) => (m?.sentAt ? Date.parse(m.sentAt) : Number.NaN);
@@ -218,9 +218,9 @@ export type DateReadiness =
   | "lowEnergy";
 
 /**
- * Momentum, not message count: she answered the user's last message,
+ * Momentum, not message count: the match answered the user's last message,
  * recently and without a long gap, the chat isn't carried by the user
- * alone, and her replies still have energy. Unknown times never block.
+ * alone, and their replies still have energy. Unknown times never block.
  */
 export const dateReadiness = (
   c: Conversation,
@@ -234,14 +234,14 @@ export const dateReadiness = (
   const last = messages.at(-1)!;
   if (last.role === "me") return "waiting";
 
-  // Her last reply is old, or came long after the user's message before it.
+  // Their last reply is old, or came long after the user's message before it.
   const replyAt = timeOf(last);
   const before = messages.findLast(
     (m, i) => m.role === "me" && i < messages.length - 1,
   );
   if (now - replyAt > FRESH || replyAt - timeOf(before) > FRESH) return "slow";
 
-  // The user carried it: 3+ messages in a row unanswered, or twice her share.
+  // The user carried it: 3+ messages in a row unanswered, or twice their share.
   const recent = messages.slice(-10);
   let run = 0;
   let longest = 0;
@@ -252,7 +252,7 @@ export const dateReadiness = (
   const mine = recent.filter((m) => m.role === "me").length;
   if (longest >= 3 || mine > 2 * (recent.length - mine)) return "oneSided";
 
-  // Fading: her last two replies are one-word answers with no question back.
+  // Fading: their last two replies are one-word answers with no question back.
   const lastTwo = theirs.slice(-2);
   if (lastTwo.every((m) => words(m.content) <= 2 && !m.content.includes("?")))
     return "lowEnergy";

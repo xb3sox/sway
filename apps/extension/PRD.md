@@ -47,7 +47,6 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 
 - Auto-sends have no undo or cancel window (#38).
 - Pause may not cancel a queued Send: resuming within 60 seconds can still send it (#36).
-- Match logic assumes female matches ("her" hints, feminine Arabic phrases in `ask.ts`) (#40).
 - The privacy policy is not yet updated for Cloud and Sync.
 
 ## Decision (2026-11-22)

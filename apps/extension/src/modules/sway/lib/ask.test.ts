@@ -25,7 +25,7 @@ const asked = (way: "date" | "number" | "snapchat" | "instagram") => ({
 });
 
 describe("bestWay", () => {
-  it("follows her hint first", () => {
+  it("follows the match's hint first", () => {
     const c = chat("1", ["i'm more on snap tbh"]);
     expect(bestWay(c, [c], "date")).toEqual({
       way: "snapchat",
@@ -33,7 +33,7 @@ describe("bestWay", () => {
     });
   });
 
-  it("skips the date when she isn't ready to meet", () => {
+  it("skips the date when the match isn't ready to meet", () => {
     const c = chat("1", ["let's get to know each other first"]);
     expect(bestWay(c, [c], "date")).toEqual({
       way: "snapchat",
@@ -57,6 +57,57 @@ describe("bestWay", () => {
     });
   });
 
+  // Any gender of match: masculine, feminine and neutral Arabic forms.
+  it.each([
+    ["مو جاهز اقابل احد الحين"],
+    ["مو جاهزة للقاء"],
+    ["مب مستعد"],
+    ["مش مستعدة نطلع الحين"],
+    ["ماني جاهز"],
+    ["مو جاهزة الحين"],
+    ["مب جاهز لسه"],
+    ["مو جاهزة إني أقابلك"],
+    ["مو جاهزة أشوفك"],
+    ["مش مستعد اننا نشوف بعض"],
+    ["مو جاهزة للخروج معك"],
+    ["خلينا نتعرف على بعض اول"],
+  ])("reads %s as not ready to meet", (text) => {
+    const c = chat("1", [text]);
+    expect(bestWay(c, [c], "date")).toEqual({
+      way: "snapchat",
+      why: "hesitant",
+    });
+  });
+
+  it("reads 'not ready' in an earlier message", () => {
+    const c = chat("1", ["مو جاهزة", "هههه اوكي"]);
+    expect(bestWay(c, [c], "date").why).toBe("hesitant");
+  });
+
+  it.each([["ارسل رقمك"], ["كلمني واتس"]])(
+    "reads %s as asking for the number",
+    (text) => {
+      const c = chat("1", [text]);
+      expect(bestWay(c, [c], "date")).toEqual({
+        way: "number",
+        why: "mentioned",
+      });
+    },
+  );
+
+  it.each([
+    ["خلينا نتعرف على بعض على القهوة بكرة"],
+    ["راسليني هنا"],
+    ["راسلني هنا"],
+    ["اتصل علي أخوي امس"],
+    ["اتصلي عليه وشوفي"],
+    ["لا تتصلي علي"],
+    ["مش ممكن تتصل علي"],
+  ])("keeps the date for %s", (text) => {
+    const c = chat("1", [text]);
+    expect(bestWay(c, [c], "date")).toEqual({ way: "date", why: "default" });
+  });
+
   it("keeps the user's own choice without data", () => {
     const c = chat("1", ["haha that's fun"]);
     expect(bestWay(c, [c], "instagram")).toEqual({
@@ -75,7 +126,7 @@ describe("withTriage after an ask", () => {
     ).toBeUndefined();
   });
 
-  it("judges her later messages again", () => {
+  it("judges their later messages again", () => {
     const c = chat(
       "1",
       ["add me on snap @sara.k", "also add my other snap @promo_deals"],
