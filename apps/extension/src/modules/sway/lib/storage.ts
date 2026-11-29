@@ -49,6 +49,33 @@ export const withoutAuto = (actions: Actions): Actions => ({
 export const hasAuto = (actions: Actions) =>
   Object.values(actions).some((level) => level === "auto");
 
+/** Remote kill switches; `true` = allowed (the default). */
+export interface KillSwitches {
+  automation: boolean;
+  photos: boolean;
+}
+
+export const DEFAULT_KILL_SWITCHES: KillSwitches = {
+  automation: true,
+  photos: true,
+};
+
+/**
+ * What a switched-off flag changes in the settings, or null when nothing
+ * does. Automation off: nothing runs on its own ("auto" becomes "ask").
+ */
+export const killSwitchPatch = (
+  settings: Pick<Settings, "actions" | "usePhotos">,
+  flags: KillSwitches,
+): Partial<Settings> | null => {
+  const patch: Partial<Settings> = {
+    ...(!flags.automation &&
+      hasAuto(settings.actions) && { actions: withoutAuto(settings.actions) }),
+    ...(!flags.photos && settings.usePhotos && { usePhotos: false }),
+  };
+  return Object.keys(patch).length ? patch : null;
+};
+
 /** The preset these actions match, or "custom". */
 export const modeOf = (actions: Actions): Mode | "custom" =>
   (Object.keys(MODES) as Mode[]).find((m) =>
@@ -393,6 +420,11 @@ export const KEYS = {
    * Its own key (not in settings) so no stale settings write can restore it.
    */
   cloudConsent: "cloudConsent",
+  /**
+   * Remote flags as last read by the background. Applied on every settings
+   * read, so the Tinder tab stops on its next tick, panel open or not.
+   */
+  killSwitches: "killSwitches",
 } as const;
 
 export interface Outbox {
@@ -411,7 +443,15 @@ export interface Opening {
 }
 
 export const storage = {
+  /** The saved settings with the kill switches applied (what automation obeys). */
   getSettings: async () => {
+    const [settings, flags] = await Promise.all([
+      storage.getSavedSettings(),
+      storage.getKillSwitches(),
+    ]);
+    return { ...settings, ...killSwitchPatch(settings, flags) };
+  },
+  getSavedSettings: async () => {
     const stored = await getMerged(KEYS.settings, DEFAULT_SETTINGS);
     // 0.4 kept one OpenAI-compatible key: give it its own provider slot.
     const moved = migrateLegacyKey(stored, stored.providers);
@@ -641,6 +681,12 @@ export const storage = {
   setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
   getTrackedAt: () => get<number>(KEYS.trackedAt, 0),
   setTrackedAt: (at: number) => set(KEYS.trackedAt, at),
+  getKillSwitches: () => getMerged(KEYS.killSwitches, DEFAULT_KILL_SWITCHES),
+  /** Writes only on a change, so a check every minute costs no storage event. */
+  setKillSwitches: async (flags: KillSwitches) => {
+    if (!same(await storage.getKillSwitches(), flags))
+      await set(KEYS.killSwitches, flags);
+  },
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
   setAutomation: (patch: Partial<AutomationState>) =>
     merge(KEYS.automation, patch, DEFAULT_AUTOMATION),

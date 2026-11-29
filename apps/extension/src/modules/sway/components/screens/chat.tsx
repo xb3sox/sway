@@ -292,13 +292,14 @@ const Thread = ({ c }: { c: Conversation }) => {
 };
 
 /** SWAY's next message: edit, redo, reject, or send. */
-/** After Send: sending, then sent or not sent (icon + text). */
+/** After Send: sending, then sent, may have sent, or not sent (icon + text). */
 const SendState = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const outbox = useOutbox();
   const status = sendStatus(outbox, useActivity(), c);
   const [, tick] = useState(0);
-  // Re-check while sending, so an expired send turns into "not sent".
+  // Re-check while sending, so an expired send turns into "not sent" or
+  // "may have sent".
   useEffect(() => {
     if (status !== "sending") return;
     const id = setInterval(() => tick((n) => n + 1), 5000);
@@ -325,19 +326,10 @@ const SendState = ({ c }: { c: Conversation }) => {
         <Icons.CircleAlert className="size-3.5" />
       )}
       {t(`chat.status.${status}`)}
-      {/* Retry is the user's tap only; the tinder tab first checks the
-          message didn't land after all, so it never sends twice. */}
-      {/* Submitted but never seen in the thread: it may have landed, so no
-          one-tap resend, only a pointer to check Tinder first. */}
-      {status === "failed" &&
-      outbox?.matchId === c.matchId &&
-      outbox.tried &&
-      !outbox.failed ? (
-        <span className="text-muted-foreground">{t("chat.checkTinder")}</span>
-      ) : null}
-      {status === "failed" &&
-      outbox?.matchId === c.matchId &&
-      (outbox.failed || !outbox.tried) ? (
+      {/* Retry is the user's tap only, and only when nothing was submitted
+          (or Tinder refused it): an unsure send may have landed, so it gets
+          no one-tap resend, only the pointer to check Tinder first. */}
+      {status === "failed" && outbox?.matchId === c.matchId ? (
         <Button
           size="sm"
           variant="outline"
@@ -679,7 +671,7 @@ const WAY_ICON = {
 
 /**
  * Date, number, Snapchat or Instagram: people differ, so the user picks.
- * SWAY marks the way that suits this match (her hints, what worked for the
+ * SWAY marks the way that suits this match (their hints, what worked for the
  * user) and drafts the ask in the user's voice; a date opens the planner.
  */
 const TakeItFurther = ({

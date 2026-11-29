@@ -25,7 +25,7 @@ Panel: Today · Matches · Chats · Dates · Insights, plus Settings (goal, me, 
 7. **Needs you**: Today lists up to 3 chats by next move: confirm a date, send a ready reply, ask out, reply, revive.
 8. **Dates**: warm chats get an ask-out draft. The ask can be a date, your number, Snapchat or Instagram (your own handles). Plan a date writes the invitation. A yes surfaces **Confirm date**; confirmed dates count in Insights.
 9. **Safety**: flags their messages for phone numbers, off-app pushes (WhatsApp, Telegram, Snapchat, Instagram), money, crypto, investment, pressure and links, in English and Arabic. Flagged chats sort first, get no auto-sends, and can be marked safe.
-10. **Sending**: your Send taps go through an outbox to the Tinder tab; Autopilot sends ready drafts directly in the open chat. One send per chat per 10 minutes; logged once Tinder shows it (an unconfirmed Autopilot send is logged too and starts the cooldown; Autopilot never types the same text twice in a chat). The tab glows while YOVLO acts. Auto-sends must be short (≤300 characters) and pass a best-effort filter for links, contacts and prompt text; anything else stays a draft. Off-app asks (number, Snapchat, Instagram) are always your tap. A tapped Send not confirmed within 60 seconds shows "not sent" and is never retried (it may still have landed; see Known gaps). Pause should cancel queued Sends (see Known gaps).
+10. **Sending**: your Send taps go through an outbox to the Tinder tab; Autopilot sends ready drafts directly in the open chat. One send per chat per 10 minutes; logged once Tinder shows it (an unconfirmed Autopilot send is logged too and starts the cooldown; Autopilot never types the same text twice in a chat). The tab glows while YOVLO acts. Auto-sends must be short (≤300 characters) and pass a best-effort filter for links, contacts and prompt text; anything else stays a draft. Off-app asks (number, Snapchat, Instagram) are always your tap. A tapped Send not confirmed within 60 seconds is never retried: if it was submitted it shows "may have sent, check Tinder" (no Try again), otherwise "not sent" with Try again. Pause should cancel queued Sends (see Known gaps).
 11. **Auto-swipe** (Swipe = Auto): likes cards that fit, passes deal-breakers, scam bios and your learned taste. Human-paced, daily cap 25, 50 or 100, optional free Super Likes on top fits. Visits Explore categories when the stack runs out. Stops when Tinder's like limit hits and resumes after. Taste learns from the profile text of your own swipes (never photos, never auto-swipes) plus interests from long chats and confirmed dates, causes no pass before 30 of your swipes, and Settings shows your top traits so you can forget them.
 12. **Insights**: last 7 days of the activity log (swiped, sent, dates confirmed), plus openers answered, what works and your style from stored chats. No estimates. Today shows a Boost timing tip.
 13. **Your data**: Settings shows what YOVLO stores; **Delete all data** wipes everything on this device. The synced copy is deleted separately (best effort).
@@ -40,16 +40,14 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 - **AI**: Auto tries only what you set up, in your saved order. Default order: hosted keys (OpenAI, Anthropic, Gemini, Groq, OpenRouter and others), Ollama, Chrome's built-in model, SWAY Cloud. Arabic moves built-in to the end. No AI, no draft.
 - **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up. SWAY Cloud (SWAY's API and its AI provider) is used only for Premium users who turn on "Use YOVLO Cloud for drafts" in Settings (off by default, per account; turning it off stops Cloud calls at once). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `sway_snapshot`; turning it off deletes the copy.
 - **Account** (optional): TurboStarter auth + billing. `SWAY_CLOUD_AI` is a Premium feature checked on the server (`/api/sway`). Dashboard at `/dashboard/sway`.
-- **Kill switches**: flags `sway-automation` and `sway-photo-openers` (applied when the panel opens).
+- **Kill switches**: flags `sway-automation` and `sway-photo-openers`, applied by the background every minute even with the panel closed; the Tinder tab stops on its next tick.
 - **Analytics**: activity counts, onboarding and mode changes only, via `@workspace/analytics-extension`.
 
 ## Known gaps
 
 - Auto-sends have no undo or cancel window (#38).
-- "Not sent" also shows for a submitted but unconfirmed Send, so tapping Send again can duplicate it (#35).
 - Pause may not cancel a queued Send: resuming within 60 seconds can still send it (#36).
 - Visibility is checked only when a step starts, so a step can finish in a background tab; auto-sends are not gated on it (#37).
-- Kill switches apply only when the panel opens (#39).
 - The privacy policy is not yet updated for Cloud and Sync.
 
 ## Decision (2026-11-22)

@@ -277,7 +277,8 @@
     "status": {
       "sending": "Sending in Tinder…",
       "sent": "Sent",
-      "failed": "Not sent. Open the chat in Tinder and try again."
+      "failed": "Not sent. Open the chat in Tinder and try again.",
+      "unsure": "It may have sent. Check the chat in Tinder before sending again."
     },
     "justSent": "Just sent. YOVLO waits 10 minutes before sending to {{name}} again.",
     "dateReady": "good moment",
@@ -295,7 +296,6 @@
     },
     "options": "Pick one, edit it, send",
     "retry": "Try again",
-    "checkTinder": "It may have sent. Check the chat in Tinder.",
     "autoBadge": "Autopilot handles this chat"
   },
   "memory": {
