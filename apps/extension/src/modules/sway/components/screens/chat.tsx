@@ -68,16 +68,12 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
     at - pending.at < 60_000
   )
     return;
-  // A "not sent" text this Send replaces stays the user's tap for good:
-  // autopilot never sends it on its own later.
-  if (
-    pending?.failed &&
-    (pending.matchId !== c.matchId || pending.text !== text)
-  )
-    await storage.updateConversation(pending.matchId, (x) => ({
-      ...x,
-      autoTried: withTried(x.autoTried, pending.text),
-    }));
+  // A text the user tapped Send on stays theirs for good: if Pause cancels it
+  // or it ends "not sent", autopilot never sends it on its own later.
+  await storage.updateConversation(c.matchId, (x) => ({
+    ...x,
+    autoTried: withTried(x.autoTried, text),
+  }));
   void storage.learnFromSend(c.draft, text, base);
   await storage.setOutbox({ matchId: c.matchId, text, at });
   openChat(c.matchId);
