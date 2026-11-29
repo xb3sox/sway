@@ -183,53 +183,50 @@ export const detectDialect = (text: string): Dialect => {
   return best;
 };
 
-/** Spanish punctuation and letters, or everyday Spanish words. */
+/** Spanish-only punctuation and letters. */
 const SPANISH_MARK = /[¿¡ñÑ]/;
-const SPANISH_WORD =
-  /(?<!\p{L})(hola|qué|cómo|estás|gracias|también|pero|muy|bien|bueno|vale|tú|usted|dónde|cuándo|porque|nada|mucho|gusto|ahora|después|vamos|quiero|tengo|eres|soy|estoy|jaja+|jeje+)(?!\p{L})/giu;
+/** Accented vowels: common in Spanish, absent from English texting. */
+const ACCENT = /[áéíóú]/i;
 
-/** Words a short Spanish greeting or thanks starts with ("hola 😊", "gracias, Ana"). */
-const SPANISH_GREETING = new Set([
-  "hola",
-  "holaa",
-  "holaaa",
-  "gracias",
-  "buenas",
-  "buenos",
-  "adiós",
-  "vale",
-]);
+/** Everyday Spanish words (articles, pronouns, texting words). */
+const SPANISH_WORDS = new Set(
+  "hola holaa holaaa gracias buenas buenos adiós vale qué que cómo como estás está tú tu te me mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí no lo se nos más también encanta jaja jajaja jeje tal finde".split(
+    " ",
+  ),
+);
 
-/** Words that mark English (rare in Spanish texting). */
-const ENGLISH_WORD =
-  /(?<!\p{L})(the|you|your|and|what|how|are|is|i'm|that|with|for|this|have|was|going|good|see|soon|sounds|yeah|sure|cool|nice|thanks|hey|great|love|really|don't|it's)(?!\p{L})/giu;
+/** Everyday English words (articles, pronouns, texting words). */
+const ENGLISH_WORDS = new Set(
+  "i u you your ur the and what how are is am i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
+    " ",
+  ),
+);
 
-const words = (text: string) => text.toLowerCase().match(/\p{L}+/gu) ?? [];
+const words = (text: string) => text.toLowerCase().match(/[\p{L}']+/gu) ?? [];
 
-/**
- * Spanish when it has Spanish-only marks, at least two everyday words, or is
- * a short greeting (up to 3 words, emoji and a name allowed) with no English.
- */
-export const isSpanish = (text: string) => {
-  if (SPANISH_MARK.test(text)) return true;
-  if ((text.match(SPANISH_WORD)?.length ?? 0) >= 2) return true;
-  const all = words(text);
-  return (
-    all.length > 0 &&
-    all.length <= 3 &&
-    SPANISH_GREETING.has(all[0]!) &&
-    !text.match(ENGLISH_WORD)
-  );
+/** How many of the text's words belong to each language. */
+const score = (text: string) => {
+  let es = ACCENT.test(text) ? 1 : 0;
+  let en = 0;
+  for (const word of words(text)) {
+    if (SPANISH_WORDS.has(word)) es += 1;
+    if (ENGLISH_WORDS.has(word)) en += 1;
+  }
+  return { es, en };
 };
 
-/**
- * Clearly English text, nothing Spanish about it: two English words, or one
- * in a short message ("sounds good, see you soon").
- */
+/** Spanish when it has Spanish-only marks or more Spanish words than English. */
+export const isSpanish = (text: string) => {
+  if (SPANISH_MARK.test(text)) return true;
+  const { es, en } = score(text);
+  return es >= 1 && es > en;
+};
+
+/** Clearly English: more English words than Spanish, and no Spanish marks. */
 export const isEnglish = (text: string) => {
-  if (isSpanish(text)) return false;
-  const english = text.match(ENGLISH_WORD)?.length ?? 0;
-  return english >= 2 || (english >= 1 && words(text).length <= 6);
+  if (SPANISH_MARK.test(text)) return false;
+  const { es, en } = score(text);
+  return en >= 1 && en > es;
 };
 
 /**

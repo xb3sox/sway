@@ -193,7 +193,7 @@ export const memoryPrompt = (
           // The chat decides the language; without one, describe the user's.
           lang
             ? ""
-            : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? "in Arabic and English" : style.spanishShare > 0.5 ? "mostly in Spanish" : "mostly in English"}`
+            : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? `in Arabic and ${style.spanishShare > (1 - style.arabicShare) / 2 ? "Spanish" : "English"}` : style.spanishShare > 0.5 ? "mostly in Spanish" : "mostly in English"}`
         }${habits.length ? `; ${habits.join("; ")}` : ""}. Match it.`
       : "",
     examples.length

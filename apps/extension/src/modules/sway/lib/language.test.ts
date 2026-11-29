@@ -112,6 +112,7 @@ describe("Spanish chats", () => {
     expect(isSpanish("hola everyone, how are you")).toBe(false);
     expect(isSpanish("hola 😊")).toBe(true);
     expect(isSpanish("hola, Ana")).toBe(true);
+    expect(isSpanish("me encanta, cuándo?")).toBe(true);
   });
 
   it("drafts follow the match's Spanish, else the app language", () => {
@@ -128,6 +129,7 @@ describe("Spanish drafts", () => {
     expect(wrongLanguage("qué tal tu finde?", es)).toBe(false);
     expect(wrongLanguage("jaja vale", es)).toBe(false);
     expect(wrongLanguage("sounds good, see you soon", es)).toBe(true);
+    expect(wrongLanguage("I miss u", es)).toBe(true);
     expect(wrongLanguage("nos vemos pronto", es)).toBe(false);
     expect(wrongLanguage("me encanta, cuándo?", es)).toBe(false);
   });
