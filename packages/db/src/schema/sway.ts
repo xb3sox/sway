@@ -1,4 +1,11 @@
-import { jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 import { createInsertSchema, createSelectSchema } from "../lib/zod";
 import { user } from "./auth";
@@ -47,3 +54,22 @@ export const selectSwaySnapshotSchema = createSelectSchema(swaySnapshot);
 
 export type SelectSwaySnapshot = z.infer<typeof selectSwaySnapshotSchema>;
 export type InsertSwaySnapshot = z.infer<typeof insertSwaySnapshotSchema>;
+
+/**
+ * Cloud draft counts per user and fixed window ("burst", "day"). In the
+ * database, not in memory, so the cap holds across server instances.
+ */
+export const swayDraftUsage = pgTable(
+  "sway_draft_usage",
+  {
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    window: text().notNull(),
+    windowStart: timestamp().notNull(),
+    count: integer().notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.window, table.windowStart] }),
+  ],
+);
