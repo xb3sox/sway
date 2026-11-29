@@ -30,6 +30,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       context,
       extensionId,
     }) => {
+      test.slow(); // an axe scan per screen
       const page = await context.newPage();
       const errors = watchErrors(page);
       await page.setViewportSize({ width: 380, height: 760 });

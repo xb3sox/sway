@@ -95,6 +95,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       context,
       extensionId,
     }) => {
+      test.slow(); // an axe scan per screen
       const page = await context.newPage();
       const errors = watchErrors(page);
       // Side-panel size, as users see it (and as the store captures use).

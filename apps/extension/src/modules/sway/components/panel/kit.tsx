@@ -288,8 +288,8 @@ export const Pill = ({
       "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3",
       {
         muted: "bg-muted text-muted-foreground",
-        // Solid: a tint stacked on a tinted card falls below 4.5:1.
-        primary: "bg-primary text-primary-foreground",
+        // A light tint: still 4.5:1 when the pill sits on a tinted card.
+        primary: "bg-primary/10 text-primary",
         success: "bg-success/15 text-success",
         danger: "bg-destructive/15 text-destructive",
       }[tone],
