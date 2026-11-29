@@ -53,6 +53,7 @@ describe("analytics before opt-in", () => {
     const identity = `ph_${env.VITE_POSTHOG_KEY}_posthog`;
     stored.set(identity, '{"distinct_id":"old-account"}');
     stored.set("unrelated", "kept");
+    await fakeBrowser.storage.local.set({ posthog_distinct_id: "old-install" });
     const { reset: resetAnalytics } = await load();
 
     resetAnalytics();
@@ -62,6 +63,9 @@ describe("analytics before opt-in", () => {
     expect(reset).not.toHaveBeenCalled();
     expect(stored.has(identity)).toBe(false);
     expect(stored.get("unrelated")).toBe("kept");
+    const { posthog_distinct_id: installId } =
+      await fakeBrowser.storage.local.get("posthog_distinct_id");
+    expect(installId).toBeUndefined();
   });
 
   it("tracking without consent never starts PostHog", async () => {

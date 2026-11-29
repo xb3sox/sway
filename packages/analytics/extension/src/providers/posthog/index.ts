@@ -71,7 +71,14 @@ export const strategy = {
   // earlier account's id can't come back on a later start (any panel).
   reset: () => {
     resets += 1;
-    if (posthog.__loaded) posthog.reset();
-    else globalThis.localStorage?.removeItem(storedIdentityKey());
+    if (posthog.__loaded) {
+      posthog.reset();
+      return;
+    }
+    // Both ids that may be linked to the signed-out account: the SDK's stored
+    // identity and the install id it would start from. The next start gets a
+    // fresh one, as an SDK reset would.
+    globalThis.localStorage?.removeItem(storedIdentityKey());
+    void chrome.storage.local.remove("posthog_distinct_id");
   },
 } satisfies Omit<AnalyticsProviderClientStrategy, "Provider">;
