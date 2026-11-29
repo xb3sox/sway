@@ -7,6 +7,8 @@ import { env } from "./env";
 import type { AnalyticsProviderClientStrategy } from "@workspace/analytics";
 
 const posthog = new PostHog();
+/** A signed-out reset asked for before PostHog started: applied on start. */
+let resetOnStart = false;
 
 export async function getSharedDistinctId() {
   const stored = await chrome.storage.local.get(["posthog_distinct_id"]);
@@ -36,6 +38,11 @@ const init = async () => {
     disable_external_dependency_loading: true,
     persistence: "localStorage",
   });
+  // A stored identity from an earlier account must not outlive a sign-out.
+  if (resetOnStart) {
+    resetOnStart = false;
+    posthog.reset();
+  }
 };
 
 export const strategy = {
@@ -58,10 +65,10 @@ export const strategy = {
       posthog.identify(userId, traits);
     })();
   },
+  // Starting PostHog just to reset it would contact PostHog before the user
+  // opted in: before start, the reset waits for the start instead.
   reset: () => {
-    void (async () => {
-      await init();
-      posthog.reset();
-    })();
+    if (posthog.__loaded) posthog.reset();
+    else resetOnStart = true;
   },
 } satisfies Omit<AnalyticsProviderClientStrategy, "Provider">;
