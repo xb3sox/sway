@@ -34,6 +34,9 @@ export default defineEnv({
     VITE_SENTRY_ENVIRONMENT: import.meta.env.VITE_SENTRY_ENVIRONMENT,
   },
   skip:
+    // Vite exposes only VITE_ vars on import.meta.env; installs and lint
+    // (wxt prepare) are skipped through process.env, as envConfig does.
+    envConfig.skip ||
     (!!import.meta.env.SKIP_ENV_VALIDATION &&
       ["1", "true"].includes(import.meta.env.SKIP_ENV_VALIDATION)) ||
     ["postinstall", "lint"].includes(import.meta.env.npm_lifecycle_event),
