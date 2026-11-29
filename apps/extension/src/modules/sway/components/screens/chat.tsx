@@ -33,6 +33,7 @@ import {
   isStub,
   sendStatus,
   sentRecently,
+  withTried,
 } from "~/modules/sway/lib/auto-draft";
 import {
   NEW_ACCOUNT_DAYS,
@@ -65,6 +66,16 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
     Date.now() - pending.at < 60_000
   )
     return;
+  // A "not sent" text this Send replaces stays the user's tap for good:
+  // autopilot never sends it on its own later.
+  if (
+    pending?.failed &&
+    (pending.matchId !== c.matchId || pending.text !== text)
+  )
+    await storage.updateConversation(pending.matchId, (x) => ({
+      ...x,
+      autoTried: withTried(x.autoTried, pending.text),
+    }));
   void storage.learnFromSend(c.draft, text, base);
   await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
   openChat(c.matchId);

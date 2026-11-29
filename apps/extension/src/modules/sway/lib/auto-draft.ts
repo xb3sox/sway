@@ -251,12 +251,16 @@ const sendOnce = async (doc: Document) => {
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) {
+    const isOurs = (x: Outbox | null) =>
+      x?.matchId === outbox.matchId && x.at === outbox.at;
+    // Still this Send and still queued (a newer Send, or a Pause, wins).
+    const before = await storage.getOutbox();
+    if (!isOurs(before) || before?.failed || before?.tried) return;
     const claimed = { ...outbox, tried: true };
     await storage.setOutbox(claimed);
     // The write awaited: the user may have paused (even paused and resumed),
     // sent something newer, switched chats or started typing meanwhile.
-    const current = await storage.getOutbox();
-    if (current?.matchId !== outbox.matchId || current.at !== outbox.at) {
+    if (!isOurs(await storage.getOutbox())) {
       return; // a newer Send replaced it: never overwrite that one
     }
     // Read last, after the claim is confirmed: a Pause any time before this
