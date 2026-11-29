@@ -253,6 +253,11 @@ const sendOnce = async (doc: Document) => {
   if (asked && outbox) {
     const isOurs = (x: Outbox | null) =>
       x?.matchId === outbox.matchId && x.at === outbox.at;
+    // Writes back only while the slot still holds this Send, so a stale
+    // attempt never replaces a newer one.
+    const putIfOurs = async (next: Outbox) => {
+      if (isOurs(await storage.getOutbox())) await storage.setOutbox(next);
+    };
     // Still this Send and still queued (a newer Send, or a Pause, wins).
     const before = await storage.getOutbox();
     if (!isOurs(before) || before?.failed || before?.tried) return;
@@ -267,7 +272,7 @@ const sendOnce = async (doc: Document) => {
     // point (typing hasn't started) still cancels it.
     const { paused, pausedAt } = await storage.getAutomation();
     if (paused || (pausedAt ?? 0) >= outbox.at) {
-      await storage.setOutbox({ ...claimed, failed: true }); // nothing typed
+      await putIfOurs({ ...claimed, failed: true }); // nothing typed
       return;
     }
     if (
@@ -275,7 +280,7 @@ const sendOnce = async (doc: Document) => {
       c.name !== currentMatchName(doc) ||
       composerValue(doc) !== ""
     ) {
-      await storage.setOutbox(outbox); // nothing typed: a later tick tries
+      await putIfOurs(outbox); // nothing typed: a later tick tries
       return;
     }
   }
@@ -293,14 +298,17 @@ const sendOnce = async (doc: Document) => {
     }));
     // The write awaited: the user may have paused, changed the permission,
     // switched chats or tabs, or started typing meanwhile.
-    const [nowSettings, nowAutomation, nowList] = await Promise.all([
+    const [nowSettings, nowAutomation, nowList, nowOutbox] = await Promise.all([
       storage.getSettings(),
       storage.getAutomation(),
       storage.getConversations(),
+      storage.getOutbox(),
     ]);
     const now = nowList.find((x) => x.matchId === matchId);
     if (
       !now ||
+      // The user queued or cancelled this same text meanwhile: theirs to send.
+      (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
       now.flags?.length ||
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       tinderMatchId(location.href) !== matchId ||
