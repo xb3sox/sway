@@ -2,7 +2,6 @@
 name: next-issue
 description: Pick the next open `agent` GitHub issue, ship it as a PR and merge it through the gate
 argument-hint: "[issue number]"
-disable-model-invocation: true
 ---
 
 # Next Issue
