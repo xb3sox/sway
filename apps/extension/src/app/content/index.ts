@@ -180,16 +180,22 @@ export default defineContentScript({
       );
     every(45_000, "chat round", async () => {
       if (document.hidden || Date.now() - lastInput < IDLE_BEFORE_ROUND) return;
-      const [settings, automation, conversations, activity] = await Promise.all(
-        [
+      const [settings, automation, conversations, activity, outbox] =
+        await Promise.all([
           storage.getSettings(),
           storage.getAutomation(),
           storage.getConversations(),
           storage.getActivity(),
-        ],
-      );
+          storage.getOutbox(),
+        ]);
       if (automation.paused || composerValue(document)) return;
-      const next = nextAutoChat(conversations, settings, activity);
+      const next = nextAutoChat(
+        conversations,
+        settings,
+        activity,
+        Date.now(),
+        outbox,
+      );
       if (!next) return;
       const back = location.pathname;
       const path = `/app/messages/${next.matchId}`;

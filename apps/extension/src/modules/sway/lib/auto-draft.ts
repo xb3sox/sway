@@ -385,6 +385,8 @@ export const nextAutoChat = (
   settings: Pick<Settings, "actions" | "autoTo">,
   activity: Activity[],
   now = Date.now(),
+  /** The panel's Send slot: a text it holds (queued or not sent) is the user's. */
+  outbox: Outbox | null = null,
 ) =>
   conversations.find((c) => {
     const action = actionFor(c);
@@ -400,6 +402,7 @@ export const nextAutoChat = (
       autoTargets(c, settings.autoTo) &&
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
+      !(outbox?.matchId === c.matchId && outbox.text === c.draft.text) &&
       !sentRecently(activity, c.name, now)
     );
   }) ?? null;
