@@ -102,11 +102,17 @@ export default defineConfig({
       dedupe: ["react", "react-dom"],
     },
     define: {
-      "process.env": Object.fromEntries(
-        Object.entries(import.meta.env).filter(
-          ([key]) => key.startsWith("VITE_") || key === "NODE_ENV",
+      "process.env": {
+        ...Object.fromEntries(
+          Object.entries(import.meta.env).filter(
+            ([key]) => key.startsWith("VITE_") || key === "NODE_ENV",
+          ),
         ),
-      ),
+        // Lets env validation skip installs and lint (envConfig.skip), as it
+        // does everywhere else: `wxt prepare` runs on postinstall.
+        SKIP_ENV_VALIDATION: process.env.SKIP_ENV_VALIDATION,
+        npm_lifecycle_event: process.env.npm_lifecycle_event,
+      },
     },
     alias: {
       "~": fileURLToPath(new URL("./src", import.meta.url)),
