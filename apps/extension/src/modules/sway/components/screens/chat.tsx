@@ -72,7 +72,7 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
   // or it ends "not sent", autopilot never sends it on its own later.
   await storage.updateConversation(c.matchId, (x) => ({
     ...x,
-    autoTried: withTried(x.autoTried, text),
+    manual: withTried(x.manual, text),
   }));
   void storage.learnFromSend(c.draft, text, base);
   await storage.setOutbox({ matchId: c.matchId, text, at });

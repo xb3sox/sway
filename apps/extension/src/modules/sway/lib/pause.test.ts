@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { sendStatus } from "./auto-draft";
+import { autoTriedBefore, sendStatus } from "./auto-draft";
 import { cancelQueued, storage } from "./storage";
 
 const queued = { matchId: "m1", text: "hey", at: 1_000 };
@@ -62,5 +62,15 @@ describe("Pause", () => {
     await storage.setAutomation({ paused: true });
 
     expect(await storage.getOutbox()).toEqual(typing);
+  });
+});
+
+describe("manual sends", () => {
+  it("are never autopilot's, even after its own attempt is released", () => {
+    expect(autoTriedBefore({ manual: ["hey"] }, "hey")).toBe(true);
+    expect(autoTriedBefore({ autoTried: [], manual: ["hey"] }, "hey")).toBe(
+      true,
+    );
+    expect(autoTriedBefore({ manual: ["hey"] }, "hi")).toBe(false);
   });
 });

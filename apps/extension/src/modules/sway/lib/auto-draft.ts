@@ -121,11 +121,11 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
-/** Autopilot already typed this text in this chat (confirmed or not). */
+/** Autopilot already typed this text in this chat, or the user tapped Send on it. */
 export const autoTriedBefore = (
-  c: Pick<Conversation, "autoTried">,
+  c: Pick<Conversation, "autoTried" | "manual">,
   text: string,
-) => c.autoTried?.includes(text) ?? false;
+) => (c.autoTried?.includes(text) || c.manual?.includes(text)) ?? false;
 
 /** Remembers an autopilot attempt, newest last, once. */
 export const withTried = (tried: string[] | undefined, text: string) =>
@@ -305,11 +305,10 @@ const sendOnce = async (doc: Document) => {
       storage.getOutbox(),
     ]);
     const now = nowList.find((x) => x.matchId === matchId);
-    // The user tapped Send on this same text meanwhile: theirs to send, and
-    // their autoTried mark (same text) must stay, so no release.
-    if (nowOutbox?.matchId === matchId && nowOutbox.text === text) return;
     if (
       !now ||
+      // The user tapped Send on this same text meanwhile: theirs to send.
+      (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
       now.flags?.length ||
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       tinderMatchId(location.href) !== matchId ||

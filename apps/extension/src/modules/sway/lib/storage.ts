@@ -223,6 +223,8 @@ export interface Conversation {
   followedUp?: boolean;
   /** Texts autopilot already typed here (newest last): never typed again. */
   autoTried?: string[];
+  /** Texts the user tapped Send on: never autopilot's, whatever happened to them. */
+  manual?: string[];
 }
 
 export type AutoTo = "both" | "new" | "replies";
