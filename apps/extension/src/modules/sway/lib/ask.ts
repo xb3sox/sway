@@ -32,7 +32,7 @@ const MENTION: Array<[Exclude<AskWay, "date">, RegExp]> = [
  * (not "not ready for the exam").
  */
 const HESITANT =
-  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف( على بعض)? (اول|أول)|(مو|مب|مش|ماني|مني|لست) (جاهزة?|مستعدة?)(?=\s*($|[.!?،؟]|(الحين|لسه|لسا|هلق|توني|اقابل|أقابل|نتقابل|نطلع|اطلع|أطلع|للقاء|للقا|لموعد)))/im;
+  /\b(not ready|get to know|too soon|too early|maybe later|not yet|first chat|don'?t meet)\b|مو الحين|مب الحين|بعدين|نتعرف( على بعض)? (اول|أول)|(مو|مب|مش|ماني|مني|لست) (جاهزة?|مستعدة?)(?=\s*($|[.!?،؟]|الحين|لسه|لسا|هلق|توني|[^.!?،؟\n]{0,20}(قابل|نطلع|اطلع|أطلع|لقاء|للقا|موعد|نشوف بعض)))/im;
 
 export interface WayStat {
   asked: number;
