@@ -57,13 +57,15 @@ import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
 export const sendNow = async (c: Conversation, text: string, base?: string) => {
+  // Stamped at the tap, so a Pause tapped while this saves still cancels it.
+  const at = Date.now();
   // One send in flight at a time: a second chat's Send waits its turn.
   const pending = await storage.getOutbox();
   if (
     pending &&
     pending.matchId !== c.matchId &&
     !pending.failed &&
-    Date.now() - pending.at < 60_000
+    at - pending.at < 60_000
   )
     return;
   // A "not sent" text this Send replaces stays the user's tap for good:
@@ -77,7 +79,7 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
       autoTried: withTried(x.autoTried, pending.text),
     }));
   void storage.learnFromSend(c.draft, text, base);
-  await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
+  await storage.setOutbox({ matchId: c.matchId, text, at });
   openChat(c.matchId);
 };
 
