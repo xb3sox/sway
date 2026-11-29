@@ -305,10 +305,11 @@ const sendOnce = async (doc: Document) => {
       storage.getOutbox(),
     ]);
     const now = nowList.find((x) => x.matchId === matchId);
+    // The user tapped Send on this same text meanwhile: theirs to send, and
+    // their autoTried mark (same text) must stay, so no release.
+    if (nowOutbox?.matchId === matchId && nowOutbox.text === text) return;
     if (
       !now ||
-      // The user queued or cancelled this same text meanwhile: theirs to send.
-      (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
       now.flags?.length ||
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       tinderMatchId(location.href) !== matchId ||
