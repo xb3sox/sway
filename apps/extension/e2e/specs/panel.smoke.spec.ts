@@ -95,12 +95,18 @@ test("every panel screen opens with seeded data", async ({
   await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
   await expectHealthy(page, errors);
 
+  // Plan a date, from the chat's Ask out.
+  await page.getByRole("button", { name: /^Ask out/ }).click();
+  await expect(page.getByText("When", { exact: true }).first()).toBeVisible();
+  await expectHealthy(page, errors);
+
   await tab("Dates");
   await expect(page.getByText("Date with Mia")).toBeVisible();
   await expectHealthy(page, errors);
 
   await tab("Insights");
-  await expect(page.getByRole("heading", { name: "Insights" })).toBeAttached();
+  // The seeded activity shows up (not the empty state).
+  await expect(page.getByText("Messages sent")).toBeVisible();
   await expectHealthy(page, errors);
 
   await page.getByRole("button", { name: "Settings" }).click();
