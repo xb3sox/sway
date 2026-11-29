@@ -17,6 +17,8 @@ export type { Provider } from "./providers";
 export interface AutomationState {
   /** Master switch — pauses everything (drafts, swipes, sending). */
   paused: boolean;
+  /** Last Pause tap: a panel Send queued before it is never sent. */
+  pausedAt?: number;
 }
 
 export type Mode = "copilot" | "autopilot";
@@ -671,7 +673,12 @@ export const storage = {
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
-  getOutbox: () => get<Outbox | null>(KEYS.outbox, null),
+  /** As the sender and panel see it: a Send queued before a Pause is "not sent". */
+  getOutbox: async () =>
+    cancelQueued(
+      await get<Outbox | null>(KEYS.outbox, null),
+      (await storage.getAutomation()).pausedAt,
+    ),
   setOutbox: (outbox: Outbox | null) => set(KEYS.outbox, outbox),
   getOpening: () => get<Opening | null>(KEYS.opening, null),
   setOpening: (opening: Opening | null) => set(KEYS.opening, opening),
@@ -688,22 +695,30 @@ export const storage = {
       await set(KEYS.killSwitches, flags);
   },
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
-  /** Pausing also drops a queued panel Send at once, so Resume can't send it. */
-  setAutomation: async (patch: Partial<AutomationState>) => {
-    await merge(KEYS.automation, patch, DEFAULT_AUTOMATION);
-    if (!patch.paused) return;
-    const outbox = await storage.getOutbox();
-    const next = cancelQueued(outbox);
-    if (next !== outbox) await storage.setOutbox(next);
-  },
+  /** Pausing stamps pausedAt, which cancels any Send queued before it. */
+  setAutomation: (patch: Partial<AutomationState>) =>
+    merge(
+      KEYS.automation,
+      patch.paused ? { ...patch, pausedAt: Date.now() } : patch,
+      DEFAULT_AUTOMATION,
+    ),
 };
 
 /**
- * A queued panel Send, not yet typed, becomes "not sent" (Try again stays the
- * user's tap). One already being typed is left to its own check: it may land.
+ * A panel Send queued before the last Pause and not yet typed is "not sent"
+ * (Try again stays the user's tap), even after Resume. Derived, never written,
+ * so Pause can't race the Tinder tab's own writes. One already being typed is
+ * left to its own check: it may land.
  */
-export const cancelQueued = (outbox: Outbox | null): Outbox | null =>
-  outbox && !outbox.failed && !outbox.tried
+export const cancelQueued = (
+  outbox: Outbox | null,
+  pausedAt: number | undefined,
+): Outbox | null =>
+  outbox &&
+  !outbox.failed &&
+  !outbox.tried &&
+  pausedAt !== undefined &&
+  pausedAt >= outbox.at
     ? { ...outbox, failed: true }
     : outbox;
 

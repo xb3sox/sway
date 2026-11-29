@@ -41,13 +41,14 @@ import {
 } from "~/modules/sway/lib/fake";
 import {
   useActivity,
+  useAutomation,
   useConversations,
   useOutbox,
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
-import { FLAVORS, storage } from "~/modules/sway/lib/storage";
+import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
 
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
@@ -295,7 +296,8 @@ const Thread = ({ c }: { c: Conversation }) => {
 /** After Send: sending, then sent, may have sent, or not sent (icon + text). */
 const SendState = ({ c }: { c: Conversation }) => {
   const { t } = useT();
-  const outbox = useOutbox();
+  const { pausedAt } = useAutomation();
+  const outbox = cancelQueued(useOutbox(), pausedAt);
   const status = sendStatus(outbox, useActivity(), c);
   const [, tick] = useState(0);
   // Re-check while sending, so an expired send turns into "not sent" or
