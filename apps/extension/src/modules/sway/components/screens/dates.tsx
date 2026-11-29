@@ -13,7 +13,7 @@ import {
 } from "~/modules/sway/components/panel/kit";
 import { useConversations, useT } from "~/modules/sway/lib/hooks";
 import { datesOf } from "~/modules/sway/lib/journey";
-import { storage } from "~/modules/sway/lib/storage";
+import { confirmDate } from "~/modules/sway/lib/telemetry";
 
 /** Dates: proposed (pending) and confirmed, upcoming first. */
 export const Dates = () => {
@@ -77,7 +77,7 @@ export const Dates = () => {
                   <Button
                     size="sm"
                     className="flex-1"
-                    onClick={() => void storage.confirmDate(c.matchId)}
+                    onClick={() => void confirmDate(c.matchId)}
                   >
                     <Icons.CalendarCheck /> {t("chat.confirm")}
                   </Button>

@@ -48,6 +48,12 @@ import {
 } from "~/modules/sway/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
 import { FLAVORS, storage } from "~/modules/sway/lib/storage";
+import {
+  SwayEvent,
+  confirmDate,
+  sentAs,
+  trackEvent,
+} from "~/modules/sway/lib/telemetry";
 
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
@@ -65,6 +71,7 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
   )
     return;
   void storage.learnFromSend(c.draft, text, base);
+  trackEvent(SwayEvent.DRAFT_SENT, { as: sentAs(c.draft, text) });
   await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
   openChat(c.matchId);
 };
@@ -260,7 +267,7 @@ const Thread = ({ c }: { c: Conversation }) => {
           <span className="flex-1 text-sm">
             {t("chat.saidYes", { name: c.name })}
           </span>
-          <Button size="sm" onClick={() => void storage.confirmDate(c.matchId)}>
+          <Button size="sm" onClick={() => void confirmDate(c.matchId)}>
             {t("chat.confirm")}
           </Button>
         </Card>
@@ -522,9 +529,10 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           className="size-10"
           disabled={busy}
           onClick={() =>
-            void storage
-              .dislikeDraft(c.matchId, c.draft!.text)
-              .then(() => draft())
+            void storage.dislikeDraft(c.matchId, c.draft!.text).then(() => {
+              trackEvent(SwayEvent.NOT_LIKE_ME);
+              return draft();
+            })
           }
           aria-label={t("chat.dislike")}
           title={t("chat.dislike")}

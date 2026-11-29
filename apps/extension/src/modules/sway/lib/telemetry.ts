@@ -5,19 +5,96 @@ import { track } from "@workspace/analytics-extension";
 import { useActivity } from "./hooks";
 import { countSince, storage } from "./storage";
 
-/** SWAY's analytics events. Counts and modes only: never names or chat text. */
+import type { Conversation } from "./storage";
+
+/**
+ * SWAY's analytics events (opt-in: the analytics package sends nothing
+ * without the user's consent). Counts, modes and yes/no only: never names,
+ * chat text or places. Metrics and queries: apps/extension/METRICS.md.
+ */
 export const SwayEvent = {
   ACTIVITY: "sway_activity",
   ONBOARDED: "sway_onboarded",
   MODE_CHANGED: "sway_mode_changed",
+  /** North star: a date the user confirmed. */
+  DATE_CONFIRMED: "sway_date_confirmed",
+  /** Guardrail: a panel Send, as SWAY wrote it or edited (`as`). */
+  DRAFT_SENT: "sway_draft_sent",
+  /** Guardrail: "Not like me" on a draft. */
+  NOT_LIKE_ME: "sway_not_like_me",
+  /** Guardrail: Pause tapped (`paused`: on or off, `from`: where). */
+  PAUSED: "sway_paused",
+  /** Guardrail: the user left Autopilot. */
+  AUTOPILOT_OFF: "sway_autopilot_off",
+  /** Guardrail: the user reported a Tinder restriction. */
+  RESTRICTION_REPORTED: "sway_restriction_reported",
 } as const;
 
 export type SwayEvent = (typeof SwayEvent)[keyof typeof SwayEvent];
 
-export const trackEvent = (
-  event: SwayEvent,
-  data?: Record<string, string | number | boolean>,
-) => track(event, data);
+type EventData = Record<string, string | number | boolean>;
+
+/** The only text values an event may carry: fixed labels, never user content. */
+const SAFE_TEXT = new Set([
+  // activity kinds and triggers
+  "like",
+  "superLike",
+  "pass",
+  "sent",
+  "followUp",
+  "invite",
+  "date",
+  "panel",
+  "auto",
+  "user",
+  // modes
+  "copilot",
+  "autopilot",
+  "custom",
+  // how a draft went out
+  "asis",
+  "edited",
+  "own",
+  // where Pause was tapped
+  "header",
+  "settings",
+  "today",
+]);
+
+/** Drops anything that isn't a number, a yes/no or a fixed label. */
+export const safeData = (data: EventData = {}): EventData =>
+  Object.fromEntries(
+    Object.entries(data).filter(
+      ([, value]) => typeof value !== "string" || SAFE_TEXT.has(value),
+    ),
+  );
+
+export const trackEvent = (event: SwayEvent, data?: EventData) =>
+  track(event, safeData(data));
+
+/** How a panel Send relates to SWAY's draft: as written, edited, or the user's own. */
+export const sentAs = (
+  draft: Conversation["draft"],
+  text: string,
+): "asis" | "edited" | "own" => {
+  if (!draft) return "own";
+  const options = draft.options ?? [draft.text];
+  return text === draft.text || options.includes(text) ? "asis" : "edited";
+};
+
+export type PauseSource = "header" | "settings" | "today";
+
+/** Pause or resume everything, and record it (on/off and where only). */
+export const setPaused = async (paused: boolean, from: PauseSource) => {
+  await storage.setAutomation({ paused });
+  trackEvent(SwayEvent.PAUSED, { paused, from });
+};
+
+/** Confirm a date, and count it toward the north star (no name, no place). */
+export const confirmDate = async (matchId: string) => {
+  await storage.confirmDate(matchId);
+  trackEvent(SwayEvent.DATE_CONFIRMED);
+};
 
 /**
  * Sends what happened since the last flush (the Tinder tab logs activity while

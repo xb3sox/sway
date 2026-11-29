@@ -571,10 +571,12 @@ export const MODE_ICONS = {
 } as const;
 const MODE_ORDER: Mode[] = ["copilot", "autopilot"];
 
-/** Saves a mode preset and records the switch (mode name only). */
-const apply = (m: Mode) => {
+/** Saves a mode preset and records the switch (mode names only). */
+const apply = (m: Mode, from: Mode | "custom") => {
   void storage.setSettings({ actions: MODES[m] });
   trackEvent(SwayEvent.MODE_CHANGED, { mode: m });
+  if (from === "autopilot" && m !== "autopilot")
+    trackEvent(SwayEvent.AUTOPILOT_OFF);
 };
 
 /** Big cards with an example (first run, settings) or a compact strip (Today). */
@@ -595,13 +597,13 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
 
   const turnOn = () => {
     setConfirm(false);
-    apply("autopilot");
+    apply("autopilot", current);
   };
 
   const pick = (m: Mode) => {
     if (m === "autopilot" && current !== "autopilot") return setConfirm(true);
     setConfirm(false);
-    apply(m);
+    apply(m, current);
   };
 
   return (

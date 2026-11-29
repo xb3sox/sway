@@ -45,6 +45,7 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { CONSENT_KEY, storage } from "~/modules/sway/lib/storage";
+import { SwayEvent, setPaused, trackEvent } from "~/modules/sway/lib/telemetry";
 
 import type { Actions, Level } from "~/modules/sway/lib/storage";
 
@@ -235,14 +236,13 @@ export const SettingsScreen = () => {
                 label={t("settings.stop")}
                 desc={t("settings.stopDesc")}
                 checked={paused}
-                onCheckedChange={(on) =>
-                  void storage.setAutomation({ paused: on })
-                }
+                onCheckedChange={(on) => void setPaused(on, "settings")}
               />
               <span className="text-muted-foreground flex items-start gap-2 text-xs">
                 <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
                 {t("settings.shield")}
               </span>
+              <ReportRestriction />
             </Card>
           </Section>
         </TabsContent>
@@ -358,5 +358,31 @@ const UsageConsent = () => {
         }
       />
     </Card>
+  );
+};
+
+/** Tinder limited or warned the account: one tap records it (no details). */
+const ReportRestriction = () => {
+  const { t } = useT();
+  const [done, setDone] = useState(false);
+
+  if (done)
+    return (
+      <p role="status" className="text-muted-foreground text-xs">
+        {t("settings.restrictionDone")}
+      </p>
+    );
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="self-start"
+      onClick={() => {
+        trackEvent(SwayEvent.RESTRICTION_REPORTED);
+        setDone(true);
+      }}
+    >
+      <Icons.ShieldAlert /> {t("settings.restriction")}
+    </Button>
   );
 };

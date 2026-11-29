@@ -372,6 +372,8 @@
     "stop": "Pause everything",
     "stopDesc": "Emergency stop: no swipes, no messages.",
     "shield": "Scam shield is always on: flagged chats never get automatic messages.",
+    "restriction": "Report a Tinder restriction",
+    "restrictionDone": "Noted, thank you. It is shared only if usage stats are on.",
     "profile": "Your profile",
     "reimport": "Re-import",
     "noProfile": "Not imported yet.",

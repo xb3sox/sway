@@ -25,9 +25,8 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { BRAND } from "~/modules/sway/lib/i18n";
-import { storage } from "~/modules/sway/lib/storage";
 import { useCloudSync } from "~/modules/sway/lib/sync";
-import { useActivityTracking } from "~/modules/sway/lib/telemetry";
+import { setPaused, useActivityTracking } from "~/modules/sway/lib/telemetry";
 
 import type { Detail, Nav, Tab } from "~/modules/sway/components/panel/kit";
 
@@ -191,7 +190,7 @@ const HeaderControls = () => {
           className={cn("size-10", paused && "text-primary")}
           aria-label={pauseLabel}
           title={pauseLabel}
-          onClick={() => void storage.setAutomation({ paused: !paused })}
+          onClick={() => void setPaused(!paused, "header")}
         >
           {paused ? <Icons.Play /> : <Icons.Pause />}
         </Button>

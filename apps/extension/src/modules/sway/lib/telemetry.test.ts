@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+
+import { storage } from "./storage";
+import {
+  SwayEvent,
+  confirmDate,
+  safeData,
+  sentAs,
+  setPaused,
+  trackEvent,
+} from "./telemetry";
+
+const { track } = vi.hoisted(() => ({
+  track: vi.fn<(event: string, data?: Record<string, unknown>) => void>(),
+}));
+vi.mock("@workspace/analytics-extension", () => ({ track }));
+// The panel hooks (and their i18n JSX) are not needed here.
+vi.mock("./hooks", () => ({ useActivity: () => [] }));
+
+const NAME = "Sam";
+const TEXT = "dinner at Luigi's on Friday?";
+const PLACE = "Luigi's";
+
+/** Everything an event carried, as one string to search. */
+const sent = () => JSON.stringify(track.mock.calls);
+
+describe("telemetry", () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    track.mockClear();
+  });
+
+  it("drops names, chat text and places, keeps numbers, yes/no and labels", () => {
+    expect(
+      safeData({
+        name: NAME,
+        text: TEXT,
+        place: PLACE,
+        count: 2,
+        paused: true,
+        mode: "copilot",
+      }),
+    ).toEqual({ count: 2, paused: true, mode: "copilot" });
+  });
+
+  it("never sends a name, a chat or a place in any event", async () => {
+    await storage.upsertConversation("m1", () => ({
+      matchId: "m1",
+      name: NAME,
+      messages: [{ role: "them", content: TEXT }],
+      updatedAt: 0,
+      date: { stage: "proposed", at: 0, place: PLACE },
+    }));
+
+    await confirmDate("m1");
+    await setPaused(true, "header");
+    for (const event of Object.values(SwayEvent))
+      trackEvent(event, { name: NAME, text: TEXT, place: PLACE, as: "edited" });
+
+    expect(track).toHaveBeenCalledWith(SwayEvent.DATE_CONFIRMED, {});
+    expect(track).toHaveBeenCalledWith(SwayEvent.PAUSED, {
+      paused: true,
+      from: "header",
+    });
+    for (const secret of [NAME, TEXT, PLACE])
+      expect(sent()).not.toContain(secret);
+  });
+
+  it("tells a draft sent as written from an edited one and the user's own", () => {
+    const draft = { text: "hey", at: 0, options: ["hey", "hi there", "yo"] };
+    expect(sentAs(draft, "hey")).toBe("asis");
+    expect(sentAs(draft, "hi there")).toBe("asis");
+    expect(sentAs(draft, "hey you")).toBe("edited");
+    expect(sentAs(undefined, "hey")).toBe("own");
+  });
+});
