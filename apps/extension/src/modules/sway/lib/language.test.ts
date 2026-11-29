@@ -80,11 +80,14 @@ describe("isSlop (Arabic)", () => {
   it("catches looks comments to a man too", () => {
     expect(isSlop("انت وسيم")).toBe(true);
     expect(isSlop("كلمني على الواتس")).toBe(true);
+    expect(isSlop("كلميني ع سناب")).toBe(true);
   });
 
   it("lets normal texting through", () => {
     expect(isSlop("هههه زين، وش الخطة للويكند؟")).toBe(false);
     expect(isSlop("يا حلو هالجو اليوم")).toBe(false);
     expect(isSlop("هلا يا وسيم، كيف يومك؟")).toBe(false);
+    expect(isSlop("كلميني على راحتك")).toBe(false);
+    expect(isSlop("كلمني على راحتك")).toBe(false);
   });
 });
