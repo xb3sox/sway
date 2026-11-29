@@ -51,6 +51,19 @@ describe("telemetry", () => {
     ).toEqual({ count: 2, paused: true, mode: "copilot" });
   });
 
+  it("keeps only known properties of the right type", () => {
+    expect(
+      safeData({
+        [NAME]: 1,
+        text: "like",
+        mode: 3,
+        paused: "yes",
+        as: "asis",
+        at: 5,
+      }),
+    ).toEqual({ as: "asis", at: 5 });
+  });
+
   it("never sends a name, a chat or a place in any event", async () => {
     await storage.upsertConversation("m1", () => ({
       matchId: "m1",

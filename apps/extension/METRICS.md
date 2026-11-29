@@ -13,7 +13,7 @@ How the PRD's north star and guardrails are measured during the tester beta.
 | Event                       | When                                   | Properties                                |
 | --------------------------- | -------------------------------------- | ----------------------------------------- |
 | `sway_date_confirmed`       | A date turns confirmed (once per date) | none                                      |
-| `sway_draft_sent`           | A panel Send, once Tinder shows it     | `as`: `asis`, `edited` or `own`           |
+| `sway_draft_sent`           | A panel Send, once Tinder shows it     | `as`: `asis`, `edited`, `own`; `at` (ms)  |
 | `sway_not_like_me`          | "Not like me" on a draft               | none                                      |
 | `sway_paused`               | Pause or Resume                        | `paused`, `from`: header, settings, today |
 | `sway_autopilot_off`        | Autopilot left (preset or one action)  | none                                      |
@@ -25,9 +25,13 @@ How the PRD's north star and guardrails are measured during the tester beta.
 ## Weekly per-tester query (PostHog SQL)
 
 ```sql
+-- Draft sends can reach PostHog later than they happened (panel closed):
+-- their own `at` decides the week.
 SELECT
   person_id,
-  toStartOfWeek(timestamp) AS week,
+  toStartOfWeek(
+    if(properties.at IS NOT NULL, fromUnixTimestamp64Milli(toInt64(properties.at)), timestamp)
+  ) AS week,
   countIf(event = 'sway_date_confirmed') AS confirmed_dates,
   countIf(event = 'sway_draft_sent' AND properties.as IN ('asis', 'edited')) AS drafts_sent,
   countIf(event = 'sway_draft_sent' AND properties.as = 'asis') AS sent_as_is,

@@ -57,10 +57,16 @@ import {
 
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
-import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
+import type { Conversation, Flavor, SentAs } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
-export const sendNow = async (c: Conversation, text: string, base?: string) => {
+export const sendNow = async (
+  c: Conversation,
+  text: string,
+  base?: string,
+  /** A retry keeps the first try's label (the draft may have changed since). */
+  as?: SentAs,
+) => {
   // One send in flight at a time: a second chat's Send waits its turn.
   const pending = await storage.getOutbox();
   if (
@@ -75,7 +81,7 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
     matchId: c.matchId,
     text,
     at: Date.now(),
-    as: sentAs(c.draft, text, base),
+    as: as ?? sentAs(c.draft, text, base),
   });
   openChat(c.matchId);
 };
@@ -345,7 +351,7 @@ const SendState = ({ c }: { c: Conversation }) => {
           size="sm"
           variant="outline"
           className="ms-auto h-8"
-          onClick={() => void sendNow(c, outbox.text)}
+          onClick={() => void sendNow(c, outbox.text, undefined, outbox.as)}
         >
           <Icons.RotateCcw /> {t("chat.retry")}
         </Button>

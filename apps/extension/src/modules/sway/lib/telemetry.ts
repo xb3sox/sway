@@ -61,11 +61,27 @@ const SAFE_TEXT = new Set([
   "today",
 ]);
 
-/** Drops anything that isn't a number, a yes/no or a fixed label. */
+/** The only properties an event may carry, and the type each one has. */
+const SAFE_KEYS: Record<string, "string" | "number" | "boolean"> = {
+  kind: "string",
+  via: "string",
+  as: "string",
+  mode: "string",
+  from: "string",
+  count: "number",
+  /** When it happened (ms), for events reported later than they occurred. */
+  at: "number",
+  paused: "boolean",
+};
+
+/** Keeps known properties of the right type; text only as a fixed label. */
 export const safeData = (data: EventData = {}): EventData =>
   Object.fromEntries(
     Object.entries(data).filter(
-      ([, value]) => typeof value !== "string" || SAFE_TEXT.has(value),
+      ([key, value]) =>
+        Object.hasOwn(SAFE_KEYS, key) &&
+        typeof value === SAFE_KEYS[key] &&
+        (typeof value !== "string" || SAFE_TEXT.has(value)),
     ),
   );
 
@@ -101,7 +117,7 @@ export const confirmDate = async (matchId: string) => {
   if (await storage.confirmDate(matchId)) trackEvent(SwayEvent.DATE_CONFIRMED);
 };
 
-/** Records a Tinder restriction report; false when usage stats are off (nothing sent). */
+/** Hands a Tinder restriction report to analytics; false when usage stats are off (nothing sent). */
 export const reportRestriction = async () => {
   if (!(await hasUsageConsent())) return false;
   trackEvent(SwayEvent.RESTRICTION_REPORTED);
@@ -125,7 +141,9 @@ export const useActivityTracking = () => {
     const newest = activity[0]?.at;
     if (!newest) return;
 
-    void (async () => {
+    // One flush at a time: each reads the cursor the previous one advanced,
+    // so no entry is counted twice.
+    const flush = async () => {
       const since = await storage.getTrackedAt();
       if (newest <= since) return;
       await storage.setTrackedAt(newest);
@@ -133,9 +151,16 @@ export const useActivityTracking = () => {
         trackEvent(SwayEvent.ACTIVITY, row);
       }
       // Panel sends Tinder showed: as SWAY wrote it, edited, or the user's own.
+      // `at` keeps the week right when the panel opens later.
       for (const entry of activity)
         if (entry.at > since && entry.as)
-          trackEvent(SwayEvent.DRAFT_SENT, { as: entry.as });
-    })();
+          trackEvent(SwayEvent.DRAFT_SENT, { as: entry.as, at: entry.at });
+    };
+    // A failed flush is logged and the next one retries from the saved cursor.
+    flushing = flushing
+      .then(flush)
+      .catch((error: unknown) => console.warn("[sway] telemetry flush", error));
   }, [activity]);
 };
+
+let flushing: Promise<void> = Promise.resolve();
