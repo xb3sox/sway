@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "../fixtures/extension";
 
-test("side panel opens SWAY's first run", async ({ context, extensionId }) => {
+test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
   const page = await context.newPage();
 
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);

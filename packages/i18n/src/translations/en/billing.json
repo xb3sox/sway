@@ -2,7 +2,7 @@
   "pricing": {
     "label": "Pricing",
     "title": "Simple, transparent pricing",
-    "description": "Start free. Upgrade when SWAY earns its keep — no surprise charges.",
+    "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
     "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge."
   },
   "settings": {
@@ -75,7 +75,7 @@
     "auditLogs": "Compliance audit logs",
     "singleSignOn": "Enterprise single sign-on",
     "advancedAnalytics": "Advanced usage analytics",
-    "swayCloudAi": "AI drafts with no setup (SWAY Cloud)"
+    "swayCloudAi": "AI drafts with no setup (YOVLO Cloud)"
   },
   "error": {
     "checkout": "An error occurred while checking out.",
