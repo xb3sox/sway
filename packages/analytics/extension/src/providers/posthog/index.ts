@@ -11,6 +11,8 @@ const posthog = new PostHog();
 let resets = 0;
 /** This panel's SDK holds an account id (other panels keep their own). */
 let identifiedHere = false;
+/** The shared install id this panel's SDK started from. */
+let startedWith: string | undefined;
 /** The last cold reset's storage removal: a start waits for it. */
 let pendingReset: Promise<void> = Promise.resolve();
 
@@ -49,8 +51,6 @@ const init = async () => {
     return;
   }
 
-  // A sign-out during this read would leave a stale, account-linked id:
-  // wait for any cold reset, and read again if one happened meanwhile.
   // Keep an older SDK's account link before init rewrites its stored state.
   if (
     globalThis.localStorage
@@ -58,6 +58,8 @@ const init = async () => {
       ?.includes('"$user_state":"identified"')
   )
     await chrome.storage.local.set({ [IDENTIFIED]: true });
+  // A sign-out during this read would leave a stale, account-linked id:
+  // wait for any cold reset, and read again if one happened meanwhile.
   let distinctID: string;
   let seen: number;
   do {
@@ -66,6 +68,7 @@ const init = async () => {
     distinctID = await getSharedDistinctId();
   } while (seen !== resets);
   if (posthog.__loaded) return;
+  startedWith = distinctID;
   posthog.init(env.VITE_POSTHOG_KEY, {
     bootstrap: {
       distinctID,
@@ -119,10 +122,20 @@ export const strategy = {
       await previous;
       const linkedHere = identifiedHere;
       identifiedHere = false;
-      if (posthog.__loaded && linkedHere) posthog.reset();
+      // Another panel's sign-out already rotated the id this one started from.
+      const { posthog_distinct_id: shared } = await chrome.storage.local.get(
+        "posthog_distinct_id",
+      );
+      const rotated =
+        posthog.__loaded && startedWith !== undefined && shared !== startedWith;
+      if (posthog.__loaded && (linkedHere || rotated)) {
+        posthog.reset();
+        startedWith = undefined;
+      }
       if (!(await wasIdentified())) return;
       if (posthog.__loaded) {
-        if (!linkedHere) posthog.reset();
+        if (!linkedHere && !rotated) posthog.reset();
+        startedWith = undefined;
       } else {
         // The SDK's stored identity may hold the signed-out account.
         globalThis.localStorage?.removeItem(storedIdentityKey());

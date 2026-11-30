@@ -196,6 +196,32 @@ describe("analytics before opt-in", () => {
     expect(after).toBeUndefined();
   });
 
+  it("a panel resets when another panel's sign-out rotated its start id", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { track, reset: resetAnalytics } = await load();
+    track("sway_onboarded", {}); // started from the shared install id
+    for (let i = 0; i < 5; i += 1) await settle();
+    // Another panel identified, then signed out: shared id and flag gone.
+    await fakeBrowser.storage.local.remove("posthog_distinct_id");
+
+    resetAnalytics();
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("an anonymous panel keeps its id on a signed-out reset", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { track, reset: resetAnalytics } = await load();
+    track("sway_onboarded", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    resetAnalytics();
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).not.toHaveBeenCalled();
+  });
+
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 
