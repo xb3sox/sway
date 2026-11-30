@@ -83,7 +83,7 @@ export async function getSharedDistinctId() {
 }
 
 /** One start per panel: every caller waits until its identity check ends. */
-let starting: Promise<void> | undefined;
+let starting: Promise<boolean> | undefined;
 
 const init = async () => {
   // A failed start (storage error) may be retried by a later call.
@@ -91,13 +91,14 @@ const init = async () => {
     starting = undefined;
     throw error;
   });
-  await starting;
+  // Not started (consent withdrawn meanwhile): a later call may try again.
+  if (!(await starting)) starting = undefined;
   // A sign-out reset still running must finish before the next capture or
   // identify, or it would land under the signed-out account.
   await pendingReset;
 };
 
-const start = async () => {
+const start = async (): Promise<boolean> => {
   // Keep an older SDK's account link before init rewrites its stored state.
   if (
     globalThis.localStorage
@@ -116,7 +117,9 @@ const start = async () => {
     knownSignout = await readSignout();
     distinctID = await getSharedDistinctId();
   } while (seen !== resets);
-  if (posthog.__loaded) return;
+  if (posthog.__loaded) return true;
+  // The opt-out may have come while this waited: never start without it.
+  if (!(await hasTechnicalAndInteractionConsent())) return false;
   posthog.init(env.VITE_POSTHOG_KEY, {
     bootstrap: {
       distinctID,
@@ -134,6 +137,7 @@ const start = async () => {
   });
   // Another panel may have signed out between the read and the start.
   handleSignout(await readSignout());
+  return true;
 };
 
 export const strategy = {

@@ -415,6 +415,24 @@ describe("analytics before opt-in", () => {
     expect(flag).toBeUndefined();
   });
 
+  it("an opt-out while start waits never starts PostHog", async () => {
+    const { env } = await import("@workspace/analytics-extension/env");
+    stored.set(
+      `ph_${env.VITE_POSTHOG_KEY}_posthog`,
+      '{"distinct_id":"acct","$user_state":"identified"}',
+    );
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { track, reset: resetAnalytics } = await load();
+
+    resetAnalytics(); // a sign-out reset start has to wait for
+    track("sway_onboarded", {});
+    await fakeBrowser.storage.local.set({ telemetryConsent: false });
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(init).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 
