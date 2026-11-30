@@ -64,7 +64,9 @@ const app = new Hono()
   .onError((error, c) =>
     c.json(
       { message: error.message },
-      error instanceof HttpException ? (error.status as 401 | 403 | 429) : 500,
+      error instanceof HttpException
+        ? (error.status as 401 | 403 | 429 | 503)
+        : 500,
     ),
   );
 
@@ -133,6 +135,23 @@ describe("sway router", () => {
     mocks.admit.mockResolvedValue(false);
     expect((await draft()).status).toBe(429);
     expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("says unavailable, not a bare 500, before migration 0017", async () => {
+    mocks.plan = "premium";
+    const missing = Object.assign(new Error("query failed"), {
+      cause: { code: "42P01" },
+    });
+    mocks.admit.mockRejectedValueOnce(missing);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect((await draft()).status).toBe(503);
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("other database errors stay errors", async () => {
+    mocks.plan = "premium";
+    mocks.admit.mockRejectedValueOnce(new Error("connection refused"));
+    expect((await draft()).status).toBe(500);
   });
 
   it("reports cloud access per plan", async () => {

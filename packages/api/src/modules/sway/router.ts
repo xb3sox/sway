@@ -11,11 +11,13 @@ import {
 } from "@workspace/billing";
 import { getCustomersWithPurchasesByReferenceId } from "@workspace/billing/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
+import { logger } from "@workspace/shared/logger";
 import { HttpException } from "@workspace/shared/utils";
 
 import { env } from "../../env";
 import { enforceAuth, validate } from "../../middleware";
 import { swayDraftSchema, swaySyncSchema } from "../../schema";
+import { isMissingTable } from "./errors";
 import { LIMITS } from "./limits";
 import {
   admitDraft,
@@ -47,7 +49,19 @@ const enforceCloudAi = createMiddleware<{ Variables: { user: User } }>(
 
 const enforceDraftLimit = createMiddleware<{ Variables: { user: User } }>(
   async (c, next) => {
-    if (!(await admitDraft(c.var.user.id, LIMITS))) {
+    let admitted: boolean;
+    try {
+      admitted = await admitDraft(c.var.user.id, LIMITS);
+    } catch (error) {
+      // Deployed before migration 0017: say so instead of a bare 500, and
+      // fail closed (no draft without a rate limit).
+      if (!isMissingTable(error)) throw error;
+      logger.error("[sway] draft limits table missing: run db:migrate", error);
+      throw new HttpException(HttpStatusCode.SERVICE_UNAVAILABLE, {
+        code: "error.general",
+      });
+    }
+    if (!admitted) {
       throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
         code: "error.general",
       });
