@@ -49,8 +49,8 @@ The risk stays because of the shared owner. Re-check Badoo's help center before 
 
 ## Ranked shortlist
 
-1. **Badoo:** a full, live web app with the flows YOVLO needs (browse, like, message) and a large audience. Not Match Group. Its web app shows no sign of closing. Ranked above Zoosk, the other non-Match-Group candidate with full web flows, because Zoosk puts messaging behind a subscription (Zoosk+), so fewer users could send drafts. Re-check the Bumble-style wind-down risk first.
-2. **OkCupid:** a full desktop site with chat-led dating, which suits drafts. Same owner and likely the same terms as Tinder, so no new kind of risk. Confirm desktop chat and DoubleTake first.
+1. **Badoo (provisional):** a live web app (website sign-in confirmed) and a large audience. Not Match Group. No sign of the web app closing. Its help is worded for the app, so browsing, liking and messaging on desktop are _not yet confirmed_. Ranked above Zoosk, the other non-Match-Group candidate with web flows, because Zoosk puts messaging behind a subscription (Zoosk+). Confirm desktop flows and the Bumble-style wind-down risk before #76 picks it.
+2. **OkCupid:** a full desktop site with chat-led dating, which suits drafts. Its terms are _not yet checked_. Shared ownership with Tinder suggests similar clauses but doesn't prove it, so its risk stays open. Confirm the terms, desktop chat and DoubleTake first.
 3. **Plenty of Fish:** free messaging-first site with desktop web. Same Match Group terms. Confirm desktop chat first.
 4. **Zoosk:** full web flows, but messaging is paid (Zoosk+), which shrinks who can use drafts.
 5. **Match.com:** paid and Match Group; web flows unverified.
@@ -61,6 +61,8 @@ The risk stays because of the shared owner. Re-check Badoo's help center before 
 
 ## Next steps
 
-- **Human check in a normal desktop browser** for the rows marked _unverified_: terms wording (OkCupid, Badoo, Match HTML, Zoosk US, eHarmony current, Grindr), OkCupid desktop chat and DoubleTake, and one POF message.
+- **Human check in a normal desktop browser** for the rows marked _unverified_:
+  - Badoo on desktop: browse, like and send a message, and what verification or credits it asks for.
+  - Also: terms wording (OkCupid, Badoo, Match HTML, Zoosk US, eHarmony current, Grindr), OkCupid desktop chat and DoubleTake, and one POF message.
 - **Owner:** decide whether to accept the automation-clause risk per site (Match Group sites name AI tools).
 - Then #76 (platform adapter) and #77 (per-site switcher), with the first adapter for the top pick.
