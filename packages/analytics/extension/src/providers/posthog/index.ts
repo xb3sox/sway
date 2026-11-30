@@ -11,8 +11,8 @@ const posthog = new PostHog();
 let resets = 0;
 /** This panel's SDK holds an account id (other panels keep their own). */
 let identifiedHere = false;
-/** The shared install id this panel's SDK started from. */
-let startedWith: string | undefined;
+/** The sign-out count this panel has seen (see SIGNOUTS). */
+let knownSignouts = 0;
 /** The last cold reset's storage removal: a start waits for it. */
 let pendingReset: Promise<void> = Promise.resolve();
 
@@ -20,6 +20,37 @@ let pendingReset: Promise<void> = Promise.resolve();
 const storedIdentityKey = () => `ph_${env.VITE_POSTHOG_KEY}_posthog`;
 /** Set once an account id was sent to PostHog; cleared by the reset after. */
 const IDENTIFIED = "posthog_identified";
+/**
+ * Bumped by every real sign-out, in any panel: the one signal other panels
+ * act on (install ids also change when two panels create one at once).
+ */
+const SIGNOUTS = "posthog_signouts";
+
+const readSignouts = async () => {
+  const { [SIGNOUTS]: count } = await chrome.storage.local.get(SIGNOUTS);
+  return typeof count === "number" ? count : 0;
+};
+
+/** This panel's SDK forgets the account; pending identifies are dropped. */
+const forgetAccount = () => {
+  resets += 1;
+  identifiedHere = false;
+  if (posthog.__loaded) posthog.reset();
+};
+
+let watching = false;
+/** Hear sign-outs in other panels, whenever they happen. */
+const watchSignouts = () => {
+  if (watching) return;
+  watching = true;
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const change = changes[SIGNOUTS];
+    if (area !== "local" || !change || change.newValue === knownSignouts)
+      return;
+    knownSignouts = typeof change.newValue === "number" ? change.newValue : 0;
+    forgetAccount();
+  });
+};
 
 /** An account is linked: our flag, or an identity the SDK stored earlier. */
 const wasIdentified = async () => {
@@ -68,16 +99,17 @@ const start = async () => {
     await chrome.storage.local.set({ [IDENTIFIED]: true });
   // A sign-out during this read would leave a stale, account-linked id:
   // wait for any cold reset, and read again if one happened meanwhile.
+  watchSignouts();
   let distinctID: string;
   let seen: number;
   do {
     seen = resets;
     await pendingReset;
+    knownSignouts = await readSignouts();
     distinctID = await getSharedDistinctId();
   } while (seen !== resets);
   if (posthog.__loaded) return;
-  startedWith = distinctID;
-  watchRotation();
+  const startedAt = knownSignouts;
   posthog.init(env.VITE_POSTHOG_KEY, {
     bootstrap: {
       distinctID,
@@ -90,32 +122,11 @@ const start = async () => {
     persistence: "localStorage",
   });
   // Another panel may have signed out between the read and the start.
-  const { posthog_distinct_id: now } = await chrome.storage.local.get(
-    "posthog_distinct_id",
-  );
-  if (now !== distinctID) dropStartId();
-};
-
-/** This panel's SDK leaves the install id another panel rotated away. */
-const dropStartId = () => {
-  if (!posthog.__loaded || startedWith === undefined) return;
-  // A signed-out account: identifies still on their way must not land.
-  resets += 1;
-  identifiedHere = false;
-  startedWith = undefined;
-  posthog.reset();
-};
-
-let watching = false;
-/** Hear other panels' sign-outs: they rotate the shared install id. */
-const watchRotation = () => {
-  if (watching) return;
-  watching = true;
-  chrome.storage.onChanged.addListener((changes, area) => {
-    const change = changes.posthog_distinct_id;
-    if (area !== "local" || !change || startedWith === undefined) return;
-    if (change.newValue !== startedWith) dropStartId();
-  });
+  const now = await readSignouts();
+  if (now !== startedAt) {
+    knownSignouts = now;
+    forgetAccount();
+  }
 };
 
 export const strategy = {
@@ -158,28 +169,17 @@ export const strategy = {
       await previous;
       const linkedHere = identifiedHere;
       identifiedHere = false;
-      // Another panel's sign-out already rotated the id this one started from.
-      const { posthog_distinct_id: shared } = await chrome.storage.local.get(
-        "posthog_distinct_id",
-      );
-      const rotated =
-        posthog.__loaded && startedWith !== undefined && shared !== startedWith;
-      if (posthog.__loaded && (linkedHere || rotated)) {
-        posthog.reset();
-        startedWith = undefined;
-      }
-      if (!(await wasIdentified())) return;
-      if (posthog.__loaded) {
-        if (!linkedHere && !rotated) posthog.reset();
-        startedWith = undefined;
-      } else {
-        // The SDK's stored identity may hold the signed-out account.
-        globalThis.localStorage?.removeItem(storedIdentityKey());
-      }
+      // Not a sign-out: a signed-out panel opening with no account linked.
+      if (!linkedHere && !(await wasIdentified())) return;
+      if (posthog.__loaded) posthog.reset();
+      // The SDK's stored identity may hold the signed-out account.
+      else globalThis.localStorage?.removeItem(storedIdentityKey());
       // Every sign-out rotates the shared install id too: identify linked it
       // to the account, so a later panel must not start from it.
-      await chrome.storage.local.remove("posthog_distinct_id");
-      await chrome.storage.local.remove(IDENTIFIED);
+      await chrome.storage.local.remove(["posthog_distinct_id", IDENTIFIED]);
+      // Tell other panels (seen first here, so this panel doesn't reset twice).
+      knownSignouts = (await readSignouts()) + 1;
+      await chrome.storage.local.set({ [SIGNOUTS]: knownSignouts });
     })().catch((error: unknown) => console.warn("[analytics] reset", error));
   },
 } satisfies Omit<AnalyticsProviderClientStrategy, "Provider">;

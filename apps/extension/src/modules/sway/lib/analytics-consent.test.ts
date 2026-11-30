@@ -31,6 +31,16 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const stored = new Map<string, string>();
 
+/** What another panel's sign-out leaves: a bumped signal and a new id. */
+const otherPanelSignsOut = async () => {
+  const { posthog_signouts: count } =
+    await fakeBrowser.storage.local.get("posthog_signouts");
+  await fakeBrowser.storage.local.set({
+    posthog_signouts: (typeof count === "number" ? count : 0) + 1,
+  });
+  await fakeBrowser.storage.local.remove("posthog_distinct_id");
+};
+
 describe("analytics before opt-in", () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -202,7 +212,7 @@ describe("analytics before opt-in", () => {
     track("sway_onboarded", {}); // started from the shared install id
     for (let i = 0; i < 5; i += 1) await settle();
     // Another panel identified, then signed out: shared id and flag gone.
-    await fakeBrowser.storage.local.remove("posthog_distinct_id");
+    await otherPanelSignsOut();
 
     resetAnalytics();
     for (let i = 0; i < 5; i += 1) await settle();
@@ -230,7 +240,7 @@ describe("analytics before opt-in", () => {
     expect(reset).not.toHaveBeenCalled();
 
     // The other panel rotates the shared install id.
-    await fakeBrowser.storage.local.remove("posthog_distinct_id");
+    await otherPanelSignsOut();
     for (let i = 0; i < 5; i += 1) await settle();
 
     expect(reset).toHaveBeenCalledTimes(1);
@@ -245,7 +255,7 @@ describe("analytics before opt-in", () => {
     init.mockImplementation(() => {
       order.push("init");
       // The other panel signs out right as this one starts.
-      void fakeBrowser.storage.local.remove("posthog_distinct_id");
+      void otherPanelSignsOut();
     });
     reset.mockImplementation(() => order.push("reset"));
     capture.mockImplementation(() => order.push("capture"));
@@ -263,7 +273,7 @@ describe("analytics before opt-in", () => {
       posthog_distinct_id: "linked",
     });
     init.mockImplementation(() => {
-      void fakeBrowser.storage.local.remove("posthog_distinct_id");
+      void otherPanelSignsOut();
     });
     const { identify: identifyUser } = await load();
 
@@ -281,7 +291,7 @@ describe("analytics before opt-in", () => {
     const order: string[] = [];
     init.mockImplementation(() => {
       order.push("init");
-      void fakeBrowser.storage.local.remove("posthog_distinct_id");
+      void otherPanelSignsOut();
     });
     reset.mockImplementation(() => order.push("reset"));
     capture.mockImplementation(() => order.push("capture"));
@@ -292,6 +302,37 @@ describe("analytics before opt-in", () => {
     for (let i = 0; i < 8; i += 1) await settle();
 
     expect(order).toEqual(["init", "reset", "capture", "capture"]);
+  });
+
+  it("a re-identified panel still hears a later sign-out elsewhere", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser, reset: resetAnalytics } = await load();
+    identifyUser("account-1", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+    resetAnalytics(); // signed out here
+    for (let i = 0; i < 5; i += 1) await settle();
+    identifyUser("account-2", {}); // signed in again
+    for (let i = 0; i < 5; i += 1) await settle();
+    reset.mockClear();
+
+    await otherPanelSignsOut();
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("another panel creating the install id at once is not a sign-out", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    init.mockImplementation(() => {
+      void fakeBrowser.storage.local.set({ posthog_distinct_id: "other-uuid" });
+    });
+    const { identify: identifyUser } = await load();
+
+    identifyUser("account-1", {});
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(reset).not.toHaveBeenCalled();
+    expect(identify).toHaveBeenCalledTimes(1);
   });
 
   it("tracking without consent never starts PostHog", async () => {
