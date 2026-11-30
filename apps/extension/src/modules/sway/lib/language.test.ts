@@ -250,6 +250,8 @@ describe("Spanish evidence", () => {
     });
     expect(unaskedOffApp("¿Me pasas el número?", null)).toBe(true);
     expect(unaskedOffApp("el número de personas", null)).toBe(false);
+    expect(unaskedOffApp("¿Me pasas tu correo?", null)).toBe(true);
+    expect(unaskedOffApp("what's your email?", null)).toBe(true);
     expect(unaskedOffApp("My friends call me Alex", null)).toBe(false);
     expect(unaskedOffApp("call me later?", null)).toBe(true);
   });

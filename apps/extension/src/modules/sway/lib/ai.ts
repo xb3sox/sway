@@ -236,7 +236,7 @@ export const isSlop = (text: string) =>
 const OFF_APP_ASKS = {
   // A number ask or offer, not a device ("did you find your phone?").
   number:
-    /(?<!\p{L})((your|my) ((phone|cell) )?number(?!\s+(one|1)(?!\p{L}))|(tu|su|mi|el|un) (número|numero)(?!\s+(uno|1)(?!\p{L}))(?!\s+de\s+(?!(teléfono|telefono|celular|cel|móvil|movil|whats)(?!\p{L})))|(pasas|pasa|pásame|pasame|dame|das|mandas|manda|mándame|mandame|te paso|te doy|me das|me pasas) (tu |mi |el |un )?(teléfono|telefono|cel|celular|móvil|movil|whats)|intercambi\p{L}* (de )?(números|numeros|número|numero|teléfonos|telefonos|whats|contactos?|insta|redes)|(exchange|swap|trade) (numbers|contacts|socials))(?!\p{L})/iu,
+    /(?<!\p{L})((your|my) ((phone|cell) )?number(?!\s+(one|1)(?!\p{L}))|(tu|su|mi|el|un) (número|numero)(?!\s+(uno|1)(?!\p{L}))(?!\s+de\s+(?!(teléfono|telefono|celular|cel|móvil|movil|whats)(?!\p{L})))|(pasas|pasa|pásame|pasame|dame|das|mandas|manda|mándame|mandame|te paso|te doy|me das|me pasas) (tu |mi |el |un )?(teléfono|telefono|cel|celular|móvil|movil|whats|correo|email|e-mail|mail)|(your|my) (email|e-mail)( address)?|intercambi\p{L}* (de )?(números|numeros|número|numero|teléfonos|telefonos|whats|contactos?|insta|redes)|(exchange|swap|trade) (numbers|contacts|socials))(?!\p{L})/iu,
   // Any mention of an app counts ("¿seguimos por Instagram?"): a dropped
   // draft is safe, an off-Tinder invite the user didn't pick is not. Words
   // that are also plain English ("snap", "ig") count only with a contact cue.
