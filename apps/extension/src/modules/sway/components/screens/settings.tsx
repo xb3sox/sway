@@ -44,6 +44,7 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
+import { outboxOp } from "~/modules/sway/lib/outbox";
 import { CONSENT_KEY, modeOf, storage } from "~/modules/sway/lib/storage";
 import {
   reportRestriction,
@@ -317,7 +318,7 @@ export const SettingsScreen = () => {
                 text={t("settings.wipeWarn")}
                 confirm={t("settings.wipe")}
                 onCancel={() => setWipe(false)}
-                onConfirm={() => void storage.clearAll()}
+                onConfirm={() => void outboxOp({ kind: "wipe" })}
               />
             ) : (
               <Button

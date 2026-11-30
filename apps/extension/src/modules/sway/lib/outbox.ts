@@ -29,7 +29,9 @@ export type OutboxOp =
    * Pause / Resume from any panel: in the same queue, so a stale Resume
    * can't restore an older Pause time, and Pause is ordered with claims.
    */
-  | { kind: "automation"; patch: Partial<AutomationState> };
+  | { kind: "automation"; patch: Partial<AutomationState> }
+  /** Delete all data: after every Send before it, so none writes text back. */
+  | { kind: "wipe" };
 
 const isSend = (x: Outbox | null, ref: OutboxRef) =>
   x?.matchId === ref.matchId && x.at === ref.at;
@@ -42,7 +44,8 @@ export const applyOutbox = (
   current: Outbox | null,
   op: OutboxOp,
 ): { next: Outbox | null; ok: boolean } => {
-  if (op.kind === "automation") return { next: current, ok: false };
+  if (op.kind === "automation" || op.kind === "wipe")
+    return { next: current, ok: false };
   if (op.kind === "enqueue") {
     const live =
       current !== null && !current.failed && op.now - current.at < BUSY_MS;
@@ -69,6 +72,10 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
     await previous;
     if (op.kind === "automation") {
       await storage.setAutomation(op.patch);
+      return true;
+    }
+    if (op.kind === "wipe") {
+      await storage.clearAll();
       return true;
     }
     const { next, ok } = applyOutbox(await storage.getOutbox(), op);

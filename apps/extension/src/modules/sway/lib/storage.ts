@@ -743,7 +743,10 @@ export const storage = {
   setAutomation: (patch: Partial<AutomationState>) =>
     merge(
       KEYS.automation,
-      patch.paused ? { ...patch, pausedAt: Date.now() } : patch,
+      // Stamped at the tap when given (a queued Pause keeps its own time).
+      patch.paused
+        ? { ...patch, pausedAt: patch.pausedAt ?? Date.now() }
+        : patch,
       DEFAULT_AUTOMATION,
     ),
 };

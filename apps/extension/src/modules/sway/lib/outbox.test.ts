@@ -143,6 +143,31 @@ describe("the one outbox writer", () => {
     expect(claimed).toBe(false); // the Pause cancelled it, Resume or not
   });
 
+  it("a Send tapped after Resume isn't cancelled by a Pause run late", async () => {
+    const tapped = Date.now();
+    // Pause and Resume tapped, then a Send; the queue runs them afterwards.
+    await runOutboxOp({
+      kind: "automation",
+      patch: { paused: true, pausedAt: tapped - 2 },
+    });
+    await runOutboxOp({ kind: "automation", patch: { paused: false } });
+    const sent = { ...a, at: tapped };
+    await runOutboxOp({ kind: "enqueue", entry: sent, now: sent.at });
+
+    expect(await runOutboxOp({ kind: "claim", ref: sent })).toBe(true);
+  });
+
+  it("Delete all waits for Sends before it, and none writes text back", async () => {
+    const sent = { ...a, at: Date.now() };
+    await Promise.all([
+      runOutboxOp({ kind: "enqueue", entry: sent, now: sent.at }),
+      runOutboxOp({ kind: "wipe" }),
+    ]);
+
+    expect(await storage.getOutbox()).toBeNull();
+    expect(await storage.getManualSends()).toEqual({});
+  });
+
   it("a Pause before the claim cancels the queued Send", async () => {
     const queued = { ...a, at: Date.now() - 1 };
     await runOutboxOp({ kind: "enqueue", entry: queued, now: queued.at });
