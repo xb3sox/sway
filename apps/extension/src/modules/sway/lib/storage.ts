@@ -17,6 +17,8 @@ export type { Provider } from "./providers";
 export interface AutomationState {
   /** Master switch — pauses everything (drafts, swipes, sending). */
   paused: boolean;
+  /** Last Pause tap: a panel Send queued before it is never sent. */
+  pausedAt?: number;
 }
 
 export type Mode = "copilot" | "autopilot";
@@ -221,6 +223,8 @@ export interface Conversation {
   followedUp?: boolean;
   /** Texts autopilot already typed here (newest last): never typed again. */
   autoTried?: string[];
+  /** Texts the user tapped Send on: never autopilot's, whatever happened to them. */
+  manual?: string[];
 }
 
 export type AutoTo = "both" | "new" | "replies";
@@ -412,6 +416,12 @@ export const KEYS = {
   stats: "stats",
   /** A message the user tapped Send on in the panel, for the tinder tab to send. */
   outbox: "outbox",
+  /**
+   * Texts the user tapped Send on, per chat: autopilot never sends them on
+   * its own. Its own key, written only by the background (with the outbox),
+   * so a conversation update from another context can't erase it.
+   */
+  manualSends: "manualSends",
   /** The chat the panel just opened, so the tinder tab can correct a bad landing. */
   opening: "opening",
   /** What happened, newest first (Recent activity, Insights, daily swipe cap). */
@@ -435,6 +445,8 @@ export const KEYS = {
 } as const;
 
 export interface Outbox {
+  /** Unique per Send: two Sends at the same millisecond stay apart. */
+  id?: string;
   matchId: string;
   text: string;
   at: number;
@@ -500,7 +512,22 @@ export const storage = {
   getGoal: () => get<Goal | null>(KEYS.goal, null),
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
   clearGoal: () => browserStorage.removeItem(local(KEYS.goal)),
-  getConversations: () => get<Conversation[]>(KEYS.conversations, []),
+  /** With each chat's manual Sends merged in (see KEYS.manualSends). */
+  getConversations: async () => {
+    const [list, manual] = await Promise.all([
+      get<Conversation[]>(KEYS.conversations, []),
+      get<Record<string, string[]>>(KEYS.manualSends, {}),
+    ]);
+    return list.map((c) => {
+      const mine = manual[c.matchId];
+      if (!mine?.length) return c;
+      const merged = [...new Set([...(c.manual ?? []), ...mine])];
+      return { ...c, manual: merged };
+    });
+  },
+  getManualSends: () => get<Record<string, string[]>>(KEYS.manualSends, {}),
+  setManualSends: (sends: Record<string, string[]>) =>
+    set(KEYS.manualSends, sends),
   /** Serialized read-modify-write of the whole list (same array back = no write). */
   updateConversations: (next: (list: Conversation[]) => Conversation[]) =>
     serial(() =>
@@ -690,7 +717,12 @@ export const storage = {
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
-  getOutbox: () => get<Outbox | null>(KEYS.outbox, null),
+  /** As the sender and panel see it: a Send queued before a Pause is "not sent". */
+  getOutbox: async () =>
+    cancelQueued(
+      await get<Outbox | null>(KEYS.outbox, null),
+      (await storage.getAutomation()).pausedAt,
+    ),
   setOutbox: (outbox: Outbox | null) => set(KEYS.outbox, outbox),
   getOpening: () => get<Opening | null>(KEYS.opening, null),
   setOpening: (opening: Opening | null) => set(KEYS.opening, opening),
@@ -709,9 +741,35 @@ export const storage = {
       await set(KEYS.killSwitches, flags);
   },
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
+  /** Pausing stamps pausedAt, which cancels any Send queued before it. */
   setAutomation: (patch: Partial<AutomationState>) =>
-    merge(KEYS.automation, patch, DEFAULT_AUTOMATION),
+    merge(
+      KEYS.automation,
+      // Stamped at the tap when given (a queued Pause keeps its own time).
+      patch.paused
+        ? { ...patch, pausedAt: patch.pausedAt ?? Date.now() }
+        : patch,
+      DEFAULT_AUTOMATION,
+    ),
 };
+
+/**
+ * A panel Send queued before the last Pause and not yet typed is "not sent"
+ * (Try again stays the user's tap), even after Resume. Derived, never written,
+ * so Pause can't race the Tinder tab's own writes. One already being typed is
+ * left to its own check: it may land.
+ */
+export const cancelQueued = (
+  outbox: Outbox | null,
+  pausedAt: number | undefined,
+): Outbox | null =>
+  outbox &&
+  !outbox.failed &&
+  !outbox.tried &&
+  pausedAt !== undefined &&
+  pausedAt >= outbox.at
+    ? { ...outbox, failed: true }
+    : outbox;
 
 const local = (key: string) => `local:${key}` as const;
 

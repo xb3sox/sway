@@ -24,6 +24,11 @@ vi.mock("@workspace/analytics-extension", () => ({
 }));
 // The panel hooks (and their i18n JSX) are not needed here.
 vi.mock("./hooks", () => ({ useActivity: () => [] }));
+// Pause goes through the background's queue: run it in place.
+vi.mock("./outbox", async (original) => {
+  const actual = await original<typeof import("./outbox")>();
+  return { ...actual, outboxOp: actual.runOutboxOp };
+});
 
 const NAME = "Sam";
 const TEXT = "dinner at Luigi's on Friday?";

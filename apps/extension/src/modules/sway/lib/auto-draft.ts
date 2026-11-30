@@ -1,6 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
+import { outboxOp } from "./outbox";
 import { storage } from "./storage";
 import {
   composerValue,
@@ -121,11 +122,11 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
-/** Autopilot already typed this text in this chat (confirmed or not). */
+/** Autopilot already typed this text in this chat, or the user tapped Send on it. */
 export const autoTriedBefore = (
-  c: Pick<Conversation, "autoTried">,
+  c: Pick<Conversation, "autoTried" | "manual">,
   text: string,
-) => c.autoTried?.includes(text) ?? false;
+) => (c.autoTried?.includes(text) || c.manual?.includes(text)) ?? false;
 
 /** Remembers an autopilot attempt, newest last, once. */
 export const withTried = (tried: string[] | undefined, text: string) =>
@@ -214,7 +215,7 @@ const sendOnce = async (doc: Document) => {
       "panel",
       outbox.tried ? outbox.as : undefined,
     );
-    await storage.setOutbox(null);
+    await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
   }
   const action = c ? actionFor(c) : null;
@@ -228,13 +229,19 @@ const sendOnce = async (doc: Document) => {
       : null;
   // Autopilot acts only in a visible tab; the user's own Send still goes.
   const draft = c ? autoText(c, settings, automation.paused, doc.hidden) : null;
-  const auto = c && draft && !autoTriedBefore(c, draft) ? draft : null;
-  // Pause everything means no messages: a queued panel send is dropped as
-  // "not sent", never held back and sent once resumed.
-  if (outbox && asked && automation.paused) {
-    await storage.setOutbox({ ...outbox, failed: true });
-    return;
-  }
+  // A panel Send that ended "not sent" (Pause, or Tinder refused it) stays
+  // the user's Try again: autopilot never sends that text in its place.
+  const notSent =
+    outbox?.matchId === matchId && outbox.failed ? outbox.text : null;
+  const auto =
+    c && draft && draft !== notSent && !autoTriedBefore(c, draft)
+      ? draft
+      : null;
+  // Pause everything means no messages. Nothing is written from this
+  // snapshot (a Resume and a new Send may already have landed): a Send queued
+  // before the Pause already reads "not sent", and the serialized claim below
+  // decides for anything newer.
+  if (outbox && asked && automation.paused) return;
 
   const text = asked ?? auto;
 
@@ -250,7 +257,38 @@ const sendOnce = async (doc: Document) => {
   }
 
   // One try: mark it before typing, so no later tick can send it twice.
-  if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
+  if (asked && outbox) {
+    // Writes back only while the slot still holds this Send (checked and
+    // written in one step by the background), so a stale attempt never
+    // replaces a newer one.
+    const putIfOurs = (next: Outbox) =>
+      outboxOp({ kind: "replace", ref: outbox, next });
+    // Claimed in one step: still this Send, still queued, not cancelled by a
+    // Pause. A newer Send or a Pause wins.
+    if (!(await outboxOp({ kind: "claim", ref: outbox }))) return;
+    const claimed = { ...outbox, tried: true };
+    // Read after the claim: a Pause any time before this point (typing
+    // hasn't started) still cancels it.
+    const { paused, pausedAt } = await storage.getAutomation();
+    if (paused || (pausedAt ?? 0) >= outbox.at) {
+      await putIfOurs({ ...claimed, failed: true }); // nothing typed
+      return;
+    }
+    if (
+      tinderMatchId(location.href) !== matchId ||
+      c.name !== currentMatchName(doc) ||
+      composerValue(doc) !== ""
+    ) {
+      await putIfOurs(outbox); // nothing typed: a later tick tries
+      return;
+    }
+    // Past its deadline while this ran: the panel already shows "not sent"
+    // with Try again, so this attempt must not type it.
+    if (Date.now() - outbox.at >= OUTBOX_TTL) {
+      await putIfOurs({ ...claimed, failed: true });
+      return;
+    }
+  }
   // Autopilot: same text, same chat, once ever — marked before typing so a
   // closed tab can't lose it, released only if nothing gets typed.
   const release = () =>
@@ -265,14 +303,18 @@ const sendOnce = async (doc: Document) => {
     }));
     // The write awaited: the user may have paused, changed the permission,
     // switched chats or tabs, or started typing meanwhile.
-    const [nowSettings, nowAutomation, nowList] = await Promise.all([
+    const [nowSettings, nowAutomation, nowList, nowOutbox] = await Promise.all([
       storage.getSettings(),
       storage.getAutomation(),
       storage.getConversations(),
+      storage.getOutbox(),
     ]);
     const now = nowList.find((x) => x.matchId === matchId);
     if (
       !now ||
+      // The user tapped Send on this same text meanwhile: theirs to send.
+      now.manual?.includes(text) ||
+      (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
       now.flags?.length ||
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       tinderMatchId(location.href) !== matchId ||
@@ -303,17 +345,23 @@ const sendOnce = async (doc: Document) => {
       asked ? "panel" : "auto",
       asked ? outbox?.as : undefined,
     );
-    if (asked) await storage.setOutbox(null);
+    if (asked && outbox)
+      await outboxOp({ kind: "replace", ref: outbox, next: null });
   } else if (result === "unsure") {
     // Submitted but not seen yet. Panel: stays "sending" while the check
     // at the top watches the thread (then "not sent" on expiry). Autopilot:
     // counted as sent (cooldown); autoTried keeps it from ever being retyped.
     if (!asked) await storage.markSent(c, followUp, "auto");
   } else if (asked && outbox && result === "noComposer") {
-    // Nothing was typed (the chat was still rendering): a later tick tries.
-    await storage.setOutbox(outbox);
+    // Nothing was typed (the chat was still rendering): a later tick tries
+    // (a Pause meanwhile still cancels it: see cancelQueued).
+    await outboxOp({ kind: "replace", ref: outbox, next: outbox });
   } else if (asked && outbox) {
-    await storage.setOutbox({ ...outbox, tried: true, failed: true });
+    await outboxOp({
+      kind: "replace",
+      ref: outbox,
+      next: { ...outbox, tried: true, failed: true },
+    });
   } else console.warn("[sway] send not confirmed by tinder", result);
 };
 
@@ -353,6 +401,8 @@ export const nextAutoChat = (
   settings: Pick<Settings, "actions" | "autoTo">,
   activity: Activity[],
   now = Date.now(),
+  /** The panel's Send slot: a text it holds (queued or not sent) is the user's. */
+  outbox: Outbox | null = null,
 ) =>
   conversations.find((c) => {
     const action = actionFor(c);
@@ -368,6 +418,7 @@ export const nextAutoChat = (
       autoTargets(c, settings.autoTo) &&
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
+      !(outbox?.matchId === c.matchId && outbox.text === c.draft.text) &&
       !sentRecently(activity, c.name, now)
     );
   }) ?? null;

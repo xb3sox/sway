@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { hasUsageConsent, track } from "@workspace/analytics-extension";
 
 import { useActivity } from "./hooks";
+import { outboxOp } from "./outbox";
 import { countSince, storage } from "./storage";
 
 import type { Conversation, Mode, SentAs } from "./storage";
@@ -108,7 +109,12 @@ export type PauseSource = "header" | "settings" | "today";
 
 /** Pause or resume everything, and record it (on/off and where only). */
 export const setPaused = async (paused: boolean, from: PauseSource) => {
-  await storage.setAutomation({ paused });
+  // Through the background queue: a stale Resume from another panel can't
+  // restore an older Pause time, and Pause is ordered with Send claims.
+  // Pause is stamped at the tap: a Send tapped after Resume (even while
+  // the queue is still busy) comes later, so it is never cancelled.
+  const patch = paused ? { paused, pausedAt: Date.now() } : { paused };
+  await outboxOp({ kind: "automation", patch });
   trackEvent(SwayEvent.PAUSED, { paused, from });
 };
 
