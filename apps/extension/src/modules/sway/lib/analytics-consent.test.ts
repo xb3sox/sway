@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 const { init, reset, capture, identify } = vi.hoisted(() => ({
-  init: vi.fn<() => void>(),
+  init: vi.fn<(config?: Record<string, unknown>) => void>(),
   reset: vi.fn<() => void>(),
   capture: vi.fn<() => void>(),
   identify: vi.fn<() => void>(),
@@ -10,9 +10,9 @@ const { init, reset, capture, identify } = vi.hoisted(() => ({
 vi.mock("posthog-js/dist/module.no-external", () => ({
   PostHog: function PostHog(this: Record<string, unknown>) {
     this.__loaded = false;
-    this.init = () => {
+    this.init = (_key: string, config: Record<string, unknown>) => {
       this.__loaded = true;
-      init();
+      init(config);
     };
     this.reset = reset;
     this.capture = capture;
@@ -41,7 +41,8 @@ const otherPanelSignsOut = () =>
 describe("analytics before opt-in", () => {
   beforeEach(() => {
     fakeBrowser.reset();
-    vi.clearAllMocks();
+    // Implementations too: one test's simulated panel must not leak.
+    vi.resetAllMocks();
     stored.clear();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => stored.get(key) ?? null,
@@ -341,6 +342,18 @@ describe("analytics before opt-in", () => {
     for (let i = 0; i < 8; i += 1) await settle();
 
     expect(identify).not.toHaveBeenCalled();
+  });
+
+  it("starts without feature flags, so a reset never calls PostHog", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { track } = await load();
+
+    track("sway_onboarded", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(init).toHaveBeenCalledWith(
+      expect.objectContaining({ advanced_disable_flags: true }),
+    );
   });
 
   it("tracking without consent never starts PostHog", async () => {

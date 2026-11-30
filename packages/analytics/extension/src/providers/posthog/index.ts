@@ -126,6 +126,10 @@ const start = async () => {
     capture_pageleave: false,
     capture_pageview: false,
     disable_external_dependency_loading: true,
+    // No feature flags from this instance (flags have their own provider):
+    // reset() then never calls PostHog, so a sign-out heard after opt-out
+    // stays offline.
+    advanced_disable_flags: true,
     persistence: "localStorage",
   });
   // Another panel may have signed out between the read and the start.
