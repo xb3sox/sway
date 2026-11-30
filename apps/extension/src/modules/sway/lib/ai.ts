@@ -234,11 +234,18 @@ export const isSlop = (text: string) =>
 const OFF_APP_ASKS = {
   number:
     /(?<!\p{L})(your|my|tu|su|mi) (phone |cell )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})(?!\s+(one|uno|1)(?!\p{L}))/iu,
-  snapchat: /(?<!\p{L})(your|my|tu|su|mi) snap(chat)?(?!\p{L})/iu,
-  instagram: /(?<!\p{L})(your|my|tu|su|mi) (insta|instagram|ig)(?!\p{L})/iu,
-  whatsapp: /(?<!\p{L})whats ?app(?!\p{L})/iu,
-  // No way in Take it further picks these: always off Tinder.
-  other: /(?<!\p{L})(telegram|signal|discord|kik|wechat|line app)(?!\p{L})/iu,
+  // Any mention of an app counts ("¿seguimos por Instagram?"): a dropped
+  // draft is safe, an off-Tinder invite the user didn't pick is not. Words
+  // that are also plain English ("snap", "ig") count only with a contact cue.
+  snapchat:
+    /(?<!\p{L})(snapchat|(your|my|tu|su|mi|on|por|en|add me on|agrégame en|agregame en) snap)(?!\p{L})/iu,
+  instagram:
+    /(?<!\p{L})(instagram|insta|(your|my|tu|su|mi|on|por|en) ig)(?!\p{L})/iu,
+  whatsapp: /(?<!\p{L})(whats ?app|wsp|wasap|guasap)(?!\p{L})/iu,
+  // No way in Take it further picks these: always off Tinder. "Signal" and
+  // "Line" are everyday words ("bad signal"), so only with a contact cue.
+  other:
+    /(?<!\p{L})(telegram|discord|kik|wechat|viber|(on|por|en|via|vía|add me on) (signal|line)|(signal|line) app)(?!\p{L})/iu,
   // A call is off Tinder; "write to me here" is not.
   call: /(?<!\p{L})(call me|llámame|llamame)(?!\p{L})/iu,
 } as const;

@@ -200,6 +200,47 @@ describe("Spanish evidence", () => {
     expect(unaskedOffApp("¿seguimos por Telegram?", null)).toBe(true);
   });
 
+  it("any invite to another app is off Tinder; everyday words are not", () => {
+    for (const text of [
+      "¿Seguimos por Instagram?",
+      "follow me on insta",
+      "agrégame en snap",
+      "add me on Signal",
+      "hablamos por wsp",
+      "mejor por Telegram",
+    ])
+      expect({ text, hit: unaskedOffApp(text, null) }).toEqual({
+        text,
+        hit: true,
+      });
+    for (const text of [
+      "sorry, bad signal on the train",
+      "oh snap, that's wild",
+      "the line at the cafe was huge",
+    ])
+      expect({ text, hit: unaskedOffApp(text, null) }).toEqual({
+        text,
+        hit: false,
+      });
+    expect(unaskedOffApp("¿Seguimos por Instagram?", "instagram")).toBe(false);
+  });
+
+  it("short Spanish replies count as Spanish in an English panel", () => {
+    for (const text of ["De acuerdo", "Dale", "Sale, nos vemos"])
+      expect({ text, ...detectLanguage([text], [], "en") }).toEqual({
+        text,
+        lang: "es",
+      });
+  });
+
+  it("a Spanish chat needs a Spanish draft, not just no English words", () => {
+    const es = { lang: "es" } as const;
+    expect(wrongLanguage("Let's grab coffee tomorrow", es)).toBe(true);
+    expect(wrongLanguage("¿Tomamos un café mañana?", es)).toBe(false);
+    expect(wrongLanguage("Suena bien, ¿qué día te va mejor?", es)).toBe(false);
+    expect(wrongLanguage("Me encanta esa idea jaja", es)).toBe(false);
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),
