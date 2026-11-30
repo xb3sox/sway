@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
- * Against a real Postgres (DATABASE_URL, migrated): concurrent requests
- * from separate connections, like separate server instances. Skipped when
- * no database is configured; modules load only when it runs.
+ * Against a real, throwaway Postgres (TEST_DATABASE_URL, migrated; CI starts
+ * one): concurrent requests from separate connections, like separate server
+ * instances. Never the app's DATABASE_URL: the sweep deletes other users'
+ * expired rows. Skipped when unset; modules load only when it runs.
  */
-const hasDb = !!process.env.DATABASE_URL;
+const testDatabase = process.env.TEST_DATABASE_URL;
+const hasDb = !!testDatabase;
+if (testDatabase) process.env.DATABASE_URL = testDatabase;
 
 const load = async () => ({
   ...(await import("@workspace/db")),
