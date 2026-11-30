@@ -77,16 +77,18 @@ export const sendNow = async (
   const queued = await outboxOp({
     kind: "enqueue",
     entry: {
+      id: crypto.randomUUID(),
       matchId: c.matchId,
       text,
       at,
       as: as ?? sentAs(c.draft, text, base),
     },
     now: at,
+    learn: { draft: c.draft, base },
   });
-  // The background also marked the text as the user's (never autopilot's).
+  // The background also marked the text as the user's (never autopilot's)
+  // and learned from the edit, in the same step.
   if (!queued) return;
-  void storage.learnFromSend(c.draft, text, base);
   openChat(c.matchId);
 };
 

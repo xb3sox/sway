@@ -445,6 +445,8 @@ export const KEYS = {
 } as const;
 
 export interface Outbox {
+  /** Unique per Send: two Sends at the same millisecond stay apart. */
+  id?: string;
   matchId: string;
   text: string;
   at: number;

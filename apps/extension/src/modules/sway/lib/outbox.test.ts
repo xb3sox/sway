@@ -66,6 +66,13 @@ describe("applyOutbox", () => {
     expect(applyOutbox(b, { kind: "claim", ref: a }).ok).toBe(false);
   });
 
+  it("tells apart two Sends at the same millisecond by id", () => {
+    const one = { ...a, id: "one" };
+    const two = { ...a, text: "other", id: "two" };
+    expect(applyOutbox(two, { kind: "claim", ref: one }).ok).toBe(false);
+    expect(applyOutbox(one, { kind: "claim", ref: one }).ok).toBe(true);
+  });
+
   it("replaces only the named Send", () => {
     expect(applyOutbox(b, { kind: "replace", ref: a, next: null })).toEqual({
       next: b,

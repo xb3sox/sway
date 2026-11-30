@@ -2,13 +2,14 @@ import { Message, sendMessage } from "~/lib/messaging";
 
 import { storage } from "./storage";
 
-import type { AutomationState, Outbox } from "./storage";
+import type { AutomationState, Conversation, Outbox } from "./storage";
 
 /** A Send in another chat blocks a new one for this long (then it's stale). */
 export const BUSY_MS = 60_000;
 
 /** One Send, by chat and tap time: a claim or update names the one it means. */
 export interface OutboxRef {
+  id?: string;
   matchId: string;
   at: number;
 }
@@ -20,7 +21,13 @@ export interface OutboxRef {
  */
 export type OutboxOp =
   /** Panel Send: refused while another chat's Send is still in flight. */
-  | { kind: "enqueue"; entry: Outbox; now: number }
+  | {
+      kind: "enqueue";
+      entry: Outbox;
+      now: number;
+      /** Draft learning, in the same step (so Delete all can't miss it). */
+      learn?: { draft: Conversation["draft"]; base?: string };
+    }
   /** Tinder tab: take a queued Send to type it (once; never after a Pause). */
   | { kind: "claim"; ref: OutboxRef }
   /** Mark failed, requeue or clear, only while the slot holds that Send. */
@@ -34,7 +41,10 @@ export type OutboxOp =
   | { kind: "wipe" };
 
 const isSend = (x: Outbox | null, ref: OutboxRef) =>
-  x?.matchId === ref.matchId && x.at === ref.at;
+  x?.matchId === ref.matchId &&
+  x.at === ref.at &&
+  // Sends from before ids existed match on chat and time alone.
+  (x.id === undefined || ref.id === undefined || x.id === ref.id);
 
 /**
  * The slot after `op`, and whether it applied. Pure: `current` is the slot
@@ -93,6 +103,8 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
         });
     }
     await storage.setOutbox(next);
+    if (op.kind === "enqueue" && op.learn)
+      await storage.learnFromSend(op.learn.draft, op.entry.text, op.learn.base);
     return true;
   })();
   // A failed op must not block the ones after it.

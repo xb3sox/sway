@@ -237,16 +237,11 @@ const sendOnce = async (doc: Document) => {
     c && draft && draft !== notSent && !autoTriedBefore(c, draft)
       ? draft
       : null;
-  // Pause everything means no messages: a queued panel send is dropped as
-  // "not sent", never held back and sent once resumed.
-  if (outbox && asked && automation.paused) {
-    await outboxOp({
-      kind: "replace",
-      ref: outbox,
-      next: { ...outbox, failed: true },
-    });
-    return;
-  }
+  // Pause everything means no messages. Nothing is written from this
+  // snapshot (a Resume and a new Send may already have landed): a Send queued
+  // before the Pause already reads "not sent", and the serialized claim below
+  // decides for anything newer.
+  if (outbox && asked && automation.paused) return;
 
   const text = asked ?? auto;
 
