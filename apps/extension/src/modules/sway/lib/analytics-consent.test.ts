@@ -139,6 +139,20 @@ describe("analytics before opt-in", () => {
     expect(order).toEqual(["reset", "capture"]);
   });
 
+  it("a panel that identified resets even after another panel cleared the flag", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser, reset: resetAnalytics } = await load();
+    identifyUser("account-1", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+    // Another panel signed out first: shared flag gone, identity anonymous.
+    await fakeBrowser.storage.local.remove("posthog_identified");
+
+    resetAnalytics();
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 

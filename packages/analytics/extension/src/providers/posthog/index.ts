@@ -9,6 +9,8 @@ import type { AnalyticsProviderClientStrategy } from "@workspace/analytics";
 const posthog = new PostHog();
 /** Bumped by every reset: an identify that started earlier is dropped. */
 let resets = 0;
+/** This panel's SDK holds an account id (other panels keep their own). */
+let identifiedHere = false;
 /** The last cold reset's storage removal: a start waits for it. */
 let pendingReset: Promise<void> = Promise.resolve();
 
@@ -93,6 +95,7 @@ export const strategy = {
       // Remember that an account was linked, so only a real sign-out resets.
       await chrome.storage.local.set({ [IDENTIFIED]: true });
       if (resets !== started) return;
+      identifiedHere = true;
       posthog.identify(userId, traits);
     })();
   },
@@ -107,9 +110,12 @@ export const strategy = {
     const previous = pendingReset;
     pendingReset = (async () => {
       await previous;
+      const linkedHere = identifiedHere;
+      identifiedHere = false;
+      if (posthog.__loaded && linkedHere) posthog.reset();
       if (!(await wasIdentified())) return;
       if (posthog.__loaded) {
-        posthog.reset();
+        if (!linkedHere) posthog.reset();
       } else {
         // Both ids that may be linked to the signed-out account: the SDK's
         // stored identity and the install id it would start from. The next
