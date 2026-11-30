@@ -411,6 +411,12 @@ export const KEYS = {
   stats: "stats",
   /** A message the user tapped Send on in the panel, for the tinder tab to send. */
   outbox: "outbox",
+  /**
+   * Texts the user tapped Send on, per chat: autopilot never sends them on
+   * its own. Its own key, written only by the background (with the outbox),
+   * so a conversation update from another context can't erase it.
+   */
+  manualSends: "manualSends",
   /** The chat the panel just opened, so the tinder tab can correct a bad landing. */
   opening: "opening",
   /** What happened, newest first (Recent activity, Insights, daily swipe cap). */
@@ -495,7 +501,22 @@ export const storage = {
   getGoal: () => get<Goal | null>(KEYS.goal, null),
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
   clearGoal: () => browserStorage.removeItem(local(KEYS.goal)),
-  getConversations: () => get<Conversation[]>(KEYS.conversations, []),
+  /** With each chat's manual Sends merged in (see KEYS.manualSends). */
+  getConversations: async () => {
+    const [list, manual] = await Promise.all([
+      get<Conversation[]>(KEYS.conversations, []),
+      get<Record<string, string[]>>(KEYS.manualSends, {}),
+    ]);
+    return list.map((c) => {
+      const mine = manual[c.matchId];
+      if (!mine?.length) return c;
+      const merged = [...new Set([...(c.manual ?? []), ...mine])];
+      return { ...c, manual: merged };
+    });
+  },
+  getManualSends: () => get<Record<string, string[]>>(KEYS.manualSends, {}),
+  setManualSends: (sends: Record<string, string[]>) =>
+    set(KEYS.manualSends, sends),
   /** Serialized read-modify-write of the whole list (same array back = no write). */
   updateConversations: (next: (list: Conversation[]) => Conversation[]) =>
     serial(() =>

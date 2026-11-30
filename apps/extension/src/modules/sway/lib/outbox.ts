@@ -62,8 +62,20 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
   const run = (async () => {
     await previous;
     const { next, ok } = applyOutbox(await storage.getOutbox(), op);
-    if (ok) await storage.setOutbox(next);
-    return ok;
+    if (!ok) return false;
+    await storage.setOutbox(next);
+    // A text the user tapped Send on stays theirs for good: if Pause cancels
+    // it or it ends "not sent", autopilot never sends it on its own later.
+    if (op.kind === "enqueue") {
+      const sends = await storage.getManualSends();
+      const mine = sends[op.entry.matchId] ?? [];
+      if (!mine.includes(op.entry.text))
+        await storage.setManualSends({
+          ...sends,
+          [op.entry.matchId]: [...mine, op.entry.text],
+        });
+    }
+    return true;
   })();
   // A failed op must not block the ones after it.
   queue = run.catch(() => undefined);

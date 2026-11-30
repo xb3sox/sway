@@ -33,7 +33,6 @@ import {
   isStub,
   sendStatus,
   sentRecently,
-  withTried,
 } from "~/modules/sway/lib/auto-draft";
 import {
   NEW_ACCOUNT_DAYS,
@@ -68,13 +67,8 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
     entry: { matchId: c.matchId, text, at },
     now: at,
   });
+  // The background also marked the text as the user's (never autopilot's).
   if (!queued) return;
-  // A text the user tapped Send on stays theirs for good: if Pause cancels it
-  // or it ends "not sent", autopilot never sends it on its own later.
-  await storage.updateConversation(c.matchId, (x) => ({
-    ...x,
-    manual: withTried(x.manual, text),
-  }));
   void storage.learnFromSend(c.draft, text, base);
   openChat(c.matchId);
 };

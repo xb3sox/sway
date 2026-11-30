@@ -4,9 +4,17 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { applyOutbox, runOutboxOp } from "./outbox";
 import { storage } from "./storage";
 
+import type { Conversation } from "./storage";
+
 const now = 10_000;
 const a = { matchId: "m1", text: "hey", at: now };
 const b = { matchId: "m1", text: "hey again", at: now + 5 };
+const sam: Conversation = {
+  matchId: "m1",
+  name: "Sam",
+  messages: [],
+  updatedAt: 0,
+};
 
 describe("applyOutbox", () => {
   it("queues into an empty slot, or over the same chat's Send", () => {
@@ -106,6 +114,17 @@ describe("the one outbox writer", () => {
     expect(claimed).toBe(true);
     expect(queued).toBe(false);
     expect(await storage.getOutbox()).toEqual({ ...first, tried: true });
+  });
+
+  it("keeps the user's Send text theirs, whatever conversation writes do", async () => {
+    const sent = { ...a, at: Date.now() };
+    await storage.updateConversations(() => [sam]);
+    await runOutboxOp({ kind: "enqueue", entry: sent, now: sent.at });
+    // Another context rewrites the whole list from an older copy.
+    await storage.updateConversations(() => [{ ...sam }]);
+
+    const [c] = await storage.getConversations();
+    expect(c?.manual).toEqual(["hey"]);
   });
 
   it("a Pause before the claim cancels the queued Send", async () => {
