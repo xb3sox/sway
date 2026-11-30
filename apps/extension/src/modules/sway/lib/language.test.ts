@@ -312,6 +312,32 @@ describe("Spanish evidence", () => {
     expect(detectLanguage(["No me digas"], [], "es")).toEqual({ lang: "es" });
   });
 
+  it("refusals only excuse the refused app; mentions of calls aren't asks", () => {
+    expect(
+      unaskedOffApp(
+        "Sigamos hablando aquí por ahora. Mañana seguimos por Telegram",
+        null,
+      ),
+    ).toBe(true);
+    expect(
+      unaskedOffApp("Perdón, estaba en una llamada. ¿Qué tal tu día?", null),
+    ).toBe(false);
+    expect(unaskedOffApp("sorry, was on a phone call all day", null)).toBe(
+      false,
+    );
+    expect(unaskedOffApp("¿hacemos una videollamada?", null)).toBe(true);
+  });
+
+  it("the latest clear message decides when a match switches", () => {
+    expect(
+      detectLanguage(
+        ["hola, ¿qué tal?", "muy bien, ¿y tú?", "How was your weekend?"],
+        [],
+        "es",
+      ),
+    ).toEqual({ lang: "en" });
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),

@@ -252,33 +252,30 @@ const OFF_APP_ASKS = {
   // A call is off Tinder; "write to me here" is not.
   // Not a nickname ("my friends call me Alex"): a capitalized word after it.
   call: /(?<!\p{L})([Cc]all me|CALL ME|[Ll]l[aá]mame|LL[AÁ]MAME)(?!\p{L})(?!\s+\p{Lu})/u,
+  // Proposing a call, not mentioning one ("estaba en una llamada").
   callOffer:
-    /(?<!\p{L})((hablamos|hablar|hablemos|te llamo|llamarte|llamarnos) (por|al|en) (teléfono|telefono|llamada|videollamada|el cel|el móvil|el movil)|(una )?(video)?llamada|(phone|video) call|facetime)(?!\p{L})/iu,
+    /(?<!\p{L})((hablamos|hablar|hablemos|te llamo|llamarte|llamarnos) (por|al|en) (teléfono|telefono|llamada|videollamada|el cel|el móvil|el movil)|(hacemos|hagamos|hacer|te hago|me haces|quieres hacer|hacemos una) (una )?(video)?llamada|(hop on|jump on|do|have|grab) a (quick )?(phone |video )?call|(phone|video) call (later|tonight|tomorrow|sometime|soon)|facetime (me|later|tonight|sometime))(?!\p{L})/iu,
 } as const;
 
-/** Turning the move down and staying on Tinder: naming the app is fine. */
-const STAYS_HERE =
-  /(?<!\p{L})(mejor (seguimos|sigamos|hablamos|hablemos) (por )?aqu[ií]|(seguimos|sigamos) (hablando )?(por )?aqu[ií]|(let's |lets )?(keep|stay) (chatting|talking|it) (on )?here|(rather|prefer to) (chat|talk) here)(?!\p{L})/iu;
+/**
+ * Turning an app down ("no uso Instagram", "not big on insta"): that mention
+ * is fine and is cut out before the check; any other invite still counts.
+ */
+const REFUSALS =
+  /(?<!\p{L})(no (uso|tengo|me gusta|estoy en)|not (big on|on|into)|(i )?(don't|dont|do not) (use|have|do)|nunca uso) (el |mi )?(instagram|insta|ig|snapchat|snap|whats ?app|telegram|signal|discord)(?!\p{L})/giu;
 
 /**
  * An ask to move off Tinder that the user didn't choose (they picked one way,
  * e.g. "number", in the chat's Take it further).
  */
 export const unaskedOffApp = (text: string, chosen?: string | null) => {
-  // "No uso Instagram, mejor seguimos aquí" may name an app; a number or
-  // call ask in the same draft still counts.
-  const staysHere = STAYS_HERE.test(text);
+  const rest = text.replace(REFUSALS, " ");
   return Object.entries(OFF_APP_ASKS).some(
     ([way, re]) =>
       // A call offer is the "call" way too.
-      way.replace(/Offer$/, "") !== chosen &&
-      !(staysHere && APP_WAYS.has(way)) &&
-      re.test(text),
+      way.replace(/Offer$/, "") !== chosen && re.test(rest),
   );
 };
-
-/** Ways that are just an app's name. */
-const APP_WAYS = new Set(["snapchat", "instagram", "whatsapp", "other"]);
 
 /** AI-sounding words (or the wrong language) slip past small models: one
  * more try, then nothing rather than a draft that reads like AI. */

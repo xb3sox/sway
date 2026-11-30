@@ -260,10 +260,26 @@ export const detectLanguage = (
   fallback: ChatLanguage["lang"] = "en",
 ): ChatLanguage => {
   const source = theirs.length ? theirs : mine;
-  const text = source.slice(-10).join("\n");
+  const recent = source.slice(-10);
+  const text = recent.join("\n");
   if (!text.trim()) return { lang: fallback };
-  if (arabicShare(text) >= 0.5)
-    return { lang: "ar", dialect: detectDialect(text) };
+  // The latest clear message decides (a match who switches is answered in the
+  // new language); older ones only when the latest are ambiguous.
+  const found =
+    recent
+      .slice(-3)
+      .reverse()
+      .map(classify)
+      .find((x) => x !== undefined) ?? classify(text);
+  if (found?.lang === "ar") return { lang: "ar", dialect: detectDialect(text) };
+  // No evidence either way: the user's own language decides.
+  return found ?? { lang: fallback === "ar" ? "en" : fallback };
+};
+
+/** One text's language, or undefined when it gives no evidence. */
+const classify = (text: string): ChatLanguage | undefined => {
+  if (!text.trim()) return undefined;
+  if (arabicShare(text) >= 0.5) return { lang: "ar" };
   const { es, en } = score(text);
   // Spanish marks win, even beside an Arabizi-looking token ("B2B"), unless
   // English words clearly lead ("¿How was your weekend?").
@@ -273,8 +289,7 @@ export const detectLanguage = (
   if (ARABIZI.test(text)) return { lang: "en", arabizi: true };
   if (isSpanish(text)) return { lang: "es" };
   if (isEnglish(text)) return { lang: "en" };
-  // No evidence either way: the user's own language decides.
-  return { lang: fallback === "ar" ? "en" : fallback };
+  return undefined;
 };
 
 /** How the dialect is named to the model. */
