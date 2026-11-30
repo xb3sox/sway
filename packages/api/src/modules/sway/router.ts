@@ -16,10 +16,11 @@ import { HttpException } from "@workspace/shared/utils";
 import { env } from "../../env";
 import { enforceAuth, validate } from "../../middleware";
 import { swayDraftSchema, swaySyncSchema } from "../../schema";
+import { LIMITS } from "./limits";
 import {
+  admitDraft,
   deleteSwaySnapshot,
   getSwaySnapshot,
-  incrementDraftCount,
   saveSwaySnapshot,
 } from "./queries";
 
@@ -44,39 +45,9 @@ const enforceCloudAi = createMiddleware<{ Variables: { user: User } }>(
   },
 );
 
-/** Per user, across all server instances: a burst cap and a daily cap. */
-export const LIMITS = [
-  { name: "burst", window: 10 * 60_000, max: 60 },
-  { name: "day", window: 24 * 60 * 60_000, max: 600 },
-] as const;
-
-type Increment = (
-  userId: string,
-  window: string,
-  windowStart: Date,
-) => Promise<number>;
-
-/** Counts this draft in every window; over when any window passes its cap. */
-export const overLimit = async (
-  userId: string,
-  now = Date.now(),
-  increment: Increment = incrementDraftCount,
-) => {
-  const counts = await Promise.all(
-    LIMITS.map((limit) =>
-      increment(
-        userId,
-        limit.name,
-        new Date(Math.floor(now / limit.window) * limit.window),
-      ),
-    ),
-  );
-  return counts.some((count, i) => count > (LIMITS[i]?.max ?? 0));
-};
-
 const enforceDraftLimit = createMiddleware<{ Variables: { user: User } }>(
   async (c, next) => {
-    if (await overLimit(c.var.user.id)) {
+    if (!(await admitDraft(c.var.user.id, LIMITS))) {
       throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
         code: "error.general",
       });

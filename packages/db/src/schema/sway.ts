@@ -1,8 +1,8 @@
 import {
+  index,
   integer,
   jsonb,
   pgTable,
-  primaryKey,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -56,20 +56,18 @@ export type SelectSwaySnapshot = z.infer<typeof selectSwaySnapshotSchema>;
 export type InsertSwaySnapshot = z.infer<typeof insertSwaySnapshotSchema>;
 
 /**
- * Cloud draft counts per user and fixed window ("burst", "day"). In the
- * database, not in memory, so the cap holds across server instances.
+ * Admitted cloud drafts, one row each, for the rolling rate limits. In the
+ * database, not in memory, so the caps hold across server instances. Rows
+ * older than a day are deleted as new drafts come in.
  */
-export const swayDraftUsage = pgTable(
-  "sway_draft_usage",
+export const swayDraftCall = pgTable(
+  "sway_draft_call",
   {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    window: text().notNull(),
-    windowStart: timestamp().notNull(),
-    count: integer().notNull().default(0),
+    at: timestamp().notNull(),
   },
-  (table) => [
-    primaryKey({ columns: [table.userId, table.window, table.windowStart] }),
-  ],
+  (table) => [index().on(table.userId, table.at)],
 );

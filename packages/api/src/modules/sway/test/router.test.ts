@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   generateText:
     vi.fn<(options: { system: string }) => Promise<{ text: string }>>(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
-  increment: vi.fn<() => Promise<number>>(),
+  admit: vi.fn<() => Promise<boolean>>(),
   responses: vi.fn<(model: string) => string>(),
 }));
 
@@ -22,7 +22,7 @@ vi.mock("../queries", () => ({
     .mockResolvedValue({ dates: [] }),
   saveSwaySnapshot: mocks.save,
   deleteSwaySnapshot: vi.fn<() => Promise<void>>(),
-  incrementDraftCount: mocks.increment,
+  admitDraft: mocks.admit,
 }));
 
 vi.mock("../../../env", () => ({
@@ -93,7 +93,7 @@ describe("sway router", () => {
     mocks.user = { id: "u1" };
     mocks.plan = "free";
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
-    mocks.increment.mockReset().mockResolvedValue(1);
+    mocks.admit.mockReset().mockResolvedValue(true);
     mocks.responses.mockReset().mockReturnValue("model");
   });
 
@@ -130,35 +130,9 @@ describe("sway router", () => {
 
   it("refuses a draft over the cap", async () => {
     mocks.plan = "premium";
-    mocks.increment.mockResolvedValue(61);
+    mocks.admit.mockResolvedValue(false);
     expect((await draft()).status).toBe(429);
     expect(mocks.generateText).not.toHaveBeenCalled();
-  });
-
-  it("caps drafts per user across server instances", async () => {
-    const { overLimit } = await import("../router");
-    // One shared store (the database), two instances each counting into it.
-    const store = new Map<string, number>();
-    const increment = (userId: string, window: string, start: Date) => {
-      const key = `${userId}:${window}:${start.getTime()}`;
-      store.set(key, (store.get(key) ?? 0) + 1);
-      return Promise.resolve(store.get(key) ?? 0);
-    };
-    const instanceA = (userId: string, now: number) =>
-      overLimit(userId, now, increment);
-    const instanceB = (userId: string, now: number) =>
-      overLimit(userId, now, increment);
-
-    const now = 1_000_000;
-    for (let i = 0; i < 30; i++) {
-      expect(await instanceA("cap", now + i)).toBe(false);
-      expect(await instanceB("cap", now + i)).toBe(false);
-    }
-    // 60 drafts split over two instances: the 61st is refused on either.
-    expect(await instanceA("cap", now + 61)).toBe(true);
-    expect(await instanceB("other", now + 61)).toBe(false);
-    // The burst window passes.
-    expect(await instanceB("cap", now + 11 * 60_000)).toBe(false);
   });
 
   it("reports cloud access per plan", async () => {

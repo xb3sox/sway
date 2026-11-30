@@ -1,5 +1,5 @@
-import { and, eq, lt, sql } from "@workspace/db";
-import { swayDraftUsage, swaySnapshot } from "@workspace/db/schema";
+import { and, eq, gte, lt, sql } from "@workspace/db";
+import { swayDraftCall, swaySnapshot } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
 import type { SwaySyncInput } from "../../schema";
@@ -25,40 +25,59 @@ export const saveSwaySnapshot = (userId: string, data: SwaySyncInput) => {
 export const deleteSwaySnapshot = (userId: string) =>
   db.delete(swaySnapshot).where(eq(swaySnapshot.userId, userId));
 
-/** Old windows are useless once a day has passed. */
-const KEEP_MS = 2 * 24 * 60 * 60_000;
+export interface DraftLimit {
+  /** Rolling window length in ms. */
+  window: number;
+  max: number;
+}
+
+/** Whether one more draft fits every rolling window, given past draft times. */
+export const fitsLimits = (
+  past: Date[],
+  limits: readonly DraftLimit[],
+  now: Date,
+) =>
+  limits.every(
+    (limit) =>
+      past.filter((at) => now.getTime() - at.getTime() < limit.window).length <
+      limit.max,
+  );
 
 /**
- * One more cloud draft in this user's window: an atomic upsert, so
- * concurrent requests on any instance all count. Returns the new count.
+ * Admit one cloud draft or refuse it, atomically for this user on every
+ * server instance: a per-user advisory lock serializes the check and the
+ * insert. A refused draft is not recorded, so it spends no allowance.
  */
-export const incrementDraftCount = async (
+export const admitDraft = (
   userId: string,
-  window: string,
-  windowStart: Date,
-) => {
-  const [row] = await db
-    .insert(swayDraftUsage)
-    .values({ userId, window, windowStart, count: 1 })
-    .onConflictDoUpdate({
-      target: [
-        swayDraftUsage.userId,
-        swayDraftUsage.window,
-        swayDraftUsage.windowStart,
-      ],
-      set: { count: sql`${swayDraftUsage.count} + 1` },
-    })
-    .returning({ count: swayDraftUsage.count });
-  await db
-    .delete(swayDraftUsage)
-    .where(
-      and(
-        eq(swayDraftUsage.userId, userId),
-        lt(
-          swayDraftUsage.windowStart,
-          new Date(windowStart.getTime() - KEEP_MS),
-        ),
-      ),
+  limits: readonly DraftLimit[],
+  now = new Date(),
+) =>
+  db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${"sway_draft:" + userId}))`,
     );
-  return row?.count ?? 1;
-};
+    const longest = Math.max(...limits.map((limit) => limit.window));
+    const since = new Date(now.getTime() - longest);
+    await tx
+      .delete(swayDraftCall)
+      .where(
+        and(eq(swayDraftCall.userId, userId), lt(swayDraftCall.at, since)),
+      );
+    const past = await tx
+      .select({ at: swayDraftCall.at })
+      .from(swayDraftCall)
+      .where(
+        and(eq(swayDraftCall.userId, userId), gte(swayDraftCall.at, since)),
+      );
+    if (
+      !fitsLimits(
+        past.map((row) => row.at),
+        limits,
+        now,
+      )
+    )
+      return false;
+    await tx.insert(swayDraftCall).values({ userId, at: now });
+    return true;
+  });
