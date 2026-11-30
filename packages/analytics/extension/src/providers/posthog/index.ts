@@ -69,6 +69,7 @@ const init = async () => {
   } while (seen !== resets);
   if (posthog.__loaded) return;
   startedWith = distinctID;
+  watchRotation();
   posthog.init(env.VITE_POSTHOG_KEY, {
     bootstrap: {
       distinctID,
@@ -79,6 +80,30 @@ const init = async () => {
     capture_pageview: false,
     disable_external_dependency_loading: true,
     persistence: "localStorage",
+  });
+  // Another panel may have signed out between the read and the start.
+  const { posthog_distinct_id: now } = await chrome.storage.local.get(
+    "posthog_distinct_id",
+  );
+  if (now !== distinctID) dropStartId();
+};
+
+/** This panel's SDK leaves the install id another panel rotated away. */
+const dropStartId = () => {
+  if (!posthog.__loaded || startedWith === undefined) return;
+  startedWith = undefined;
+  posthog.reset();
+};
+
+let watching = false;
+/** Hear other panels' sign-outs: they rotate the shared install id. */
+const watchRotation = () => {
+  if (watching) return;
+  watching = true;
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const change = changes.posthog_distinct_id;
+    if (area !== "local" || !change || startedWith === undefined) return;
+    if (change.newValue !== startedWith) dropStartId();
   });
 };
 

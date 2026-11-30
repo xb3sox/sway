@@ -222,6 +222,41 @@ describe("analytics before opt-in", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
+  it("another panel's sign-out resets this panel at once, no reset call here", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { track } = await load();
+    track("sway_onboarded", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+    expect(reset).not.toHaveBeenCalled();
+
+    // The other panel rotates the shared install id.
+    await fakeBrowser.storage.local.remove("posthog_distinct_id");
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("an id rotated during start resets before the first capture", async () => {
+    await fakeBrowser.storage.local.set({
+      telemetryConsent: true,
+      posthog_distinct_id: "linked",
+    });
+    const order: string[] = [];
+    init.mockImplementation(() => {
+      order.push("init");
+      // The other panel signs out right as this one starts.
+      void fakeBrowser.storage.local.remove("posthog_distinct_id");
+    });
+    reset.mockImplementation(() => order.push("reset"));
+    capture.mockImplementation(() => order.push("capture"));
+    const { track } = await load();
+
+    track("sway_onboarded", {});
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(order.slice(0, 3)).toEqual(["init", "reset", "capture"]);
+  });
+
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 
