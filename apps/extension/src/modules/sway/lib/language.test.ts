@@ -254,6 +254,16 @@ describe("Spanish evidence", () => {
     expect(unaskedOffApp("call me later?", null)).toBe(true);
   });
 
+  it("Spanish drafts: English-led is wrong, unknown words are fine", () => {
+    const es = { lang: "es" } as const;
+    expect(wrongLanguage("¿How was your weekend?", es)).toBe(true);
+    expect(wrongLanguage("Me apetece salir", es)).toBe(false);
+    expect(isSlop("Te ves preciosa")).toBe(true);
+    expect(isSlop("Qué guapa eres")).toBe(true);
+    expect(isSlop("¿Qué tal tu finde?")).toBe(false);
+    expect(isSlop("Qué buena idea, ¿y el sábado?")).toBe(false);
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),

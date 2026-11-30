@@ -202,7 +202,7 @@ const SHARED_WORDS = new Set(
 
 /** Everyday English words (articles, pronouns, texting words). */
 const ENGLISH_WORDS = new Set(
-  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
+  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
     " ",
   ),
 );
@@ -235,9 +235,11 @@ export const isSpanish = (text: string) => {
   return es >= 1 && es > en;
 };
 
-/** Any Spanish evidence: a Spanish-only mark or a clear Spanish word. */
-const hasSpanish = (text: string) =>
-  SPANISH_MARK.test(text) || score(text).es >= 1;
+/** English words lead, whatever the punctuation ("¿How was your weekend?"). */
+const englishLed = (text: string) => {
+  const { es, en } = score(text);
+  return en >= 1 && en > es;
+};
 
 /** Clearly English: more English words than Spanish, and no Spanish marks. */
 export const isEnglish = (text: string) => {
@@ -321,11 +323,9 @@ export const wrongLanguage = (text: string, target: ChatLanguage) => {
   if (!text.trim()) return false;
   const share = arabicShare(text);
   if (target.lang === "ar") return share < 0.5;
-  // A Spanish chat: the draft needs Spanish evidence, not only no English
-  // marker words ("Let's grab coffee tomorrow" has none). A dropped draft is
-  // retried; an English one would be sent.
-  if (target.lang === "es")
-    return share > 0.5 || !hasSpanish(text) || isEnglish(text);
+  // A Spanish chat: Arabic, or English words leading (even with a Spanish
+  // greeting or "¿"). Unknown words are not evidence ("Me apetece salir").
+  if (target.lang === "es") return share > 0.5 || englishLed(text);
   // An English chat: Arabic script or clearly Spanish text is wrong
   // (Arabizi chats keep their Latin-letter Arabic).
   return !target.arabizi && (share > 0.5 || isSpanish(text));
