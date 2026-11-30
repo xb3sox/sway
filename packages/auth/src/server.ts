@@ -32,7 +32,7 @@ import { ac, roles } from "./rbac";
 import { AuthProvider, SocialProvider, VerificationType } from "./types";
 
 export const auth = betterAuth({
-  appName: "SWAY",
+  appName: "YOVLO",
   session: {
     cookieCache: {
       enabled: true,
