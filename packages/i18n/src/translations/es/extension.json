@@ -337,6 +337,7 @@
     "past": "Pasadas",
     "with": "Cita con {{name}}",
     "noDay": "Día sin fijar",
+    "setDay": "Fijar día",
     "openChat": "Abrir chat",
     "empty": "Aún no hay citas. Cuando un chat esté animado, YOVLO te sugerirá proponer una.",
     "emptyPast": "Aún no hay citas pasadas.",

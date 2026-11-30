@@ -12,7 +12,7 @@ import {
   useNav,
 } from "~/modules/sway/components/panel/kit";
 import { useConversations, useT } from "~/modules/sway/lib/hooks";
-import { datesOf } from "~/modules/sway/lib/journey";
+import { datesOf, whenOf } from "~/modules/sway/lib/journey";
 import { storage } from "~/modules/sway/lib/storage";
 
 /** Dates: proposed (pending) and confirmed, upcoming first. */
@@ -49,6 +49,8 @@ export const Dates = () => {
         list.map((c) => {
           const d = c.date!;
           const confirmed = d.stage === "confirmed";
+          // Unreadable text ("Sat 7 pm") is a normal state, never a crash.
+          const at = whenOf(d.when);
           return (
             <Card key={c.matchId} className="flex flex-col gap-3">
               <div className="flex items-center gap-3">
@@ -59,7 +61,7 @@ export const Dates = () => {
                   </span>
                   <span className="text-muted-foreground flex items-center gap-1 text-xs">
                     <Icons.Clock className="size-3" />
-                    {d.when ? fmt.format(new Date(d.when)) : t("dates.noDay")}
+                    {at === null ? t("dates.noDay") : fmt.format(at)}
                   </span>
                   {d.place ? (
                     <span className="text-muted-foreground flex items-center gap-1 truncate text-xs">
@@ -73,7 +75,17 @@ export const Dates = () => {
                 </Pill>
               </div>
               <div className="flex gap-2">
-                {!confirmed && view === "upcoming" ? (
+                {at === null && view === "upcoming" ? (
+                  <Button
+                    size="sm"
+                    className="flex-1"
+                    onClick={() =>
+                      nav.open({ screen: "plan", matchId: c.matchId })
+                    }
+                  >
+                    <Icons.CalendarHeart /> {t("dates.setDay")}
+                  </Button>
+                ) : !confirmed && view === "upcoming" ? (
                   <Button
                     size="sm"
                     className="flex-1"
