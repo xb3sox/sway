@@ -48,12 +48,47 @@ describe("analytics before opt-in", () => {
     });
   });
 
+  it("a signed-out panel with no linked account keeps the install id", async () => {
+    const { env } = await import("@workspace/analytics-extension/env");
+    const identity = `ph_${env.VITE_POSTHOG_KEY}_posthog`;
+    stored.set(identity, '{"distinct_id":"install","$user_state":"anonymous"}');
+    await fakeBrowser.storage.local.set({ posthog_distinct_id: "install" });
+    const { reset: resetAnalytics } = await load();
+
+    resetAnalytics();
+    await settle();
+
+    expect(stored.has(identity)).toBe(true);
+    const { posthog_distinct_id: installId } =
+      await fakeBrowser.storage.local.get("posthog_distinct_id");
+    expect(installId).toBe("install");
+  });
+
+  it("an identity stored by an earlier SDK start counts as linked", async () => {
+    const { env } = await import("@workspace/analytics-extension/env");
+    const identity = `ph_${env.VITE_POSTHOG_KEY}_posthog`;
+    stored.set(identity, '{"distinct_id":"acct","$user_state":"identified"}');
+    await fakeBrowser.storage.local.set({ posthog_distinct_id: "old-install" });
+    const { reset: resetAnalytics } = await load();
+
+    resetAnalytics();
+    await settle();
+
+    expect(stored.has(identity)).toBe(false);
+    const { posthog_distinct_id: installId } =
+      await fakeBrowser.storage.local.get("posthog_distinct_id");
+    expect(installId).toBeUndefined();
+  });
+
   it("a signed-out reset forgets the stored identity without starting PostHog", async () => {
     const { env } = await import("@workspace/analytics-extension/env");
     const identity = `ph_${env.VITE_POSTHOG_KEY}_posthog`;
     stored.set(identity, '{"distinct_id":"old-account"}');
     stored.set("unrelated", "kept");
-    await fakeBrowser.storage.local.set({ posthog_distinct_id: "old-install" });
+    await fakeBrowser.storage.local.set({
+      posthog_distinct_id: "old-install",
+      posthog_identified: true,
+    });
     const { reset: resetAnalytics } = await load();
 
     resetAnalytics();
@@ -66,6 +101,22 @@ describe("analytics before opt-in", () => {
     const { posthog_distinct_id: installId } =
       await fakeBrowser.storage.local.get("posthog_distinct_id");
     expect(installId).toBeUndefined();
+    const { posthog_identified: flag } =
+      await fakeBrowser.storage.local.get("posthog_identified");
+    expect(flag).toBeUndefined();
+  });
+
+  it("an identify marks the account as linked", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser } = await load();
+
+    identifyUser("account-1", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(identify).toHaveBeenCalledTimes(1);
+    const { posthog_identified: flag } =
+      await fakeBrowser.storage.local.get("posthog_identified");
+    expect(flag).toBe(true);
   });
 
   it("tracking without consent never starts PostHog", async () => {
