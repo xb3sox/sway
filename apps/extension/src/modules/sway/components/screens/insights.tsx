@@ -126,11 +126,18 @@ export const Insights = () => {
                   : t("insights.emojiRare")}
             </Badge>
             <Badge variant="outline">
+              {/* The Latin-script part is Spanish when most of it is. */}
               {style.arabicShare > 0.6
                 ? t("insights.langAr")
                 : style.arabicShare > 0.2
-                  ? t("insights.langMix")
-                  : t("insights.langEn")}
+                  ? t(
+                      style.spanishShare > (1 - style.arabicShare) / 2
+                        ? "insights.langMixEs"
+                        : "insights.langMix",
+                    )
+                  : style.spanishShare > 0.5
+                    ? t("insights.langEs")
+                    : t("insights.langEn")}
             </Badge>
           </div>
         </Section>

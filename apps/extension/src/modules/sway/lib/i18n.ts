@@ -13,7 +13,7 @@ export type Translate = (
 ) => string;
 
 /** Locales SWAY drafts and reads in. */
-export type Locale = "en" | "ar";
+export type Locale = "en" | "ar" | "es";
 
 /** Names that are never translated. */
 export const BRAND = "YOVLO";
@@ -21,6 +21,6 @@ export const PLATFORM = "Tinder";
 
 export const isRtl = (locale: string) => RtlLocales.has(locale);
 
-/** Any i18n language → a SWAY locale (Arabic, else English). */
+/** Any i18n language → a SWAY locale (Arabic, Spanish, else English). */
 export const toLocale = (language?: string): Locale =>
-  language?.startsWith("ar") ? "ar" : "en";
+  language?.startsWith("ar") ? "ar" : language?.startsWith("es") ? "es" : "en";
