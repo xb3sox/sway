@@ -123,6 +123,8 @@ const sweepExpired = () =>
             sql`(now() at time zone 'utc') - make_interval(secs => ${RETENTION_MS / 1000})`,
           ),
         )
+        // Oldest first (the `at` index), so every row goes in a bounded order.
+        .orderBy(swayDraftCall.at)
         .limit(EXPIRED_BATCH)
         .for("update", { skipLocked: true }),
     ),

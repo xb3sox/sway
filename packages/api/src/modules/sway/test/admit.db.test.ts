@@ -73,7 +73,9 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
 
   it("clears expired rows of users who stopped drafting", async () => {
     const { admitDraft, and, db, eq, swayDraftCall } = await load();
-    const old = new Date(Date.now() - 2 * 24 * 60 * 60_000);
+    // Older than anything real: the oldest-first sweep reaches it whatever
+    // else the database holds.
+    const old = new Date("2000-01-01T00:00:00Z");
     await db.insert(swayDraftCall).values({ userId, at: old });
     // Another user's draft sweeps it.
     await admitDraft(clockUserId, [{ window: 10 * 60_000, max: 1000 }]);
