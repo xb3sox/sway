@@ -38,6 +38,12 @@ describe("applyOutbox", () => {
     ).toBe(true);
   });
 
+  it("never replaces a Send that is being typed", () => {
+    expect(
+      applyOutbox({ ...a, tried: true }, { kind: "enqueue", entry: b, now }).ok,
+    ).toBe(false);
+  });
+
   it("claims only the named, queued Send, once", () => {
     expect(applyOutbox(a, { kind: "claim", ref: a })).toEqual({
       next: { ...a, tried: true },
@@ -90,16 +96,16 @@ describe("the one outbox writer", () => {
     const first = { ...a, at: Date.now() + 1 };
     const second = { ...b, at: Date.now() + 2 };
     await runOutboxOp({ kind: "enqueue", entry: first, now: first.at });
-    // The claim for `first` and a newer Send race: whichever runs second sees
-    // the first's result, so no write is lost.
+    // The claim for `first` and a newer Send race: they run in order, so the
+    // Send sees the claim and waits (it never replaces a Send being typed).
     const [claimed, queued] = await Promise.all([
       runOutboxOp({ kind: "claim", ref: first }),
       runOutboxOp({ kind: "enqueue", entry: second, now: second.at }),
     ]);
 
     expect(claimed).toBe(true);
-    expect(queued).toBe(true);
-    expect(await storage.getOutbox()).toEqual(second);
+    expect(queued).toBe(false);
+    expect(await storage.getOutbox()).toEqual({ ...first, tried: true });
   });
 
   it("a Pause before the claim cancels the queued Send", async () => {

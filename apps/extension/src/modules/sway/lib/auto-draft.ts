@@ -280,6 +280,12 @@ const sendOnce = async (doc: Document) => {
       await putIfOurs(outbox); // nothing typed: a later tick tries
       return;
     }
+    // Past its deadline while this ran: the panel already shows "not sent"
+    // with Try again, so this attempt must not type it.
+    if (Date.now() - outbox.at >= OUTBOX_TTL) {
+      await putIfOurs({ ...claimed, failed: true });
+      return;
+    }
   }
   // Autopilot: same text, same chat, once ever — marked before typing so a
   // closed tab can't lose it, released only if nothing gets typed.

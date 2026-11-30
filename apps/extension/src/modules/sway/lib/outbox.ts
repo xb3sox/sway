@@ -38,11 +38,12 @@ export const applyOutbox = (
   op: OutboxOp,
 ): { next: Outbox | null; ok: boolean } => {
   if (op.kind === "enqueue") {
+    const live =
+      current !== null && !current.failed && op.now - current.at < BUSY_MS;
+    // Another chat's Send in flight, or this chat's being typed right now
+    // (its tab holds the claim: replacing it would let the old text go).
     const busy =
-      current !== null &&
-      current.matchId !== op.entry.matchId &&
-      !current.failed &&
-      op.now - current.at < BUSY_MS;
+      live && (current.matchId !== op.entry.matchId || current.tried === true);
     return busy ? { next: current, ok: false } : { next: op.entry, ok: true };
   }
   if (!isSend(current, op.ref) || !current) return { next: current, ok: false };
