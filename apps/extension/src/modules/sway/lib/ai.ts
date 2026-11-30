@@ -227,12 +227,15 @@ export const isSlop = (text: string) =>
     /(شفت|شاهدت) (صورتك|صورك|الصورة اللي|فيديو)|رقمك|رقم جوالك|كلم(ي)?ني على|ارسل(ي|لي) رقم|اتصل(ي)? (بي|علي)/,
   ].some((r) => r.test(text));
 
-/** Asking for a way to talk off Tinder, in English or Spanish ("tu número"). */
+/**
+ * Asking for, or offering, a way to talk off Tinder, in English or Spanish
+ * ("tu número", "te paso mi insta"). "Number one" is not a phone number.
+ */
 const OFF_APP_ASKS = {
   number:
-    /(?<!\p{L})(your|tu|su) (phone )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})/iu,
-  snapchat: /(?<!\p{L})(your|tu|su) snap(chat)?(?!\p{L})/iu,
-  instagram: /(?<!\p{L})(your|tu|su) (insta|instagram|ig)(?!\p{L})/iu,
+    /(?<!\p{L})(your|my|tu|su|mi) (phone |cell )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})(?!\s+(one|uno|1)(?!\p{L}))/iu,
+  snapchat: /(?<!\p{L})(your|my|tu|su|mi) snap(chat)?(?!\p{L})/iu,
+  instagram: /(?<!\p{L})(your|my|tu|su|mi) (insta|instagram|ig)(?!\p{L})/iu,
   whatsapp: /(?<!\p{L})whats ?app(?!\p{L})/iu,
   // A call is off Tinder; "write to me here" is not.
   call: /(?<!\p{L})(call me|llámame|llamame)(?!\p{L})/iu,

@@ -165,6 +165,29 @@ describe("off-Tinder asks", () => {
     );
     expect(unaskedOffApp("qué tal tu finde?", null)).toBe(false);
   });
+
+  it("catch offers of the user's own contact, not 'number one'", () => {
+    expect(unaskedOffApp("¿Te paso mi insta?", null)).toBe(true);
+    expect(unaskedOffApp("te paso mi número", null)).toBe(true);
+    expect(unaskedOffApp("here's my snap", null)).toBe(true);
+    expect(unaskedOffApp("What's your number one favorite movie?", null)).toBe(
+      false,
+    );
+  });
+});
+
+describe("Spanish evidence", () => {
+  it("shared spellings alone are not Spanish", () => {
+    expect(isSpanish("Meet me in LA")).toBe(false);
+    expect(detectLanguage(["Meet me in LA"], [], "en")).toEqual({ lang: "en" });
+    expect(wrongLanguage("Meet me in LA", { lang: "en" })).toBe(false);
+  });
+
+  it("clear Spanish beats a digit token", () => {
+    expect(
+      detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),
+    ).toEqual({ lang: "es" });
+  });
 });
 
 describe("app locale", () => {

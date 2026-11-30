@@ -195,6 +195,9 @@ const SPANISH_WORDS = new Set(
   ),
 );
 
+/** Spanish words spelled like English ones or names ("Meet me in LA"): weak. */
+const SHARED_WORDS = new Set("la me no a son come solo de en".split(" "));
+
 /** Everyday English words (articles, pronouns, texting words). */
 const ENGLISH_WORDS = new Set(
   "i u you your ur the and what how are is am i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
@@ -208,12 +211,18 @@ const words = (text: string) => text.toLowerCase().match(/[\p{L}']+/gu) ?? [];
 const score = (text: string) => {
   let es = 0;
   let en = 0;
+  let strong = 0;
   for (const word of words(text)) {
-    if (SPANISH_WORDS.has(word)) es += 1;
+    if (SPANISH_WORDS.has(word)) {
+      es += 1;
+      if (!SHARED_WORDS.has(word)) strong += 1;
+    }
     if (ENGLISH_WORDS.has(word)) en += 1;
   }
   // An accent backs up Spanish words; alone ("Café Roma at 7?") it proves nothing.
   if (es > 0 && ACCENT.test(text)) es += 1;
+  // Only shared spellings ("LA", "me"): no Spanish evidence at all.
+  if (strong === 0) es = 0;
   return { es, en };
 };
 
@@ -247,6 +256,9 @@ export const detectLanguage = (
     return { lang: "ar", dialect: detectDialect(text) };
   // Spanish marks are decisive, even beside an Arabizi-looking token ("B2B").
   if (SPANISH_MARK.test(text)) return { lang: "es" };
+  // Clear Spanish words outweigh one digit token ("el B2B este finde").
+  const { es, en } = score(text);
+  if (es >= 2 && es > en) return { lang: "es" };
   if (ARABIZI.test(text)) return { lang: "en", arabizi: true };
   if (isSpanish(text)) return { lang: "es" };
   if (isEnglish(text)) return { lang: "en" };
