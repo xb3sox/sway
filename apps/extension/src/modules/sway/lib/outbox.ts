@@ -1,0 +1,73 @@
+import { Message, sendMessage } from "~/lib/messaging";
+
+import { storage } from "./storage";
+
+import type { Outbox } from "./storage";
+
+/** A Send in another chat blocks a new one for this long (then it's stale). */
+export const BUSY_MS = 60_000;
+
+/** One Send, by chat and tap time: a claim or update names the one it means. */
+export interface OutboxRef {
+  matchId: string;
+  at: number;
+}
+
+/**
+ * Every change to the one outbox slot. The background service worker runs
+ * them one at a time, so a read and its write can't interleave with another
+ * context's (the panel's Send, the Tinder tab's claim).
+ */
+export type OutboxOp =
+  /** Panel Send: refused while another chat's Send is still in flight. */
+  | { kind: "enqueue"; entry: Outbox; now: number }
+  /** Tinder tab: take a queued Send to type it (once; never after a Pause). */
+  | { kind: "claim"; ref: OutboxRef }
+  /** Mark failed, requeue or clear, only while the slot holds that Send. */
+  | { kind: "replace"; ref: OutboxRef; next: Outbox | null };
+
+const isSend = (x: Outbox | null, ref: OutboxRef) =>
+  x?.matchId === ref.matchId && x.at === ref.at;
+
+/**
+ * The slot after `op`, and whether it applied. Pure: `current` is the slot
+ * as the sender sees it (a Send queued before a Pause already reads failed).
+ */
+export const applyOutbox = (
+  current: Outbox | null,
+  op: OutboxOp,
+): { next: Outbox | null; ok: boolean } => {
+  if (op.kind === "enqueue") {
+    const busy =
+      current !== null &&
+      current.matchId !== op.entry.matchId &&
+      !current.failed &&
+      op.now - current.at < BUSY_MS;
+    return busy ? { next: current, ok: false } : { next: op.entry, ok: true };
+  }
+  if (!isSend(current, op.ref) || !current) return { next: current, ok: false };
+  if (op.kind === "claim") {
+    if (current.failed || current.tried) return { next: current, ok: false };
+    return { next: { ...current, tried: true }, ok: true };
+  }
+  return { next: op.next, ok: true };
+};
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Runs `op` on the stored slot after every op before it (background only). */
+export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
+  const previous = queue;
+  const run = (async () => {
+    await previous;
+    const { next, ok } = applyOutbox(await storage.getOutbox(), op);
+    if (ok) await storage.setOutbox(next);
+    return ok;
+  })();
+  // A failed op must not block the ones after it.
+  queue = run.catch(() => undefined);
+  return run;
+};
+
+/** Any context: ask the background to run `op`; true when it applied. */
+export const outboxOp = (op: OutboxOp) => sendMessage(Message.OUTBOX, op);

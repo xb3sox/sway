@@ -49,6 +49,7 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
+import { outboxOp } from "~/modules/sway/lib/outbox";
 import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
 
 import type { AskWay } from "~/modules/sway/lib/ask";
@@ -59,15 +60,15 @@ import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
 export const sendNow = async (c: Conversation, text: string, base?: string) => {
   // Stamped at the tap, so a Pause tapped while this saves still cancels it.
   const at = Date.now();
-  // One send in flight at a time: a second chat's Send waits its turn.
-  const pending = await storage.getOutbox();
-  if (
-    pending &&
-    pending.matchId !== c.matchId &&
-    !pending.failed &&
-    at - pending.at < 60_000
-  )
-    return;
+  // One send in flight at a time: a second chat's Send waits its turn. The
+  // background checks and reserves the slot in one step, before anything
+  // else awaits, so two quick taps can't both pass.
+  const queued = await outboxOp({
+    kind: "enqueue",
+    entry: { matchId: c.matchId, text, at },
+    now: at,
+  });
+  if (!queued) return;
   // A text the user tapped Send on stays theirs for good: if Pause cancels it
   // or it ends "not sent", autopilot never sends it on its own later.
   await storage.updateConversation(c.matchId, (x) => ({
@@ -75,7 +76,6 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
     manual: withTried(x.manual, text),
   }));
   void storage.learnFromSend(c.draft, text, base);
-  await storage.setOutbox({ matchId: c.matchId, text, at });
   openChat(c.matchId);
 };
 

@@ -1,6 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
+import { outboxOp } from "./outbox";
 import { storage } from "./storage";
 import {
   composerValue,
@@ -207,7 +208,7 @@ const sendOnce = async (doc: Document) => {
       .some((m) => m.role === "me" && m.content === outbox.text)
   ) {
     await storage.markSent(c, false, "panel");
-    await storage.setOutbox(null);
+    await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
   }
   const action = c ? actionFor(c) : null;
@@ -232,7 +233,11 @@ const sendOnce = async (doc: Document) => {
   // Pause everything means no messages: a queued panel send is dropped as
   // "not sent", never held back and sent once resumed.
   if (outbox && asked && automation.paused) {
-    await storage.setOutbox({ ...outbox, failed: true });
+    await outboxOp({
+      kind: "replace",
+      ref: outbox,
+      next: { ...outbox, failed: true },
+    });
     return;
   }
 
@@ -251,25 +256,17 @@ const sendOnce = async (doc: Document) => {
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) {
-    const isOurs = (x: Outbox | null) =>
-      x?.matchId === outbox.matchId && x.at === outbox.at;
-    // Writes back only while the slot still holds this Send, so a stale
-    // attempt never replaces a newer one.
-    const putIfOurs = async (next: Outbox) => {
-      if (isOurs(await storage.getOutbox())) await storage.setOutbox(next);
-    };
-    // Still this Send and still queued (a newer Send, or a Pause, wins).
-    const before = await storage.getOutbox();
-    if (!isOurs(before) || before?.failed || before?.tried) return;
+    // Writes back only while the slot still holds this Send (checked and
+    // written in one step by the background), so a stale attempt never
+    // replaces a newer one.
+    const putIfOurs = (next: Outbox) =>
+      outboxOp({ kind: "replace", ref: outbox, next });
+    // Claimed in one step: still this Send, still queued, not cancelled by a
+    // Pause. A newer Send or a Pause wins.
+    if (!(await outboxOp({ kind: "claim", ref: outbox }))) return;
     const claimed = { ...outbox, tried: true };
-    await storage.setOutbox(claimed);
-    // The write awaited: the user may have paused (even paused and resumed),
-    // sent something newer, switched chats or started typing meanwhile.
-    if (!isOurs(await storage.getOutbox())) {
-      return; // a newer Send replaced it: never overwrite that one
-    }
-    // Read last, after the claim is confirmed: a Pause any time before this
-    // point (typing hasn't started) still cancels it.
+    // Read after the claim: a Pause any time before this point (typing
+    // hasn't started) still cancels it.
     const { paused, pausedAt } = await storage.getAutomation();
     if (paused || (pausedAt ?? 0) >= outbox.at) {
       await putIfOurs({ ...claimed, failed: true }); // nothing typed
@@ -335,7 +332,8 @@ const sendOnce = async (doc: Document) => {
   // No draft clear: the next sync sees the sent message and drops it.
   if (result === "sent") {
     await storage.markSent(c, followUp, asked ? "panel" : "auto");
-    if (asked) await storage.setOutbox(null);
+    if (asked && outbox)
+      await outboxOp({ kind: "replace", ref: outbox, next: null });
   } else if (result === "unsure") {
     // Submitted but not seen yet. Panel: stays "sending" while the check
     // at the top watches the thread (then "not sent" on expiry). Autopilot:
@@ -344,9 +342,13 @@ const sendOnce = async (doc: Document) => {
   } else if (asked && outbox && result === "noComposer") {
     // Nothing was typed (the chat was still rendering): a later tick tries
     // (a Pause meanwhile still cancels it: see cancelQueued).
-    await storage.setOutbox(outbox);
+    await outboxOp({ kind: "replace", ref: outbox, next: outbox });
   } else if (asked && outbox) {
-    await storage.setOutbox({ ...outbox, tried: true, failed: true });
+    await outboxOp({
+      kind: "replace",
+      ref: outbox,
+      next: { ...outbox, tried: true, failed: true },
+    });
   } else console.warn("[sway] send not confirmed by tinder", result);
 };
 

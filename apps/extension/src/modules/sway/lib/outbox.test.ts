@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+
+import { applyOutbox, runOutboxOp } from "./outbox";
+import { storage } from "./storage";
+
+const now = 10_000;
+const a = { matchId: "m1", text: "hey", at: now };
+const b = { matchId: "m1", text: "hey again", at: now + 5 };
+
+describe("applyOutbox", () => {
+  it("queues into an empty slot, or over the same chat's Send", () => {
+    expect(applyOutbox(null, { kind: "enqueue", entry: a, now })).toEqual({
+      next: a,
+      ok: true,
+    });
+    expect(applyOutbox(a, { kind: "enqueue", entry: b, now })).toEqual({
+      next: b,
+      ok: true,
+    });
+  });
+
+  it("refuses a second chat's Send while one is in flight", () => {
+    const other = { matchId: "m2", text: "yo", at: now + 1 };
+    expect(applyOutbox(a, { kind: "enqueue", entry: other, now })).toEqual({
+      next: a,
+      ok: false,
+    });
+    // Failed or stale: no longer in the way.
+    expect(
+      applyOutbox(
+        { ...a, failed: true },
+        { kind: "enqueue", entry: other, now },
+      ).ok,
+    ).toBe(true);
+    expect(
+      applyOutbox(a, { kind: "enqueue", entry: other, now: now + 60_000 }).ok,
+    ).toBe(true);
+  });
+
+  it("claims only the named, queued Send, once", () => {
+    expect(applyOutbox(a, { kind: "claim", ref: a })).toEqual({
+      next: { ...a, tried: true },
+      ok: true,
+    });
+    expect(
+      applyOutbox({ ...a, tried: true }, { kind: "claim", ref: a }).ok,
+    ).toBe(false);
+    expect(
+      applyOutbox({ ...a, failed: true }, { kind: "claim", ref: a }).ok,
+    ).toBe(false);
+    expect(applyOutbox(b, { kind: "claim", ref: a }).ok).toBe(false);
+  });
+
+  it("replaces only the named Send", () => {
+    expect(applyOutbox(b, { kind: "replace", ref: a, next: null })).toEqual({
+      next: b,
+      ok: false,
+    });
+    expect(applyOutbox(a, { kind: "replace", ref: a, next: null })).toEqual({
+      next: null,
+      ok: true,
+    });
+  });
+});
+
+describe("the one outbox writer", () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  it("never lets a stale claim replace a newer Send", async () => {
+    await runOutboxOp({ kind: "enqueue", entry: a, now });
+    // Pause, Resume and a new Send land before the tab's claim for `a`.
+    await storage.setAutomation({ paused: true });
+    await storage.setAutomation({ paused: false });
+    const newer = { ...b, at: Date.now() + 1 };
+    await runOutboxOp({ kind: "enqueue", entry: newer, now: newer.at });
+
+    expect(await runOutboxOp({ kind: "claim", ref: a })).toBe(false);
+    expect(
+      await runOutboxOp({
+        kind: "replace",
+        ref: a,
+        next: { ...a, tried: true, failed: true },
+      }),
+    ).toBe(false);
+    expect(await storage.getOutbox()).toEqual(newer);
+  });
+
+  it("runs ops in order, even when sent at once", async () => {
+    const first = { ...a, at: Date.now() + 1 };
+    const second = { ...b, at: Date.now() + 2 };
+    await runOutboxOp({ kind: "enqueue", entry: first, now: first.at });
+    // The claim for `first` and a newer Send race: whichever runs second sees
+    // the first's result, so no write is lost.
+    const [claimed, queued] = await Promise.all([
+      runOutboxOp({ kind: "claim", ref: first }),
+      runOutboxOp({ kind: "enqueue", entry: second, now: second.at }),
+    ]);
+
+    expect(claimed).toBe(true);
+    expect(queued).toBe(true);
+    expect(await storage.getOutbox()).toEqual(second);
+  });
+
+  it("a Pause before the claim cancels the queued Send", async () => {
+    const queued = { ...a, at: Date.now() - 1 };
+    await runOutboxOp({ kind: "enqueue", entry: queued, now: queued.at });
+    await storage.setAutomation({ paused: true });
+
+    expect(await runOutboxOp({ kind: "claim", ref: queued })).toBe(false);
+  });
+});
