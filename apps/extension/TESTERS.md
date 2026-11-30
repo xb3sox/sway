@@ -1,30 +1,30 @@
-# SWAY: tester guide (v0.3)
+# YOVLO: tester guide (v0.4)
 
 Goal: more real dates, less effort. You stay in control.
 
 ## 1. Install
 
-1. Unzip `sway-0.3.0-chrome.zip`.
-2. Edge/Chrome → `edge://extensions` → **Developer mode** on → **Load unpacked** → pick the folder.
-3. Log in to tinder.com, then click the SWAY icon.
+1. Unzip `yovlo-0.4.0-chrome.zip` (Chrome) or `yovlo-0.4.0-edge.zip` (Edge).
+2. Chrome → `chrome://extensions`, or Edge → `edge://extensions` → **Developer mode** on → **Load unpacked** → pick the folder.
+3. Log in to tinder.com, then click the YOVLO icon.
 4. Set up an AI (README, "AI setup"). Settings → AI → **Test AI** must pass.
 
 ## 2. First run (5 steps)
 
 1. **Welcome**: language.
-2. **Connect**: tap **Open my Tinder profile** once; SWAY imports it read-only.
+2. **Connect**: tap **Open my Tinder profile** once; YOVLO imports it read-only.
 3. **Looking for**: goal and deal-breakers.
 4. **Chat style**: **My style** learns from the messages you send.
-5. **Mode**: **Copilot** (recommended: SWAY prepares, you approve), **Autopilot** (also swipes and sends replies and follow-ups; asking out still needs your OK; needs a second tap), **Manual** (only when you ask).
+5. **Mode**: **Copilot** (recommended: YOVLO prepares, you approve), **Autopilot** (also swipes and sends replies and follow-ups; asking out still needs your OK; needs a second tap), **Manual** (only when you ask).
 
 ## 3. Walk the journey
 
 | Screen          | What to try                                                                                                                                                                                                 |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Today**       | Status and **Pause**. **Needs you** lists what to act on. Recent activity shows what SWAY did.                                                                                                              |
+| **Today**       | Status and **Pause**. **Needs you** lists what to act on. Recent activity shows what YOVLO did.                                                                                                             |
 | **Matches**     | Open Tinder's Matches once. New matches → **Write an opener** → **Send**.                                                                                                                                   |
 | **Chats**       | Filters: All, Your turn, Waiting, Quiet, Scam?. Open a chat, review the suggested reply, **Send** (opens the chat in Tinder and sends).                                                                     |
-| **Chat**        | Edit the reply, get another, or "Not like me" (SWAY learns). **Memory** shows what it knows about them. **Plan a date**, then **Confirm date** when they say yes.                                           |
+| **Chat**        | Edit the reply, get another, or "Not like me" (YOVLO learns). **Memory** shows what it knows about them. **Plan a date**, then **Confirm date** when they say yes.                                          |
 | **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                                       |
 | **Dates**       | Upcoming and past, Pending or Confirmed.                                                                                                                                                                    |
 | **Insights**    | Last 7 days: swiped, messages sent, dates confirmed, openers answered, what is working, your style.                                                                                                         |
@@ -34,8 +34,8 @@ The toolbar badge counts chats waiting on you.
 
 ## 4. Safety
 
-- Chats flagged **Likely scam** (phone number, WhatsApp/Telegram push, money request) are badged in Tinder's list too. SWAY never auto-sends to them; you can mark one safe.
-- SWAY sends at most one message per chat every 10 minutes and logs a send only once Tinder shows it went out.
+- Chats flagged **Likely scam** (phone number, WhatsApp/Telegram push, money request) are badged in Tinder's list too. YOVLO never auto-sends to them; you can mark one safe.
+- YOVLO sends at most one message per chat every 10 minutes and logs a send only once Tinder shows it went out.
 - **Pause** (Today) and **Pause everything** (Settings) stop all swipes and messages.
 - Autopilot is off by default. Tinder may restrict automation; use it at your own risk.
 
@@ -43,7 +43,7 @@ The toolbar badge counts chats waiting on you.
 
 Send a screenshot of **Insights** and answer:
 
-1. Did SWAY feel trustworthy? (1 to 5)
+1. Did YOVLO feel trustworthy? (1 to 5)
 2. Which screen did you use most, and which never?
 3. Would you pay? How much?
 4. The one thing to fix.

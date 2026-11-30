@@ -17,9 +17,25 @@ export class LoginPage {
   }
 
   async waitForReady() {
+    // Both sign-in flows call this first. The cookie banner can mount late
+    // and cover the sign-in button: decline it whenever it shows up.
+    await this.page.addLocatorHandler(
+      this.page.getByRole("button", { name: "Reject All" }),
+      async (reject) => {
+        await reject.click();
+      },
+    );
     await expect(
       this.page.getByRole("heading", { name: "Welcome back! 👋" }),
     ).toBeVisible();
+    // Until React hydrates the form, a submit is a plain GET that never signs
+    // in: wait until the form carries React's fiber (set on hydration).
+    await this.page.waitForFunction(() => {
+      const form = document.querySelector("#password-login-form");
+      return Boolean(
+        form && Object.keys(form).some((key) => key.startsWith("__reactFiber")),
+      );
+    });
   }
 
   async selectTab(tab: keyof typeof LOGIN_TABS) {
@@ -36,12 +52,13 @@ export class LoginPage {
   }
 
   async waitForDashboard() {
-    await expect(this.page).toHaveURL(/\/dashboard/);
+    // A dev server compiles the dashboard on first visit: allow for it.
+    await expect(this.page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
     await expect(
       this.page
         .getByRole("navigation", { name: "breadcrumb" })
         .getByRole("link", { name: "Home" }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30_000 });
   }
 
   async requestMagicLink(email: string) {
