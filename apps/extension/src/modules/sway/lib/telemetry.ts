@@ -1,23 +1,134 @@
 import { useEffect } from "react";
 
-import { track } from "@workspace/analytics-extension";
+import { hasUsageConsent, track } from "@workspace/analytics-extension";
 
 import { useActivity } from "./hooks";
 import { countSince, storage } from "./storage";
 
-/** SWAY's analytics events. Counts and modes only: never names or chat text. */
+import type { Conversation, Mode, SentAs } from "./storage";
+
+/**
+ * SWAY's analytics events (opt-in: the analytics package sends nothing
+ * without the user's consent). Counts, modes and yes/no only: never names,
+ * chat text or places. Metrics and queries: apps/extension/METRICS.md.
+ */
 export const SwayEvent = {
   ACTIVITY: "sway_activity",
   ONBOARDED: "sway_onboarded",
   MODE_CHANGED: "sway_mode_changed",
+  /** North star: a date the user confirmed. */
+  DATE_CONFIRMED: "sway_date_confirmed",
+  /** Guardrail: a panel Send Tinder showed, as SWAY wrote it or edited (`as`). */
+  DRAFT_SENT: "sway_draft_sent",
+  /** Guardrail: "Not like me" on a draft. */
+  NOT_LIKE_ME: "sway_not_like_me",
+  /** Guardrail: Pause tapped (`paused`: on or off, `from`: where). */
+  PAUSED: "sway_paused",
+  /** Guardrail: the user left Autopilot. */
+  AUTOPILOT_OFF: "sway_autopilot_off",
+  /** Guardrail: the user reported a Tinder restriction. */
+  RESTRICTION_REPORTED: "sway_restriction_reported",
 } as const;
 
 export type SwayEvent = (typeof SwayEvent)[keyof typeof SwayEvent];
 
-export const trackEvent = (
-  event: SwayEvent,
-  data?: Record<string, string | number | boolean>,
-) => track(event, data);
+type EventData = Record<string, string | number | boolean>;
+
+/** The only text values an event may carry: fixed labels, never user content. */
+const SAFE_TEXT = new Set([
+  // activity kinds and triggers
+  "like",
+  "superLike",
+  "pass",
+  "sent",
+  "followUp",
+  "invite",
+  "date",
+  "panel",
+  "auto",
+  "user",
+  // modes
+  "copilot",
+  "autopilot",
+  "custom",
+  // how a draft went out
+  "asis",
+  "edited",
+  "own",
+  // where Pause was tapped
+  "header",
+  "settings",
+  "today",
+]);
+
+/** The only properties an event may carry, and the type each one has. */
+const SAFE_KEYS: Record<string, "string" | "number" | "boolean"> = {
+  kind: "string",
+  via: "string",
+  as: "string",
+  mode: "string",
+  from: "string",
+  count: "number",
+  /** When it happened (ms), for events reported later than they occurred. */
+  at: "number",
+  paused: "boolean",
+};
+
+/** Keeps known properties of the right type; text only as a fixed label. */
+export const safeData = (data: EventData = {}): EventData =>
+  Object.fromEntries(
+    Object.entries(data).filter(
+      ([key, value]) =>
+        Object.hasOwn(SAFE_KEYS, key) &&
+        typeof value === SAFE_KEYS[key] &&
+        (typeof value !== "string" || SAFE_TEXT.has(value)),
+    ),
+  );
+
+export const trackEvent = (event: SwayEvent, data?: EventData) =>
+  track(event, safeData(data));
+
+/**
+ * How a panel Send relates to what SWAY wrote: as written, edited, or the
+ * user's own. `base` is the text SWAY wrote when it isn't the stored draft
+ * (an invitation from Plan a date, an option the user started from).
+ */
+export const sentAs = (
+  draft: Conversation["draft"],
+  text: string,
+  base?: string,
+): SentAs => {
+  if (base) return text === base ? "asis" : "edited";
+  if (!draft) return "own";
+  const options = draft.options ?? [draft.text];
+  return text === draft.text || options.includes(text) ? "asis" : "edited";
+};
+
+export type PauseSource = "header" | "settings" | "today";
+
+/** Pause or resume everything, and record it (on/off and where only). */
+export const setPaused = async (paused: boolean, from: PauseSource) => {
+  await storage.setAutomation({ paused });
+  trackEvent(SwayEvent.PAUSED, { paused, from });
+};
+
+/** Confirm a date, and count it toward the north star (no name, no place). */
+export const confirmDate = async (matchId: string) => {
+  if (await storage.confirmDate(matchId)) trackEvent(SwayEvent.DATE_CONFIRMED);
+};
+
+/** Hands a Tinder restriction report to analytics; false when usage stats are off (nothing sent). */
+export const reportRestriction = async () => {
+  if (!(await hasUsageConsent())) return false;
+  trackEvent(SwayEvent.RESTRICTION_REPORTED);
+  return true;
+};
+
+/** Leaving Autopilot, by preset or by changing one action (Custom). */
+export const trackModeChange = (from: Mode | "custom", to: Mode | "custom") => {
+  if (from === "autopilot" && to !== "autopilot")
+    trackEvent(SwayEvent.AUTOPILOT_OFF);
+};
 
 /**
  * Sends what happened since the last flush (the Tinder tab logs activity while
@@ -30,13 +141,39 @@ export const useActivityTracking = () => {
     const newest = activity[0]?.at;
     if (!newest) return;
 
-    void (async () => {
-      const since = await storage.getTrackedAt();
+    // One flush at a time: each reads the cursor the previous one advanced,
+    // so no entry is counted twice.
+    const flush = async () => {
+      // Usage stats off: skip this batch for good (it is never sent later).
+      if (!(await hasUsageConsent())) {
+        await storage.setTrackedAt(
+          Math.max(newest, await storage.getTrackedAt()),
+        );
+        return;
+      }
+      // Read after consent: opting in saves the cutoff before the switch.
+      const [tracked, optedIn] = await Promise.all([
+        storage.getTrackedAt(),
+        storage.getOptedInAt(),
+      ]);
+      // After the last flush and after opt-in: nothing older is ever sent.
+      const since = Math.max(tracked, optedIn);
       if (newest <= since) return;
       await storage.setTrackedAt(newest);
       for (const row of countSince(activity, since)) {
         trackEvent(SwayEvent.ACTIVITY, row);
       }
-    })();
+      // Panel sends Tinder showed: as SWAY wrote it, edited, or the user's own.
+      // `at` keeps the week right when the panel opens later.
+      for (const entry of activity)
+        if (entry.at > since && entry.as)
+          trackEvent(SwayEvent.DRAFT_SENT, { as: entry.as, at: entry.at });
+    };
+    // A failed flush is logged and the next one retries from the saved cursor.
+    flushing = flushing
+      .then(flush)
+      .catch((error: unknown) => console.warn("[sway] telemetry flush", error));
   }, [activity]);
 };
+
+let flushing: Promise<void> = Promise.resolve();
