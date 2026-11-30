@@ -87,8 +87,9 @@ const LOCALES = {
  */
 const expectHealthy = async (page: Page, errors: string[], screen: string) => {
   await expect(page.getByText(/Something went wrong|حدث خطأ/)).toHaveCount(0);
-  expect(errors).toEqual([]);
   await expectNoA11yViolations(page, screen);
+  // After the scan, so errors raised while it ran are caught too.
+  expect(errors).toEqual([]);
 };
 
 for (const [locale, l] of Object.entries(LOCALES))
