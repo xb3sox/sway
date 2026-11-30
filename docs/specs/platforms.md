@@ -22,7 +22,13 @@ Which dating sites YOVLO could support after Tinder, and what each site's terms 
 | Grindr Web     | **Paid only** (XTRA/Unlimited) | web.grindr.com                     | Grid and chats (several at once). No sign-up, Explore, Fresh or video on web.                                                                              | _Summary:_ bans access or data collection by bots, scrapers or scripts. New terms effective 2026-10-27.                                                                                                           | [grindr.com/terms-of-service](https://www.grindr.com/terms-of-service)                                                       | High; small paid audience                          |
 | Muzz           | **No web app found**           | muzz.com (marketing and help only) | Support routes through the app.                                                                                                                            | _Summary:_ §12.3.11 bans scraping profiles by any means, naming browser plugins and add-ons.                                                                                                                      | [muzz.com/us/en/terms](https://muzz.com/us/en/terms/), updated 2026-03-30                                                    | Out: no web surface                                |
 
-**Common finding:** every site bans bots or automated tools, and none offers a sanctioned way in for an extension. Match Group's clause (Match.com, POF, likely OkCupid) names AI systems and ends the licence automatically. Tinder is also Match Group, so YOVLO already runs under this kind of clause. Accepting that risk on more sites is the owner's call. Keeping automatic actions behind the user's `actions` setting (auto / ask / off) matters even more here.
+**What the terms show:**
+
+- **Documented bans on bots or automated tools:** POF, Match.com, Grindr, Muzz, Badoo (Community Guidelines) and Zoosk (EU terms only).
+- **Not yet checked:** OkCupid (likely the Match Group template), eHarmony's current terms (the 2022 version bans it) and Zoosk's US terms. Leave these open until their current text is read.
+- **No sanctioned route:** none of the checked sites offers a sanctioned way in for an extension.
+- **Match Group's clause** (Match.com, POF) names AI systems and ends the licence automatically. Tinder is also Match Group, so YOVLO already runs under this kind of clause. Accepting that risk on more sites is the owner's call, site by site.
+- **`actions` setting:** keeping automatic actions behind the user's `actions` setting (auto / ask / off) matters even more here.
 
 ## Badoo: is its web app being wound down?
 
@@ -43,7 +49,7 @@ The risk stays because of the shared owner. Re-check Badoo's help center before 
 
 ## Ranked shortlist
 
-1. **Badoo:** a full, live web app with the flows YOVLO needs (browse, like, message) and a large audience. The web app shows no sign of closing; it's the only non-Match-Group candidate with a complete web app. Re-check the Bumble-style wind-down risk first.
+1. **Badoo:** a full, live web app with the flows YOVLO needs (browse, like, message) and a large audience. Not Match Group. Its web app shows no sign of closing. Ranked above Zoosk, the other non-Match-Group candidate with full web flows, because Zoosk puts messaging behind a subscription (Zoosk+), so fewer users could send drafts. Re-check the Bumble-style wind-down risk first.
 2. **OkCupid:** a full desktop site with chat-led dating, which suits drafts. Same owner and likely the same terms as Tinder, so no new kind of risk. Confirm desktop chat and DoubleTake first.
 3. **Plenty of Fish:** free messaging-first site with desktop web. Same Match Group terms. Confirm desktop chat first.
 4. **Zoosk:** full web flows, but messaging is paid (Zoosk+), which shrinks who can use drafts.
