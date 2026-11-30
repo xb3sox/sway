@@ -41,6 +41,9 @@ export async function getSharedDistinctId() {
 
 const init = async () => {
   if (posthog.__loaded) {
+    // A sign-out reset still running must finish before the next capture or
+    // identify, or it would land under the signed-out account.
+    await pendingReset;
     return;
   }
 

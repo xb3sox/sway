@@ -119,6 +119,26 @@ describe("analytics before opt-in", () => {
     expect(flag).toBe(true);
   });
 
+  it("after a sign-out, the next capture waits for the reset", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const order: string[] = [];
+    reset.mockImplementation(() => order.push("reset"));
+    capture.mockImplementation(() => order.push("capture"));
+    const {
+      identify: identifyUser,
+      reset: resetAnalytics,
+      track,
+    } = await load();
+    identifyUser("account-1", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    resetAnalytics(); // signed out with PostHog already started
+    track("sway_onboarded", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(order).toEqual(["reset", "capture"]);
+  });
+
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 
