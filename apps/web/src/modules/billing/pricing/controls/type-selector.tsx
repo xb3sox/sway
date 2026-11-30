@@ -21,10 +21,13 @@ export const TypeSelector = () => {
   const { t } = useTranslation(["billing", "common"]);
   const { controls, setControls } = usePricingControls();
 
-  const items = getAvailableTypes().map((type) => ({
+  const items = getAvailableTypes({ hidden: false }).map((type) => ({
     label: t(`type.${type}`),
     value: type,
   }));
+
+  // One option (YOVLO sells flat recurring plans only): nothing to pick.
+  if (items.length < 2) return null;
 
   return (
     <div className="flex flex-col items-start gap-2">

@@ -1,9 +1,9 @@
 {
   "pricing": {
     "label": "Precios",
-    "title": "Planifica tu ingreso con precios ajustados",
-    "description": "Configura precios basados en tus necesidades y comienza a cobrar a tus clientes.",
-    "disclaimer": "Combina y ajusta configuraciones para crear el precio perfecto para tu negocio. <reference>Revisa la documentación para más información.</reference>"
+    "title": "Precios simples y claros",
+    "description": "Empieza gratis. Mejora tu plan cuando YOVLO te sea útil, sin cargos sorpresa.",
+    "disclaimer": "Empieza con el plan Gratis y mejóralo cuando quieras. Los límites de uso se muestran en la app antes de cualquier cargo."
   },
   "settings": {
     "subscriptions": {
@@ -43,39 +43,23 @@
   "plan": {
     "free": {
       "name": "Gratis",
-      "description": "Para pequeños proyectos que están comenzando"
+      "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Tus datos se guardan en tu dispositivo; los borradores van solo a la IA que elijas."
     },
     "premium": {
       "name": "Premium",
-      "description": "Desbloquea funciones avanzadas para crecer profesionalmente",
-      "badge": "Más vendido"
+      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO.",
+      "badge": "Más popular"
     },
     "enterprise": {
-      "name": "Empresarial",
-      "description": "Diseñado para organizaciones y grandes equipos"
+      "name": "Premium",
+      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO."
     }
   },
   "feature": {
-    "sync": "Sincronización perfecta entre dispositivos",
-    "basicSupport": "Soporte básico por correo",
-    "limitedStorage": "Almacenamiento en la nube limitado",
-    "emailNotifications": "Notificaciones de alerta por correo",
-    "basicReports": "Informes básicos de uso",
-    "advancedSync": "Sincronización avanzada en tiempo real",
-    "prioritySupport": "Soporte prioritario al cliente",
-    "moreStorage": "Más espacio de almacenamiento en la nube",
-    "teamCollaboration": "Herramientas de colaboración en equipo",
-    "smsNotifications": "Alertas y notificaciones por SMS",
-    "advancedReports": "Informes avanzados de análisis",
-    "unlimitedStorage": "Almacenamiento en la nube ilimitado",
-    "customBranding": "Opciones de marca personalizada",
-    "dedicatedSupport": "Soporte dedicado de cuenta",
-    "apiAccess": "Acceso completo a la API",
-    "userRoles": "Gestión completa de roles de usuario",
-    "auditLogs": "Registros de auditoría de cumplimiento",
-    "singleSignOn": "Inicio de sesión único empresarial",
-    "advancedAnalytics": "Análisis avanzado de uso",
-    "swayCloudAi": "Borradores con IA sin configuración (SWAY Cloud)"
+    "ownAi": "Borradores con IA usando un modelo local o tu propia clave",
+    "onDevice": "Nombres, chats y lugares se guardan en tu dispositivo y nunca se sincronizan",
+    "sync": "Sincronización opcional de metas, citas y conteos de actividad",
+    "swayCloudAi": "Borradores con IA sin configuración (YOVLO Cloud)"
   },
   "error": {
     "checkout": "Ocurrió un error durante el proceso de pago.",
