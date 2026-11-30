@@ -13,7 +13,7 @@ export type Dialect =
   | "msa";
 
 export interface ChatLanguage {
-  lang: "ar" | "en";
+  lang: "ar" | "en" | "es";
   /** Arabic only. */
   dialect?: Dialect;
   /** Arabic written in Latin letters ("kifak", "3amel eh"). */
@@ -183,6 +183,75 @@ export const detectDialect = (text: string): Dialect => {
   return best;
 };
 
+/** Spanish-only punctuation and letters. */
+const SPANISH_MARK = /[¿¡]/;
+/** Accented vowels and ñ: Spanish-backed, but place names ("La Cañada") have them too. */
+const ACCENT = /[áéíóúñ]/i;
+
+/** Everyday Spanish words (articles, pronouns, texting words). */
+const SPANISH_WORDS = new Set(
+  "hola holaa holaaa mañana año gracias buenas buenos adiós vale qué que cómo como estás está tú tu te mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí si lo se nos más también encanta jaja jajaja jeje tal finde perfecto hasta luego claro genial pues oye guapa guapo nos vemos acuerdo dale sale venga va es hoy ayer día dia noche algo cuando donde aquí aqui sé sabes creo mejor siempre nunca gusta suena tiempo quieres puedes podemos tomar tomamos verte vernos apetece salir quedar quedamos".split(
+    " ",
+  ),
+);
+
+/** Spanish words spelled like English ones or names ("Meet me in LA"): weak. */
+const SHARED_WORDS = new Set(
+  "la las el los un una me no a son come solo de en ok okay lol haha xd".split(
+    " ",
+  ),
+);
+
+/** Everyday English words (articles, pronouns, texting words). */
+const ENGLISH_WORDS = new Set(
+  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend happy birthday perfect sounds fun wow omg tell me more i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
+    " ",
+  ),
+);
+
+const words = (text: string) => text.toLowerCase().match(/[\p{L}']+/gu) ?? [];
+
+/** How many of the text's words belong to each language. */
+const score = (text: string) => {
+  let es = 0;
+  let en = 0;
+  let strong = 0;
+  for (const word of words(text)) {
+    if (SPANISH_WORDS.has(word)) {
+      es += 1;
+      if (!SHARED_WORDS.has(word)) strong += 1;
+    }
+    // Shared spellings ("me", "no") are weak both ways.
+    if (ENGLISH_WORDS.has(word) && !SHARED_WORDS.has(word)) en += 1;
+  }
+  // An accent backs up Spanish words; alone ("Café Roma at 7?") it proves nothing.
+  if (es > 0 && ACCENT.test(text)) es += 1;
+  // Only shared spellings ("LA", "me"): no Spanish evidence at all.
+  if (strong === 0) es = 0;
+  return { es, en };
+};
+
+/** Spanish when it has Spanish-only marks or more Spanish words than English. */
+export const isSpanish = (text: string) => {
+  const { es, en } = score(text);
+  if (SPANISH_MARK.test(text)) return !(en >= 2 && en > es);
+  return es >= 1 && es > en;
+};
+
+/** English words lead, whatever the punctuation ("¿How was your weekend?"). */
+const englishLed = (text: string) => {
+  const { es, en } = score(text);
+  return en >= 1 && en > es;
+};
+
+/** Clearly English: more English words than Spanish, and no Spanish marks. */
+export const isEnglish = (text: string) => {
+  const { es, en } = score(text);
+  // A "¿" alone doesn't make clear English Spanish.
+  if (SPANISH_MARK.test(text)) return en >= 2 && en > es;
+  return en >= 1 && en > es;
+};
+
 /**
  * The chat's language from the match's recent messages (theirs first,
  * then the user's): Arabic when most letters are Arabic.
@@ -190,15 +259,39 @@ export const detectDialect = (text: string): Dialect => {
 export const detectLanguage = (
   theirs: string[],
   mine: string[] = [],
-  fallback: "ar" | "en" = "en",
+  fallback: ChatLanguage["lang"] = "en",
 ): ChatLanguage => {
   const source = theirs.length ? theirs : mine;
-  const text = source.slice(-10).join("\n");
+  const recent = source.slice(-10);
+  const text = recent.join("\n");
   if (!text.trim()) return { lang: fallback };
-  if (arabicShare(text) >= 0.5)
-    return { lang: "ar", dialect: detectDialect(text) };
+  // The latest clear message decides (a match who switches is answered in the
+  // new language); older ones only when the latest are ambiguous.
+  const found =
+    recent
+      .slice(-3)
+      .reverse()
+      .map(classify)
+      .find((x) => x !== undefined) ?? classify(text);
+  if (found?.lang === "ar") return { lang: "ar", dialect: detectDialect(text) };
+  // No evidence either way: the user's own language decides.
+  return found ?? { lang: fallback === "ar" ? "en" : fallback };
+};
+
+/** One text's language, or undefined when it gives no evidence. */
+const classify = (text: string): ChatLanguage | undefined => {
+  if (!text.trim()) return undefined;
+  if (arabicShare(text) >= 0.5) return { lang: "ar" };
+  const { es, en } = score(text);
+  // Spanish marks win, even beside an Arabizi-looking token ("B2B"), unless
+  // English words clearly lead ("¿How was your weekend?").
+  if (SPANISH_MARK.test(text) && !(en >= 2 && en > es)) return { lang: "es" };
+  // Clear Spanish words outweigh one digit token ("el B2B este finde").
+  if (es >= 2 && es > en) return { lang: "es" };
   if (ARABIZI.test(text)) return { lang: "en", arabizi: true };
-  return { lang: "en" };
+  if (isSpanish(text)) return { lang: "es" };
+  if (isEnglish(text)) return { lang: "en" };
+  return undefined;
 };
 
 /** How the dialect is named to the model. */
@@ -249,5 +342,11 @@ export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
 export const wrongLanguage = (text: string, target: ChatLanguage) => {
   if (!text.trim()) return false;
   const share = arabicShare(text);
-  return target.lang === "ar" ? share < 0.5 : !target.arabizi && share > 0.5;
+  if (target.lang === "ar") return share < 0.5;
+  // A Spanish chat: Arabic, or English words leading (even with a Spanish
+  // greeting or "¿"). Unknown words are not evidence ("Me apetece salir").
+  if (target.lang === "es") return share > 0.5 || englishLed(text);
+  // An English chat: Arabic script or clearly Spanish text is wrong
+  // (Arabizi chats keep their Latin-letter Arabic).
+  return !target.arabizi && (share > 0.5 || isSpanish(text));
 };
