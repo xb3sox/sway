@@ -184,13 +184,13 @@ export const detectDialect = (text: string): Dialect => {
 };
 
 /** Spanish-only punctuation and letters. */
-const SPANISH_MARK = /[¿¡ñÑ]/;
-/** Accented vowels: common in Spanish, absent from English texting. */
-const ACCENT = /[áéíóú]/i;
+const SPANISH_MARK = /[¿¡]/;
+/** Accented vowels and ñ: Spanish-backed, but place names ("La Cañada") have them too. */
+const ACCENT = /[áéíóúñ]/i;
 
 /** Everyday Spanish words (articles, pronouns, texting words). */
 const SPANISH_WORDS = new Set(
-  "hola holaa holaaa gracias buenas buenos adiós vale qué que cómo como estás está tú tu te mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí si lo se nos más también encanta jaja jajaja jeje tal finde perfecto hasta luego claro genial pues oye guapa guapo nos vemos".split(
+  "hola holaa holaaa mañana año gracias buenas buenos adiós vale qué que cómo como estás está tú tu te mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí si lo se nos más también encanta jaja jajaja jeje tal finde perfecto hasta luego claro genial pues oye guapa guapo nos vemos".split(
     " ",
   ),
 );
@@ -200,7 +200,7 @@ const SHARED_WORDS = new Set("la me no a son come solo de en".split(" "));
 
 /** Everyday English words (articles, pronouns, texting words). */
 const ENGLISH_WORDS = new Set(
-  "i u you your ur the and what how are is am i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
+  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
     " ",
   ),
 );

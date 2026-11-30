@@ -183,6 +183,23 @@ describe("Spanish evidence", () => {
     expect(wrongLanguage("Meet me in LA", { lang: "en" })).toBe(false);
   });
 
+  it("short English replies stay English in a Spanish panel", () => {
+    expect(detectLanguage(["No worries"], [], "es")).toEqual({ lang: "en" });
+  });
+
+  it("an ñ in an English place name is not Spanish", () => {
+    const text = "I grew up in La Cañada, how about you?";
+    expect(detectLanguage([text], [], "es")).toEqual({ lang: "en" });
+    expect(wrongLanguage(text, { lang: "en" })).toBe(false);
+    expect(detectLanguage(["nos vemos mañana"], [], "en")).toEqual({
+      lang: "es",
+    });
+  });
+
+  it("other messaging apps are off Tinder", () => {
+    expect(unaskedOffApp("¿seguimos por Telegram?", null)).toBe(true);
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),
