@@ -251,6 +251,8 @@ const OFF_APP_ASKS = {
   // A call is off Tinder; "write to me here" is not.
   // Not a nickname ("my friends call me Alex"): a capitalized word after it.
   call: /(?<!\p{L})([Cc]all me|CALL ME|[Ll]l[aá]mame|LL[AÁ]MAME)(?!\p{L})(?!\s+\p{Lu})/u,
+  callOffer:
+    /(?<!\p{L})((hablamos|hablar|hablemos|te llamo|llamarte|llamarnos) (por|al|en) (teléfono|telefono|llamada|videollamada|el cel|el móvil|el movil)|(una )?(video)?llamada|(phone|video) call|facetime)(?!\p{L})/iu,
 } as const;
 
 /**
@@ -259,7 +261,8 @@ const OFF_APP_ASKS = {
  */
 export const unaskedOffApp = (text: string, chosen?: string | null) =>
   Object.entries(OFF_APP_ASKS).some(
-    ([way, re]) => way !== chosen && re.test(text),
+    // A call offer is the "call" way too.
+    ([way, re]) => way.replace(/Offer$/, "") !== chosen && re.test(text),
   );
 
 /** AI-sounding words (or the wrong language) slip past small models: one

@@ -202,7 +202,7 @@ const SHARED_WORDS = new Set(
 
 /** Everyday English words (articles, pronouns, texting words). */
 const ENGLISH_WORDS = new Set(
-  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend happy birthday i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
+  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend happy birthday perfect sounds fun wow omg i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
     " ",
   ),
 );
@@ -230,8 +230,8 @@ const score = (text: string) => {
 
 /** Spanish when it has Spanish-only marks or more Spanish words than English. */
 export const isSpanish = (text: string) => {
-  if (SPANISH_MARK.test(text)) return true;
   const { es, en } = score(text);
+  if (SPANISH_MARK.test(text)) return !(en >= 2 && en > es);
   return es >= 1 && es > en;
 };
 
@@ -243,8 +243,9 @@ const englishLed = (text: string) => {
 
 /** Clearly English: more English words than Spanish, and no Spanish marks. */
 export const isEnglish = (text: string) => {
-  if (SPANISH_MARK.test(text)) return false;
   const { es, en } = score(text);
+  // A "¿" alone doesn't make clear English Spanish.
+  if (SPANISH_MARK.test(text)) return en >= 2 && en > es;
   return en >= 1 && en > es;
 };
 
@@ -262,10 +263,11 @@ export const detectLanguage = (
   if (!text.trim()) return { lang: fallback };
   if (arabicShare(text) >= 0.5)
     return { lang: "ar", dialect: detectDialect(text) };
-  // Spanish marks are decisive, even beside an Arabizi-looking token ("B2B").
-  if (SPANISH_MARK.test(text)) return { lang: "es" };
-  // Clear Spanish words outweigh one digit token ("el B2B este finde").
   const { es, en } = score(text);
+  // Spanish marks win, even beside an Arabizi-looking token ("B2B"), unless
+  // English words clearly lead ("¿How was your weekend?").
+  if (SPANISH_MARK.test(text) && !(en >= 2 && en > es)) return { lang: "es" };
+  // Clear Spanish words outweigh one digit token ("el B2B este finde").
   if (es >= 2 && es > en) return { lang: "es" };
   if (ARABIZI.test(text)) return { lang: "en", arabizi: true };
   if (isSpanish(text)) return { lang: "es" };

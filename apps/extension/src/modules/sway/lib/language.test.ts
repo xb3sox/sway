@@ -275,6 +275,18 @@ describe("Spanish evidence", () => {
     });
   });
 
+  it("call proposals; English leads over ¿; short English replies", () => {
+    expect(unaskedOffApp("¿Hablamos por teléfono mañana?", null)).toBe(true);
+    expect(unaskedOffApp("¿hacemos una videollamada?", null)).toBe(true);
+    expect(unaskedOffApp("quick video call later?", null)).toBe(true);
+    expect(detectLanguage(["¿How was your weekend?"], [], "es")).toEqual({
+      lang: "en",
+    });
+    expect(detectLanguage(["Perfect!"], [], "es")).toEqual({ lang: "en" });
+    expect(wrongLanguage("Perfect!", { lang: "es" })).toBe(true);
+    expect(detectLanguage(["¿Qué tal?"], [], "en")).toEqual({ lang: "es" });
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),
