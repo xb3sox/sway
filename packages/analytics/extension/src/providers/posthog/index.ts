@@ -43,14 +43,22 @@ export async function getSharedDistinctId() {
   return distinctId;
 }
 
-const init = async () => {
-  if (posthog.__loaded) {
-    // A sign-out reset still running must finish before the next capture or
-    // identify, or it would land under the signed-out account.
-    await pendingReset;
-    return;
-  }
+/** One start per panel: every caller waits until its identity check ends. */
+let starting: Promise<void> | undefined;
 
+const init = async () => {
+  // A failed start (storage error) may be retried by a later call.
+  starting ??= start().catch((error: unknown) => {
+    starting = undefined;
+    throw error;
+  });
+  await starting;
+  // A sign-out reset still running must finish before the next capture or
+  // identify, or it would land under the signed-out account.
+  await pendingReset;
+};
+
+const start = async () => {
   // Keep an older SDK's account link before init rewrites its stored state.
   if (
     globalThis.localStorage
@@ -91,6 +99,9 @@ const init = async () => {
 /** This panel's SDK leaves the install id another panel rotated away. */
 const dropStartId = () => {
   if (!posthog.__loaded || startedWith === undefined) return;
+  // A signed-out account: identifies still on their way must not land.
+  resets += 1;
+  identifiedHere = false;
   startedWith = undefined;
   posthog.reset();
 };

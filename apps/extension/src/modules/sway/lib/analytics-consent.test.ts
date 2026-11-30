@@ -257,6 +257,43 @@ describe("analytics before opt-in", () => {
     expect(order.slice(0, 3)).toEqual(["init", "reset", "capture"]);
   });
 
+  it("a sign-out in another panel during identify keeps the account out", async () => {
+    await fakeBrowser.storage.local.set({
+      telemetryConsent: true,
+      posthog_distinct_id: "linked",
+    });
+    init.mockImplementation(() => {
+      void fakeBrowser.storage.local.remove("posthog_distinct_id");
+    });
+    const { identify: identifyUser } = await load();
+
+    identifyUser("account-1", {});
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(identify).not.toHaveBeenCalled();
+  });
+
+  it("two calls during the first start both wait for it", async () => {
+    await fakeBrowser.storage.local.set({
+      telemetryConsent: true,
+      posthog_distinct_id: "linked",
+    });
+    const order: string[] = [];
+    init.mockImplementation(() => {
+      order.push("init");
+      void fakeBrowser.storage.local.remove("posthog_distinct_id");
+    });
+    reset.mockImplementation(() => order.push("reset"));
+    capture.mockImplementation(() => order.push("capture"));
+    const { track } = await load();
+
+    track("sway_onboarded", {});
+    track("sway_onboarded", {});
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(order).toEqual(["init", "reset", "capture", "capture"]);
+  });
+
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 
