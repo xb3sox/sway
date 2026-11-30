@@ -287,6 +287,17 @@ describe("Spanish evidence", () => {
     expect(detectLanguage(["¿Qué tal?"], [], "en")).toEqual({ lang: "es" });
   });
 
+  it("refusals stay; English with a Spanish panel stays English", () => {
+    expect(
+      unaskedOffApp("No uso Instagram, mejor seguimos hablando aquí", null),
+    ).toBe(false);
+    expect(
+      unaskedOffApp("not big on insta, let's keep chatting here", null),
+    ).toBe(false);
+    expect(unaskedOffApp("¿Seguimos por Instagram?", null)).toBe(true);
+    expect(detectLanguage(["Tell me more"], [], "es")).toEqual({ lang: "en" });
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),

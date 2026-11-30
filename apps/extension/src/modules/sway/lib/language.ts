@@ -202,7 +202,7 @@ const SHARED_WORDS = new Set(
 
 /** Everyday English words (articles, pronouns, texting words). */
 const ENGLISH_WORDS = new Set(
-  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend happy birthday perfect sounds fun wow omg i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
+  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend happy birthday perfect sounds fun wow omg tell me more i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
     " ",
   ),
 );

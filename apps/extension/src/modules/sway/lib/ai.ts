@@ -255,11 +255,16 @@ const OFF_APP_ASKS = {
     /(?<!\p{L})((hablamos|hablar|hablemos|te llamo|llamarte|llamarnos) (por|al|en) (teléfono|telefono|llamada|videollamada|el cel|el móvil|el movil)|(una )?(video)?llamada|(phone|video) call|facetime)(?!\p{L})/iu,
 } as const;
 
+/** Turning the move down and staying on Tinder: naming the app is fine. */
+const STAYS_HERE =
+  /(?<!\p{L})(mejor (seguimos|sigamos|hablamos|hablemos) (por )?aqu[ií]|(seguimos|sigamos) (hablando )?(por )?aqu[ií]|(let's |lets )?(keep|stay) (chatting|talking|it) (on )?here|(rather|prefer to) (chat|talk) here)(?!\p{L})/iu;
+
 /**
  * An ask to move off Tinder that the user didn't choose (they picked one way,
  * e.g. "number", in the chat's Take it further).
  */
 export const unaskedOffApp = (text: string, chosen?: string | null) =>
+  !STAYS_HERE.test(text) &&
   Object.entries(OFF_APP_ASKS).some(
     // A call offer is the "call" way too.
     ([way, re]) => way.replace(/Offer$/, "") !== chosen && re.test(text),
