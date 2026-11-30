@@ -2,6 +2,8 @@ import { and, eq, gte, inArray, lt, sql } from "@workspace/db";
 import { swayDraftCall, swaySnapshot } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
+import { LIMITS } from "./limits";
+
 import type { SwaySyncInput } from "../../schema";
 
 export const getSwaySnapshot = async (userId: string) =>
@@ -43,8 +45,11 @@ export const fitsLimits = (
       limit.max,
   );
 
-/** Expired rows of other users removed per admitted check. */
+/** Expired rows of other users removed per admission. */
 const EXPIRED_BATCH = 100;
+
+/** Rows older than this are past every window (the daily cap). */
+const RETENTION_MS = Math.max(...LIMITS.map((limit) => limit.window));
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -63,12 +68,12 @@ const databaseNow = async (tx: Tx) => {
  * Time is the database's clock, read after the lock, so instance clocks
  * never disagree (`at` is for tests).
  */
-export const admitDraft = (
+export const admitDraft = async (
   userId: string,
   limits: readonly DraftLimit[],
   at?: Date,
-) =>
-  db.transaction(async (tx) => {
+) => {
+  const { admitted, now } = await db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${"sway_draft:" + userId}))`,
     );
@@ -80,34 +85,40 @@ export const admitDraft = (
       .where(
         and(eq(swayDraftCall.userId, userId), lt(swayDraftCall.at, since)),
       );
-    // Everyone else's expired rows too, a batch at a time, so users who
-    // stop drafting don't leave rows behind.
-    await tx
-      .delete(swayDraftCall)
-      .where(
-        inArray(
-          swayDraftCall.id,
-          tx
-            .select({ id: swayDraftCall.id })
-            .from(swayDraftCall)
-            .where(lt(swayDraftCall.at, since))
-            .limit(EXPIRED_BATCH),
-        ),
-      );
     const past = await tx
       .select({ at: swayDraftCall.at })
       .from(swayDraftCall)
       .where(
         and(eq(swayDraftCall.userId, userId), gte(swayDraftCall.at, since)),
       );
-    if (
-      !fitsLimits(
-        past.map((row) => row.at),
-        limits,
-        now,
-      )
-    )
-      return false;
-    await tx.insert(swayDraftCall).values({ userId, at: now });
-    return true;
+    const fits = fitsLimits(
+      past.map((row) => row.at),
+      limits,
+      now,
+    );
+    if (fits) await tx.insert(swayDraftCall).values({ userId, at: now });
+    return { admitted: fits, now };
   });
+  await sweepExpired(now).catch(() => undefined);
+  return admitted;
+};
+
+/**
+ * Other users' expired rows, a batch at a time, so users who stop drafting
+ * leave nothing behind. Outside the admission transaction and skipping
+ * rows another transaction holds, so it never blocks or deadlocks a draft.
+ * Only rows past the longest real window (a day) go, whatever limits a
+ * caller (or a test) passes.
+ */
+const sweepExpired = (now: Date) =>
+  db.delete(swayDraftCall).where(
+    inArray(
+      swayDraftCall.id,
+      db
+        .select({ id: swayDraftCall.id })
+        .from(swayDraftCall)
+        .where(lt(swayDraftCall.at, new Date(now.getTime() - RETENTION_MS)))
+        .limit(EXPIRED_BATCH)
+        .for("update", { skipLocked: true }),
+    ),
+  );

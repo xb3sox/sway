@@ -83,4 +83,25 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
       .where(and(eq(swayDraftCall.userId, userId), eq(swayDraftCall.at, old)));
     expect(exact).toHaveLength(0);
   });
+
+  it("never fails a draft when two users are admitted at once", async () => {
+    const { admitDraft, db, swayDraftCall } = await load();
+    const old = new Date(Date.now() - 2 * 24 * 60 * 60_000);
+    await db
+      .insert(swayDraftCall)
+      .values(
+        [userId, clockUserId].flatMap((id) =>
+          Array.from({ length: 5 }, () => ({ userId: id, at: old })),
+        ),
+      );
+    const wide = [{ window: 10 * 60_000, max: 1000 }];
+    const results = await Promise.allSettled(
+      Array.from({ length: 20 }, (_, i) =>
+        admitDraft(i % 2 ? userId : clockUserId, wide),
+      ),
+    );
+    expect(results.every((r) => r.status === "fulfilled" && r.value)).toBe(
+      true,
+    );
+  });
 });
