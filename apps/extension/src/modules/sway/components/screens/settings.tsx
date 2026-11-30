@@ -44,6 +44,7 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
+import { outboxOp } from "~/modules/sway/lib/outbox";
 import { CONSENT_KEY, storage } from "~/modules/sway/lib/storage";
 
 import type { Actions, Level } from "~/modules/sway/lib/storage";
@@ -236,7 +237,7 @@ export const SettingsScreen = () => {
                 desc={t("settings.stopDesc")}
                 checked={paused}
                 onCheckedChange={(on) =>
-                  void storage.setAutomation({ paused: on })
+                  void outboxOp({ kind: "automation", patch: { paused: on } })
                 }
               />
               <span className="text-muted-foreground flex items-start gap-2 text-xs">

@@ -34,7 +34,8 @@ import {
 } from "~/modules/sway/lib/hooks";
 import { chatsOf, datesOf, matchesOf } from "~/modules/sway/lib/journey";
 import { nextMoves } from "~/modules/sway/lib/learn";
-import { hasAuto, modeOf, storage } from "~/modules/sway/lib/storage";
+import { outboxOp } from "~/modules/sway/lib/outbox";
+import { hasAuto, modeOf } from "~/modules/sway/lib/storage";
 
 import type { Tab } from "~/modules/sway/components/panel/kit";
 import type { ActivityKind } from "~/modules/sway/lib/storage";
@@ -246,7 +247,9 @@ const StatusCard = () => {
       {isPaused ? (
         <Button
           className="h-10 shrink-0 rounded-full px-4"
-          onClick={() => void storage.setAutomation({ paused: false })}
+          onClick={() =>
+            void outboxOp({ kind: "automation", patch: { paused: false } })
+          }
         >
           <Icons.Play />
           {t("status.resume")}

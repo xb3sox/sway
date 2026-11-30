@@ -2,7 +2,7 @@ import { Message, sendMessage } from "~/lib/messaging";
 
 import { storage } from "./storage";
 
-import type { Outbox } from "./storage";
+import type { AutomationState, Outbox } from "./storage";
 
 /** A Send in another chat blocks a new one for this long (then it's stale). */
 export const BUSY_MS = 60_000;
@@ -24,7 +24,12 @@ export type OutboxOp =
   /** Tinder tab: take a queued Send to type it (once; never after a Pause). */
   | { kind: "claim"; ref: OutboxRef }
   /** Mark failed, requeue or clear, only while the slot holds that Send. */
-  | { kind: "replace"; ref: OutboxRef; next: Outbox | null };
+  | { kind: "replace"; ref: OutboxRef; next: Outbox | null }
+  /**
+   * Pause / Resume from any panel: in the same queue, so a stale Resume
+   * can't restore an older Pause time, and Pause is ordered with claims.
+   */
+  | { kind: "automation"; patch: Partial<AutomationState> };
 
 const isSend = (x: Outbox | null, ref: OutboxRef) =>
   x?.matchId === ref.matchId && x.at === ref.at;
@@ -37,6 +42,7 @@ export const applyOutbox = (
   current: Outbox | null,
   op: OutboxOp,
 ): { next: Outbox | null; ok: boolean } => {
+  if (op.kind === "automation") return { next: current, ok: false };
   if (op.kind === "enqueue") {
     const live =
       current !== null && !current.failed && op.now - current.at < BUSY_MS;
@@ -61,11 +67,15 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
   const previous = queue;
   const run = (async () => {
     await previous;
+    if (op.kind === "automation") {
+      await storage.setAutomation(op.patch);
+      return true;
+    }
     const { next, ok } = applyOutbox(await storage.getOutbox(), op);
     if (!ok) return false;
-    await storage.setOutbox(next);
     // A text the user tapped Send on stays theirs for good: if Pause cancels
     // it or it ends "not sent", autopilot never sends it on its own later.
+    // Saved first: if it fails, nothing is queued.
     if (op.kind === "enqueue") {
       const sends = await storage.getManualSends();
       const mine = sends[op.entry.matchId] ?? [];
@@ -75,6 +85,7 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
           [op.entry.matchId]: [...mine, op.entry.text],
         });
     }
+    await storage.setOutbox(next);
     return true;
   })();
   // A failed op must not block the ones after it.

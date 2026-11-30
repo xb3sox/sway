@@ -127,6 +127,22 @@ describe("the one outbox writer", () => {
     expect(c?.manual).toEqual(["hey"]);
   });
 
+  it("orders Pause, Resume and claims in one queue", async () => {
+    const queued = { ...a, at: Date.now() - 1 };
+    await runOutboxOp({ kind: "enqueue", entry: queued, now: queued.at });
+    // Pause in one panel and Resume in another, at once, then the claim.
+    const [, , claimed] = await Promise.all([
+      runOutboxOp({ kind: "automation", patch: { paused: true } }),
+      runOutboxOp({ kind: "automation", patch: { paused: false } }),
+      runOutboxOp({ kind: "claim", ref: queued }),
+    ]);
+
+    const { paused, pausedAt } = await storage.getAutomation();
+    expect(paused).toBe(false);
+    expect(pausedAt).toBeGreaterThanOrEqual(queued.at);
+    expect(claimed).toBe(false); // the Pause cancelled it, Resume or not
+  });
+
   it("a Pause before the claim cancels the queued Send", async () => {
     const queued = { ...a, at: Date.now() - 1 };
     await runOutboxOp({ kind: "enqueue", entry: queued, now: queued.at });
