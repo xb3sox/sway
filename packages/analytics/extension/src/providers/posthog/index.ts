@@ -145,8 +145,11 @@ export const strategy = {
       }
 
       await init();
+      const generation = resets;
       // Consent may have been withdrawn while this waited.
       if (!(await hasTechnicalAndInteractionConsent())) return;
+      // A sign-out began meanwhile: send under the new id, after it.
+      if (resets !== generation) await pendingReset;
       posthog.capture(name, params);
     })();
   },
@@ -161,10 +164,11 @@ export const strategy = {
       await init();
       // Signed out while this was starting: don't store the account again.
       if (resets !== started) return;
-      // Remember that an account was linked, so only a real sign-out resets.
-      await chrome.storage.local.set({ [IDENTIFIED]: true });
-      if (resets !== started) return;
       if (!(await hasTechnicalAndInteractionConsent())) return;
+      if (resets !== started) return;
+      // Remember that an account was linked, so only a real sign-out resets
+      // (only when it really is: an opt-out above links nothing).
+      await chrome.storage.local.set({ [IDENTIFIED]: true });
       if (resets !== started) return;
       identifiedHere = true;
       posthog.identify(userId, traits);
@@ -196,7 +200,10 @@ export const strategy = {
       // panel doesn't reset twice.
       knownSignout = uuidv7();
       await chrome.storage.local.set({
-        posthog_distinct_id: uuidv7(),
+        // This panel's fresh SDK id, so later panels start from the same one.
+        posthog_distinct_id: posthog.__loaded
+          ? posthog.get_distinct_id()
+          : uuidv7(),
         [SIGNOUT]: knownSignout,
       });
       await chrome.storage.local.remove(IDENTIFIED);

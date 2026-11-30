@@ -15,6 +15,7 @@ vi.mock("posthog-js/dist/module.no-external", () => ({
       init(config);
     };
     this.reset = reset;
+    this.get_distinct_id = () => "sdk-fresh-id";
     this.capture = capture;
     this.identify = identify;
   },
@@ -381,6 +382,37 @@ describe("analytics before opt-in", () => {
 
     expect(init).toHaveBeenCalledTimes(1);
     expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("after a sign-out, new panels start from this panel's fresh id", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser, reset: resetAnalytics } = await load();
+    identifyUser("account-1", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    resetAnalytics();
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    const { posthog_distinct_id: shared } = await fakeBrowser.storage.local.get(
+      "posthog_distinct_id",
+    );
+    expect(shared).toBe("sdk-fresh-id");
+  });
+
+  it("an opt-out during identify links nothing", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    init.mockImplementation(() => {
+      void fakeBrowser.storage.local.set({ telemetryConsent: false });
+    });
+    const { identify: identifyUser } = await load();
+
+    identifyUser("account-1", {});
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(identify).not.toHaveBeenCalled();
+    const { posthog_identified: flag } =
+      await fakeBrowser.storage.local.get("posthog_identified");
+    expect(flag).toBeUndefined();
   });
 
   it("tracking without consent never starts PostHog", async () => {
