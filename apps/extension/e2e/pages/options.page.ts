@@ -21,7 +21,7 @@ export class OptionsPage {
     const main = this.main();
 
     await expect(main).toBeVisible();
-    await expect(main.getByRole("heading", { name: "Sway" })).toBeVisible({
+    await expect(main.getByRole("heading", { name: "YOVLO" })).toBeVisible({
       timeout: 15_000,
     });
   }
