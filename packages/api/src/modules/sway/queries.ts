@@ -43,20 +43,33 @@ export const fitsLimits = (
       limit.max,
   );
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** The database's current time (epoch ms), the one clock all instances share. */
+const databaseNow = async (tx: Tx) => {
+  const [row] = await tx.execute<{ ms: string | number }>(
+    sql`select extract(epoch from clock_timestamp()) * 1000 as ms`,
+  );
+  return new Date(Math.floor(Number(row?.ms)));
+};
+
 /**
  * Admit one cloud draft or refuse it, atomically for this user on every
  * server instance: a per-user advisory lock serializes the check and the
  * insert. A refused draft is not recorded, so it spends no allowance.
+ * Time is the database's clock, read after the lock, so instance clocks
+ * never disagree (`at` is for tests).
  */
 export const admitDraft = (
   userId: string,
   limits: readonly DraftLimit[],
-  now = new Date(),
+  at?: Date,
 ) =>
   db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${"sway_draft:" + userId}))`,
     );
+    const now = at ?? (await databaseNow(tx));
     const longest = Math.max(...limits.map((limit) => limit.window));
     const since = new Date(now.getTime() - longest);
     await tx

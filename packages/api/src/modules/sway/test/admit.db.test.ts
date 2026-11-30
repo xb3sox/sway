@@ -39,6 +39,19 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
       Array.from({ length: 20 }, () => admitDraft(userId, limits, now)),
     );
     expect(results.filter(Boolean)).toHaveLength(5);
+    // Refusals leave no rows: only the 5 admitted drafts are stored.
+    const { db, eq, swayDraftCall } = await load();
+    const rows = await db
+      .select()
+      .from(swayDraftCall)
+      .where(eq(swayDraftCall.userId, userId));
+    expect(rows).toHaveLength(5);
+  });
+
+  it("uses the database clock when no time is given", async () => {
+    const { admitDraft } = await load();
+    // Still inside the window of the 5 above: refused.
+    expect(await admitDraft(userId, limits)).toBe(false);
   });
 
   it("does not charge refused requests", async () => {
