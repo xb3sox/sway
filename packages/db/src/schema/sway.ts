@@ -1,4 +1,11 @@
-import { jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 import { createInsertSchema, createSelectSchema } from "../lib/zod";
 import { user } from "./auth";
@@ -47,3 +54,21 @@ export const selectSwaySnapshotSchema = createSelectSchema(swaySnapshot);
 
 export type SelectSwaySnapshot = z.infer<typeof selectSwaySnapshotSchema>;
 export type InsertSwaySnapshot = z.infer<typeof insertSwaySnapshotSchema>;
+
+/**
+ * Admitted cloud drafts, one row each, for the rolling rate limits. In the
+ * database, not in memory, so the caps hold across server instances. Rows
+ * older than the longest window are deleted as drafts come in, for every
+ * user (in small batches), not only the one drafting.
+ */
+export const swayDraftCall = pgTable(
+  "sway_draft_call",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    at: timestamp().notNull(),
+  },
+  (table) => [index().on(table.userId, table.at), index().on(table.at)],
+);
