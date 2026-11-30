@@ -31,15 +31,12 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const stored = new Map<string, string>();
 
-/** What another panel's sign-out writes: a new id and the signal, at once. */
-const otherPanelSignsOut = async () => {
-  const { posthog_signouts: count } =
-    await fakeBrowser.storage.local.get("posthog_signouts");
-  await fakeBrowser.storage.local.set({
+/** What another panel's sign-out writes: a new id and a fresh token, at once. */
+const otherPanelSignsOut = () =>
+  fakeBrowser.storage.local.set({
     posthog_distinct_id: `rotated-${Math.random()}`,
-    posthog_signouts: (typeof count === "number" ? count : 0) + 1,
+    posthog_signout: `token-${Math.random()}`,
   });
-};
 
 describe("analytics before opt-in", () => {
   beforeEach(() => {

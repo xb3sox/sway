@@ -11,8 +11,8 @@ const posthog = new PostHog();
 let resets = 0;
 /** This panel's SDK holds an account id (other panels keep their own). */
 let identifiedHere = false;
-/** The sign-out count this panel has seen (see SIGNOUTS). */
-let knownSignouts = 0;
+/** The last sign-out token this panel handled (see SIGNOUT). */
+let knownSignout: string | undefined;
 /** The last cold reset's storage removal: a start waits for it. */
 let pendingReset: Promise<void> = Promise.resolve();
 
@@ -21,14 +21,22 @@ const storedIdentityKey = () => `ph_${env.VITE_POSTHOG_KEY}_posthog`;
 /** Set once an account id was sent to PostHog; cleared by the reset after. */
 const IDENTIFIED = "posthog_identified";
 /**
- * Bumped by every real sign-out, in any panel: the one signal other panels
- * act on (install ids also change when two panels create one at once).
+ * A fresh token on every real sign-out, in any panel: the one signal other
+ * panels act on (install ids also change when two panels create one at
+ * once). Unique, so two sign-outs at once are still two signals.
  */
-const SIGNOUTS = "posthog_signouts";
+const SIGNOUT = "posthog_signout";
 
-const readSignouts = async () => {
-  const { [SIGNOUTS]: count } = await chrome.storage.local.get(SIGNOUTS);
-  return typeof count === "number" ? count : 0;
+const readSignout = async () => {
+  const { [SIGNOUT]: token } = await chrome.storage.local.get(SIGNOUT);
+  return typeof token === "string" ? token : undefined;
+};
+
+/** Each sign-out token is handled once, by the listener or the start check. */
+const handleSignout = (token: string | undefined) => {
+  if (token === knownSignout) return;
+  knownSignout = token;
+  forgetAccount();
 };
 
 /** This panel's SDK forgets the account; pending identifies are dropped. */
@@ -44,11 +52,11 @@ const watchSignouts = () => {
   if (watching) return;
   watching = true;
   chrome.storage.onChanged.addListener((changes, area) => {
-    const change = changes[SIGNOUTS];
-    if (area !== "local" || !change || change.newValue === knownSignouts)
-      return;
-    knownSignouts = typeof change.newValue === "number" ? change.newValue : 0;
-    forgetAccount();
+    const change = changes[SIGNOUT];
+    if (area !== "local" || !change) return;
+    handleSignout(
+      typeof change.newValue === "string" ? change.newValue : undefined,
+    );
   });
 };
 
@@ -105,11 +113,10 @@ const start = async () => {
   do {
     seen = resets;
     await pendingReset;
-    knownSignouts = await readSignouts();
+    knownSignout = await readSignout();
     distinctID = await getSharedDistinctId();
   } while (seen !== resets);
   if (posthog.__loaded) return;
-  const startedAt = knownSignouts;
   posthog.init(env.VITE_POSTHOG_KEY, {
     bootstrap: {
       distinctID,
@@ -122,11 +129,7 @@ const start = async () => {
     persistence: "localStorage",
   });
   // Another panel may have signed out between the read and the start.
-  const now = await readSignouts();
-  if (now !== startedAt) {
-    knownSignouts = now;
-    forgetAccount();
-  }
+  handleSignout(await readSignout());
 };
 
 export const strategy = {
@@ -183,10 +186,10 @@ export const strategy = {
       // One write: a new install id and the sign-out signal land together, so
       // no panel can see one without the other. Seen first here, so this
       // panel doesn't reset twice.
-      knownSignouts = (await readSignouts()) + 1;
+      knownSignout = uuidv7();
       await chrome.storage.local.set({
         posthog_distinct_id: uuidv7(),
-        [SIGNOUTS]: knownSignouts,
+        [SIGNOUT]: knownSignout,
       });
       await chrome.storage.local.remove(IDENTIFIED);
     })().catch((error: unknown) => console.warn("[analytics] reset", error));
