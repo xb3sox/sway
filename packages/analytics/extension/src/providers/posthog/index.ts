@@ -51,6 +51,13 @@ const init = async () => {
 
   // A sign-out during this read would leave a stale, account-linked id:
   // wait for any cold reset, and read again if one happened meanwhile.
+  // Keep an older SDK's account link before init rewrites its stored state.
+  if (
+    globalThis.localStorage
+      ?.getItem(storedIdentityKey())
+      ?.includes('"$user_state":"identified"')
+  )
+    await chrome.storage.local.set({ [IDENTIFIED]: true });
   let distinctID: string;
   let seen: number;
   do {
@@ -117,12 +124,12 @@ export const strategy = {
       if (posthog.__loaded) {
         if (!linkedHere) posthog.reset();
       } else {
-        // Both ids that may be linked to the signed-out account: the SDK's
-        // stored identity and the install id it would start from. The next
-        // start gets a fresh one, as an SDK reset would.
+        // The SDK's stored identity may hold the signed-out account.
         globalThis.localStorage?.removeItem(storedIdentityKey());
-        await chrome.storage.local.remove("posthog_distinct_id");
       }
+      // Every sign-out rotates the shared install id too: identify linked it
+      // to the account, so a later panel must not start from it.
+      await chrome.storage.local.remove("posthog_distinct_id");
       await chrome.storage.local.remove(IDENTIFIED);
     })().catch((error: unknown) => console.warn("[analytics] reset", error));
   },

@@ -153,6 +153,49 @@ describe("analytics before opt-in", () => {
     expect(reset).toHaveBeenCalledTimes(1);
   });
 
+  it("a sign-out with PostHog started rotates the shared install id", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser, reset: resetAnalytics } = await load();
+    identifyUser("account-1", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+    const { posthog_distinct_id: linked } = await fakeBrowser.storage.local.get(
+      "posthog_distinct_id",
+    );
+    expect(linked).toBeTruthy();
+
+    resetAnalytics();
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+    const { posthog_distinct_id: after } = await fakeBrowser.storage.local.get(
+      "posthog_distinct_id",
+    );
+    expect(after).toBeUndefined();
+  });
+
+  it("a start before the session resolves keeps an older SDK's account link", async () => {
+    const { env } = await import("@workspace/analytics-extension/env");
+    const identity = `ph_${env.VITE_POSTHOG_KEY}_posthog`;
+    stored.set(identity, '{"distinct_id":"acct","$user_state":"identified"}');
+    await fakeBrowser.storage.local.set({
+      telemetryConsent: true,
+      posthog_distinct_id: "old-install",
+    });
+    const { track, reset: resetAnalytics } = await load();
+
+    track("sway_onboarded", {}); // starts PostHog first
+    for (let i = 0; i < 5; i += 1) await settle();
+    stored.set(identity, '{"distinct_id":"x","$user_state":"anonymous"}');
+    resetAnalytics(); // then the session resolves signed out
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+    const { posthog_distinct_id: after } = await fakeBrowser.storage.local.get(
+      "posthog_distinct_id",
+    );
+    expect(after).toBeUndefined();
+  });
+
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 
