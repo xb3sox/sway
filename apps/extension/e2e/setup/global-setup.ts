@@ -26,7 +26,9 @@ export default async () => {
     env: process.env,
   });
 
-  if (!process.env.CI && existsSync(manifestPath)) {
+  // Rebuild by default so the specs check the current source; reuse an
+  // existing build only when asked (E2E_REUSE_BUILD=1).
+  if (process.env.E2E_REUSE_BUILD === "1" && existsSync(manifestPath)) {
     return;
   }
 
