@@ -81,7 +81,7 @@ export default defineConfig({
     },
   },
   // Keep the tester zip name stable (the package is named "extension").
-  zip: { artifactTemplate: "sway-{{version}}-{{browser}}.zip" },
+  zip: { artifactTemplate: "yovlo-{{version}}-{{browser}}.zip" },
   srcDir: "src",
   entrypointsDir: "app",
   outDir: "build",
