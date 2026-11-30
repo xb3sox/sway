@@ -219,7 +219,8 @@ const score = (text: string) => {
       es += 1;
       if (!SHARED_WORDS.has(word)) strong += 1;
     }
-    if (ENGLISH_WORDS.has(word)) en += 1;
+    // Shared spellings ("me", "no") are weak both ways.
+    if (ENGLISH_WORDS.has(word) && !SHARED_WORDS.has(word)) en += 1;
   }
   // An accent backs up Spanish words; alone ("Café Roma at 7?") it proves nothing.
   if (es > 0 && ACCENT.test(text)) es += 1;

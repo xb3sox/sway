@@ -234,8 +234,9 @@ export const isSlop = (text: string) =>
  * ("tu número", "te paso mi insta"). "Number one" is not a phone number.
  */
 const OFF_APP_ASKS = {
+  // A number ask or offer, not a device ("did you find your phone?").
   number:
-    /(?<!\p{L})((your|my|tu|su|mi) (phone |cell )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})(?!\s+(one|uno|1)(?!\p{L}))|(el|un) (número|numero|teléfono|telefono|cel|celular|whats)(?!\p{L})(?!\s+(de|uno|1)(?!\p{L}))|intercambi\p{L}* (de )?(números|numeros|número|numero|teléfonos|telefonos|whats|contactos?|insta|redes)|(exchange|swap|trade) (numbers|contacts|socials))/iu,
+    /(?<!\p{L})((your|my) ((phone|cell) )?number(?!\s+(one|1)(?!\p{L}))|(tu|su|mi|el|un) (número|numero)(?!\s+(de|uno|1)(?!\p{L}))|(pasas|pasa|pásame|pasame|dame|das|mandas|manda|mándame|mandame|te paso|te doy|me das|me pasas) (tu |mi |el |un )?(teléfono|telefono|cel|celular|móvil|movil|whats)|intercambi\p{L}* (de )?(números|numeros|número|numero|teléfonos|telefonos|whats|contactos?|insta|redes)|(exchange|swap|trade) (numbers|contacts|socials))(?!\p{L})/iu,
   // Any mention of an app counts ("¿seguimos por Instagram?"): a dropped
   // draft is safe, an off-Tinder invite the user didn't pick is not. Words
   // that are also plain English ("snap", "ig") count only with a contact cue.
@@ -263,12 +264,21 @@ const STAYS_HERE =
  * An ask to move off Tinder that the user didn't choose (they picked one way,
  * e.g. "number", in the chat's Take it further).
  */
-export const unaskedOffApp = (text: string, chosen?: string | null) =>
-  !STAYS_HERE.test(text) &&
-  Object.entries(OFF_APP_ASKS).some(
-    // A call offer is the "call" way too.
-    ([way, re]) => way.replace(/Offer$/, "") !== chosen && re.test(text),
+export const unaskedOffApp = (text: string, chosen?: string | null) => {
+  // "No uso Instagram, mejor seguimos aquí" may name an app; a number or
+  // call ask in the same draft still counts.
+  const staysHere = STAYS_HERE.test(text);
+  return Object.entries(OFF_APP_ASKS).some(
+    ([way, re]) =>
+      // A call offer is the "call" way too.
+      way.replace(/Offer$/, "") !== chosen &&
+      !(staysHere && APP_WAYS.has(way)) &&
+      re.test(text),
   );
+};
+
+/** Ways that are just an app's name. */
+const APP_WAYS = new Set(["snapchat", "instagram", "whatsapp", "other"]);
 
 /** AI-sounding words (or the wrong language) slip past small models: one
  * more try, then nothing rather than a draft that reads like AI. */

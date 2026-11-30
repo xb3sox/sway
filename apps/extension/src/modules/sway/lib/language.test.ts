@@ -298,6 +298,20 @@ describe("Spanish evidence", () => {
     expect(detectLanguage(["Tell me more"], [], "es")).toEqual({ lang: "en" });
   });
 
+  it("staying here doesn't excuse a number ask; devices aren't asks", () => {
+    expect(
+      unaskedOffApp(
+        "Sigamos hablando aquí por ahora. ¿Me pasas tu número para mañana?",
+        null,
+      ),
+    ).toBe(true);
+    expect(unaskedOffApp("Did you find your phone?", null)).toBe(false);
+    expect(unaskedOffApp("se me murió el teléfono jaja", null)).toBe(false);
+    expect(unaskedOffApp("¿me pasas tu teléfono?", null)).toBe(true);
+    expect(wrongLanguage("No me digas", { lang: "es" })).toBe(false);
+    expect(detectLanguage(["No me digas"], [], "es")).toEqual({ lang: "es" });
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),
