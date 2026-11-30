@@ -52,22 +52,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
-    {
-      ...getEntry(pathsConfig.marketing.blog.index),
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    ...getContentItems({
-      collection: CollectionType.BLOG,
-      locale: appConfig.locale,
-    }).items.map<MetadataRoute.Sitemap[number]>((post) =>
-      Object.assign({}, getEntry(pathsConfig.marketing.blog.post(post.slug)), {
-        lastModified: new Date(post.lastModifiedAt),
-        changeFrequency: "monthly" as const,
-        priority: 0.7,
-      }),
-    ),
+    // No blog: its posts are the starter's samples, not YOVLO content.
     ...getContentItems({
       collection: CollectionType.LEGAL,
       locale: appConfig.locale,
