@@ -131,6 +131,7 @@ const start = async () => {
 
 export const strategy = {
   track: (name, params) => {
+    watchSignouts();
     void (async () => {
       if (!(await hasTechnicalAndInteractionConsent())) {
         return;
@@ -141,6 +142,8 @@ export const strategy = {
     })();
   },
   identify: (userId, traits) => {
+    // Listening before the snapshot: a sign-out elsewhere from here on drops it.
+    watchSignouts();
     const started = resets;
     void (async () => {
       if (!(await hasTechnicalAndInteractionConsent())) {
@@ -162,6 +165,7 @@ export const strategy = {
   // Every signed-out panel open calls this, so it only forgets ids after an
   // account was linked: an anonymous install keeps one id across panels.
   reset: () => {
+    watchSignouts();
     resets += 1;
     // A failed reset must not block later starts in this panel.
     const previous = pendingReset;
@@ -176,10 +180,15 @@ export const strategy = {
       else globalThis.localStorage?.removeItem(storedIdentityKey());
       // Every sign-out rotates the shared install id too: identify linked it
       // to the account, so a later panel must not start from it.
-      await chrome.storage.local.remove(["posthog_distinct_id", IDENTIFIED]);
-      // Tell other panels (seen first here, so this panel doesn't reset twice).
+      // One write: a new install id and the sign-out signal land together, so
+      // no panel can see one without the other. Seen first here, so this
+      // panel doesn't reset twice.
       knownSignouts = (await readSignouts()) + 1;
-      await chrome.storage.local.set({ [SIGNOUTS]: knownSignouts });
+      await chrome.storage.local.set({
+        posthog_distinct_id: uuidv7(),
+        [SIGNOUTS]: knownSignouts,
+      });
+      await chrome.storage.local.remove(IDENTIFIED);
     })().catch((error: unknown) => console.warn("[analytics] reset", error));
   },
 } satisfies Omit<AnalyticsProviderClientStrategy, "Provider">;

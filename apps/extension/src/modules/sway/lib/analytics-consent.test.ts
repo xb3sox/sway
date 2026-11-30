@@ -31,14 +31,14 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const stored = new Map<string, string>();
 
-/** What another panel's sign-out leaves: a bumped signal and a new id. */
+/** What another panel's sign-out writes: a new id and the signal, at once. */
 const otherPanelSignsOut = async () => {
   const { posthog_signouts: count } =
     await fakeBrowser.storage.local.get("posthog_signouts");
   await fakeBrowser.storage.local.set({
+    posthog_distinct_id: `rotated-${Math.random()}`,
     posthog_signouts: (typeof count === "number" ? count : 0) + 1,
   });
-  await fakeBrowser.storage.local.remove("posthog_distinct_id");
 };
 
 describe("analytics before opt-in", () => {
@@ -87,7 +87,7 @@ describe("analytics before opt-in", () => {
     expect(stored.has(identity)).toBe(false);
     const { posthog_distinct_id: installId } =
       await fakeBrowser.storage.local.get("posthog_distinct_id");
-    expect(installId).toBeUndefined();
+    expect(installId).not.toBe("old-install"); // rotated, not reused
   });
 
   it("a signed-out reset forgets the stored identity without starting PostHog", async () => {
@@ -110,7 +110,7 @@ describe("analytics before opt-in", () => {
     expect(stored.get("unrelated")).toBe("kept");
     const { posthog_distinct_id: installId } =
       await fakeBrowser.storage.local.get("posthog_distinct_id");
-    expect(installId).toBeUndefined();
+    expect(installId).not.toBe("old-install"); // rotated, not reused
     const { posthog_identified: flag } =
       await fakeBrowser.storage.local.get("posthog_identified");
     expect(flag).toBeUndefined();
@@ -180,7 +180,7 @@ describe("analytics before opt-in", () => {
     const { posthog_distinct_id: after } = await fakeBrowser.storage.local.get(
       "posthog_distinct_id",
     );
-    expect(after).toBeUndefined();
+    expect(after).not.toBe(linked); // rotated, not reused
   });
 
   it("a start before the session resolves keeps an older SDK's account link", async () => {
@@ -203,7 +203,7 @@ describe("analytics before opt-in", () => {
     const { posthog_distinct_id: after } = await fakeBrowser.storage.local.get(
       "posthog_distinct_id",
     );
-    expect(after).toBeUndefined();
+    expect(after).not.toBe("old-install"); // rotated, not reused
   });
 
   it("a panel resets when another panel's sign-out rotated its start id", async () => {
@@ -333,6 +333,17 @@ describe("analytics before opt-in", () => {
 
     expect(reset).not.toHaveBeenCalled();
     expect(identify).toHaveBeenCalledTimes(1);
+  });
+
+  it("a sign-out elsewhere during the first consent read drops the identify", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser } = await load();
+
+    identifyUser("account-1", {});
+    await otherPanelSignsOut(); // before this panel ever started PostHog
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(identify).not.toHaveBeenCalled();
   });
 
   it("tracking without consent never starts PostHog", async () => {
