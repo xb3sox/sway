@@ -3,7 +3,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 
 const { init, reset, capture, identify } = vi.hoisted(() => ({
   init: vi.fn<(config?: Record<string, unknown>) => void>(),
-  reset: vi.fn<() => void>(),
+  reset: vi.fn<(resetDeviceId?: boolean) => void>(),
   capture: vi.fn<() => void>(),
   identify: vi.fn<() => void>(),
 }));
@@ -354,6 +354,33 @@ describe("analytics before opt-in", () => {
     expect(init).toHaveBeenCalledWith(
       expect.objectContaining({ advanced_disable_flags: true }),
     );
+  });
+
+  it("a sign-out resets the device id too", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    const { identify: identifyUser, reset: resetAnalytics } = await load();
+    identifyUser("account-1", {});
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    resetAnalytics();
+    for (let i = 0; i < 5; i += 1) await settle();
+
+    expect(reset).toHaveBeenCalledWith(true);
+  });
+
+  it("an opt-out while a capture waits drops it", async () => {
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    init.mockImplementation(() => {
+      // The user turns usage stats off while PostHog starts.
+      void fakeBrowser.storage.local.set({ telemetryConsent: false });
+    });
+    const { track } = await load();
+
+    track("sway_onboarded", {});
+    for (let i = 0; i < 8; i += 1) await settle();
+
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(capture).not.toHaveBeenCalled();
   });
 
   it("tracking without consent never starts PostHog", async () => {

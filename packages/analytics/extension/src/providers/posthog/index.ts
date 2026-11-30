@@ -43,7 +43,7 @@ const handleSignout = (token: string | undefined) => {
 const forgetAccount = () => {
   resets += 1;
   identifiedHere = false;
-  if (posthog.__loaded) posthog.reset();
+  if (posthog.__loaded) posthog.reset(true);
 };
 
 let watching = false;
@@ -145,6 +145,8 @@ export const strategy = {
       }
 
       await init();
+      // Consent may have been withdrawn while this waited.
+      if (!(await hasTechnicalAndInteractionConsent())) return;
       posthog.capture(name, params);
     })();
   },
@@ -161,6 +163,8 @@ export const strategy = {
       if (resets !== started) return;
       // Remember that an account was linked, so only a real sign-out resets.
       await chrome.storage.local.set({ [IDENTIFIED]: true });
+      if (resets !== started) return;
+      if (!(await hasTechnicalAndInteractionConsent())) return;
       if (resets !== started) return;
       identifiedHere = true;
       posthog.identify(userId, traits);
@@ -182,7 +186,7 @@ export const strategy = {
       identifiedHere = false;
       // Not a sign-out: a signed-out panel opening with no account linked.
       if (!linkedHere && !(await wasIdentified())) return;
-      if (posthog.__loaded) posthog.reset();
+      if (posthog.__loaded) posthog.reset(true);
       // The SDK's stored identity may hold the signed-out account.
       else globalThis.localStorage?.removeItem(storedIdentityKey());
       // Every sign-out rotates the shared install id too: identify linked it
