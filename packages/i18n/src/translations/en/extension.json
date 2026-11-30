@@ -361,7 +361,9 @@
     "emojiRare": "Rare emoji",
     "langAr": "Arabic",
     "langMix": "Arabic + English",
-    "langEn": "English"
+    "langMixEs": "Arabic + Spanish",
+    "langEn": "English",
+    "langEs": "Spanish"
   },
   "settings": {
     "title": "Settings",

@@ -213,9 +213,11 @@ export const isSlop = (text: string) =>
   [
     // Reads like AI.
     /\b(delve|vibes?|journey|resonates?|genuinely|absolutely|certainly|i'?d love to|hey there|i hope)\b/i,
-    // Comments on looks (never).
+    // Comments on looks (never), English and Spanish.
+    /(?<!\p{L})((te ves|estás|estas|eres) (muy |tan |super |súper )?((guap|precios|lind|hermos|bonit|bell)[ao]s?|sexy)|(qué|que) (guap|precios|hermos)[ao]s?|tus ojos|tu sonrisa|tu cuerpo|tu cara|tus labios)(?!\p{L})/iu,
     /\b(you look|you'?re (so )?(pretty|beautiful|cute|hot|gorgeous|stunning|sexy)|your (smile|eyes|body|face|lips)|gorgeous|sexy|stunning)\b/i,
     // Made-up media: small models invent photos and videos they never saw.
+    /(?<!\p{L})((vi|he visto|miré|mire) (tu|tus|la|las|esa|esas|el|ese) [\p{L} ]{0,20}(foto|fotos|video|vídeo|videos|vídeos|publicación|post)|(en|de) tu (foto|video|vídeo|publicación)|(subiste|publicaste) (una|esa|la) (foto|video|vídeo))(?!\p{L})/iu,
     /\b((saw|seen|watched) (your|the|a|that) [\w ]{0,20}(photo|pic|pics|video|post)|(photo|pic|video) you posted|(saw|seen) you (posted|shared)|(share|sharing|send|sent) (you )?(this|a) [\w ]{0,15}(photo|pic))\b/i,
     // Off Tinder.
     /\b(call|text) me\b/i,
@@ -226,6 +228,54 @@ export const isSlop = (text: string) =>
     // Arabic: made-up photos, and taking it off Tinder.
     /(شفت|شاهدت) (صورتك|صورك|الصورة اللي|فيديو)|رقمك|رقم جوالك|كلم(ي)?ني على|ارسل(ي|لي) رقم|اتصل(ي)? (بي|علي)/,
   ].some((r) => r.test(text));
+
+/**
+ * Asking for, or offering, a way to talk off Tinder, in English or Spanish
+ * ("tu número", "te paso mi insta"). "Number one" is not a phone number.
+ */
+const OFF_APP_ASKS = {
+  // A number ask or offer, not a device ("did you find your phone?").
+  number:
+    /(?<!\p{L})((your|my) ((phone|cell) )?number(?!\s+(one|1)(?!\p{L}))|(tu|su|mi|el|un) (número|numero)(?!\s+(uno|1)(?!\p{L}))(?!\s+de\s+(?!(teléfono|telefono|celular|cel|móvil|movil|whats)(?!\p{L})))|(pasas|pasa|pásame|pasame|dame|das|mandas|manda|mándame|mandame|te paso|te doy|me das|me pasas) (tu |mi |el |un )?(teléfono|telefono|cel|celular|móvil|movil|whats|correo|email|e-mail|mail)|(your|my) (email|e-mail)( address)?|intercambi\p{L}* (de )?(números|numeros|número|numero|teléfonos|telefonos|whats|contactos?|insta|redes)|(exchange|swap|trade) (numbers|contacts|socials))(?!\p{L})/iu,
+  // Any mention of an app counts ("¿seguimos por Instagram?"): a dropped
+  // draft is safe, an off-Tinder invite the user didn't pick is not. Words
+  // that are also plain English ("snap", "ig") count only with a contact cue.
+  snapchat:
+    /(?<!\p{L})(snapchat|(your|my|tu|su|mi|on|por|en|add me on|agrégame en|agregame en) snap)(?!\p{L})/iu,
+  instagram:
+    /(?<!\p{L})(instagram|insta|(your|my|tu|su|mi|on|por|en) ig)(?!\p{L})/iu,
+  whatsapp: /(?<!\p{L})(whats ?app|wsp|wasap|guasap)(?!\p{L})/iu,
+  // No way in Take it further picks these: always off Tinder. "Signal" and
+  // "Line" are everyday words ("bad signal"), so only with a contact cue.
+  other:
+    /(?<!\p{L})(telegram|discord|kik|wechat|viber|(on|por|en|via|vía|add me on) (signal|line)|(signal|line) app)(?!\p{L})/iu,
+  // A call is off Tinder; "write to me here" is not.
+  // Not a nickname ("my friends call me Alex"): a capitalized word after it.
+  call: /(?<!\p{L})([Cc]all me|CALL ME|[Ll]l[aá]mame|LL[AÁ]MAME)(?!\p{L})(?!\s+\p{Lu})/u,
+  // Proposing a call, not mentioning one ("estaba en una llamada").
+  callOffer:
+    /(?<!\p{L})((hablamos|hablar|hablemos|te llamo|llamarte|llamarnos) (por|al|en) (teléfono|telefono|llamada|videollamada|el cel|el móvil|el movil)|(hacemos|hagamos|hacer|te hago|me haces|quieres hacer|hacemos una) (una )?(video)?llamada|(hop on|jump on|do|have|grab) a (quick )?(phone |video )?call|(phone|video) call (later|tonight|tomorrow|sometime|soon)|facetime (me|later|tonight|sometime))(?!\p{L})/iu,
+} as const;
+
+/**
+ * Turning an app down ("no uso Instagram", "not big on insta"): that mention
+ * is fine and is cut out before the check; any other invite still counts.
+ */
+const REFUSALS =
+  /(?<!\p{L})(no (uso|tengo|me gusta|estoy en)|not (big on|on|into)|(i )?(don't|dont|do not) (use|have|do)|nunca uso) (el |mi )?(instagram|insta|ig|snapchat|snap|whats ?app|telegram|signal|discord)(?!\p{L})/giu;
+
+/**
+ * An ask to move off Tinder that the user didn't choose (they picked one way,
+ * e.g. "number", in the chat's Take it further).
+ */
+export const unaskedOffApp = (text: string, chosen?: string | null) => {
+  const rest = text.replace(REFUSALS, " ");
+  return Object.entries(OFF_APP_ASKS).some(
+    ([way, re]) =>
+      // A call offer is the "call" way too.
+      way.replace(/Offer$/, "") !== chosen && re.test(rest),
+  );
+};
 
 /** AI-sounding words (or the wrong language) slip past small models: one
  * more try, then nothing rather than a draft that reads like AI. */
@@ -264,7 +314,8 @@ const INTENT = {
   open: "open to see where it goes",
 } as const;
 
-const voiceSystem = async (
+/** The draft system prompt: voice, language and safety rules. */
+export const voiceSystem = async (
   extra: string,
   language: ChatLanguage,
   /** A flavor for this draft only (the chat screen's quick switch). */
@@ -282,6 +333,7 @@ const voiceSystem = async (
     storage.getStats(),
   ]);
   const arabic = language.lang === "ar";
+  const spanish = language.lang === "es";
   const flavor = flavorFor ?? flavorOf(tone);
   const favorite = stats.angles.indexOf(Math.max(...stats.angles));
 
@@ -294,11 +346,13 @@ const voiceSystem = async (
     // Anti-slop: what makes a draft read like AI instead of a real text.
     arabic
       ? arabicRules(language.dialect ?? "msa")
-      : `Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.${
-          language.arabizi
-            ? " They mix in Arabic written in Latin letters (Arabizi): you may do the same, lightly."
-            : ""
-        }`,
+      : spanish
+        ? "This chat is in Spanish. Write ONLY in Spanish, the way people text: short (under 25 words), casual, tú (never usted), lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. No English words."
+        : `Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.${
+            language.arabizi
+              ? " They mix in Arabic written in Latin letters (Arabizi): you may do the same, lightly."
+              : ""
+          }`,
     profile
       ? // Bio stays out: small models quote it verbatim into openers.
         `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
@@ -533,7 +587,9 @@ export const draftFor = async (
           : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\nTheir last message: "${lastTheirs}"\nDraft the user's next message${
               language.lang === "ar"
                 ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
-                : ""
+                : language.lang === "es"
+                  ? ", in Spanish,"
+                  : ""
             } as a direct answer to that. ${
               contact
                 ? `In it, ask for their ${WAY_NAME[contact]}.`
@@ -548,7 +604,11 @@ export const draftFor = async (
   // Off-app or risky words, except the one app the user chose to ask for.
   const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
   const bad = (t: string) =>
-    !t || isSlop(t) || wrongLanguage(t, language) || risks(t).length > 0;
+    !t ||
+    isSlop(t) ||
+    wrongLanguage(t, language) ||
+    risks(t).length > 0 ||
+    unaskedOffApp(t, contact);
 
   // Options: one call for three angles; anything off is dropped, never shown.
   const options = many
@@ -566,7 +626,11 @@ export const draftFor = async (
     : [];
   const text =
     options[0] ??
-    (await withoutSlop(ask, (t) => isSlop(t) || wrongLanguage(t, language)));
+    (await withoutSlop(
+      ask,
+      (t) =>
+        isSlop(t) || wrongLanguage(t, language) || unaskedOffApp(t, contact),
+    ));
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = risks(text);
@@ -611,7 +675,7 @@ const insightSystem = (locale: Settings["locale"]) =>
     "Return ONLY one JSON object, no other text, with keys:",
     "summary (1-2 sentences about who they are), interests (array of concrete interests they mentioned), vibe (2-4 words about their energy), dateIdeas (2-3 simple date ideas that fit them), redFlags (array: scam patterns, inconsistency, pushiness; [] if none).",
     "Use only facts from the messages, never invent. With few messages, keep it short and leave arrays empty.",
-    `Write the values in ${locale === "ar" ? "Arabic" : "English"}.`,
+    `Write the values in ${{ ar: "Arabic", es: "Spanish", en: "English" }[locale]}.`,
   ].join("\n");
 
 const toInsight = (raw: string, messages: number): Insight | null => {
