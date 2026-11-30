@@ -233,7 +233,7 @@ export const isSlop = (text: string) =>
  */
 const OFF_APP_ASKS = {
   number:
-    /(?<!\p{L})(your|my|tu|su|mi) (phone |cell )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})(?!\s+(one|uno|1)(?!\p{L}))/iu,
+    /(?<!\p{L})((your|my|tu|su|mi) (phone |cell )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})(?!\s+(one|uno|1)(?!\p{L}))|(el|un) (número|numero|teléfono|telefono|cel|celular|whats)(?!\p{L})(?!\s+(de|uno|1)(?!\p{L})))/iu,
   // Any mention of an app counts ("¿seguimos por Instagram?"): a dropped
   // draft is safe, an off-Tinder invite the user didn't pick is not. Words
   // that are also plain English ("snap", "ig") count only with a contact cue.
@@ -247,7 +247,8 @@ const OFF_APP_ASKS = {
   other:
     /(?<!\p{L})(telegram|discord|kik|wechat|viber|(on|por|en|via|vía|add me on) (signal|line)|(signal|line) app)(?!\p{L})/iu,
   // A call is off Tinder; "write to me here" is not.
-  call: /(?<!\p{L})(call me|llámame|llamame)(?!\p{L})/iu,
+  // Not a nickname ("my friends call me Alex"): a capitalized word after it.
+  call: /(?<!\p{L})([Cc]all me|CALL ME|[Ll]l[aá]mame|LL[AÁ]MAME)(?!\p{L})(?!\s+\p{Lu})/u,
 } as const;
 
 /**

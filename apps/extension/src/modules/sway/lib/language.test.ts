@@ -241,6 +241,19 @@ describe("Spanish evidence", () => {
     expect(wrongLanguage("Me encanta esa idea jaja", es)).toBe(false);
   });
 
+  it("mixed drafts, articles and phone asks", () => {
+    expect(wrongLanguage("Hola, how was your weekend?", { lang: "es" })).toBe(
+      true,
+    );
+    expect(detectLanguage(["Meet at El Paso?"], [], "en")).toEqual({
+      lang: "en",
+    });
+    expect(unaskedOffApp("¿Me pasas el número?", null)).toBe(true);
+    expect(unaskedOffApp("el número de personas", null)).toBe(false);
+    expect(unaskedOffApp("My friends call me Alex", null)).toBe(false);
+    expect(unaskedOffApp("call me later?", null)).toBe(true);
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),

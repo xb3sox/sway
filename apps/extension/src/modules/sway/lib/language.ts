@@ -196,7 +196,9 @@ const SPANISH_WORDS = new Set(
 );
 
 /** Spanish words spelled like English ones or names ("Meet me in LA"): weak. */
-const SHARED_WORDS = new Set("la me no a son come solo de en".split(" "));
+const SHARED_WORDS = new Set(
+  "la las el los un una me no a son come solo de en".split(" "),
+);
 
 /** Everyday English words (articles, pronouns, texting words). */
 const ENGLISH_WORDS = new Set(
@@ -322,7 +324,8 @@ export const wrongLanguage = (text: string, target: ChatLanguage) => {
   // A Spanish chat: the draft needs Spanish evidence, not only no English
   // marker words ("Let's grab coffee tomorrow" has none). A dropped draft is
   // retried; an English one would be sent.
-  if (target.lang === "es") return share > 0.5 || !hasSpanish(text);
+  if (target.lang === "es")
+    return share > 0.5 || !hasSpanish(text) || isEnglish(text);
   // An English chat: Arabic script or clearly Spanish text is wrong
   // (Arabizi chats keep their Latin-letter Arabic).
   return !target.arabizi && (share > 0.5 || isSpanish(text));
