@@ -58,7 +58,8 @@ export type InsertSwaySnapshot = z.infer<typeof insertSwaySnapshotSchema>;
 /**
  * Admitted cloud drafts, one row each, for the rolling rate limits. In the
  * database, not in memory, so the caps hold across server instances. Rows
- * older than a day are deleted as new drafts come in.
+ * older than the longest window are deleted as drafts come in, for every
+ * user (in small batches), not only the one drafting.
  */
 export const swayDraftCall = pgTable(
   "sway_draft_call",
@@ -69,5 +70,5 @@ export const swayDraftCall = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     at: timestamp().notNull(),
   },
-  (table) => [index().on(table.userId, table.at)],
+  (table) => [index().on(table.userId, table.at), index().on(table.at)],
 );

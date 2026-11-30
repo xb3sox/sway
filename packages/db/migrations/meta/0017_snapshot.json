@@ -1,5 +1,5 @@
 {
-  "id": "686bffc3-3702-4b6b-8fdb-2b7ecef1e9dd",
+  "id": "b40341f3-7d3c-46b4-ad3c-7fbb52f81ad3",
   "prevId": "16fdb231-0709-47dd-b20b-52e7f764058d",
   "version": "7",
   "dialect": "postgresql",
@@ -1197,6 +1197,21 @@
               "asc": true,
               "nulls": "last"
             },
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sway_draft_call_at_index": {
+          "name": "sway_draft_call_at_index",
+          "columns": [
             {
               "expression": "at",
               "isExpression": false,

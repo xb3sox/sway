@@ -16,20 +16,23 @@ const load = async () => ({
 
 describe.skipIf(!hasDb)("admitDraft on the database", () => {
   const userId = `sway-limit-test-${Date.now()}`;
+  const clockUserId = `${userId}-clock`;
   const limits = [{ window: 10 * 60_000, max: 5 }];
 
   beforeAll(async () => {
     const { db, user } = await load();
-    await db.insert(user).values({
-      id: userId,
-      name: "limit test",
-      email: `${userId}@example.test`,
-    });
+    await db.insert(user).values(
+      [userId, clockUserId].map((id) => ({
+        id,
+        name: "limit test",
+        email: `${id}@example.test`,
+      })),
+    );
   });
 
   afterAll(async () => {
-    const { db, eq, user } = await load();
-    await db.delete(user).where(eq(user.id, userId));
+    const { db, inArray, user } = await load();
+    await db.delete(user).where(inArray(user.id, [userId, clockUserId]));
   });
 
   it("admits exactly the cap under 20 overlapping requests", async () => {
@@ -50,8 +53,11 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
 
   it("uses the database clock when no time is given", async () => {
     const { admitDraft } = await load();
-    // Still inside the window of the 5 above: refused.
-    expect(await admitDraft(userId, limits)).toBe(false);
+    // Fill this user's quota at the app's "now", then ask with no time: the
+    // database clock (seconds later at most) is still inside the window.
+    const now = new Date();
+    for (let i = 0; i < 5; i++) await admitDraft(clockUserId, limits, now);
+    expect(await admitDraft(clockUserId, limits)).toBe(false);
   });
 
   it("does not charge refused requests", async () => {
@@ -63,5 +69,18 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
       Array.from({ length: 12 }, () => admitDraft(userId, limits, later)),
     );
     expect(results.filter(Boolean)).toHaveLength(5);
+  });
+
+  it("clears expired rows of users who stopped drafting", async () => {
+    const { admitDraft, and, db, eq, swayDraftCall } = await load();
+    const old = new Date(Date.now() - 2 * 24 * 60 * 60_000);
+    await db.insert(swayDraftCall).values({ userId, at: old });
+    // Another user's draft sweeps it.
+    await admitDraft(clockUserId, [{ window: 10 * 60_000, max: 1000 }]);
+    const exact = await db
+      .select()
+      .from(swayDraftCall)
+      .where(and(eq(swayDraftCall.userId, userId), eq(swayDraftCall.at, old)));
+    expect(exact).toHaveLength(0);
   });
 });

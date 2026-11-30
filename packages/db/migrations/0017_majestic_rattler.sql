@@ -5,4 +5,5 @@ CREATE TABLE "sway_draft_call" (
 );
 --> statement-breakpoint
 ALTER TABLE "sway_draft_call" ADD CONSTRAINT "sway_draft_call_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "sway_draft_call_user_id_at_index" ON "sway_draft_call" USING btree ("user_id","at");
+CREATE INDEX "sway_draft_call_user_id_at_index" ON "sway_draft_call" USING btree ("user_id","at");--> statement-breakpoint
+CREATE INDEX "sway_draft_call_at_index" ON "sway_draft_call" USING btree ("at");

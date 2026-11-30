@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, sql } from "@workspace/db";
+import { and, eq, gte, inArray, lt, sql } from "@workspace/db";
 import { swayDraftCall, swaySnapshot } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
@@ -43,6 +43,9 @@ export const fitsLimits = (
       limit.max,
   );
 
+/** Expired rows of other users removed per admitted check. */
+const EXPIRED_BATCH = 100;
+
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** The database's current time (epoch ms), the one clock all instances share. */
@@ -76,6 +79,20 @@ export const admitDraft = (
       .delete(swayDraftCall)
       .where(
         and(eq(swayDraftCall.userId, userId), lt(swayDraftCall.at, since)),
+      );
+    // Everyone else's expired rows too, a batch at a time, so users who
+    // stop drafting don't leave rows behind.
+    await tx
+      .delete(swayDraftCall)
+      .where(
+        inArray(
+          swayDraftCall.id,
+          tx
+            .select({ id: swayDraftCall.id })
+            .from(swayDraftCall)
+            .where(lt(swayDraftCall.at, since))
+            .limit(EXPIRED_BATCH),
+        ),
       );
     const past = await tx
       .select({ at: swayDraftCall.at })
