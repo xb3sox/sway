@@ -197,7 +197,9 @@ const SPANISH_WORDS = new Set(
 
 /** Spanish words spelled like English ones or names ("Meet me in LA"): weak. */
 const SHARED_WORDS = new Set(
-  "la las el los un una me no a son come solo de en".split(" "),
+  "la las el los un una me no a son come solo de en ok okay lol haha xd".split(
+    " ",
+  ),
 );
 
 /** Everyday English words (articles, pronouns, texting words). */

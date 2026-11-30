@@ -338,6 +338,18 @@ describe("Spanish evidence", () => {
     ).toEqual({ lang: "en" });
   });
 
+  it("número de teléfono is a number ask; a lone OK keeps the language", () => {
+    expect(unaskedOffApp("¿Me pasas tu número de teléfono?", null)).toBe(true);
+    expect(unaskedOffApp("el número de personas", null)).toBe(false);
+    expect(
+      detectLanguage(
+        ["hola, ¿qué tal?", "nos vemos el sábado", "OK"],
+        [],
+        "en",
+      ),
+    ).toEqual({ lang: "es" });
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),
