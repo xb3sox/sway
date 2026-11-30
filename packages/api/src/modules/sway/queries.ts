@@ -73,7 +73,7 @@ export const admitDraft = async (
   limits: readonly DraftLimit[],
   at?: Date,
 ) => {
-  const { admitted, now } = await db.transaction(async (tx) => {
+  const admitted = await db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${"sway_draft:" + userId}))`,
     );
@@ -97,9 +97,9 @@ export const admitDraft = async (
       now,
     );
     if (fits) await tx.insert(swayDraftCall).values({ userId, at: now });
-    return { admitted: fits, now };
+    return fits;
   });
-  await sweepExpired(now).catch(() => undefined);
+  await sweepExpired().catch(() => undefined);
   return admitted;
 };
 
@@ -107,17 +107,22 @@ export const admitDraft = async (
  * Other users' expired rows, a batch at a time, so users who stop drafting
  * leave nothing behind. Outside the admission transaction and skipping
  * rows another transaction holds, so it never blocks or deadlocks a draft.
- * Only rows past the longest real window (a day) go, whatever limits a
- * caller (or a test) passes.
+ * Only rows past the longest real window (a day) by the database's own
+ * clock go, whatever time or limits a caller (or a test) passes.
  */
-const sweepExpired = (now: Date) =>
+const sweepExpired = () =>
   db.delete(swayDraftCall).where(
     inArray(
       swayDraftCall.id,
       db
         .select({ id: swayDraftCall.id })
         .from(swayDraftCall)
-        .where(lt(swayDraftCall.at, new Date(now.getTime() - RETENTION_MS)))
+        .where(
+          lt(
+            swayDraftCall.at,
+            sql`(now() at time zone 'utc') - make_interval(secs => ${RETENTION_MS / 1000})`,
+          ),
+        )
         .limit(EXPIRED_BATCH)
         .for("update", { skipLocked: true }),
     ),
