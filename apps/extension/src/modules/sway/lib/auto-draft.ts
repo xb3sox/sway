@@ -207,7 +207,14 @@ const sendOnce = async (doc: Document) => {
       .slice(-3)
       .some((m) => m.role === "me" && m.content === outbox.text)
   ) {
-    await storage.markSent(c, false, "panel");
+    // Counted as a send only if this attempt was typed: an untried one may
+    // just match an older message with the same text.
+    await storage.markSent(
+      c,
+      false,
+      "panel",
+      outbox.tried ? outbox.as : undefined,
+    );
     await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
   }
@@ -337,7 +344,12 @@ const sendOnce = async (doc: Document) => {
   }
   // No draft clear: the next sync sees the sent message and drops it.
   if (result === "sent") {
-    await storage.markSent(c, followUp, asked ? "panel" : "auto");
+    await storage.markSent(
+      c,
+      followUp,
+      asked ? "panel" : "auto",
+      asked ? outbox?.as : undefined,
+    );
     if (asked && outbox)
       await outboxOp({ kind: "replace", ref: outbox, next: null });
   } else if (result === "unsure") {

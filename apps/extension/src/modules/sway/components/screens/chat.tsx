@@ -50,13 +50,25 @@ import {
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
 import { outboxOp } from "~/modules/sway/lib/outbox";
 import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
+import {
+  SwayEvent,
+  confirmDate,
+  sentAs,
+  trackEvent,
+} from "~/modules/sway/lib/telemetry";
 
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
-import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
+import type { Conversation, Flavor, SentAs } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
-export const sendNow = async (c: Conversation, text: string, base?: string) => {
+export const sendNow = async (
+  c: Conversation,
+  text: string,
+  base?: string,
+  /** A retry keeps the first try's label (the draft may have changed since). */
+  as?: SentAs,
+) => {
   // Stamped at the tap, so a Pause tapped while this saves still cancels it.
   const at = Date.now();
   // One send in flight at a time: a second chat's Send waits its turn. The
@@ -64,7 +76,12 @@ export const sendNow = async (c: Conversation, text: string, base?: string) => {
   // else awaits, so two quick taps can't both pass.
   const queued = await outboxOp({
     kind: "enqueue",
-    entry: { matchId: c.matchId, text, at },
+    entry: {
+      matchId: c.matchId,
+      text,
+      at,
+      as: as ?? sentAs(c.draft, text, base),
+    },
     now: at,
   });
   // The background also marked the text as the user's (never autopilot's).
@@ -264,7 +281,7 @@ const Thread = ({ c }: { c: Conversation }) => {
           <span className="flex-1 text-sm">
             {t("chat.saidYes", { name: c.name })}
           </span>
-          <Button size="sm" onClick={() => void storage.confirmDate(c.matchId)}>
+          <Button size="sm" onClick={() => void confirmDate(c.matchId)}>
             {t("chat.confirm")}
           </Button>
         </Card>
@@ -339,7 +356,7 @@ const SendState = ({ c }: { c: Conversation }) => {
           size="sm"
           variant="outline"
           className="ms-auto h-8"
-          onClick={() => void sendNow(c, outbox.text)}
+          onClick={() => void sendNow(c, outbox.text, undefined, outbox.as)}
         >
           <Icons.RotateCcw /> {t("chat.retry")}
         </Button>
@@ -527,9 +544,10 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           className="size-10"
           disabled={busy}
           onClick={() =>
-            void storage
-              .dislikeDraft(c.matchId, c.draft!.text)
-              .then(() => draft())
+            void storage.dislikeDraft(c.matchId, c.draft!.text).then(() => {
+              trackEvent(SwayEvent.NOT_LIKE_ME);
+              return draft();
+            })
           }
           aria-label={t("chat.dislike")}
           title={t("chat.dislike")}

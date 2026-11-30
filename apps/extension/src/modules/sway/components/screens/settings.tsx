@@ -44,8 +44,12 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
-import { outboxOp } from "~/modules/sway/lib/outbox";
-import { CONSENT_KEY, storage } from "~/modules/sway/lib/storage";
+import { CONSENT_KEY, modeOf, storage } from "~/modules/sway/lib/storage";
+import {
+  reportRestriction,
+  setPaused,
+  trackModeChange,
+} from "~/modules/sway/lib/telemetry";
 
 import type { Actions, Level } from "~/modules/sway/lib/storage";
 
@@ -72,10 +76,11 @@ export const SettingsScreen = () => {
   const consent = useCloudConsent();
   const [tab, setTab] = useState<SettingsTab>("goal");
 
-  const setAction = (key: keyof Actions, level: Level) =>
-    void storage.setSettings({
-      actions: { ...settings.actions, [key]: level },
-    });
+  const setAction = (key: keyof Actions, level: Level) => {
+    const actions = { ...settings.actions, [key]: level };
+    trackModeChange(modeOf(settings.actions), modeOf(actions));
+    void storage.setSettings({ actions });
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -236,14 +241,13 @@ export const SettingsScreen = () => {
                 label={t("settings.stop")}
                 desc={t("settings.stopDesc")}
                 checked={paused}
-                onCheckedChange={(on) =>
-                  void outboxOp({ kind: "automation", patch: { paused: on } })
-                }
+                onCheckedChange={(on) => void setPaused(on, "settings")}
               />
               <span className="text-muted-foreground flex items-start gap-2 text-xs">
                 <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
                 {t("settings.shield")}
               </span>
+              <ReportRestriction />
             </Card>
           </Section>
         </TabsContent>
@@ -356,9 +360,53 @@ const UsageConsent = () => {
         desc={t("settings.usageDesc")}
         checked={on}
         onCheckedChange={(value) =>
-          void browserStorage.setItem(CONSENT_ITEM, value)
+          void (async () => {
+            // Opting in starts counting now: the cutoff is saved before the
+            // switch, so a flush that sees consent also sees the cutoff.
+            if (value) await storage.setOptedInAt(Date.now());
+            await browserStorage.setItem(CONSENT_ITEM, value);
+          })()
         }
       />
     </Card>
+  );
+};
+
+/** Tinder limited or warned the account: one tap records it (no details). */
+const ReportRestriction = () => {
+  const { t } = useT();
+  const [done, setDone] = useState<"sent" | "off" | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const report = async () => {
+    setBusy(true); // one report per tap, even on a double click
+    // Usage stats off: nothing is sent, the panel says so, and a retry stays.
+    setDone((await reportRestriction()) ? "sent" : "off");
+    setBusy(false);
+  };
+
+  if (done === "sent")
+    return (
+      <p role="status" className="text-muted-foreground text-xs">
+        {t("settings.restrictionDone")}
+      </p>
+    );
+  return (
+    <>
+      {done === "off" ? (
+        <p role="status" className="text-muted-foreground text-xs">
+          {t("settings.restrictionOff")}
+        </p>
+      ) : null}
+      <Button
+        size="sm"
+        variant="outline"
+        className="self-start"
+        disabled={busy}
+        onClick={() => void report()}
+      >
+        <Icons.ShieldAlert /> {t("settings.restriction")}
+      </Button>
+    </>
   );
 };

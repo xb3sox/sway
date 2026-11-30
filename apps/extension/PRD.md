@@ -11,6 +11,7 @@ One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side pa
 - **North star**: confirmed dates per active tester per week.
 - **Guardrails**: drafts sent as-is, "Not like me" rate, Pause and Autopilot-off rate, Tinder restriction reports.
 - Baselines come from the first tester cohort; targets are set after it.
+- Events and the weekly per-tester query: [METRICS.md](METRICS.md).
 
 ## Product
 
