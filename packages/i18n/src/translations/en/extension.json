@@ -337,6 +337,7 @@
     "past": "Past",
     "with": "Date with {{name}}",
     "noDay": "Day not set",
+    "setDay": "Set day",
     "openChat": "Open chat",
     "empty": "No dates yet. When a chat is warm, YOVLO suggests asking out.",
     "emptyPast": "No past dates yet.",
@@ -361,7 +362,9 @@
     "emojiRare": "Rare emoji",
     "langAr": "Arabic",
     "langMix": "Arabic + English",
-    "langEn": "English"
+    "langMixEs": "Arabic + Spanish",
+    "langEn": "English",
+    "langEs": "Spanish"
   },
   "settings": {
     "title": "Settings",

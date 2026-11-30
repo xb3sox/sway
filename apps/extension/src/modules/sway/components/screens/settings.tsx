@@ -271,6 +271,7 @@ export const SettingsScreen = () => {
               options={[
                 ["en", "English"],
                 ["ar", "العربية"],
+                ["es", "Español"],
               ]}
             />
           </Section>
