@@ -264,6 +264,17 @@ describe("Spanish evidence", () => {
     expect(isSlop("Qué buena idea, ¿y el sábado?")).toBe(false);
   });
 
+  it("exchange asks, Spanish media claims, unscored replies", () => {
+    expect(unaskedOffApp("¿Intercambiamos números?", null)).toBe(true);
+    expect(unaskedOffApp("want to swap numbers?", null)).toBe(true);
+    expect(isSlop("Vi tu foto de la playa, ¿dónde fue?")).toBe(true);
+    expect(isSlop("¿Dónde fue tu último viaje?")).toBe(false);
+    expect(wrongLanguage("Happy birthday!", { lang: "es" })).toBe(true);
+    expect(detectLanguage(["Me apetece salir"], [], "en")).toEqual({
+      lang: "es",
+    });
+  });
+
   it("clear Spanish beats a digit token", () => {
     expect(
       detectLanguage(["Nos vemos en el B2B este finde"], [], "en"),

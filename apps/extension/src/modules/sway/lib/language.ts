@@ -190,7 +190,7 @@ const ACCENT = /[áéíóúñ]/i;
 
 /** Everyday Spanish words (articles, pronouns, texting words). */
 const SPANISH_WORDS = new Set(
-  "hola holaa holaaa mañana año gracias buenas buenos adiós vale qué que cómo como estás está tú tu te mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí si lo se nos más también encanta jaja jajaja jeje tal finde perfecto hasta luego claro genial pues oye guapa guapo nos vemos acuerdo dale sale venga va es hoy ayer día dia noche algo cuando donde aquí aqui sé sabes creo mejor siempre nunca gusta suena tiempo quieres puedes podemos tomar tomamos verte vernos".split(
+  "hola holaa holaaa mañana año gracias buenas buenos adiós vale qué que cómo como estás está tú tu te mi usted dónde cuándo porque pero muy bien bueno nada mucho gusto ahora después vamos quiero tengo eres soy estoy yo el la los las un una de del en y con por para sí si lo se nos más también encanta jaja jajaja jeje tal finde perfecto hasta luego claro genial pues oye guapa guapo nos vemos acuerdo dale sale venga va es hoy ayer día dia noche algo cuando donde aquí aqui sé sabes creo mejor siempre nunca gusta suena tiempo quieres puedes podemos tomar tomamos verte vernos apetece salir quedar quedamos".split(
     " ",
   ),
 );
@@ -202,7 +202,7 @@ const SHARED_WORDS = new Set(
 
 /** Everyday English words (articles, pronouns, texting words). */
 const ENGLISH_WORDS = new Set(
-  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
+  "i u you your ur the and what how are is am worries ok okay thank awesome nope yep let's lets grab coffee drink drinks dinner tomorrow tonight today weekend happy birthday i'm im that with for this have was going good see soon sounds yeah yes sure cool nice thanks thx hey hi great love miss really don't dont it's its it to of my we so lol haha".split(
     " ",
   ),
 );

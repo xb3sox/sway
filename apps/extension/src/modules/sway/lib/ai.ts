@@ -217,6 +217,7 @@ export const isSlop = (text: string) =>
     /(?<!\p{L})((te ves|estás|estas|eres) (muy |tan |super |súper )?((guap|precios|lind|hermos|bonit|bell)[ao]s?|sexy)|(qué|que) (guap|precios|hermos)[ao]s?|tus ojos|tu sonrisa|tu cuerpo|tu cara|tus labios)(?!\p{L})/iu,
     /\b(you look|you'?re (so )?(pretty|beautiful|cute|hot|gorgeous|stunning|sexy)|your (smile|eyes|body|face|lips)|gorgeous|sexy|stunning)\b/i,
     // Made-up media: small models invent photos and videos they never saw.
+    /(?<!\p{L})((vi|he visto|miré|mire) (tu|tus|la|las|esa|esas|el|ese) [\p{L} ]{0,20}(foto|fotos|video|vídeo|videos|vídeos|publicación|post)|(en|de) tu (foto|video|vídeo|publicación)|(subiste|publicaste) (una|esa|la) (foto|video|vídeo))(?!\p{L})/iu,
     /\b((saw|seen|watched) (your|the|a|that) [\w ]{0,20}(photo|pic|pics|video|post)|(photo|pic|video) you posted|(saw|seen) you (posted|shared)|(share|sharing|send|sent) (you )?(this|a) [\w ]{0,15}(photo|pic))\b/i,
     // Off Tinder.
     /\b(call|text) me\b/i,
@@ -234,7 +235,7 @@ export const isSlop = (text: string) =>
  */
 const OFF_APP_ASKS = {
   number:
-    /(?<!\p{L})((your|my|tu|su|mi) (phone |cell )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})(?!\s+(one|uno|1)(?!\p{L}))|(el|un) (número|numero|teléfono|telefono|cel|celular|whats)(?!\p{L})(?!\s+(de|uno|1)(?!\p{L})))/iu,
+    /(?<!\p{L})((your|my|tu|su|mi) (phone |cell )?(number|número|numero|teléfono|telefono|cel|celular|móvil|movil)(?!\p{L})(?!\s+(one|uno|1)(?!\p{L}))|(el|un) (número|numero|teléfono|telefono|cel|celular|whats)(?!\p{L})(?!\s+(de|uno|1)(?!\p{L}))|intercambi\p{L}* (de )?(números|numeros|número|numero|teléfonos|telefonos|whats|contactos?|insta|redes)|(exchange|swap|trade) (numbers|contacts|socials))/iu,
   // Any mention of an app counts ("¿seguimos por Instagram?"): a dropped
   // draft is safe, an off-Tinder invite the user didn't pick is not. Words
   // that are also plain English ("snap", "ig") count only with a contact cue.
