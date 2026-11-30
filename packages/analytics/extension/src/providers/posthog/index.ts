@@ -145,11 +145,15 @@ export const strategy = {
       }
 
       await init();
-      const generation = resets;
+      // Any sign-out begun by now finishes first: send under the new id.
+      let generation: number;
+      do {
+        generation = resets;
+        await pendingReset;
+      } while (generation !== resets);
       // Consent may have been withdrawn while this waited.
       if (!(await hasTechnicalAndInteractionConsent())) return;
-      // A sign-out began meanwhile: send under the new id, after it.
-      if (resets !== generation) await pendingReset;
+      if (generation !== resets) await pendingReset;
       posthog.capture(name, params);
     })();
   },
@@ -169,6 +173,11 @@ export const strategy = {
       // Remember that an account was linked, so only a real sign-out resets
       // (only when it really is: an opt-out above links nothing).
       await chrome.storage.local.set({ [IDENTIFIED]: true });
+      // Opted out during the write: nothing is linked, so drop the marker.
+      if (!(await hasTechnicalAndInteractionConsent())) {
+        await chrome.storage.local.remove(IDENTIFIED);
+        return;
+      }
       if (resets !== started) return;
       identifiedHere = true;
       posthog.identify(userId, traits);
