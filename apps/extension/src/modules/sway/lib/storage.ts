@@ -95,7 +95,7 @@ export interface Settings {
   providers: Partial<Record<PresetId, ProviderConfig>>;
   ollamaUrl: string;
   ollamaModel: string;
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "es";
   /** Drafts always sound like the user; a flavor adds a mood on top ("mine" = none). */
   tone: Flavor;
   /** The goal: what the user is looking for. */

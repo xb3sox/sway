@@ -1,6 +1,6 @@
 # YOVLO: PRD
 
-One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, Arabic and English (Spanish strings exist but are not offered yet). Code and packages still say SWAY.
+One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English, Arabic and Spanish (drafts follow each chat's language). Code and packages still say SWAY.
 
 **For:** Tinder users on desktop Chrome/Edge who want dates without hours of chatting.
 
