@@ -29,7 +29,7 @@ Guide for AI agents working on the Turbostarter monorepo.
 
 **DON'T:**
 
-- Commit, push, or modify git state unless explicitly asked
+- Commit, push, or modify git state unless explicitly asked (working an `agent` issue below counts as asked)
 - Run destructive commands (`reset --hard`, force-push) without permission
 - Invent ad-hoc scripts; use repo commands from the table below
 - Reformat unrelated code or make drive-by changes
@@ -38,26 +38,27 @@ Guide for AI agents working on the Turbostarter monorepo.
 - Use enums (prefer maps/objects)
 - Use classes (prefer functions)
 
-## Done when
-
-A task is finished only when all of these pass and their output is shown, not summarised:
-
-- `pnpm format`
-- `pnpm lint`
-- `pnpm typecheck`
-- `pnpm test`
-- UI changes: opened in a real browser (or device for mobile), with a screenshot and a clean console
-
-These are the same checks as CI (`.github/workflows/tests.yml`). GitHub Actions can't start jobs on this account, so lefthook `pre-push` runs them locally and is the real gate; on a clean tree it then posts a green `local-ci` status on the pushed commit (`tooling/scripts/src/signoff.mjs`). Never post statuses by hand; to re-run, push an empty commit (`git commit --allow-empty -m "ci: re-run local-ci"`). If one fails, report the failing output.
-
 ## Agent workflow
 
-- Plan: GitHub Project "YOVLO" (users/xb3sox/projects/15). Epics are parent issues (label `epic`), tasks are their sub-issues with Priority (P0 → P2), Size and Milestone (🧪 Tester beta → 🏪 Store launch → 💎 Premium → 🌍 More platforms). Label `human` = only the owner can do it; agents skip it.
-- Work comes from GitHub issues labeled `agent` (template: `.github/ISSUE_TEMPLATE/agent_task.yml`); run `/next-issue` (`.claude/skills/next-issue/`) to pick and ship one, `/run-roadmap` to keep several going.
-- One task per branch, in its own git worktree when agents run in parallel.
-- Never push to `main`; lefthook `pre-push` refuses, and `guard` CI turns red if a commit reaches `main` without a merged PR.
-- Merge rule (owner's standing authorization, 2026-11-29): agents merge their own PR, only with `node tooling/scripts/src/merge-pr.mjs <pr>`, after Codex approves the exact head commit and the agent posts `codex-review: approve <head sha>` on the PR. The script checks `.gate-checks` (`local-ci`) on that commit, that the branch contains main, and that main did not move. A PR touching gate policy files (the list in `merge-pr.mjs`: workflows, hooks, the guard, the gate, root `package.json`/`turbo.json`, `.claude/`, this file, `CONSTRAINTS.md`) is merged by the owner. `tooling/scripts/src/agent-guard.mjs` blocks direct `gh pr merge`, `--policy-ok`, force pushes and hook bypasses for Claude Code.
-- Review comes from an agent that did not write the code, preferably a different vendor: Claude-authored → `codex review --base origin/main`, and the reverse.
+GitHub is the source of truth: issues hold the goal, **Done when** (measurable) and dependencies (blocked-by); this repo's Project board (`gh repo view --json projectsV2`) holds priority and status. The owner picks: board order plus the `agent` label means ready.
+
+1. **Pick**: the issue number you were given, else `gh issue list -l agent --search "no:assignee -is:blocked -label:blocked -label:human sort:created-asc" --limit 1`. Skip it if it has a linked open PR. None → stop.
+2. **Claim**: `gh issue edit <n> --add-assignee @me`; board Status → `Building`.
+3. **Build**: `git worktree add` from `origin/main`, branch `<type>/<n>-<slug>`. CodeGraph before reading files. Smallest change that meets every Done-when item, with tests. Subagents only for wide search or independent review.
+4. **Verify**: `pnpm format && pnpm lint && pnpm typecheck && pnpm test`. UI: browser screenshot, clean console, axe. Sensitive paths: `security-and-hardening` review + `pnpm audit:deps`. Touched pages: Lighthouse. Architecture: core `code-reviewer` + lint.
+5. **Review**: the other vendor reviews (`codex review --base origin/main` if Claude built it; core `code-reviewer` if Codex did). Fix confirmed findings.
+6. **PR**: `Closes #<n>`, gate output, screenshots, Done-when checklist; board → `Review`. Then `gh pr merge --auto --squash`; GitHub merges when required checks pass.
+7. **Sensitive** (auth, db/migrations, billing, tenancy, data deletion, CI/workflows, dependencies, deploy): label the PR `human`, no auto-merge; the owner merges. Production releases need the owner's approval on the `Production` environment.
+8. **Feedback**: fix CI failures and review comments on the same branch. Max **2 retries** per problem, then label the issue `blocked` (or `human` for owner-only work), comment what is needed, unassign, stop.
+9. **Record**: progress as issue comments, decisions as ADRs. Never claim done without evidence.
+10. **Learn**: a mistake seen a second time becomes a lint rule, test or CI step in the same PR.
+
+No paid-API fallback; tests and CI never call real paid providers.
+
+## Project board
+
+- Board: GitHub Project "YOVLO" (users/xb3sox/projects/15). Epics are parent issues (label `epic`); tasks are sub-issues with Priority (P0 → P2), Size and Milestone (🧪 Tester beta → 🏪 Store launch → 💎 Premium → 🌍 More platforms).
+- Issue template: `.github/ISSUE_TEMPLATE/agent_task.yml`. UI changes on mobile: verify on a device or emulator too.
 
 ## Product rules (SWAY / YOVLO)
 
@@ -154,28 +155,8 @@ Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME
 | Env not loaded   | Create `.env` at root; use `pnpm with-env`   |
 | Module issues    | `pnpm clean && pnpm install`                 |
 
-<!-- agents-kit:start (managed by ~/.agents/project-kit; edit there) -->
+## Docs
 
-## Shared workflow
-
-- Code search: use CodeGraph first when `.codegraph/` exists.
+- Code search: CodeGraph first when `.codegraph/` exists.
 - Stage outputs: `PRODUCT.md`, `docs/specs/`, `DESIGN.md`, `DECISIONS.md`, `marketing/`, `media/`.
 - Quality bar: `CONSTRAINTS.md`. Never lower a limit to get to green.
-
-## Done when
-
-A task is finished only when all of these pass and their output is shown, not summarised:
-
-- `pnpm format`
-- `pnpm lint`
-- `pnpm typecheck`
-- `pnpm test`
-- UI changes: opened in a real browser, with a screenshot and a clean console
-
-## Agent rules
-
-- One task per branch, in its own git worktree when agents run in parallel.
-- Open a PR; a different model reviews it (`codex review --base origin/main`). Merging follows this project's merge rule (Agent workflow above).
-- No `--no-verify`, no push to `main`, no force push. `agent-guard` blocks these.
-
-<!-- agents-kit:end -->
