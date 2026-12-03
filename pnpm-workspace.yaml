@@ -44,6 +44,29 @@ overrides:
   esbuild: 0.28.1
   node-forge: 1.4.3
   sharp: 0.35.5
+  # Security patches for transitive copies (#110, `pnpm audit:deps`), each
+  # within its major. Remove an entry once its parent ships the fix.
+  "next@<16.4.1": 16.4.6
+  "zod@>=4 <4.6.6": 4.6.6
+  "undici@<6.29.1": ^6.29.1
+  "engine.io@<6.6.12": ^6.6.12
+  "source-map-js@<1.2.2": ^1.2.2
+  "compression@<1.8.2": ^1.8.2
+  "body-parser@>=2 <2.4.0": ^2.4.0
+  "systeminformation@<5.33.16": ^5.33.16
+  "proxy-addr@<2.0.8": ^2.0.8
+  "shell-quote@>=1.8.4 <1.11.0": ^1.11.0
+  "ws@>=7 <7.5.14": ^7.5.14
+  "ws@>=8 <8.23.0": ^8.23.1
+  "cross-spawn@>=7 <7.1.2": 7.1.2
+
+# Mobile build-tool / navigation only: the fixes need a major bump that breaks
+# metro and react-navigation. Re-check when those parents ship the fix (#110).
+auditConfig:
+  ignoreGhsas:
+    - GHSA-5p2g-fcmc-qvqq # image-size (metro)
+    - GHSA-w3rx-r6r6-pgpr # image-size (metro)
+    - GHSA-qr28-fpjm-wq7f # decode-uri-component (react-navigation)
 
 allowBuilds:
   "@sentry/cli": true
