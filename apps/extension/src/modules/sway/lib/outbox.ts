@@ -92,6 +92,8 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
     await previous;
     if (op.kind === "automation") {
       await storage.setAutomation(op.patch);
+      // Pause closes autopilot's cancel window: a Resume opens a fresh one.
+      if (op.patch.paused) await storage.setAutoHold(null);
       return true;
     }
     if (op.kind === "wipe") {

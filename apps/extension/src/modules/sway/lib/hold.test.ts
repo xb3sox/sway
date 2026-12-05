@@ -4,6 +4,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import {
   AUTO_HOLD_MS,
   autoTriedBefore,
+  holdDropped,
   holdLeft,
   holdPhase,
 } from "./auto-draft";
@@ -37,6 +38,18 @@ describe("holdPhase", () => {
     expect(holdPhase(hold, "m1", "hey", at + 5 * 60_000)).toBe("start");
     // A clock that went back: never skips the window.
     expect(holdPhase(hold, "m1", "hey", at - 1)).toBe("start");
+  });
+});
+
+describe("holdDropped", () => {
+  it("closes this chat's window once autopilot stops wanting its text", () => {
+    // Pause, a hidden tab or a setting: autopilot has no text here now.
+    expect(holdDropped(hold, "m1", null)).toBe(true);
+    expect(holdDropped(hold, "m1", "yo")).toBe(true);
+    expect(holdDropped(hold, "m1", "hey")).toBe(false);
+    // Another chat's window is that chat's business.
+    expect(holdDropped(hold, "m2", null)).toBe(false);
+    expect(holdDropped(null, "m1", null)).toBe(false);
   });
 });
 
@@ -74,6 +87,12 @@ describe("cancel (keep op)", () => {
     expect(kept?.draft?.text).toBe("hey");
     // Autopilot never sends it on its own now; the user still can.
     expect(kept && autoTriedBefore(kept, "hey")).toBe(true);
+  });
+
+  it("pausing closes the window", async () => {
+    await storage.setAutoHold(hold);
+    await runOutboxOp({ kind: "automation", patch: { paused: true } });
+    expect(await storage.getAutoHold()).toBeNull();
   });
 
   it("leaves a newer window alone", async () => {

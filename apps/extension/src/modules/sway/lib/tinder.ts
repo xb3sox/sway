@@ -335,13 +335,15 @@ export type SendResult = "sent" | "noComposer" | "notSent" | "unsure" | "held";
  * keeps Send disabled until React re-renders with the text, so wait for it
  * to enable before clicking (clicking at once silently did nothing). Only
  * the message showing in the thread counts as sent.
- * `mayClick` is asked right before the click (autopilot: tab still visible).
+ * `mayClick` is asked right before the click (autopilot: tab still visible);
+ * `onClick` runs just before it (autopilot: Cancel goes away).
  * Only called by sendTick (panel Send or autopilot).
  */
 export const sendIntoComposer = async (
   doc: Document,
   text: string,
   mayClick: () => boolean = () => true,
+  onClick?: () => void,
 ): Promise<SendResult> => {
   const composer = findComposer(doc);
   if (!composer) return "noComposer";
@@ -366,6 +368,7 @@ export const sendIntoComposer = async (
     return "held";
   }
   if (button.disabled) return "notSent";
+  onClick?.();
   button.click();
 
   const landed = await waitFor(

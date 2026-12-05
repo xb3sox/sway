@@ -162,6 +162,16 @@ export const holdPhase = (
   return now - hold.at >= AUTO_HOLD_MS ? "go" : "wait";
 };
 
+/**
+ * This chat's window outlived autopilot wanting its text (Pause, a hidden
+ * tab, a setting): it closes, so a later try opens a fresh one.
+ */
+export const holdDropped = (
+  hold: AutoHold | null,
+  matchId: string,
+  auto: string | null,
+) => hold?.matchId === matchId && hold.text !== auto;
+
 /** Whole seconds left in the window (0: sending now), or null with none open. */
 export const holdLeft = (hold: AutoHold | null, now = Date.now()) =>
   hold && holdLive(hold, now)
@@ -219,13 +229,14 @@ const sendOnce = async (doc: Document) => {
     return; // no composer, or the user is typing — never overwrite them
   }
 
-  const [conversations, settings, automation, outbox, activity] =
+  const [conversations, settings, automation, outbox, activity, openHold] =
     await Promise.all([
       storage.getConversations(),
       storage.getSettings(),
       storage.getAutomation(),
       storage.getOutbox(),
       storage.getActivity(),
+      storage.getAutoHold(),
     ]);
   const c = conversations.find((x) => x.matchId === matchId);
   // A panel send for this chat (tried or not) whose text already shows in
@@ -269,6 +280,18 @@ const sendOnce = async (doc: Document) => {
     c && draft && draft !== notSent && !autoTriedBefore(c, draft)
       ? draft
       : null;
+  // Autopilot no longer sends this chat's held text now (Pause, hidden tab,
+  // a flag, a setting): its window closes, never resumed with time used up.
+  const autoNow =
+    c &&
+    auto &&
+    !c.flags?.length &&
+    !sentRecently(activity, c.name) &&
+    c.name === currentMatchName(doc)
+      ? auto
+      : null;
+  if (!asked && holdDropped(openHold, matchId, autoNow))
+    await storage.setAutoHold(null);
   // Pause everything means no messages. Nothing is written from this
   // snapshot (a Resume and a new Send may already have landed): a Send queued
   // before the Pause already reads "not sent", and the serialized claim below
@@ -334,12 +357,14 @@ const sendOnce = async (doc: Document) => {
   // before the click, so a late Cancel still stops it.
   let holdChanged = false;
   let unwatch: (() => void) | undefined;
-  const closeHold = async () => {
-    unwatch?.();
-    const current = await storage.getAutoHold();
-    if (hold && current?.at === hold.at && current.matchId === hold.matchId)
-      await storage.setAutoHold(null);
-  };
+  let closing: Promise<void> | undefined;
+  const closeHold = () =>
+    (closing ??= (async () => {
+      unwatch?.();
+      const current = await storage.getAutoHold();
+      if (hold && current?.at === hold.at && current.matchId === hold.matchId)
+        await storage.setAutoHold(null);
+    })());
   if (!asked) {
     // Cancel window: the panel shows this text a few seconds first, and its
     // Cancel keeps it as the user's draft. Nothing is typed until it's over.
@@ -396,6 +421,8 @@ const sendOnce = async (doc: Document) => {
     doc,
     text,
     asked ? undefined : () => !doc.hidden && !holdChanged,
+    // Clicking: Cancel can't stop it any more, so the panel stops offering it.
+    asked ? undefined : () => void closeHold(),
   );
   await closeHold();
   if (!asked && (result === "noComposer" || result === "held")) {
