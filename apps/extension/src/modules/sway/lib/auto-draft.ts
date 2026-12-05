@@ -1,7 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
-import { outboxOp } from "./outbox";
+import { autoTriedBefore, outboxOp } from "./outbox";
 import { storage } from "./storage";
 import {
   composerValue,
@@ -122,19 +122,11 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
-/** Autopilot already typed this text in this chat, or the user tapped Send on it. */
-export const autoTriedBefore = (
-  c: Pick<Conversation, "autoTried" | "manual">,
-  text: string,
-) => (c.autoTried?.includes(text) || c.manual?.includes(text)) ?? false;
+export { autoTriedBefore };
+export { withTried, withoutTried } from "./outbox";
 
-/** Remembers an autopilot attempt, newest last, once. */
-export const withTried = (tried: string[] | undefined, text: string) =>
-  tried?.includes(text) ? tried : [...(tried ?? []), text];
-
-/** Undoes withTried when nothing was typed. */
-export const withoutTried = (tried: string[] | undefined, text: string) =>
-  tried?.filter((t) => t !== text);
+/** This tab (page load): names whose Autopilot claim is whose. */
+const TAB = crypto.randomUUID();
 
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
@@ -289,18 +281,15 @@ const sendOnce = async (doc: Document) => {
       return;
     }
   }
-  // Autopilot: same text, same chat, once ever — marked before typing so a
-  // closed tab can't lose it, released only if nothing gets typed.
-  const release = () =>
-    storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      autoTried: withoutTried(x.autoTried, text),
-    }));
+  // Autopilot: same text, same chat, once ever — claimed before typing in
+  // one step by the background, so of two tabs on this chat only one types.
+  // Marked tried so a closed tab can't lose it; the holder releases it only
+  // if nothing gets typed.
+  const claim = { matchId: c.matchId, text, tab: TAB };
+  const release = (typed = false) =>
+    outboxOp({ kind: "autoRelease", claim, typed });
   if (!asked) {
-    await storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      autoTried: withTried(x.autoTried, text),
-    }));
+    if (!(await outboxOp({ kind: "autoClaim", claim }))) return;
     // The write awaited: the user may have paused, changed the permission,
     // switched chats or tabs, or started typing meanwhile.
     const [nowSettings, nowAutomation, nowList, nowOutbox] = await Promise.all([
@@ -337,6 +326,8 @@ const sendOnce = async (doc: Document) => {
     await release(); // nothing was sent: a later tick may try again
     return;
   }
+  // Typed (or maybe): stays tried for good; the claim is let go.
+  if (!asked) await release(true);
   // No draft clear: the next sync sees the sent message and drops it.
   if (result === "sent") {
     await storage.markSent(

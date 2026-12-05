@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { applyOutbox, runOutboxOp } from "./outbox";
+import {
+  applyOutbox,
+  canAutoClaim,
+  holdsAutoClaim,
+  runOutboxOp,
+} from "./outbox";
 import { storage } from "./storage";
 
 import type { Conversation } from "./storage";
@@ -82,6 +87,30 @@ describe("applyOutbox", () => {
       next: null,
       ok: true,
     });
+  });
+});
+
+describe("Autopilot claims", () => {
+  const claim = { matchId: "m1", text: "hey", tab: "one" };
+  const held = new Map([[JSON.stringify(["m1", "hey"]), "one"]]);
+
+  it("takes a free, untried, not-the-user's text", () => {
+    expect(canAutoClaim(sam, null, new Map(), claim)).toBe(true);
+    expect(canAutoClaim(undefined, null, new Map(), claim)).toBe(false);
+    expect(canAutoClaim(sam, null, held, { ...claim, tab: "two" })).toBe(false);
+    expect(canAutoClaim({ autoTried: ["hey"] }, null, new Map(), claim)).toBe(
+      false,
+    );
+    expect(canAutoClaim({ manual: ["hey"] }, null, new Map(), claim)).toBe(
+      false,
+    );
+    expect(canAutoClaim(sam, a, new Map(), claim)).toBe(false);
+  });
+
+  it("only the holder holds it", () => {
+    expect(holdsAutoClaim(held, claim)).toBe(true);
+    expect(holdsAutoClaim(held, { ...claim, tab: "two" })).toBe(false);
+    expect(holdsAutoClaim(new Map(), claim)).toBe(false);
   });
 });
 
@@ -173,6 +202,38 @@ describe("the one outbox writer", () => {
 
     expect(await storage.getOutbox()).toBeNull();
     expect(await storage.getManualSends()).toEqual({});
+  });
+
+  it("gives Autopilot's text to one tab only, even when two ask at once", async () => {
+    await storage.updateConversations(() => [sam]);
+    const one = { matchId: "m1", text: "hey", tab: "one" };
+    const two = { ...one, tab: "two" };
+    const results = await Promise.all([
+      runOutboxOp({ kind: "autoClaim", claim: one }),
+      runOutboxOp({ kind: "autoClaim", claim: two }),
+    ]);
+
+    expect(results).toEqual([true, false]);
+    // Only the holder lets go.
+    expect(
+      await runOutboxOp({ kind: "autoRelease", claim: two, typed: false }),
+    ).toBe(false);
+    expect((await storage.getConversations())[0]?.autoTried).toEqual(["hey"]);
+    expect(
+      await runOutboxOp({ kind: "autoRelease", claim: one, typed: false }),
+    ).toBe(true);
+    expect((await storage.getConversations())[0]?.autoTried).toEqual([]);
+    // Free again once untyped; once typed, never again.
+    expect(await runOutboxOp({ kind: "autoClaim", claim: two })).toBe(true);
+    await runOutboxOp({ kind: "autoRelease", claim: two, typed: true });
+    expect(await runOutboxOp({ kind: "autoClaim", claim: one })).toBe(false);
+    // Even if a tab's sync writes the list back without the mark.
+    await storage.updateConversations(() => [sam]);
+    expect(await runOutboxOp({ kind: "autoClaim", claim: one })).toBe(false);
+    await runOutboxOp({ kind: "wipe" }); // frees the held claims
+    await storage.updateConversations(() => [sam]);
+    expect(await runOutboxOp({ kind: "autoClaim", claim: one })).toBe(true);
+    await runOutboxOp({ kind: "wipe" });
   });
 
   it("a Pause before the claim cancels the queued Send", async () => {
