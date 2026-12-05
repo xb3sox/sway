@@ -14,6 +14,7 @@ import {
 import type {
   Actions,
   Activity,
+  AutoHold,
   AutoTo,
   Conversation,
   Outbox,
@@ -135,6 +136,37 @@ export const withTried = (tried: string[] | undefined, text: string) =>
 /** Undoes withTried when nothing was typed. */
 export const withoutTried = (tried: string[] | undefined, text: string) =>
   tried?.filter((t) => t !== text);
+
+/** Autopilot shows each send in the panel this long before typing it. */
+export const AUTO_HOLD_MS = 10_000;
+
+/**
+ * A window this old ran out unseen (another chat, a hidden tab, a Pause):
+ * it starts over, so nothing is typed without a fresh look. The grace covers
+ * a couple of 1.5s send ticks.
+ */
+const HOLD_STALE_MS = AUTO_HOLD_MS + 3_000;
+
+const holdLive = (hold: AutoHold, now: number) =>
+  now >= hold.at && now - hold.at < HOLD_STALE_MS;
+
+/** Autopilot's next step for `text` in this chat: open the window, wait, or send. */
+export const holdPhase = (
+  hold: AutoHold | null,
+  matchId: string,
+  text: string,
+  now = Date.now(),
+): "start" | "wait" | "go" => {
+  if (hold?.matchId !== matchId || hold.text !== text || !holdLive(hold, now))
+    return "start";
+  return now - hold.at >= AUTO_HOLD_MS ? "go" : "wait";
+};
+
+/** Whole seconds left in the window (0: sending now), or null with none open. */
+export const holdLeft = (hold: AutoHold | null, now = Date.now()) =>
+  hold && holdLive(hold, now)
+    ? Math.max(0, Math.ceil((AUTO_HOLD_MS - (now - hold.at)) / 1000))
+    : null;
 
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
@@ -296,22 +328,52 @@ const sendOnce = async (doc: Document) => {
       ...x,
       autoTried: withoutTried(x.autoTried, text),
     }));
+  // The window this send waited out (autopilot only), closed once it's used.
+  let hold: AutoHold | null = null;
+  // Cancel (or a newer window) changes the hold: checked again right
+  // before the click, so a late Cancel still stops it.
+  let holdChanged = false;
+  let unwatch: (() => void) | undefined;
+  const closeHold = async () => {
+    unwatch?.();
+    const current = await storage.getAutoHold();
+    if (hold && current?.at === hold.at && current.matchId === hold.matchId)
+      await storage.setAutoHold(null);
+  };
   if (!asked) {
+    // Cancel window: the panel shows this text a few seconds first, and its
+    // Cancel keeps it as the user's draft. Nothing is typed until it's over.
+    hold = await storage.getAutoHold();
+    const phase = holdPhase(hold, matchId, text);
+    if (phase === "start") {
+      await storage.setAutoHold({ matchId, text, at: Date.now() });
+      return;
+    }
+    if (phase === "wait") return;
+    const ours = hold;
+    unwatch = storage.watchAutoHold((next) => {
+      if (next?.at !== ours?.at) holdChanged = true;
+    });
     await storage.updateConversation(c.matchId, (x) => ({
       ...x,
       autoTried: withTried(x.autoTried, text),
     }));
     // The write awaited: the user may have paused, changed the permission,
-    // switched chats or tabs, or started typing meanwhile.
-    const [nowSettings, nowAutomation, nowList, nowOutbox] = await Promise.all([
-      storage.getSettings(),
-      storage.getAutomation(),
-      storage.getConversations(),
-      storage.getOutbox(),
-    ]);
+    // switched chats or tabs, started typing, or cancelled meanwhile.
+    const [nowSettings, nowAutomation, nowList, nowOutbox, nowHold] =
+      await Promise.all([
+        storage.getSettings(),
+        storage.getAutomation(),
+        storage.getConversations(),
+        storage.getOutbox(),
+        storage.getAutoHold(),
+      ]);
     const now = nowList.find((x) => x.matchId === matchId);
     if (
       !now ||
+      // Cancelled (the window closed) or replaced: not this send.
+      nowHold?.at !== hold?.at ||
+      holdChanged ||
       // The user tapped Send on this same text meanwhile: theirs to send.
       now.manual?.includes(text) ||
       (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
@@ -322,17 +384,20 @@ const sendOnce = async (doc: Document) => {
       composerValue(doc) !== ""
     ) {
       await release();
+      await closeHold(); // a later try opens a new window
       return;
     }
   }
 
   // Autopilot: the button can take a moment to enable; never click it
-  // once the tab went to the background (the user's own Send still goes).
+  // once the tab went to the background or the user cancelled (the user's
+  // own Send still goes).
   const result = await sendIntoComposer(
     doc,
     text,
-    asked ? undefined : () => !doc.hidden,
+    asked ? undefined : () => !doc.hidden && !holdChanged,
   );
+  await closeHold();
   if (!asked && (result === "noComposer" || result === "held")) {
     await release(); // nothing was sent: a later tick may try again
     return;
