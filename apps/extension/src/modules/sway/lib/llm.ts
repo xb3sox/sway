@@ -109,6 +109,19 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
     : [settings.aiProvider];
 
+/** Why the last chat() got nothing, so screens can say more than "no AI". */
+let lastError: AiErrorCode | undefined;
+
+export const lastAiError = () => lastError;
+
+const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
+
+export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
+
+/** The message for a failed draft: the specific cause when it has one. */
+export const draftErrorKey = (code?: AiErrorCode): DraftErrorKey =>
+  code && !VAGUE.has(code) ? `ai.err.${code}` : "ai.none";
+
 export const chat = async (input: ChatOptions): Promise<string> => {
   const options = {
     ...input,
@@ -128,21 +141,27 @@ export const chat = async (input: ChatOptions): Promise<string> => {
       ]
     : chain;
   const request = { ...options, arabic: undefined };
+  let failure: AiErrorCode | undefined;
 
   for (const provider of order) {
     try {
       const text = await callProvider(provider, request, settings);
       if (text.trim()) {
         void storage.setAiOk(true);
+        lastError = undefined;
         return text.trim();
       }
       console.warn(`[sway] ${provider} answered empty`);
     } catch (error) {
-      console.warn(`[sway] ${provider} unavailable:`, errorCode(error), error);
+      const code = errorCode(error);
+      // The first specific cause wins: it's the provider the user put first.
+      if (!failure || VAGUE.has(failure)) failure = code;
+      console.warn(`[sway] ${provider} unavailable:`, code, error);
     }
   }
 
   void storage.setAiOk(false);
+  lastError = failure;
   return "";
 };
 

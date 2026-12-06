@@ -48,6 +48,7 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
+import { draftErrorKey, lastAiError } from "~/modules/sway/lib/llm";
 import { outboxOp } from "~/modules/sway/lib/outbox";
 import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
 import {
@@ -59,6 +60,7 @@ import {
 
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
+import type { DraftErrorKey } from "~/modules/sway/lib/llm";
 import type { Conversation, Flavor, SentAs } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
@@ -372,7 +374,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
   const justSent = sentRecently(useActivity(), c.name);
   const { tone } = useSettings();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   // This chat's mood: starts at the user's default, one tap to re-draft.
   const [flavor, setFlavor] = useState<Flavor>(tone);
   const [text, setText] = useState(c.draft?.text ?? "");
@@ -388,7 +390,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
 
   const draft = async (mood: Flavor = flavor) => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const result = await draftFor(c, "auto", undefined, true, mood);
       if (result.text)
@@ -399,7 +401,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           result.kind,
           result.options,
         );
-      else setFailed(true);
+      else setFailed(draftErrorKey(lastAiError()));
     } finally {
       setBusy(false);
     }
@@ -428,7 +430,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
               : t("chat.writeOpener")}
         </Button>
         {failed ? (
-          <p className="text-destructive text-xs">{t("ai.none")}</p>
+          <p className="text-destructive text-xs">{t(failed)}</p>
         ) : null}
       </div>
     );
@@ -571,9 +573,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
       >
         {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
       </p>
-      {failed ? (
-        <p className="text-destructive text-xs">{t("ai.none")}</p>
-      ) : null}
+      {failed ? <p className="text-destructive text-xs">{t(failed)}</p> : null}
     </Card>
   );
 };
@@ -711,7 +711,7 @@ const TakeItFurther = ({
   const { askWay } = useSettings();
   const all = useConversations();
   const [busy, setBusy] = useState<AskWay | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   const best = useMemo(() => bestWay(c, all, askWay), [c, all, askWay]);
 
   const pick = async (way: AskWay) => {
@@ -720,7 +720,7 @@ const TakeItFurther = ({
       return;
     }
     setBusy(way);
-    setFailed(false);
+    setFailed(null);
     try {
       const result = await draftFor(c, way, undefined, true);
       if (result.text)
@@ -731,7 +731,7 @@ const TakeItFurther = ({
           result.kind,
           result.options,
         );
-      else setFailed(true);
+      else setFailed(draftErrorKey(lastAiError()));
     } finally {
       setBusy(null);
     }
@@ -785,9 +785,7 @@ const TakeItFurther = ({
           );
         })}
       </div>
-      {failed ? (
-        <p className="text-destructive text-xs">{t("ai.none")}</p>
-      ) : null}
+      {failed ? <p className="text-destructive text-xs">{t(failed)}</p> : null}
     </section>
   );
 };
