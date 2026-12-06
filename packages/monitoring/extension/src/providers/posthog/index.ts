@@ -19,6 +19,8 @@ const watchConsent = () => {
   onConsentChange(() => {
     void (async () => {
       consented = await hasTechnicalAndInteractionConsent();
+      // Opted in with the panel open: start now, not on the next reload.
+      if (consented) await init();
     })();
   });
 };
@@ -89,6 +91,8 @@ export const strategy = {
     })();
   },
   initialize: () => {
+    // Before the consent check: a later opt-in in this panel still starts it.
+    watchConsent();
     void (async () => {
       if (!(await hasTechnicalAndInteractionConsent())) {
         return;
