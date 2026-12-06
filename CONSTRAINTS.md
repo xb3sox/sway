@@ -17,5 +17,5 @@ Fill the TODO values during the first spec; defaults below are the starting poin
 ## Never
 
 - No `@ts-ignore`, `eslint-disable`, skipped or deleted tests to get to green.
-- No `--no-verify`, no push to `main`, no merge except through `tooling/scripts/src/merge-pr.mjs` (see `AGENTS.md`).
+- No `--no-verify`, no push to `main`; merges follow `AGENTS.md` → Agent workflow (auto-merge on required checks; owner merges sensitive PRs).
 - No invented results: show the command output.

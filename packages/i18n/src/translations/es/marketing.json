@@ -1,13 +1,13 @@
 {
   "home": {
     "seo": {
-      "title": "SWAY - lanza tu SaaS más rápido con un kit de inicio full-stack",
-      "description": "Your personal AI dating companion. Profile coaching, conversation intelligence, and a clear next step toward real dates."
+      "title": "YOVLO — Citas, con mejor rumbo.",
+      "description": "Tu compañero personal de citas con IA. Consejos para tu perfil, inteligencia en las conversaciones y un siguiente paso claro hacia citas reales."
     }
   },
   "product": {
-    "title": "Esta podría ser tu propia startup de 1 millón de dólares",
-    "description": "Una aplicación SWAY totalmente personalizable. Sustituye tu contenido y lanza tu producto más rápido que nunca.",
+    "title": "Tu vida amorosa, con mejor rumbo",
+    "description": "YOVLO es un compañero personal de citas con IA. Aprende tu estilo, organiza tus matches y lleva las conversaciones hacia citas reales, con tu control en cada paso.",
     "mobile": {
       "ios": {
         "title": "App para iOS",
@@ -43,7 +43,7 @@
       "description": "Compra para desbloquear el acceso completo a la base de código y empieza a lanzar tu producto hoy mismo. En todas las plataformas.",
       "button": "Obtén acceso",
       "join": {
-        "description": "Únete a otros fundadores que personalizan SWAY, comparte tácticas de lanzamiento y mantente al tanto de las novedades.",
+        "description": "Únete a otros fundadores que personalizan YOVLO, comparte tácticas de lanzamiento y mantente al tanto de las novedades.",
         "button": "Únete a la comunidad"
       }
     }
@@ -113,41 +113,41 @@
     "title": "Questions, answered",
     "items": [
       {
-        "question": "Is SWAY a dating app?",
-        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
+        "question": "Is YOVLO a dating app?",
+        "answer": "No. YOVLO is a personal AI companion for the dating life you already have. You bring the matches; YOVLO brings the direction."
       },
       {
         "question": "Will it message people for me?",
-        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
+        "answer": "Only if you explicitly allow it. The default is ASK: YOVLO prepares every action and you approve. Switch to suggestions-only anytime."
       },
       {
         "question": "Where does my data go?",
-        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+        "answer": "Nowhere by default. Point YOVLO at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
       },
       {
         "question": "Does it work in Arabic?",
-        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+        "answer": "Yes — YOVLO understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
       }
     ],
     "label": "FAQ",
-    "description": "How SWAY works, what it never does, and where your data stays.",
+    "description": "How YOVLO works, what it never does, and where your data stays.",
     "cta": "See pricing",
     "question": {
       "isSwayADatingApp": {
-        "question": "Is SWAY a dating app?",
-        "answer": "No. SWAY is a personal AI companion for the dating life you already have. You bring the matches; SWAY brings the direction."
+        "question": "Is YOVLO a dating app?",
+        "answer": "No. YOVLO is a personal AI companion for the dating life you already have. You bring the matches; YOVLO brings the direction."
       },
       "willItMessageForMe": {
         "question": "Will it message people for me?",
-        "answer": "Only if you explicitly allow it. The default is ASK: SWAY prepares every action and you approve. Switch to suggestions-only anytime."
+        "answer": "Only if you explicitly allow it. The default is ASK: YOVLO prepares every action and you approve. Switch to suggestions-only anytime."
       },
       "whereDoesDataGo": {
         "question": "Where does my data go?",
-        "answer": "Nowhere by default. Point SWAY at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+        "answer": "Nowhere by default. Point YOVLO at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
       },
       "doesItWorkInArabic": {
         "question": "Does it work in Arabic?",
-        "answer": "Yes — SWAY understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+        "answer": "Yes — YOVLO understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
       }
     }
   },
@@ -206,14 +206,14 @@
   },
   "docs": {
     "title": "Documentación",
-    "description": "Aprende a usar SWAY"
+    "description": "Aprende a usar YOVLO"
   },
   "sourceCode": {
     "title": "Código fuente",
     "description": "Personaliza y lanza tu producto"
   },
   "ai": {
-    "description": "Libera productividad e innovación con el asistente de IA de SWAY. Obtén respuestas al instante, automatiza tareas y potencia tu flujo de trabajo con inteligencia artificial avanzada, segura, confiable y diseñada para equipos modernos.",
+    "description": "Libera productividad e innovación con el asistente de IA de YOVLO. Obtén respuestas al instante, automatiza tareas y potencia tu flujo de trabajo con inteligencia artificial avanzada, segura, confiable y diseñada para equipos modernos.",
     "prompt": {
       "history": "Cuenta la historia de internet",
       "capitals": "Hazme un cuestionario sobre las capitales del mundo",
@@ -271,7 +271,7 @@
   "buyCta": {
     "title": "Esta aplicación puede ser tuya.",
     "description": "Personaliza, despliega y empieza a ganar $$$ en minutos.",
-    "link": "Obtén SWAY"
+    "link": "Obtén TurboStarter"
   },
   "waitlist": {
     "label": "Lista de espera",

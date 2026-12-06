@@ -5,6 +5,7 @@ import { logger } from "@workspace/shared/logger";
 
 import { Message, onMessage } from "~/lib/messaging";
 import {
+  AUTO_HOLD_MS,
   autoDraftTick,
   followOpening,
   nextAutoChat,
@@ -180,16 +181,22 @@ export default defineContentScript({
       );
     every(45_000, "chat round", async () => {
       if (document.hidden || Date.now() - lastInput < IDLE_BEFORE_ROUND) return;
-      const [settings, automation, conversations, activity] = await Promise.all(
-        [
+      const [settings, automation, conversations, activity, outbox] =
+        await Promise.all([
           storage.getSettings(),
           storage.getAutomation(),
           storage.getConversations(),
           storage.getActivity(),
-        ],
-      );
+          storage.getOutbox(),
+        ]);
       if (automation.paused || composerValue(document)) return;
-      const next = nextAutoChat(conversations, settings, activity);
+      const next = nextAutoChat(
+        conversations,
+        settings,
+        activity,
+        Date.now(),
+        outbox,
+      );
       if (!next) return;
       const back = location.pathname;
       const path = `/app/messages/${next.matchId}`;
@@ -197,6 +204,11 @@ export default defineContentScript({
       await waitFor(() => composerValue(document) !== null, 3000);
       await syncOpenThread(document, location.href);
       await sendTick(document);
+      // The first tick opens the panel's cancel window; send once it's over.
+      if ((await storage.getAutoHold())?.matchId === next.matchId) {
+        await new Promise((r) => setTimeout(r, AUTO_HOLD_MS + 500));
+        await sendTick(document);
+      }
       await new Promise((r) => setTimeout(r, 2500));
       // Back where the user left it (the swipe stack resumes there).
       if (
