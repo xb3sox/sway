@@ -64,8 +64,9 @@ export const useCloudSync = () => {
           .then(syncStatus.ok)
           .catch((error: unknown) => {
             syncStatus.fail(userId);
-            // The cloud copy is still there: Retry deletes again.
-            onFor.current = userId;
+            // The cloud copy is still there: Retry deletes again, unless
+            // another account took over sync meanwhile.
+            onFor.current ??= userId;
             logger.warn("[sway] sync delete failed", error);
           }),
       );
