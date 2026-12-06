@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { storage as browserStorage } from "wxt/utils/storage";
 
 import { handle } from "@workspace/api/utils";
 import { logger } from "@workspace/shared/logger";
@@ -19,7 +20,7 @@ let queue: Promise<unknown> = Promise.resolve();
 let epoch = 0;
 
 /** Deletes the cloud copy after any upload still in flight; true when it went. */
-export const deleteCloudCopy = () => {
+const deleteCloudCopy = () => {
   epoch += 1;
   const run = queue.then(() => handle(api.sway.sync.$delete)());
   queue = run.catch((error: unknown) =>
@@ -32,15 +33,31 @@ export const deleteCloudCopy = () => {
 };
 
 /**
- * Settings → Delete all data: wipes the device first (sync turns off, so no
- * new upload starts), then, when signed in, the cloud copy. False when the
- * cloud delete failed.
+ * The account whose cloud copy still has to go. Set after the wipe, so it
+ * survives it; retried when that account opens the panel again.
  */
-export const deleteAllData = async (signedIn: boolean) => {
+const PENDING_ITEM = "local:cloudDeletePending" as const;
+
+/** Deletes the pending cloud copy of `userId`; clears the mark once it went. */
+const deletePending = async (userId: string) => {
+  if (!(await deleteCloudCopy())) return false;
+  if ((await browserStorage.getItem<string>(PENDING_ITEM)) === userId)
+    await browserStorage.removeItem(PENDING_ITEM);
+  return true;
+};
+
+/**
+ * Settings → Delete all data: wipes the device first (sync turns off, so no
+ * new upload starts), then, when signed in, the cloud copy. A failed cloud
+ * delete stays pending and is retried; false when it failed this time.
+ */
+export const deleteAllData = async (userId: string | null) => {
   // Before the wipe resolves: a pending upload must not land after the delete.
-  if (signedIn) epoch += 1;
+  if (userId) epoch += 1;
   await outboxOp({ kind: "wipe" });
-  return signedIn ? deleteCloudCopy() : true;
+  if (!userId) return true;
+  await browserStorage.setItem(PENDING_ITEM, userId);
+  return deletePending(userId);
 };
 
 /**
@@ -56,6 +73,15 @@ export const useCloudSync = () => {
   const wasOn = useRef(false);
 
   const enabled = cloudSync && !!user;
+  const userId = user?.id;
+
+  // A Delete all data whose cloud delete failed: retry it for that account.
+  useEffect(() => {
+    if (!userId) return;
+    void browserStorage
+      .getItem<string>(PENDING_ITEM)
+      .then((pending) => (pending === userId ? deletePending(userId) : false));
+  }, [userId]);
 
   useEffect(() => {
     if (!enabled) return;

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
+import { storage as browserStorage } from "wxt/utils/storage";
 
 import { storage } from "./storage";
 import { deleteAllData } from "./sync";
@@ -17,6 +18,10 @@ vi.mock("./outbox", async (original) => {
   return { ...actual, outboxOp: actual.runOutboxOp };
 });
 
+const USER = "user-1";
+const pending = () =>
+  browserStorage.getItem<string>("local:cloudDeletePending");
+
 describe("delete all data", () => {
   beforeEach(async () => {
     fakeBrowser.reset();
@@ -31,20 +36,24 @@ describe("delete all data", () => {
       expect((await storage.getSettings()).cloudSync).toBe(false);
       return Response.json({ success: true });
     });
-    await expect(deleteAllData(true)).resolves.toBe(true);
+    await expect(deleteAllData(USER)).resolves.toBe(true);
     expect(remove).toHaveBeenCalledTimes(1);
+    expect(await pending()).toBeNull();
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
   it("signed out: wipes the device only", async () => {
-    await expect(deleteAllData(false)).resolves.toBe(true);
+    await expect(deleteAllData(null)).resolves.toBe(true);
     expect(remove).not.toHaveBeenCalled();
+    expect(await pending()).toBeNull();
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
   it("a failed cloud delete still wipes the device", async () => {
     remove.mockRejectedValue(new Error("offline"));
-    await expect(deleteAllData(true)).resolves.toBe(false);
+    await expect(deleteAllData(USER)).resolves.toBe(false);
+    // Kept past the wipe, so the panel retries it for this account.
+    expect(await pending()).toBe(USER);
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
@@ -52,6 +61,6 @@ describe("delete all data", () => {
     remove.mockResolvedValue(
       Response.json({ message: "Unauthorized" }, { status: 401 }),
     );
-    await expect(deleteAllData(true)).resolves.toBe(false);
+    await expect(deleteAllData(USER)).resolves.toBe(false);
   });
 });
