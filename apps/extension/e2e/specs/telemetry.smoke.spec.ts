@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { test } from "../fixtures/extension";
 import { ANALYTICS } from "../helpers/a11y";
 
-import type { BrowserContext } from "@playwright/test";
+import type { BrowserContext, Request } from "@playwright/test";
 
 interface StoredConsent {
   settings?: { onboarded?: boolean };
@@ -14,11 +14,19 @@ interface StoredConsent {
 /** Long enough for a panel's start-up requests (config, flags) to go out. */
 const QUIET_MS = 3_000;
 
+/**
+ * Sent by the extension: its service worker or one of its pages. The web
+ * app's own pages (the welcome tab opened on install) have their own consent.
+ */
+const fromExtension = (r: Request) =>
+  r.serviceWorker() !== null ||
+  r.frame().url().startsWith("chrome-extension://");
+
 /** Every request to an analytics or monitoring host, from any extension page. */
 const watchTelemetry = (context: BrowserContext) => {
   const hits: string[] = [];
   context.on("request", (r) => {
-    if (ANALYTICS.test(r.url())) hits.push(r.url());
+    if (ANALYTICS.test(r.url()) && fromExtension(r)) hits.push(r.url());
   });
   return hits;
 };
