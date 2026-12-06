@@ -45,7 +45,7 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { CONSENT_KEY, modeOf, storage } from "~/modules/sway/lib/storage";
-import { deleteAllData } from "~/modules/sway/lib/sync";
+import { deleteAllData, deleteCloudCopy } from "~/modules/sway/lib/sync";
 import {
   reportRestriction,
   setPaused,
@@ -72,6 +72,7 @@ export const SettingsScreen = () => {
   const { paused } = useAutomation();
   const profile = useProfile();
   const [wipe, setWipe] = useState(false);
+  const [cloudFailed, setCloudFailed] = useState(false);
   const flags = useSwayFlags();
   const { user, cloudAi } = useAccount();
   const consent = useCloudConsent();
@@ -313,6 +314,23 @@ export const SettingsScreen = () => {
             </Card>
             <YourData signedIn={!!user} />
             <UsageConsent />
+            {cloudFailed && (
+              <div
+                role="alert"
+                className="text-destructive flex items-center justify-between gap-2 text-xs"
+              >
+                {t("settings.wipeCloudFailed")}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    void deleteCloudCopy().then((ok) => setCloudFailed(!ok))
+                  }
+                >
+                  <Icons.RotateCcw /> {t("chat.retry")}
+                </Button>
+              </div>
+            )}
             {wipe ? (
               <ConfirmInline
                 text={t(
@@ -320,7 +338,9 @@ export const SettingsScreen = () => {
                 )}
                 confirm={t("settings.wipe")}
                 onCancel={() => setWipe(false)}
-                onConfirm={() => void deleteAllData(!!user)}
+                onConfirm={() =>
+                  void deleteAllData(!!user).then((ok) => setCloudFailed(!ok))
+                }
               />
             ) : (
               <Button

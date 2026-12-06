@@ -26,13 +26,18 @@ describe("delete all data", () => {
   });
 
   it("signed in: wipes the device and deletes the cloud copy", async () => {
-    await deleteAllData(true);
+    // The wipe lands before the cloud delete is sent.
+    remove.mockImplementation(async () => {
+      expect((await storage.getSettings()).cloudSync).toBe(false);
+      return Response.json({ success: true });
+    });
+    await expect(deleteAllData(true)).resolves.toBe(true);
     expect(remove).toHaveBeenCalledTimes(1);
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
   it("signed out: wipes the device only", async () => {
-    await deleteAllData(false);
+    await expect(deleteAllData(false)).resolves.toBe(true);
     expect(remove).not.toHaveBeenCalled();
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
@@ -41,5 +46,12 @@ describe("delete all data", () => {
     remove.mockRejectedValue(new Error("offline"));
     await expect(deleteAllData(true)).resolves.toBe(false);
     expect((await storage.getSettings()).cloudSync).toBe(false);
+  });
+
+  it("a rejected cloud delete (401) reports failure", async () => {
+    remove.mockResolvedValue(
+      Response.json({ message: "Unauthorized" }, { status: 401 }),
+    );
+    await expect(deleteAllData(true)).resolves.toBe(false);
   });
 });

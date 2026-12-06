@@ -398,6 +398,7 @@
     "wipe": "Borrar todos los datos",
     "wipeWarnCloud": "Borra todo lo que YOVLO guardó, en este dispositivo y tu copia en la nube. No se puede deshacer.",
     "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se queda hasta que inicies sesión y borres de nuevo. No se puede deshacer.",
+    "wipeCloudFailed": "Este dispositivo quedó borrado, pero no se pudo borrar la copia en la nube.",
     "test": "Probar",
     "sync": "Sincronizar con mi cuenta",
     "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats se quedan aquí.",

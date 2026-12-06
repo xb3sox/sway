@@ -15,9 +15,12 @@ const DEBOUNCE = 5_000;
 
 /** Uploads and deletes run one after another, in order. */
 let queue: Promise<unknown> = Promise.resolve();
+/** Bumped by each delete: an upload scheduled before it never runs. */
+let epoch = 0;
 
 /** Deletes the cloud copy after any upload still in flight; true when it went. */
-const deleteCloudCopy = () => {
+export const deleteCloudCopy = () => {
+  epoch += 1;
   const run = queue.then(() => handle(api.sway.sync.$delete)());
   queue = run.catch((error: unknown) =>
     logger.warn("[sway] sync delete failed", error),
@@ -34,6 +37,8 @@ const deleteCloudCopy = () => {
  * cloud delete failed.
  */
 export const deleteAllData = async (signedIn: boolean) => {
+  // Before the wipe resolves: a pending upload must not land after the delete.
+  if (signedIn) epoch += 1;
   await outboxOp({ kind: "wipe" });
   return signedIn ? deleteCloudCopy() : true;
 };
@@ -55,11 +60,16 @@ export const useCloudSync = () => {
   useEffect(() => {
     if (!enabled) return;
     wasOn.current = true;
+    const at = epoch;
     const timer = setTimeout(() => {
       queue = queue.then(() =>
-        handle(api.sway.sync.$put)({
-          json: toSnapshot(goal, conversations, activity),
-        }).catch((error: unknown) => logger.warn("[sway] sync failed", error)),
+        at === epoch
+          ? handle(api.sway.sync.$put)({
+              json: toSnapshot(goal, conversations, activity),
+            }).catch((error: unknown) =>
+              logger.warn("[sway] sync failed", error),
+            )
+          : undefined,
       );
     }, DEBOUNCE);
     return () => clearTimeout(timer);
