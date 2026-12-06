@@ -5,6 +5,7 @@ import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { I18nControls } from "~/modules/common/i18n/controls";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { StoreButtons } from "~/modules/marketing/install/store-buttons";
 import { FooterNavigation } from "~/modules/marketing/layout/footer/navigation";
 import { StatusIndicator } from "~/modules/marketing/layout/status-indicator";
 
@@ -30,6 +31,10 @@ export const Footer = async () => {
             <p className="text-muted-foreground text-sm text-pretty">
               {t("product.title")}
             </p>
+
+            {appConfig.stores.length > 0 && (
+              <StoreButtons links={appConfig.stores} className="my-2" />
+            )}
 
             <I18nControls />
             {/* No social links until YOVLO has its own accounts. */}

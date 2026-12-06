@@ -3,11 +3,13 @@ import Image from "next/image";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getLocale, getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { heroImage } from "~/modules/marketing/home/content";
+import { StoreButtons } from "~/modules/marketing/install/store-buttons";
 import { CtaButton } from "~/modules/marketing/layout/cta-button";
 import { Section, SectionBadge } from "~/modules/marketing/layout/section";
 
@@ -35,7 +37,11 @@ export const Hero = async () => {
         {t("product.description")}
       </p>
       <div className="animate-fade-in mx-auto flex w-full -translate-y-4 flex-col gap-2 opacity-[0.001] ease-in-out [--animation-delay:600ms] sm:w-auto sm:flex-row sm:gap-3">
-        <CtaButton initialSession={session} />
+        {appConfig.stores.length > 0 ? (
+          <StoreButtons links={appConfig.stores} />
+        ) : (
+          <CtaButton initialSession={session} guest="waitlist" />
+        )}
 
         <TurboLink
           href={pathsConfig.marketing.contact}
