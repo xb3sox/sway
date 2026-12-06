@@ -26,6 +26,8 @@ const pathsConfig = {
   marketing: {
     pricing: "/pricing",
     contact: "/contact",
+    welcome: "/welcome",
+    goodbye: "/goodbye",
     waitlist: "/waitlist",
     blog: {
       index: BLOG_PREFIX,
