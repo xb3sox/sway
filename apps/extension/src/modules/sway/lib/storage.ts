@@ -424,6 +424,8 @@ export const KEYS = {
   manualSends: "manualSends",
   /** The chat the panel just opened, so the tinder tab can correct a bad landing. */
   opening: "opening",
+  /** Autopilot's next send, shown in the panel with a few seconds to cancel. */
+  autoHold: "autoHold",
   /** What happened, newest first (Recent activity, Insights, daily swipe cap). */
   activity: "activity",
   /** Newest activity already sent to analytics (counts only, never names). */
@@ -461,6 +463,16 @@ export interface Outbox {
 export interface Opening {
   matchId: string;
   at: number;
+}
+
+/** Autopilot will type `text` in this chat once its cancel window is over. */
+export interface AutoHold {
+  matchId: string;
+  text: string;
+  /** When the window opened. */
+  at: number;
+  /** The Tinder tab (page load) that opened it: only it sends or drops it. */
+  tab?: string;
 }
 
 export const storage = {
@@ -726,6 +738,13 @@ export const storage = {
   setOutbox: (outbox: Outbox | null) => set(KEYS.outbox, outbox),
   getOpening: () => get<Opening | null>(KEYS.opening, null),
   setOpening: (opening: Opening | null) => set(KEYS.opening, opening),
+  getAutoHold: () => get<AutoHold | null>(KEYS.autoHold, null),
+  setAutoHold: (hold: AutoHold | null) => set(KEYS.autoHold, hold),
+  /** Calls back on every change to the hold; returns the unwatch. */
+  watchAutoHold: (cb: (hold: AutoHold | null) => void) =>
+    browserStorage.watch<AutoHold | null>(local(KEYS.autoHold), (next) =>
+      cb(next ?? null),
+    ),
   getCloudAi: () => get<boolean>(KEYS.cloudAi, false),
   setCloudAi: (ok: boolean) => set(KEYS.cloudAi, ok),
   getCloudConsent: () => get<string | null>(KEYS.cloudConsent, null),
