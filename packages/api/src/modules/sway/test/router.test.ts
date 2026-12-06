@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   generateText:
     vi.fn<(options: { system: string }) => Promise<{ text: string }>>(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
+  admit: vi.fn<() => Promise<boolean>>(),
+  responses: vi.fn<(model: string) => string>(),
 }));
 
 vi.mock("../queries", () => ({
@@ -20,6 +22,11 @@ vi.mock("../queries", () => ({
     .mockResolvedValue({ dates: [] }),
   saveSwaySnapshot: mocks.save,
   deleteSwaySnapshot: vi.fn<() => Promise<void>>(),
+  admitDraft: mocks.admit,
+}));
+
+vi.mock("../../../env", () => ({
+  env: { SWAY_DRAFT_MODEL: "model-from-env" },
 }));
 
 vi.mock("../../../middleware", () => ({
@@ -47,7 +54,7 @@ vi.mock("@workspace/billing", async (importOriginal) => ({
   getActivePlan: () => mocks.plan,
 }));
 
-vi.mock("@ai-sdk/openai", () => ({ openai: { responses: () => "model" } }));
+vi.mock("@ai-sdk/openai", () => ({ openai: { responses: mocks.responses } }));
 vi.mock("ai", () => ({ generateText: mocks.generateText }));
 
 const { swayRouter } = await import("../router");
@@ -57,7 +64,9 @@ const app = new Hono()
   .onError((error, c) =>
     c.json(
       { message: error.message },
-      error instanceof HttpException ? (error.status as 401 | 403) : 500,
+      error instanceof HttpException
+        ? (error.status as 401 | 403 | 429 | 503)
+        : 500,
     ),
   );
 
@@ -86,6 +95,8 @@ describe("sway router", () => {
     mocks.user = { id: "u1" };
     mocks.plan = "free";
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
+    mocks.admit.mockReset().mockResolvedValue(true);
+    mocks.responses.mockReset().mockReturnValue("model");
   });
 
   it("rejects signed-out drafts", async () => {
@@ -113,14 +124,34 @@ describe("sway router", () => {
     expect(system.endsWith("\n\ns")).toBe(true);
   });
 
-  it("caps drafts per user", async () => {
-    const { overLimit } = await import("../router");
-    const now = 1_000_000;
-    for (let i = 0; i < 60; i++) expect(overLimit("cap", now + i)).toBe(false);
-    expect(overLimit("cap", now + 61)).toBe(true);
-    expect(overLimit("other", now + 61)).toBe(false);
-    // The burst window passes.
-    expect(overLimit("cap", now + 11 * 60_000)).toBe(false);
+  it("drafts with the model id from env", async () => {
+    mocks.plan = "premium";
+    await draft();
+    expect(mocks.responses).toHaveBeenCalledWith("model-from-env");
+  });
+
+  it("refuses a draft over the cap", async () => {
+    mocks.plan = "premium";
+    mocks.admit.mockResolvedValue(false);
+    expect((await draft()).status).toBe(429);
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("says unavailable, not a bare 500, before migration 0017", async () => {
+    mocks.plan = "premium";
+    const missing = Object.assign(new Error("query failed"), {
+      cause: { code: "42P01" },
+    });
+    mocks.admit.mockRejectedValueOnce(missing);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect((await draft()).status).toBe(503);
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("other database errors stay errors", async () => {
+    mocks.plan = "premium";
+    mocks.admit.mockRejectedValueOnce(new Error("connection refused"));
+    expect((await draft()).status).toBe(500);
   });
 
   it("reports cloud access per plan", async () => {

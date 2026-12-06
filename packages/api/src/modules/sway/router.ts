@@ -11,11 +11,16 @@ import {
 } from "@workspace/billing";
 import { getCustomersWithPurchasesByReferenceId } from "@workspace/billing/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
+import { logger } from "@workspace/shared/logger";
 import { HttpException } from "@workspace/shared/utils";
 
+import { env } from "../../env";
 import { enforceAuth, validate } from "../../middleware";
 import { swayDraftSchema, swaySyncSchema } from "../../schema";
+import { isMissingTable } from "./errors";
+import { LIMITS } from "./limits";
 import {
+  admitDraft,
   deleteSwaySnapshot,
   getSwaySnapshot,
   saveSwaySnapshot,
@@ -42,27 +47,21 @@ const enforceCloudAi = createMiddleware<{ Variables: { user: User } }>(
   },
 );
 
-/** Per user, per server instance: a burst cap and a daily cap on drafts. */
-const LIMITS = [
-  { window: 10 * 60_000, max: 60 },
-  { window: 24 * 60 * 60_000, max: 600 },
-];
-const calls = new Map<string, number[]>();
-
-export const overLimit = (userId: string, now = Date.now()) => {
-  const longest = Math.max(...LIMITS.map((l) => l.window));
-  const recent = (calls.get(userId) ?? []).filter((at) => now - at < longest);
-  const over = LIMITS.some(
-    (l) => recent.filter((at) => now - at < l.window).length >= l.max,
-  );
-  if (!over) recent.push(now);
-  calls.set(userId, recent);
-  return over;
-};
-
 const enforceDraftLimit = createMiddleware<{ Variables: { user: User } }>(
   async (c, next) => {
-    if (overLimit(c.var.user.id)) {
+    let admitted: boolean;
+    try {
+      admitted = await admitDraft(c.var.user.id, LIMITS);
+    } catch (error) {
+      // Deployed before migration 0017: say so instead of a bare 500, and
+      // fail closed (no draft without a rate limit).
+      if (!isMissingTable(error)) throw error;
+      logger.error("[sway] draft limits table missing: run db:migrate", error);
+      throw new HttpException(HttpStatusCode.SERVICE_UNAVAILABLE, {
+        code: "error.general",
+      });
+    }
+    if (!admitted) {
       throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
         code: "error.general",
       });
@@ -99,7 +98,7 @@ export const swayRouter = new Hono()
     async (c) => {
       const { system, prompt, temperature } = c.req.valid("json");
       const { text } = await generateText({
-        model: openai.responses("gpt-6-luna"),
+        model: openai.responses(env.SWAY_DRAFT_MODEL),
         system: `${SERVER_RULES}\n\n${system}`,
         prompt,
         temperature: temperature ?? 0.8,
