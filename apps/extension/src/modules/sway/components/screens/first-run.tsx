@@ -148,6 +148,7 @@ const Welcome = () => {
         options={[
           ["en", "English"],
           ["ar", "العربية"],
+          ["es", "Español"],
         ]}
       />
     </div>

@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+
+import { storage } from "./storage";
+import {
+  SwayEvent,
+  confirmDate,
+  reportRestriction,
+  safeData,
+  sentAs,
+  setPaused,
+  trackEvent,
+} from "./telemetry";
+
+const { track } = vi.hoisted(() => ({
+  track: vi.fn<(event: string, data?: Record<string, unknown>) => void>(),
+}));
+const { consent } = vi.hoisted(() => ({
+  consent: vi.fn<() => Promise<boolean>>(),
+}));
+vi.mock("@workspace/analytics-extension", () => ({
+  track,
+  hasUsageConsent: consent,
+}));
+// The panel hooks (and their i18n JSX) are not needed here.
+vi.mock("./hooks", () => ({ useActivity: () => [] }));
+// Pause goes through the background's queue: run it in place.
+vi.mock("./outbox", async (original) => {
+  const actual = await original<typeof import("./outbox")>();
+  return { ...actual, outboxOp: actual.runOutboxOp };
+});
+
+const NAME = "Sam";
+const TEXT = "dinner at Luigi's on Friday?";
+const PLACE = "Luigi's";
+
+/** Everything an event carried, as one string to search. */
+const sent = () => JSON.stringify(track.mock.calls);
+
+describe("telemetry", () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    track.mockClear();
+  });
+
+  it("drops names, chat text and places, keeps numbers, yes/no and labels", () => {
+    expect(
+      safeData({
+        name: NAME,
+        text: TEXT,
+        place: PLACE,
+        count: 2,
+        paused: true,
+        mode: "copilot",
+      }),
+    ).toEqual({ count: 2, paused: true, mode: "copilot" });
+  });
+
+  it("keeps only known properties of the right type", () => {
+    expect(
+      safeData({
+        [NAME]: 1,
+        text: "like",
+        mode: 3,
+        paused: "yes",
+        as: "asis",
+        at: 5,
+      }),
+    ).toEqual({ as: "asis", at: 5 });
+  });
+
+  it("never sends a name, a chat or a place in any event", async () => {
+    await storage.upsertConversation("m1", () => ({
+      matchId: "m1",
+      name: NAME,
+      messages: [{ role: "them", content: TEXT }],
+      updatedAt: 0,
+      date: { stage: "proposed", at: 0, place: PLACE },
+    }));
+
+    await confirmDate("m1");
+    await setPaused(true, "header");
+    for (const event of Object.values(SwayEvent))
+      trackEvent(event, { name: NAME, text: TEXT, place: PLACE, as: "edited" });
+
+    expect(track).toHaveBeenCalledWith(SwayEvent.DATE_CONFIRMED, {});
+    expect(track).toHaveBeenCalledWith(SwayEvent.PAUSED, {
+      paused: true,
+      from: "header",
+    });
+    for (const secret of [NAME, TEXT, PLACE])
+      expect(sent()).not.toContain(secret);
+  });
+
+  it("counts a confirmed date once, however many taps", async () => {
+    await storage.upsertConversation("m2", () => ({
+      matchId: "m2",
+      name: NAME,
+      messages: [],
+      updatedAt: 0,
+      date: { stage: "proposed", at: 0 },
+    }));
+
+    await confirmDate("m2");
+    await confirmDate("m2");
+
+    expect(
+      track.mock.calls.filter(([e]) => e === SwayEvent.DATE_CONFIRMED),
+    ).toHaveLength(1);
+  });
+
+  it("tells a draft sent as written from an edited one and the user's own", () => {
+    const draft = { text: "hey", at: 0, options: ["hey", "hi there", "yo"] };
+    expect(sentAs(draft, "hey")).toBe("asis");
+    expect(sentAs(draft, "hi there")).toBe("asis");
+    expect(sentAs(draft, "hey you")).toBe("edited");
+    expect(sentAs(undefined, "hey")).toBe("own");
+    // An invitation SWAY wrote outside the stored draft (Plan a date).
+    expect(sentAs(undefined, "coffee sat?", "coffee sat?")).toBe("asis");
+    expect(sentAs(draft, "coffee sun?", "coffee sat?")).toBe("edited");
+  });
+
+  it("sends a restriction report only with usage stats on, and says so", async () => {
+    consent.mockResolvedValueOnce(false);
+    expect(await reportRestriction()).toBe(false);
+    expect(track).not.toHaveBeenCalled();
+
+    consent.mockResolvedValueOnce(true);
+    expect(await reportRestriction()).toBe(true);
+    expect(track).toHaveBeenCalledWith(SwayEvent.RESTRICTION_REPORTED, {});
+  });
+});

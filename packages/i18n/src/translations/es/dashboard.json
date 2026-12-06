@@ -5,11 +5,11 @@
       "description": "Una vista general de la actividad de tu cuenta personal en todos tus proyectos."
     },
     "sway": {
-      "title": "SWAY",
-      "description": "Your dating goal, dates and last 7 days, synced from the SWAY extension.",
+      "title": "YOVLO",
+      "description": "Your dating goal, dates and last 7 days, synced from the YOVLO extension.",
       "empty": {
         "title": "Nothing synced yet",
-        "description": "In the SWAY extension, sign in and turn on Settings → Privacy → Sync to my account. Chats and names never sync."
+        "description": "In the YOVLO extension, sign in and turn on Settings → Privacy → Sync to my account. Chats and names never sync."
       },
       "stats": {
         "goal": {
@@ -31,7 +31,7 @@
       },
       "upcoming": {
         "title": "Upcoming dates",
-        "description": "Planned in SWAY, soonest first.",
+        "description": "Planned in YOVLO, soonest first.",
         "empty": "No upcoming dates planned.",
         "confirmed": "Confirmed"
       },

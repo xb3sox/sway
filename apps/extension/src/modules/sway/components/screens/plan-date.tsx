@@ -50,6 +50,8 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
   const [day, setDay] = useState(week[1]![0]);
   const [time, setTime] = useState<string>("19:00");
   const [text, setText] = useState("");
+  /** The invitation as SWAY wrote it, to tell a sent-as-is from an edited one. */
+  const [written, setWritten] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -63,8 +65,10 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
     try {
       const plan = `${kind}${place ? ` at ${place}` : ""}, ${dayLabel} at ${time}`;
       const result = await draftFor(c, "date", plan);
-      if (result.text) setText(result.text);
-      else setFailed(true);
+      if (result.text) {
+        setText(result.text);
+        setWritten(result.text);
+      } else setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -73,7 +77,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
   const send = async () => {
     await storage.planDate(c.matchId, when, place);
     await storage.setDraft(c.matchId, text, c.messages.length, "date");
-    await sendNow(c, text);
+    await sendNow(c, text, written);
   };
 
   return (

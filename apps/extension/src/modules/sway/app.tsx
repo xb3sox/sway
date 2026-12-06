@@ -5,6 +5,7 @@ import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { StorageKey, useStorage } from "~/lib/storage";
+import { AutoHoldBar } from "~/modules/sway/components/panel/auto-hold";
 import { NavContext } from "~/modules/sway/components/panel/kit";
 import { Logo } from "~/modules/sway/components/panel/logo";
 import { ChatScreen } from "~/modules/sway/components/screens/chat";
@@ -25,9 +26,8 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { BRAND } from "~/modules/sway/lib/i18n";
-import { storage } from "~/modules/sway/lib/storage";
 import { useCloudSync } from "~/modules/sway/lib/sync";
-import { useActivityTracking } from "~/modules/sway/lib/telemetry";
+import { setPaused, useActivityTracking } from "~/modules/sway/lib/telemetry";
 
 import type { Detail, Nav, Tab } from "~/modules/sway/components/panel/kit";
 
@@ -111,6 +111,7 @@ export const App = () => {
             {!detail && tab !== "today" ? (
               <h1 className="sr-only">{t(`tab.${tab}`)}</h1>
             ) : null}
+            <AutoHoldBar />
             {detail?.screen === "chat" ? (
               <ChatScreen key={detail.matchId} matchId={detail.matchId} />
             ) : detail?.screen === "plan" ? (
@@ -191,7 +192,7 @@ const HeaderControls = () => {
           className={cn("size-10", paused && "text-primary")}
           aria-label={pauseLabel}
           title={pauseLabel}
-          onClick={() => void storage.setAutomation({ paused: !paused })}
+          onClick={() => void setPaused(!paused, "header")}
         >
           {paused ? <Icons.Play /> : <Icons.Pause />}
         </Button>

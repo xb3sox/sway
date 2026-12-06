@@ -21,17 +21,28 @@ export const matchesOf = (conversations: Conversation[]) =>
 export const chatsOf = (conversations: Conversation[]) =>
   conversations.filter(hasTalk);
 
-/** Proposed or confirmed dates; past = planned day already gone. */
+/** The planned time in ms, or null when the day is missing or unreadable ("Sat 7 pm"). */
+export const whenOf = (when: string | undefined): number | null => {
+  const at = when ? Date.parse(when) : Number.NaN;
+  return Number.isNaN(at) ? null : at;
+};
+
+/**
+ * Proposed or confirmed dates; past = planned day already gone. Upcoming:
+ * soonest first, dates without a readable day last.
+ */
 export const datesOf = (conversations: Conversation[], now = Date.now()) => {
   const dated = conversations
     .filter((c) => c.date)
     .sort(
       (a, b) =>
-        (a.date!.when ? Date.parse(a.date!.when) : a.date!.at) -
-        (b.date!.when ? Date.parse(b.date!.when) : b.date!.at),
+        (whenOf(a.date!.when) ?? Infinity) -
+          (whenOf(b.date!.when) ?? Infinity) || a.date!.at - b.date!.at,
     );
-  const isPast = (c: Conversation) =>
-    Boolean(c.date!.when) && Date.parse(c.date!.when!) < now - DAY / 4;
+  const isPast = (c: Conversation) => {
+    const at = whenOf(c.date!.when);
+    return at !== null && at < now - DAY / 4;
+  };
 
   return {
     upcoming: dated.filter((c) => !isPast(c)),
