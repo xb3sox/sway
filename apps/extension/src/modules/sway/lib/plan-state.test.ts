@@ -2,40 +2,43 @@ import { describe, expect, it } from "vitest";
 
 import { planState } from "./plan-state";
 
+const base = { stored: true, storedFor: "a" };
+
 describe("planState", () => {
   it("is Free and mirrored when signed out", () => {
-    expect(planState({ signedIn: false, failed: false, stored: true })).toEqual(
-      { cloudAi: false, mirror: false },
-    );
+    expect(planState({ ...base, userId: null, failed: false })).toEqual({
+      cloudAi: false,
+      mirror: false,
+    });
   });
 
   it("uses and mirrors a fetched plan", () => {
     expect(
-      planState({
-        signedIn: true,
-        fetched: true,
-        failed: false,
-        stored: false,
-      }),
+      planState({ ...base, userId: "a", fetched: true, failed: false }),
     ).toEqual({ cloudAi: true, mirror: true });
     expect(
-      planState({
-        signedIn: true,
-        fetched: false,
-        failed: false,
-        stored: true,
-      }),
+      planState({ ...base, userId: "a", fetched: false, failed: true }),
     ).toEqual({ cloudAi: false, mirror: false });
   });
 
   it("keeps the last known plan when the check fails (offline)", () => {
-    expect(planState({ signedIn: true, failed: true, stored: true })).toEqual({
+    expect(planState({ ...base, userId: "a", failed: true })).toEqual({
       cloudAi: true,
       mirror: null,
     });
-    expect(planState({ signedIn: false, failed: true, stored: true })).toEqual({
-      cloudAi: true,
+  });
+
+  it("never writes when the session check fails", () => {
+    expect(planState({ ...base, userId: null, failed: true })).toEqual({
+      cloudAi: false,
       mirror: null,
+    });
+  });
+
+  it("never carries another account's plan over", () => {
+    expect(planState({ ...base, userId: "b", failed: true })).toEqual({
+      cloudAi: false,
+      mirror: false,
     });
   });
 });

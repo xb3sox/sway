@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-let failed = false;
+/** The account whose last upload or delete failed, or null. */
+let failedFor: string | null = null;
 const listeners = new Set<() => void>();
 const retries = new Set<() => void>();
 
@@ -11,19 +12,18 @@ const watch = (set: Set<() => void>, cb: () => void) => {
   };
 };
 
-const setFailed = (next: boolean) => {
-  if (next === failed) return;
-  failed = next;
+const setFailedFor = (next: string | null) => {
+  if (next === failedFor) return;
+  failedFor = next;
   for (const listener of listeners) listener();
 };
 
 /** Cloud sync's last outcome, shared by the panel's sync and Account screen. */
 export const syncStatus = {
-  /** The last upload or delete failed. */
-  get: () => failed,
+  get: () => failedFor,
   subscribe: (cb: () => void) => watch(listeners, cb),
-  fail: () => setFailed(true),
-  ok: () => setFailed(false),
+  fail: (userId: string | null) => setFailedFor(userId),
+  ok: () => setFailedFor(null),
   /** Runs the pending sync step again (Retry on the Account screen). */
   retry: () => {
     for (const cb of retries) cb();
@@ -31,5 +31,6 @@ export const syncStatus = {
   onRetry: (cb: () => void) => watch(retries, cb),
 };
 
-export const useSyncFailed = () =>
-  useSyncExternalStore(syncStatus.subscribe, syncStatus.get);
+/** The last sync for this account failed. */
+export const useSyncFailed = (userId: string) =>
+  useSyncExternalStore(syncStatus.subscribe, syncStatus.get) === userId;

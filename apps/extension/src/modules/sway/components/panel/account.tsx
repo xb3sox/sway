@@ -76,7 +76,7 @@ export const AccountCard = () => {
           </a>
         </>
       )}
-      <SyncFailedNote />
+      <SyncFailedNote userId={user.id} />
       <Button
         variant="ghost"
         size="sm"
@@ -90,9 +90,9 @@ export const AccountCard = () => {
 };
 
 /** A short note with Retry when the last cloud sync didn't go through. */
-const SyncFailedNote = () => {
+const SyncFailedNote = ({ userId }: { userId: string }) => {
   const { t } = useT();
-  if (!useSyncFailed()) return null;
+  if (!useSyncFailed(userId)) return null;
   return (
     <div
       role="status"

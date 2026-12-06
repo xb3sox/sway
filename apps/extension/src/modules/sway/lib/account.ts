@@ -6,7 +6,7 @@ import { handle } from "@workspace/api/utils";
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 
-import { useCloudAi } from "./hooks";
+import { useCloudAi, useCloudAiFor } from "./hooks";
 import { planState } from "./plan-state";
 import { storage } from "./storage";
 
@@ -22,24 +22,30 @@ export const useAccount = () => {
     queryKey: ["sway", "cloud", user?.id],
     queryFn: () => handle(api.sway.cloud.$get)(),
     enabled: !!user,
+    // Offline, fail (and keep the last plan) instead of pausing on a skeleton.
+    networkMode: "always",
   });
 
   const stored = useCloudAi();
+  const storedFor = useCloudAiFor();
+  const userId = user?.id ?? null;
   const { cloudAi, mirror } = planState({
-    signedIn: !!user,
+    userId,
     fetched: cloud.data?.cloudAi,
     failed: !!session.error || cloud.isError,
     stored,
+    storedFor,
   });
   const isPending = session.isPending || (!!user && cloud.isPending);
 
   useEffect(() => {
-    if (!isPending && mirror !== null) void storage.setCloudAi(mirror);
-  }, [isPending, mirror]);
+    if (isPending || mirror === null) return;
+    void storage.setCloudAi(mirror);
+    void storage.setCloudAiFor(userId);
+  }, [isPending, mirror, userId]);
 
   // Cloud consent belongs to the account that gave it: a different account
   // signing in starts opted out.
-  const userId = user?.id;
   useEffect(() => {
     if (userId) void dropOtherConsent(userId);
   }, [userId]);

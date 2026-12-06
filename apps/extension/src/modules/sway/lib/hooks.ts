@@ -97,6 +97,9 @@ export const useTaste = () => useWatch<Taste>(KEYS.taste, EMPTY_TASTE);
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);
 /** The signed-in plan includes SWAY Cloud (mirrored by `useAccount`). */
 export const useCloudAi = () => useWatch<boolean>(KEYS.cloudAi, false);
+/** The account the mirrored `cloudAi` belongs to. */
+export const useCloudAiFor = () =>
+  useWatch<string | null>(KEYS.cloudAiFor, null);
 /** The account id that opted in to SWAY Cloud drafts, or null. */
 export const useCloudConsent = () =>
   useWatch<string | null>(KEYS.cloudConsent, null);

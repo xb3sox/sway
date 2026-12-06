@@ -23,15 +23,17 @@ export const useCloudSync = () => {
   const goal = useGoal();
   const conversations = useConversations();
   const activity = useActivity();
-  const wasOn = useRef(false);
+  /** The account whose cloud copy exists (sync was on), if any. */
+  const onFor = useRef<string | null>(null);
   /** Uploads and the delete run one after another, in order. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  const enabled = cloudSync && !!user;
+  const userId = user?.id ?? null;
+  const enabled = cloudSync && userId !== null;
 
   useEffect(() => {
     if (!enabled) return;
-    wasOn.current = true;
+    onFor.current = userId;
     const upload = () => {
       queue.current = queue.current.then(() =>
         handle(api.sway.sync.$put)({
@@ -39,7 +41,7 @@ export const useCloudSync = () => {
         })
           .then(syncStatus.ok)
           .catch((error: unknown) => {
-            syncStatus.fail();
+            syncStatus.fail(userId);
             logger.warn("[sway] sync failed", error);
           }),
       );
@@ -50,27 +52,27 @@ export const useCloudSync = () => {
       clearTimeout(timer);
       stopRetry();
     };
-  }, [enabled, goal, conversations, activity]);
+  }, [enabled, userId, goal, conversations, activity]);
 
   useEffect(() => {
-    if (cloudSync || !user || !wasOn.current) return;
+    if (cloudSync || userId === null || onFor.current !== userId) return;
     const remove = () => {
-      wasOn.current = false;
+      onFor.current = null;
       // After any upload still in flight, so the copy can't come back.
       queue.current = queue.current.then(() =>
         handle(api.sway.sync.$delete)()
           .then(syncStatus.ok)
           .catch((error: unknown) => {
-            syncStatus.fail();
+            syncStatus.fail(userId);
             // The cloud copy is still there: Retry deletes again.
-            wasOn.current = true;
+            onFor.current = userId;
             logger.warn("[sway] sync delete failed", error);
           }),
       );
     };
     remove();
     return syncStatus.onRetry(() => {
-      if (wasOn.current) remove();
+      if (onFor.current === userId) remove();
     });
-  }, [cloudSync, user]);
+  }, [cloudSync, userId]);
 };
