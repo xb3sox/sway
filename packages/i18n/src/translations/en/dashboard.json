@@ -35,6 +35,15 @@
         "empty": "No upcoming dates planned.",
         "confirmed": "Confirmed"
       },
+      "trend": {
+        "title": "Weekly dates",
+        "description": "Confirmed dates per week, last {{weeks}} weeks.",
+        "empty": "No confirmed dates in the last {{weeks}} weeks yet.",
+        "week": "{{start}} – {{end}}: {{value}} confirmed",
+        "latest": "This week: {{value}}",
+        "premium": "See your confirmed dates week by week with YOVLO Premium.",
+        "upgrade": "Upgrade"
+      },
       "syncedAt": "Last synced {{date}}"
     }
   },
