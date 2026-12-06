@@ -209,6 +209,8 @@
     "customLine": "Running with your own per-action settings.",
     "coaching": "Coaching only",
     "coachingDesc": "Open Tinder to let YOVLO act.",
+    "loggedOut": "Log in to Tinder",
+    "loggedOutDesc": "YOVLO can act once you're logged in.",
     "running": "Running",
     "runningOn": "{{mode}} is running"
   },

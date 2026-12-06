@@ -35,6 +35,7 @@ const LABELS = {
   backToExplore: ["Back to Explore", "Volver a Explorar", "العودة إلى استكشاف"],
   openProfile: ["Open Profile", "Abrir perfil", "فتح الملف الشخصي"],
   superLike: ["Super Like", "سوبر لايك"],
+  logIn: ["Log in", "Iniciar sesión", "تسجيل الدخول"],
 };
 
 const clean = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
@@ -46,6 +47,16 @@ const isLabel = (labels: string[], text: string) =>
 /** Starts with a label (an aria-label can add more, e.g. "Super Like, 3"). */
 const startsWithLabel = (labels: string[], text: string) =>
   labels.some((l) => clean(text).startsWith(l.toLowerCase()));
+
+/**
+ * Tinder's logged-out landing page: outside /app (a signed-in user always
+ * lands in /app/…) with a "Log in" control on screen. Read-only.
+ */
+export const isLoggedOutPage = (doc: Document, url = doc.location.href) =>
+  !new URL(url).pathname.startsWith("/app") &&
+  [...doc.querySelectorAll<HTMLElement>('button, a, [role="button"]')].some(
+    (el) => isLabel(LABELS.logIn, el.textContent ?? ""),
+  );
 
 /** Drops an Explore hub's header ("Back to Explore", hub name). */
 export const withoutHubHeader = (text: string) => {
