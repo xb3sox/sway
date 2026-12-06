@@ -4,7 +4,6 @@ import { Suspense } from "react";
 
 import { getBillingSummaryResponseSchema } from "@workspace/api/schema";
 import { handle } from "@workspace/api/utils";
-import { Icons } from "@workspace/ui-web/icons";
 import { SidebarInset, SidebarProvider } from "@workspace/ui-web/sidebar";
 
 import { pathsConfig } from "~/config/paths";
@@ -15,62 +14,9 @@ import { getSidebarDefaultOpen } from "~/lib/sidebar";
 import { billing } from "~/modules/billing/lib/api";
 import { DashboardActionBar } from "~/modules/common/layout/dashboard/action-bar";
 import { DashboardInset } from "~/modules/common/layout/dashboard/inset";
+import { dashboardMenu as menu } from "~/modules/common/layout/dashboard/menu";
 import { DashboardSidebar } from "~/modules/common/layout/dashboard/sidebar/index";
 import { DashboardSidebarSkeleton } from "~/modules/common/layout/dashboard/sidebar/skeleton";
-
-const menu = [
-  {
-    label: "platform",
-    items: [
-      {
-        title: "home",
-        href: pathsConfig.dashboard.user.index,
-        icon: <Icons.Home />,
-      },
-      {
-        title: "sway",
-        href: pathsConfig.dashboard.user.sway,
-        icon: <Icons.Heart />,
-      },
-      {
-        title: "ai",
-        href: pathsConfig.dashboard.user.ai,
-        icon: <Icons.Brain />,
-      },
-    ],
-  },
-  {
-    label: "account",
-    items: [
-      {
-        title: "settings",
-        href: pathsConfig.dashboard.user.settings.index,
-        icon: <Icons.Settings />,
-        menu: [
-          {
-            items: [
-              {
-                title: "general",
-                href: pathsConfig.dashboard.user.settings.index,
-                icon: <Icons.Settings />,
-              },
-              {
-                title: "security",
-                href: pathsConfig.dashboard.user.settings.security,
-                icon: <Icons.Lock />,
-              },
-              {
-                title: "billing",
-                href: pathsConfig.dashboard.user.settings.billing,
-                icon: <Icons.CreditCard />,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-];
 
 export default async function DashboardLayout({
   children,
