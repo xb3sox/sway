@@ -58,6 +58,17 @@ export const isLoggedOutPage = (doc: Document, url = doc.location.href) =>
     (el) => isLabel(LABELS.logIn, el.textContent ?? ""),
   );
 
+/**
+ * Logged out (true), signed in (false: inside /app), or unknown (null: any
+ * other page, e.g. /safety). Only a decisive page may update the flag.
+ */
+export const loggedOutState = (doc: Document, url = doc.location.href) =>
+  isLoggedOutPage(doc, url)
+    ? true
+    : new URL(url).pathname.startsWith("/app")
+      ? false
+      : null;
+
 /** Drops an Explore hub's header ("Back to Explore", hub name). */
 export const withoutHubHeader = (text: string) => {
   const lines = text.split("\n");
