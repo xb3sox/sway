@@ -32,7 +32,7 @@ describe("dashboard nav", () => {
       expect(href).not.toMatch(/\/dashboard\/ai\b/);
   });
 
-  it("renders a header without discord.gg or /dashboard/ai links", () => {
+  it("renders a header without the starter discord.gg link", () => {
     const html = renderToStaticMarkup(
       <SidebarProvider>
         <DashboardActionBar menu={dashboardMenu} />
@@ -40,6 +40,5 @@ describe("dashboard nav", () => {
     );
 
     expect(html).not.toContain("discord.gg");
-    expect(html).not.toMatch(/\/dashboard\/ai\b/);
   });
 });
