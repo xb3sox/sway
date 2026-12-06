@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { storage as browserStorage } from "wxt/utils/storage";
+import { useState } from "react";
 
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -12,6 +11,10 @@ import {
 
 import { AccountCard } from "~/modules/sway/components/panel/account";
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
+import {
+  CloudConsent,
+  UsageConsent,
+} from "~/modules/sway/components/panel/consent";
 import { ExploreHubsPicker } from "~/modules/sway/components/panel/hubs";
 import {
   Card,
@@ -38,14 +41,13 @@ import { useAccount } from "~/modules/sway/lib/account";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
   useAutomation,
-  useCloudConsent,
   useProfile,
   useSetLocale,
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
 import { outboxOp } from "~/modules/sway/lib/outbox";
-import { CONSENT_KEY, modeOf, storage } from "~/modules/sway/lib/storage";
+import { modeOf, storage } from "~/modules/sway/lib/storage";
 import {
   reportRestriction,
   setPaused,
@@ -73,8 +75,7 @@ export const SettingsScreen = () => {
   const profile = useProfile();
   const [wipe, setWipe] = useState(false);
   const flags = useSwayFlags();
-  const { user, cloudAi } = useAccount();
-  const consent = useCloudConsent();
+  const { user } = useAccount();
   const [tab, setTab] = useState<SettingsTab>("goal");
 
   const setAction = (key: keyof Actions, level: Level) => {
@@ -296,20 +297,7 @@ export const SettingsScreen = () => {
                   void storage.setSettings({ cloudSync })
                 }
               />
-              <SwitchRow
-                id="use-cloud"
-                label={t("settings.useCloud")}
-                desc={
-                  cloudAi
-                    ? t("settings.useCloudDesc")
-                    : t("settings.useCloudPlan")
-                }
-                disabled={!cloudAi || !user}
-                checked={cloudAi && !!user && consent === user.id}
-                onCheckedChange={(on) =>
-                  void storage.setCloudConsent(on && user ? user.id : null)
-                }
-              />
+              <CloudConsent />
             </Card>
             <YourData signedIn={!!user} />
             <UsageConsent />
@@ -333,43 +321,6 @@ export const SettingsScreen = () => {
         </TabsContent>
       </Tabs>
     </div>
-  );
-};
-
-/** One key, defined in storage (also cleared by Delete all data): off until turned on. */
-const CONSENT_ITEM = `local:${CONSENT_KEY}` as const;
-
-/** Opt-in: anonymous counts and crash reports. Never names or chats. */
-const UsageConsent = () => {
-  const { t } = useT();
-  const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    void browserStorage
-      .getItem<boolean>(CONSENT_ITEM)
-      .then((v) => setOn(v === true));
-    return browserStorage.watch<boolean>(CONSENT_ITEM, (v) =>
-      setOn(v === true),
-    );
-  }, []);
-
-  return (
-    <Card>
-      <SwitchRow
-        id="usage-consent"
-        label={t("settings.usage")}
-        desc={t("settings.usageDesc")}
-        checked={on}
-        onCheckedChange={(value) =>
-          void (async () => {
-            // Opting in starts counting now: the cutoff is saved before the
-            // switch, so a flush that sees consent also sees the cutoff.
-            if (value) await storage.setOptedInAt(Date.now());
-            await browserStorage.setItem(CONSENT_ITEM, value);
-          })()
-        }
-      />
-    </Card>
   );
 };
 

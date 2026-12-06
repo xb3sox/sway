@@ -104,6 +104,10 @@
     "style": {
       "sub": "Pick a default flavor. Change it per chat anytime."
     },
+    "privacy": {
+      "title": "Help make YOVLO better (optional)",
+      "sub": "Both stay off unless you turn them on. Skip this step to keep them off; change it any time in Settings."
+    },
     "mode": {
       "title": "How much should YOVLO do?",
       "sub": "You can change this any time."
