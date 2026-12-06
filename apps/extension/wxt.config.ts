@@ -60,19 +60,8 @@ export default defineConfig({
       // Drawn from store-assets/src: a heavier mark for the small sizes.
       icons: ICONS,
       action: { default_title: `Open ${appConfig.name}`, default_icon: ICONS },
+      // Chrome and Edge only (DECISIONS.md): no Firefox build or gecko block.
       minimum_chrome_version: "116",
-      browser_specific_settings: {
-        gecko: {
-          strict_min_version: "140.0",
-          data_collection_permissions: {
-            required: ["personallyIdentifyingInfo"],
-            optional: ["technicalAndInteraction"],
-          },
-        },
-        gecko_android: {
-          strict_min_version: "142.0",
-        },
-      },
     };
   },
   dev: {

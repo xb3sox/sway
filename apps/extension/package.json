@@ -7,11 +7,9 @@
     "build:chrome": "dotenv -c -- wxt zip",
     "build:chrome:unpacked": "dotenv -c -- wxt build -b chrome",
     "build:edge": "dotenv -c -- wxt zip -b edge",
-    "build:firefox": "dotenv -c -- wxt zip -b firefox",
     "clean": "git clean -xdf build .cache .wxt .turbo node_modules",
     "dev": "dotenv -c -- pnpm dev:chrome",
     "dev:chrome": "wxt",
-    "dev:firefox": "wxt -b firefox",
     "postinstall": "wxt prepare",
     "test": "dotenv -c -v SKIP_ENV_VALIDATION=1 -- vitest run",
     "test:e2e": "playwright test"
