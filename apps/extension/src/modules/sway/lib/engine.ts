@@ -1,30 +1,14 @@
 import { detectFlags } from "./analyze";
 import { aiLooksFake, fakeSigns, fakeVerdict } from "./fake";
+import { activePlatform } from "./platforms";
 import { misfit, parseCard } from "./prefs";
 import { storage } from "./storage";
 import { TASTE_READY, cardTraits, tasteFit, withChats } from "./taste";
-import {
-  cardIdentity,
-  LIKES_BACK_AFTER,
-  isSwipePage,
-  likesGone,
-  closeCard,
-  dispatchSwipe,
-  hasRecsCard,
-  nextPhoto,
-  openCard,
-  readCardSignals,
-  stackText,
-  superLike,
-  superLikesLeft,
-  recsFingerprint,
-  recsProfileText,
-} from "./tinder";
 
+import type { CardSignals, Platform } from "./platforms";
 import type { CardInfo, Preferences } from "./prefs";
 import type { Activity, Profile, Settings } from "./storage";
 import type { Taste } from "./taste";
-import type { CardSignals } from "./tinder";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const between = (min: number, max: number) => min + Math.random() * (max - min);
@@ -172,13 +156,15 @@ export const sameCard = (
   b: { name?: string; age?: number },
 ) => a.name === b.name && a.age === b.age;
 
-export const startAutoSwipe = async () => {
+export const startAutoSwipe = async (
+  platform: Platform = activePlatform(location.href),
+) => {
   if (running) {
     return;
   }
 
   running = true;
-  let fingerprint = recsFingerprint(document);
+  let fingerprint = platform.recsFingerprint(document);
   let unchanged = 0;
   // Human pacing: a short break every 20-35 swipes, like a person would.
   let untilBreak = Math.round(between(20, 35));
@@ -201,7 +187,7 @@ export const startAutoSwipe = async () => {
       }
 
       // Left the swipe stack (chats, profile…): stop; the watchdog restarts it.
-      if (!isSwipePage(document)) {
+      if (!platform.isSwipePage(document)) {
         await storage.setAutoSwipe({ status: "idle" });
         return;
       }
@@ -214,12 +200,17 @@ export const startAutoSwipe = async () => {
 
       // Tinder said the free likes ran out: wait for them, never the upsell.
       const swipeState = await storage.getAutoSwipe();
-      if ((swipeState.likesOutUntil ?? 0) > Date.now() || likesGone(document)) {
+      if (
+        (swipeState.likesOutUntil ?? 0) > Date.now() ||
+        platform.likesGone(document)
+      ) {
         await storage.setAutoSwipe({
           status: "outOfLikes",
           likesOutUntil: Math.max(
             swipeState.likesOutUntil ?? 0,
-            likesGone(document) ? Date.now() + LIKES_BACK_AFTER : 0,
+            platform.likesGone(document)
+              ? Date.now() + platform.likesBackAfter
+              : 0,
           ),
         });
         return;
@@ -230,7 +221,7 @@ export const startAutoSwipe = async () => {
         return;
       }
 
-      if (!hasRecsCard(document) || unchanged >= 2) {
+      if (!platform.hasRecsCard(document) || unchanged >= 2) {
         // This stack is done: on to the next Explore category the user picked.
         const hub = nextHub(settings.exploreHubs, swipeState.hubsDone);
         if (hub && openExplore(document)) {
@@ -251,25 +242,28 @@ export const startAutoSwipe = async () => {
       // The card this decision is about (name and age stay the same across
       // its photos): swipe only while it is still the one on top. Tinder
       // shows no profile id; an unreadable name falls back to no check.
-      const judged = cardIdentity(stackText(document));
-      const onTop = () => sameCard(judged, cardIdentity(stackText(document)));
-      openCard(document);
+      const judged = platform.cardIdentity(platform.stackText(document));
+      const onTop = () =>
+        sameCard(judged, platform.cardIdentity(platform.stackText(document)));
+      platform.openCard(document);
       await sleep(between(1200, 2400));
       // Look at a photo or two first, as a person does (not every time).
       for (let i = Math.floor(between(0, 3)); i > 0; i--) {
-        nextPhoto(document);
+        platform.nextPhoto(document);
         await sleep(between(700, 1500));
       }
-      const text = stackText(document);
-      const signals = readCardSignals(document);
-      const who = cardIdentity(text || recsProfileText(document));
-      closeCard(document);
+      const text = platform.stackText(document);
+      const signals = platform.readCardSignals(document);
+      const who = platform.cardIdentity(
+        text || platform.recsProfileText(document),
+      );
+      platform.closeCard(document);
       await sleep(500 + Math.random() * 500);
       // The user navigated away or swiped meanwhile: never swipe blind.
-      if (!isSwipePage(document) || !onTop()) continue;
+      if (!platform.isSwipePage(document) || !onTop()) continue;
 
       const decision = decideSwipe(
-        text || recsProfileText(document),
+        text || platform.recsProfileText(document),
         settings.boundaries,
         profile,
         {
@@ -297,7 +291,7 @@ export const startAutoSwipe = async () => {
       ]);
       if (
         !swipeAllowed(nowSettings, nowAutomation.paused, document.hidden) ||
-        !isSwipePage(document) ||
+        !platform.isSwipePage(document) ||
         !onTop()
       )
         continue;
@@ -308,22 +302,22 @@ export const startAutoSwipe = async () => {
         "star" in decision &&
         decision.star &&
         starredToday(activity) < settings.superLikes &&
-        (superLikesLeft(document) ?? 0) > 0 &&
-        superLike(document);
+        (platform.superLikesLeft(document) ?? 0) > 0 &&
+        platform.superLike(document);
       const label = fake
         ? "✗ fake (AI)"
         : star
           ? `★${decision.label.slice(1)}`
           : decision.label;
 
-      if (!star) dispatchSwipe(document, direction);
+      if (!star) platform.swipe(document, direction);
       // A like the paywall stopped: not logged, swiping waits for likes.
       if (direction === "like" && !star) {
         await sleep(900);
-        if (likesGone(document)) {
+        if (platform.likesGone(document)) {
           await storage.setAutoSwipe({
             status: "outOfLikes",
-            likesOutUntil: Date.now() + LIKES_BACK_AFTER,
+            likesOutUntil: Date.now() + platform.likesBackAfter,
           });
           return;
         }
@@ -343,7 +337,7 @@ export const startAutoSwipe = async () => {
         untilBreak = Math.round(between(20, 35));
       }
 
-      const next = recsFingerprint(document);
+      const next = platform.recsFingerprint(document);
       unchanged = next === fingerprint ? unchanged + 1 : 0;
       fingerprint = next;
     }

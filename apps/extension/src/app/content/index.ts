@@ -20,27 +20,20 @@ import {
   isHubPage,
 } from "~/modules/sway/lib/hubs";
 import {
+  DEFAULT_PLATFORM,
+  PLATFORMS,
+  activePlatform,
+  waitFor,
+} from "~/modules/sway/lib/platforms";
+import {
   isTinderSettingsPage,
   readTinderPrefs,
 } from "~/modules/sway/lib/prefs";
 import { hasAuto, storage } from "~/modules/sway/lib/storage";
 import { cardTraits } from "~/modules/sway/lib/taste";
-import {
-  cardIdentity,
-  composerValue,
-  fillImpression,
-  isConversationPage,
-  isCardOpen,
-  isOwnProfilePage,
-  isRecsPage,
-  isSwipePage,
-  parseProfileText,
-  recsProfileText,
-  stackText,
-  waitFor,
-} from "~/modules/sway/lib/tinder";
 import { syncMatchList, syncOpenThread } from "~/modules/sway/lib/tinder-sync";
 
+import type { Platform } from "~/modules/sway/lib/platforms";
 import type { Signal } from "~/modules/sway/lib/taste";
 
 /** Tinder's own swipe shortcuts and buttons → what the user meant. */
@@ -55,7 +48,10 @@ const BUTTON_SIGNAL: Record<string, Signal> = {
   "super like": "superLike",
 };
 
-const cardText = () => stackText(document);
+/** This tab's site; set from the page URL when the script starts. */
+let platform: Platform = PLATFORMS[DEFAULT_PLATFORM];
+
+const cardText = () => platform.stackText(document);
 
 /** Pages the panel may open in place: Tinder's own /app/… routes only. */
 const SAFE_PATH = /^\/app\/[\w/-]{1,80}$/;
@@ -77,7 +73,7 @@ const goTo = async (path: string) => {
   if (location.pathname === path) return true;
   const linkTo = () =>
     document.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(path)}"]`);
-  if (!linkTo() && isConversationPage(`https://tinder.com${path}`)) {
+  if (!linkTo() && platform.isConversationPage(`${platform.origin}${path}`)) {
     // Sidebar on Matches: its 2nd tab (Messages, any language) lists chats.
     const tabs = [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
     tabs[1]?.click();
@@ -107,6 +103,7 @@ export default defineContentScript({
   runAt: "document_idle",
 
   main() {
+    platform = activePlatform(location.href);
     // The edge glow: on while SWAY acts by itself, off when paused.
     // Follows storage changes (no polling); gone once the extension reloads.
     const syncGlow = () => {
@@ -139,10 +136,10 @@ export default defineContentScript({
       if (sender.id !== chrome.runtime.id || !SAFE_PATH.test(path))
         return false;
       if (!(await goTo(path))) return false;
-      if (isConversationPage(location.href)) {
+      if (platform.isConversationPage(location.href)) {
         void (async () => {
           // Composer up = thread rendered: sync it, then send without waiting a tick.
-          await waitFor(() => composerValue(document) !== null, 3000);
+          await waitFor(() => platform.composerValue(document) !== null, 3000);
           await syncOpenThread(document, location.href);
           await sendTick(document);
         })().catch((error: unknown) =>
@@ -154,10 +151,13 @@ export default defineContentScript({
 
     // First Impressions: the panel reads the card and fills Tinder's box.
     onMessage(Message.CARD_INFO, ({ sender }) => {
-      if (sender.id !== chrome.runtime.id || !isSwipePage(document))
+      if (sender.id !== chrome.runtime.id || !platform.isSwipePage(document))
         return null;
-      const text = stackText(document) || recsProfileText(document);
-      return text ? { ...cardIdentity(text), text: text.slice(0, 4000) } : null;
+      const text =
+        platform.stackText(document) || platform.recsProfileText(document);
+      return text
+        ? { ...platform.cardIdentity(text), text: text.slice(0, 4000) }
+        : null;
     });
     onMessage(
       Message.FILL_IMPRESSION,
@@ -165,7 +165,7 @@ export default defineContentScript({
         sender.id === chrome.runtime.id &&
         typeof text === "string" &&
         text.length <= 500 &&
-        fillImpression(document, text),
+        platform.fillImpression(document, text),
     );
 
     // Autopilot's chat round: when the user has left Tinder alone a while,
@@ -189,7 +189,7 @@ export default defineContentScript({
           storage.getActivity(),
           storage.getOutbox(),
         ]);
-      if (automation.paused || composerValue(document)) return;
+      if (automation.paused || platform.composerValue(document)) return;
       const next = nextAutoChat(
         conversations,
         settings,
@@ -201,7 +201,7 @@ export default defineContentScript({
       const back = location.pathname;
       const path = `/app/messages/${next.matchId}`;
       if (back === path || !(await goTo(path))) return;
-      await waitFor(() => composerValue(document) !== null, 3000);
+      await waitFor(() => platform.composerValue(document) !== null, 3000);
       await syncOpenThread(document, location.href);
       await sendTick(document);
       // The first tick opens the panel's cancel window; send once it's over.
@@ -220,7 +220,7 @@ export default defineContentScript({
 
     // Sync the open thread, then send (panel Send / autopilot) on fresh state.
     every(1500, "sync", async () => {
-      if (!isConversationPage(location.href)) return;
+      if (!platform.isConversationPage(location.href)) return;
       await syncOpenThread(document, location.href);
       await sendTick(document);
     });
@@ -238,8 +238,8 @@ export default defineContentScript({
 
     // Onboarding import: the user's own profile page → goal + preferences (read-only).
     every(2000, "profile import", async () => {
-      if (!isOwnProfilePage(location.href)) return;
-      const parsed = parseProfileText(
+      if (!platform.isOwnProfilePage(location.href)) return;
+      const parsed = platform.parseProfileText(
         document.querySelector("main")?.innerText ?? "",
       );
       const saved = await storage.getProfile();
@@ -272,14 +272,15 @@ export default defineContentScript({
     // synthetic (untrusted) events, so they never count.
     let opened = { text: "", at: 0 };
     every(800, "card watch", async () => {
-      if (isCardOpen(document)) opened = { text: cardText(), at: Date.now() };
+      if (platform.isCardOpen(document))
+        opened = { text: cardText(), at: Date.now() };
     });
     const learn = (signal: Signal) => {
-      if (!isRecsPage(location.href)) return;
+      if (!platform.isRecsPage(location.href)) return;
       // An opened card shows its lifestyle and interests; a closed one rarely
       // does, so use the card they opened a moment ago when there is one.
       const text =
-        !isCardOpen(document) && Date.now() - opened.at < 60_000
+        !platform.isCardOpen(document) && Date.now() - opened.at < 60_000
           ? opened.text
           : cardText();
       opened = { text: "", at: 0 };
@@ -343,10 +344,10 @@ export default defineContentScript({
     // Watchdog: (re)starts the swipe engine whenever auto-swipe is on, on recs.
     every(4000, "auto-swipe", async () => {
       if (
-        isSwipePage(document) &&
+        platform.isSwipePage(document) &&
         (await storage.getSettings()).actions.swipe === "auto"
       ) {
-        void startAutoSwipe();
+        void startAutoSwipe(platform);
       }
     });
   },

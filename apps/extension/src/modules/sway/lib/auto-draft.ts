@@ -2,14 +2,8 @@ import { draftFor, generateInsight } from "./ai";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
 import { autoTriedBefore, outboxOp } from "./outbox";
+import { activePlatform } from "./platforms";
 import { storage } from "./storage";
-import {
-  composerValue,
-  currentMatchName,
-  extractThread,
-  sendIntoComposer,
-  tinderMatchId,
-} from "./tinder";
 
 import type {
   Actions,
@@ -20,6 +14,9 @@ import type {
   Outbox,
   Settings,
 } from "./storage";
+
+/** The site of the page this runs on (the default one off-site). */
+const site = () => activePlatform(location.href);
 
 const category = (c: Conversation) => c.triage?.category;
 
@@ -225,9 +222,9 @@ export const sendTick = async (doc: Document) => {
 };
 
 const sendOnce = async (doc: Document) => {
-  const matchId = tinderMatchId(location.href);
+  const matchId = site().matchId(location.href);
 
-  if (!matchId || composerValue(doc) !== "") {
+  if (!matchId || site().composerValue(doc) !== "") {
     return; // no composer, or the user is typing — never overwrite them
   }
 
@@ -248,7 +245,8 @@ const sendOnce = async (doc: Document) => {
     outbox?.matchId === matchId &&
     !outbox.failed &&
     Date.now() - outbox.at < OUTBOX_TTL &&
-    extractThread(doc)
+    site()
+      .extractThread(doc)
       .slice(-3)
       .some((m) => m.role === "me" && m.content === outbox.text)
   ) {
@@ -289,7 +287,7 @@ const sendOnce = async (doc: Document) => {
     auto &&
     !c.flags?.length &&
     !sentRecently(activity, c.name) &&
-    c.name === currentMatchName(doc)
+    c.name === site().currentMatchName(doc)
       ? auto
       : null;
   if (!asked && holdDropped(openHold, matchId, autoNow, TAB))
@@ -308,7 +306,7 @@ const sendOnce = async (doc: Document) => {
     c.flags?.length ||
     sentRecently(activity, c.name) ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
-    c.name !== currentMatchName(doc)
+    c.name !== site().currentMatchName(doc)
   ) {
     return;
   }
@@ -332,9 +330,9 @@ const sendOnce = async (doc: Document) => {
       return;
     }
     if (
-      tinderMatchId(location.href) !== matchId ||
-      c.name !== currentMatchName(doc) ||
-      composerValue(doc) !== ""
+      site().matchId(location.href) !== matchId ||
+      c.name !== site().currentMatchName(doc) ||
+      site().composerValue(doc) !== ""
     ) {
       await putIfOurs(outbox); // nothing typed: a later tick tries
       return;
@@ -410,9 +408,9 @@ const sendOnce = async (doc: Document) => {
       (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
       now.flags?.length ||
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
-      tinderMatchId(location.href) !== matchId ||
-      c.name !== currentMatchName(doc) ||
-      composerValue(doc) !== ""
+      site().matchId(location.href) !== matchId ||
+      c.name !== site().currentMatchName(doc) ||
+      site().composerValue(doc) !== ""
     ) {
       await release();
       await closeHold(); // a later try opens a new window
@@ -423,7 +421,7 @@ const sendOnce = async (doc: Document) => {
   // Autopilot: the button can take a moment to enable; never click it
   // once the tab went to the background or the user cancelled (the user's
   // own Send still goes).
-  const result = await sendIntoComposer(
+  const result = await site().sendIntoComposer(
     doc,
     text,
     asked ? undefined : () => !doc.hidden && !holdChanged,
@@ -545,7 +543,7 @@ export const safeToAutoSend = (text: string) =>
 export const followOpening = async (doc: Document) => {
   const opening = await storage.getOpening();
   if (!opening || Date.now() - opening.at >= 30_000) return;
-  if (tinderMatchId(location.href) === opening.matchId) {
+  if (site().matchId(location.href) === opening.matchId) {
     await storage.setOpening(null); // landed: done
     return;
   }

@@ -1,13 +1,12 @@
 import { withTriage } from "./analyze";
+import { activePlatform } from "./platforms";
 import { storage } from "./storage";
-import {
-  currentMatchName,
-  extractThread,
-  readMatchList,
-  tinderMatchId,
-} from "./tinder";
 
+import type { ListEntry } from "./platforms";
 import type { Conversation } from "./storage";
+
+/** The site of the page this runs on (the default one off-site). */
+const site = () => activePlatform(location.href);
 
 /**
  * Syncs the open tinder thread into local storage: merges new messages,
@@ -15,8 +14,8 @@ import type { Conversation } from "./storage";
  * stale. Returns how many messages were new.
  */
 export const syncOpenThread = async (doc: Document, url: string) => {
-  const matchId = tinderMatchId(url);
-  const name = currentMatchName(doc);
+  const matchId = site().matchId(url);
+  const name = site().currentMatchName(doc);
 
   if (!matchId || !name) {
     return null;
@@ -32,8 +31,9 @@ export const syncOpenThread = async (doc: Document, url: string) => {
     return null;
   }
 
-  const visible = extractThread(doc);
-  const preview = mergeThread(existing, { matchId, name }, visible);
+  const visible = site().extractThread(doc);
+  const identity = { platform: site().id, matchId, name };
+  const preview = mergeThread(existing, identity, visible);
   const imported = preview.messages.length - (existing?.messages.length ?? 0);
 
   if (
@@ -46,7 +46,7 @@ export const syncOpenThread = async (doc: Document, url: string) => {
 
   // Merge again on a fresh read so concurrent draft/insight writes survive.
   await storage.upsertConversation(matchId, (fresh) =>
-    mergeThread(fresh, { matchId, name }, visible),
+    mergeThread(fresh, identity, visible),
   );
 
   return { matchId, name, imported };
@@ -55,7 +55,7 @@ export const syncOpenThread = async (doc: Document, url: string) => {
 /** Pure merge: appends unseen messages, keeps insight, invalidates stale drafts. */
 export const mergeThread = (
   existing: Conversation | undefined,
-  identity: { matchId: string; name: string },
+  identity: Pick<Conversation, "platform" | "matchId" | "name">,
   visible: Conversation["messages"],
   now = Date.now(),
 ): Conversation => {
@@ -137,7 +137,7 @@ export const mergeMessages = (
  * is opened. Opened threads own their messages; only stubs get previews.
  */
 export const syncMatchList = async (doc: Document, now = Date.now()) => {
-  const entries = readMatchList(doc);
+  const entries = site().readMatchList(doc);
   if (!entries.length) return;
 
   await storage.updateConversations((stored) =>
@@ -148,7 +148,7 @@ export const syncMatchList = async (doc: Document, now = Date.now()) => {
 /** Pure: same array back when nothing changed (no write). */
 export const mergeList = (
   stored: Conversation[],
-  entries: ReturnType<typeof readMatchList>,
+  entries: ListEntry[],
   now = Date.now(),
 ): Conversation[] => {
   const byId = new Map(stored.map((c) => [c.matchId, c]));

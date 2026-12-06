@@ -6,6 +6,7 @@ import { useTranslation } from "@workspace/i18n";
 import { useLocale } from "~/lib/i18n";
 
 import { NAMESPACE, isRtl, toLocale } from "./i18n";
+import { platformFor, platformTabUrls } from "./platforms";
 import { storage } from "./storage";
 import {
   DEFAULT_AUTO_SWIPE,
@@ -131,9 +132,6 @@ export const useLocaleMirror = () => {
   }, [locale, settings.locale]);
 };
 
-const isTinder = (url?: string) =>
-  /^https:\/\/([\w-]+\.)?tinder\.com\//.test(url ?? "");
-
 /**
  * Is a tinder tab open in this browser? Automation runs there; without
  * one SWAY is coaching-only. (Tab URLs are only visible for tinder — the
@@ -145,8 +143,8 @@ export const useTinderOpen = () => {
   useEffect(() => {
     const check = () =>
       void chrome.tabs
-        .query({ url: ["https://tinder.com/*", "https://*.tinder.com/*"] })
-        .then((tabs) => setOpen(tabs.some((tab) => isTinder(tab.url))));
+        .query({ url: platformTabUrls() })
+        .then((tabs) => setOpen(tabs.some((tab) => platformFor(tab.url))));
     check();
     chrome.tabs.onUpdated.addListener(check);
     chrome.tabs.onRemoved.addListener(check);
