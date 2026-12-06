@@ -44,8 +44,8 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
-import { outboxOp } from "~/modules/sway/lib/outbox";
 import { CONSENT_KEY, modeOf, storage } from "~/modules/sway/lib/storage";
+import { deleteAllData } from "~/modules/sway/lib/sync";
 import {
   reportRestriction,
   setPaused,
@@ -315,10 +315,12 @@ export const SettingsScreen = () => {
             <UsageConsent />
             {wipe ? (
               <ConfirmInline
-                text={t("settings.wipeWarn")}
+                text={t(
+                  user ? "settings.wipeWarnCloud" : "settings.wipeWarnLocal",
+                )}
                 confirm={t("settings.wipe")}
                 onCancel={() => setWipe(false)}
-                onConfirm={() => void outboxOp({ kind: "wipe" })}
+                onConfirm={() => void deleteAllData(!!user)}
               />
             ) : (
               <Button
