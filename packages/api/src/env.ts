@@ -16,6 +16,8 @@ export const preset = {
   id: "api",
   server: {
     OPENAI_API_KEY: z.string().optional(), // change it to your provider API key (e.g. ANTHROPIC_API_KEY if you use Anthropic)
+    /** Cloud drafts: an OpenAI Responses model id (see @ai-sdk/openai). */
+    SWAY_DRAFT_MODEL: z.string().min(1).optional().default("gpt-6-luna"),
   },
   extends: [auth, billingWeb, billingMobile, db, email, storage, monitoring],
 } as const satisfies Preset;

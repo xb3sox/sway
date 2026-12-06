@@ -1,3 +1,5 @@
-<svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M400 152C400 96 352 64 288 64C208 64 160 112 160 176C160 260 352 252 352 336C352 400 304 448 224 448C160 448 112 416 112 360" stroke="currentColor" stroke-width="64" stroke-linecap="round"/>
+<svg viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8" y="8" width="112" height="112" rx="30" fill="currentColor"/>
+  <path fill="#FFFFFF" d="M50 30h28c13.25 0 24 10.75 24 24v6c0 13.25-10.75 24-24 24H58l-17.5 13.6c-1.97 1.53-4.8-.2-4.33-2.65L38.9 82.2C31.13 78.25 26 70.2 26 60v-6c0-13.25 10.75-24 24-24z"/>
+  <path stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M50 44l14 14 14-14M64 58v14"/>
 </svg>

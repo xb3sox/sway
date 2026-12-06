@@ -12,13 +12,13 @@
       "outputs": ["build/**"],
       "env": ["VITE_*"]
     },
-    "build:firefox": {
+    "build:edge": {
       "dependsOn": ["^build"],
       "outputs": ["build/**"],
       "env": ["VITE_*"]
     },
     "build": {
-      "dependsOn": ["build:chrome", "build:firefox"]
+      "dependsOn": ["build:chrome", "build:edge"]
     },
     "dev": {
       "persistent": true
