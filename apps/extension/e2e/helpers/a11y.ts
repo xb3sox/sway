@@ -40,10 +40,11 @@ export const ANALYTICS =
   /^https:\/\/[^/]*(posthog\.com|sentry\.io|google-analytics\.com)\//;
 
 /**
- * The default local Ollama probe (first-run AI test): no Ollama runs in CI,
- * so Chrome logs the refused connection. The panel itself reports "not found".
+ * The default local AI probes (first-run AI test): Ollama on 11434, LM Studio
+ * on 1234. Neither runs in CI, so Chrome logs the refused connection. The
+ * panel itself reports "not found".
  */
-const LOCAL_AI_PROBE = /^http:\/\/localhost:11434\//;
+const LOCAL_AI_PROBE = /^http:\/\/localhost:(11434|1234)\//;
 
 /**
  * Collects console errors, page crashes and failed extension requests. Only a
