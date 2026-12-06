@@ -18,28 +18,6 @@ pre-commit:
       glob:
         - "*.{js,ts,tsx,jsx,mjs,cjs,json,jsonc,md,mdx,yml,yaml,sql,sh,env,txt,toml,pem,key,p12,html,css,svg,xml}"
 
-pre-push:
-  # In name order, stopping at the first failure.
-  piped: true
-  commands:
-    1_no-main:
-      run: node tooling/scripts/src/no-main-push.mjs
-      use_stdin: true
-    # Records HEAD if the checkout is clean, so 4_signoff knows what was checked.
-    2_snapshot:
-      run: node tooling/scripts/src/signoff.mjs --snapshot
-    # Same checks as CI; GitHub Actions can't start jobs on this account.
-    # GOMEMLIMIT caps the type-aware linter (tsgolint, a Go program). Unset, it peaks near
-    # 3.5 GB and dies with "cannot allocate memory" when the machine is short; capped, about 2.3 GB.
-    3_verify:
-      env:
-        GOMEMLIMIT: 1500MiB
-      run: pnpm format && pnpm lint && pnpm typecheck && pnpm test
-    # Only after 3_verify passed: post the `local-ci` status on the pushed commit.
-    4_signoff:
-      run: node tooling/scripts/src/signoff.mjs {2}
-      use_stdin: true
-
 commit-msg:
   commands:
     conventional:

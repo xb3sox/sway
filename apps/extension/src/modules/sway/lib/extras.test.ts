@@ -200,6 +200,21 @@ describe("who autopilot messages", () => {
         61_000,
       ),
     ).toBeNull();
+    // A text the user queued or Pause cancelled is theirs, not autopilot's.
+    expect(
+      nextAutoChat(
+        [ongoing],
+        { actions: auto, autoTo: "both" },
+        [],
+        Date.now(),
+        {
+          matchId: ongoing.matchId,
+          text: ongoing.draft?.text ?? "",
+          at: 0,
+          failed: true,
+        },
+      ),
+    ).toBeNull();
     // An unsafe draft stays for the user.
     expect(
       nextAutoChat(

@@ -1,3 +1,5 @@
+import { isSpanish } from "./language";
+
 import type { Conversation, Message } from "./storage";
 
 /**
@@ -14,6 +16,8 @@ export interface Style {
   avgWords: number;
   emojiShare: number;
   arabicShare: number;
+  /** Share of messages written in Spanish. */
+  spanishShare: number;
   /** Share of Latin-script messages that start lowercase. */
   lowercaseShare: number;
   /** Share of messages that ask something. */
@@ -91,6 +95,7 @@ export const learnStyle = (conversations: Conversation[]): Style | null => {
     ),
     emojiShare: share(mine, (m) => EMOJI.test(m)),
     arabicShare: share(mine, (m) => ARABIC.test(m)),
+    spanishShare: share(mine, isSpanish),
     lowercaseShare: share(latin, (m) => /^[a-z]/.test(m)),
     questionShare: share(mine, (m) => /[?؟]/.test(m)),
     laugh: top(laughs, 2, 1)[0],
@@ -143,12 +148,17 @@ export const sparked = (conversations: Conversation[], max = 3): string[] =>
  * Arabic draft into English, and the other way round. */
 export const memoryPrompt = (
   conversations: Conversation[],
-  lang?: "ar" | "en",
+  lang?: "ar" | "en" | "es",
 ): string => {
   const style = learnStyle(conversations);
   const openers = learnOpeners(conversations);
+  // Arabic by script; Spanish and English told apart, so no other-language
+  // example pulls the draft away from the chat's language.
   const sameLanguage = (text: string) =>
-    !lang || ARABIC.test(text) === (lang === "ar");
+    !lang ||
+    (lang === "ar"
+      ? ARABIC.test(text)
+      : !ARABIC.test(text) && isSpanish(text) === (lang === "es"));
   const examples = style?.examples.filter(sameLanguage) ?? [];
   const winners = openers.winners.filter(sameLanguage);
   const sparks = sparked(conversations).filter(sameLanguage);
@@ -183,7 +193,7 @@ export const memoryPrompt = (
           // The chat decides the language; without one, describe the user's.
           lang
             ? ""
-            : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? "in Arabic and English" : "mostly in English"}`
+            : `, writes ${style.arabicShare > 0.6 ? "mostly in Arabic" : style.arabicShare > 0.2 ? `in Arabic and ${style.spanishShare > (1 - style.arabicShare) / 2 ? "Spanish" : "English"}` : style.spanishShare > 0.5 ? "mostly in Spanish" : "mostly in English"}`
         }${habits.length ? `; ${habits.join("; ")}` : ""}. Match it.`
       : "",
     examples.length

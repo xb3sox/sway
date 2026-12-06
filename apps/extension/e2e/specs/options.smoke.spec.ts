@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { test } from "../fixtures/extension";
 import { OptionsPage } from "../pages/options.page";
 
-test("options page renders SWAY's account page", async ({
+test("options page renders YOVLO's account page", async ({
   optionsPage,
   extensionId,
 }) => {

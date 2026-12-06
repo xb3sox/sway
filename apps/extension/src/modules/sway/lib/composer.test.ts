@@ -18,9 +18,16 @@ const chat = () => {
 describe("sendIntoComposer", () => {
   it("never clicks Send once mayClick says no, and takes the text back", async () => {
     const { click, composer } = chat();
-    const result = await sendIntoComposer(document, "hey", () => false);
+    const onClick = vi.fn<() => void>();
+    const result = await sendIntoComposer(
+      document,
+      "hey",
+      () => false,
+      onClick,
+    );
     expect(result).toBe("held");
     expect(click).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
     expect(composer.value).toBe("");
   });
 
@@ -47,9 +54,18 @@ describe("sendIntoComposer", () => {
 
   it("clicks Send when mayClick allows it", async () => {
     const { click } = chat();
+    const order: string[] = [];
+    click.mockImplementation(() => order.push("click"));
     // Nothing lands in this fake thread: the text stays, so "notSent".
-    const result = await sendIntoComposer(document, "hey", () => true);
+    const result = await sendIntoComposer(
+      document,
+      "hey",
+      () => true,
+      () => order.push("onClick"),
+    );
     expect(click).toHaveBeenCalledOnce();
+    // The cancel window closes before the click, never while it lands.
+    expect(order).toEqual(["onClick", "click"]);
     expect(result).toBe("notSent");
   }, 10_000);
 });
