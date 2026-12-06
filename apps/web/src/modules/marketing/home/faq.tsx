@@ -10,6 +10,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { faqQuestions } from "~/modules/marketing/home/content";
 import {
   Section,
   SectionHeader,
@@ -17,25 +18,6 @@ import {
   SectionTitle,
   SectionDescription,
 } from "~/modules/marketing/layout/section";
-
-const questions = [
-  {
-    question: "faq.question.isSwayADatingApp.question",
-    answer: "faq.question.isSwayADatingApp.answer",
-  },
-  {
-    question: "faq.question.willItMessageForMe.question",
-    answer: "faq.question.willItMessageForMe.answer",
-  },
-  {
-    question: "faq.question.whereDoesDataGo.question",
-    answer: "faq.question.whereDoesDataGo.answer",
-  },
-  {
-    question: "faq.question.doesItWorkInArabic.question",
-    answer: "faq.question.doesItWorkInArabic.answer",
-  },
-] as const;
 
 export const Faq = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
@@ -61,13 +43,13 @@ export const Faq = async () => {
       </SectionHeader>
 
       <Accordion multiple className="grow basis-0">
-        {questions.map((question) => (
-          <AccordionItem key={question.question} value={question.question}>
+        {faqQuestions.map((key) => (
+          <AccordionItem key={key} value={key}>
             <AccordionTrigger className="text-base">
-              {t(question.question)}
+              {t(`faq.question.${key}.question`)}
             </AccordionTrigger>
             <AccordionContent className="text-base">
-              {t(question.answer)}
+              {t(`faq.question.${key}.answer`)}
             </AccordionContent>
           </AccordionItem>
         ))}
