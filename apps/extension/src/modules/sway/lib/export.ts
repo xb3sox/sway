@@ -4,8 +4,15 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { CONSENT_KEY, KEYS } from "./storage";
 
+/** App-wide keys written outside KEYS (`~/lib/i18n`, `~/lib/storage`). */
+export const APP_KEYS = ["uiLocale", "theme"] as const;
+
 /** Every chrome.storage key YOVLO writes. AI keys live in `secrets.ts`, never here. */
-export const EXPORT_KEYS: string[] = [...Object.values(KEYS), CONSENT_KEY];
+export const EXPORT_KEYS: string[] = [
+  ...Object.values(KEYS),
+  CONSENT_KEY,
+  ...APP_KEYS,
+];
 
 export interface DataExport {
   app: string;
@@ -49,8 +56,11 @@ export const downloadExport = async () => {
   const link = document.createElement("a");
   link.href = url;
   link.download = `yovlo-data-${new Date(data.exportedAt).toISOString().slice(0, 10)}.json`;
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // Revoked later: an immediate revoke can cancel the download.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

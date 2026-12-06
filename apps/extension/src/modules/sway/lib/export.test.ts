@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EXPORT_KEYS, toExport } from "./export";
+import { APP_KEYS, EXPORT_KEYS, toExport } from "./export";
 import { CONSENT_KEY, KEYS } from "./storage";
 
 const SECRET = "sk-very-secret";
@@ -18,7 +18,7 @@ describe("toExport", () => {
     const out = toExport(raw, 7);
 
     expect(Object.keys(out.data).sort()).toEqual(
-      [...Object.values(KEYS), CONSENT_KEY].sort(),
+      [...Object.values(KEYS), CONSENT_KEY, ...APP_KEYS].sort(),
     );
     expect(out.exportedAt).toBe(7);
     expect(out.data[KEYS.settings]).toEqual({
