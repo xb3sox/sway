@@ -1,7 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
-import { outboxOp } from "./outbox";
+import { autoTriedBefore, outboxOp } from "./outbox";
 import { storage } from "./storage";
 import {
   composerValue,
@@ -123,19 +123,11 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
-/** Autopilot already typed this text in this chat, or the user tapped Send on it. */
-export const autoTriedBefore = (
-  c: Pick<Conversation, "autoTried" | "manual">,
-  text: string,
-) => (c.autoTried?.includes(text) || c.manual?.includes(text)) ?? false;
+export { autoTriedBefore };
+export { withTried, withoutTried } from "./outbox";
 
-/** Remembers an autopilot attempt, newest last, once. */
-export const withTried = (tried: string[] | undefined, text: string) =>
-  tried?.includes(text) ? tried : [...(tried ?? []), text];
-
-/** Undoes withTried when nothing was typed. */
-export const withoutTried = (tried: string[] | undefined, text: string) =>
-  tried?.filter((t) => t !== text);
+/** This tab (page load): names whose Autopilot claim is whose. */
+const TAB = crypto.randomUUID();
 
 /** Autopilot shows each send in the panel this long before typing it. */
 export const AUTO_HOLD_MS = 10_000;
@@ -156,21 +148,31 @@ export const holdPhase = (
   matchId: string,
   text: string,
   now = Date.now(),
+  tab?: string,
 ): "start" | "wait" | "go" => {
   if (hold?.matchId !== matchId || hold.text !== text || !holdLive(hold, now))
     return "start";
+  // Another tab opened this window: it sends (or drops) it, this one waits.
+  if (!ownHold(hold, tab)) return "wait";
   return now - hold.at >= AUTO_HOLD_MS ? "go" : "wait";
 };
 
+/** The window was opened by `tab` (or by a tab before windows had owners). */
+const ownHold = (hold: AutoHold, tab?: string) =>
+  hold.tab === undefined || tab === undefined || hold.tab === tab;
+
 /**
  * This chat's window outlived autopilot wanting its text (Pause, a hidden
- * tab, a setting): it closes, so a later try opens a fresh one.
+ * tab, a setting): it closes, so a later try opens a fresh one. Only its own
+ * tab closes it: another (hidden) tab on this chat, or one that sees the
+ * text already claimed, leaves it be (Pause closes it in the background).
  */
 export const holdDropped = (
   hold: AutoHold | null,
   matchId: string,
   auto: string | null,
-) => hold?.matchId === matchId && hold.text !== auto;
+  tab?: string,
+) => hold?.matchId === matchId && hold.text !== auto && ownHold(hold, tab);
 
 /** Whole seconds left in the window (0: sending now), or null with none open. */
 export const holdLeft = (hold: AutoHold | null, now = Date.now()) =>
@@ -290,7 +292,7 @@ const sendOnce = async (doc: Document) => {
     c.name === currentMatchName(doc)
       ? auto
       : null;
-  if (!asked && holdDropped(openHold, matchId, autoNow))
+  if (!asked && holdDropped(openHold, matchId, autoNow, TAB))
     await storage.setAutoHold(null);
   // Pause everything means no messages. Nothing is written from this
   // snapshot (a Resume and a new Send may already have landed): a Send queued
@@ -344,13 +346,13 @@ const sendOnce = async (doc: Document) => {
       return;
     }
   }
-  // Autopilot: same text, same chat, once ever — marked before typing so a
-  // closed tab can't lose it, released only if nothing gets typed.
-  const release = () =>
-    storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      autoTried: withoutTried(x.autoTried, text),
-    }));
+  // Autopilot: same text, same chat, once ever — claimed before typing in
+  // one step by the background, so of two tabs on this chat only one types.
+  // Marked tried so a closed tab can't lose it; the holder releases it only
+  // if nothing gets typed.
+  const claim = { matchId: c.matchId, text, tab: TAB };
+  const release = (typed = false) =>
+    outboxOp({ kind: "autoRelease", claim, typed });
   // The window this send waited out (autopilot only), closed once it's used.
   let hold: AutoHold | null = null;
   // Cancel (or a newer window) changes the hold: checked again right
@@ -368,10 +370,12 @@ const sendOnce = async (doc: Document) => {
   if (!asked) {
     // Cancel window: the panel shows this text a few seconds first, and its
     // Cancel keeps it as the user's draft. Nothing is typed until it's over.
+    // Only the tab that opened the window sends it (another tab on this
+    // chat waits); the claim below still lets just one tab type it.
     hold = await storage.getAutoHold();
-    const phase = holdPhase(hold, matchId, text);
+    const phase = holdPhase(hold, matchId, text, Date.now(), TAB);
     if (phase === "start") {
-      await storage.setAutoHold({ matchId, text, at: Date.now() });
+      await storage.setAutoHold({ matchId, text, at: Date.now(), tab: TAB });
       return;
     }
     if (phase === "wait") return;
@@ -379,10 +383,12 @@ const sendOnce = async (doc: Document) => {
     unwatch = storage.watchAutoHold((next) => {
       if (next?.at !== ours?.at) holdChanged = true;
     });
-    await storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      autoTried: withTried(x.autoTried, text),
-    }));
+    // Window over: claim it. Lost (another tab is typing it, the user kept
+    // or sent it): not ours, so the window is left to its owner.
+    if (!(await outboxOp({ kind: "autoClaim", claim }))) {
+      unwatch();
+      return;
+    }
     // The write awaited: the user may have paused, changed the permission,
     // switched chats or tabs, started typing, or cancelled meanwhile.
     const [nowSettings, nowAutomation, nowList, nowOutbox, nowHold] =
@@ -429,6 +435,8 @@ const sendOnce = async (doc: Document) => {
     await release(); // nothing was sent: a later tick may try again
     return;
   }
+  // Typed (or maybe): stays tried for good; the claim is let go.
+  if (!asked) await release(true);
   // No draft clear: the next sync sees the sent message and drops it.
   if (result === "sent") {
     await storage.markSent(

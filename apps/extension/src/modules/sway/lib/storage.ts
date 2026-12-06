@@ -471,6 +471,8 @@ export interface AutoHold {
   text: string;
   /** When the window opened. */
   at: number;
+  /** The Tinder tab (page load) that opened it: only it sends or drops it. */
+  tab?: string;
 }
 
 export const storage = {

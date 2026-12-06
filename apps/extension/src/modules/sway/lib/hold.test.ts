@@ -41,6 +41,29 @@ describe("holdPhase", () => {
   });
 });
 
+describe("windows across tabs", () => {
+  const theirs = { ...hold, tab: "one" };
+
+  it("only the tab that opened the window sends it", () => {
+    expect(holdPhase(theirs, "m1", "hey", at + AUTO_HOLD_MS, "one")).toBe("go");
+    expect(holdPhase(theirs, "m1", "hey", at + AUTO_HOLD_MS, "two")).toBe(
+      "wait",
+    );
+    // Its tab closed: once stale, another tab opens a fresh window.
+    expect(holdPhase(theirs, "m1", "hey", at + 5 * 60_000, "two")).toBe(
+      "start",
+    );
+    // A window from before owners: any tab, as before.
+    expect(holdPhase(hold, "m1", "hey", at + AUTO_HOLD_MS, "two")).toBe("go");
+  });
+
+  it("another tab (hidden, or seeing the text claimed) never closes it", () => {
+    expect(holdDropped(theirs, "m1", null, "two")).toBe(false);
+    expect(holdDropped(theirs, "m1", null, "one")).toBe(true);
+    expect(holdDropped(hold, "m1", null, "two")).toBe(true);
+  });
+});
+
 describe("holdDropped", () => {
   it("closes this chat's window once autopilot stops wanting its text", () => {
     // Pause, a hidden tab or a setting: autopilot has no text here now.
