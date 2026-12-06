@@ -104,6 +104,10 @@
     "style": {
       "sub": "Pick a default flavor. Change it per chat anytime."
     },
+    "privacy": {
+      "title": "Help make YOVLO better (optional)",
+      "sub": "Both stay off unless you turn them on. Skip this step to keep them off; change it any time in Settings."
+    },
     "mode": {
       "title": "How much should YOVLO do?",
       "sub": "You can change this any time."
@@ -382,6 +386,8 @@
     "stop": "Pause everything",
     "stopDesc": "Emergency stop: no swipes, no messages.",
     "shield": "Scam shield is always on: flagged chats never get automatic messages.",
+    "help": "Help & report a bug",
+    "helpDesc": "Opens the contact form with the app version and language. No names or chats.",
     "restriction": "Report a Tinder restriction",
     "restrictionDone": "Thank you. It goes out with your usage stats; we will look into it.",
     "restrictionOff": "Not sent: usage stats are off. Turn them on in the App tab to send it.",
@@ -397,6 +403,8 @@
     "language": "Language",
     "privacy": "Privacy & data",
     "privacyDesc": "Everything is stored only in this browser.",
+    "export": "Export my data",
+    "exportDesc": "Downloads everything YOVLO saved on this device as a JSON file. AI keys are never included.",
     "wipe": "Delete all data",
     "wipeWarn": "Deletes everything YOVLO stored. Can't be undone.",
     "test": "Test",

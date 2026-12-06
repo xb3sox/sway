@@ -7,6 +7,10 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
 import {
+  CloudConsent,
+  UsageConsent,
+} from "~/modules/sway/components/panel/consent";
+import {
   Card,
   ModePicker,
   Segmented,
@@ -27,9 +31,16 @@ import { PLATFORM } from "~/modules/sway/lib/i18n";
 import { storage } from "~/modules/sway/lib/storage";
 import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
 
-const STEPS = ["welcome", "connect", "prefs", "style", "mode"] as const;
+const STEPS = [
+  "welcome",
+  "connect",
+  "prefs",
+  "style",
+  "privacy",
+  "mode",
+] as const;
 
-/** First run: 5 short steps, taps only. Every choice can change later in Settings. */
+/** First run: 6 short steps, taps only. Every choice can change later in Settings. */
 export const FirstRun = () => {
   const { t } = useT();
   const [step, setStep] = useState(0);
@@ -74,6 +85,15 @@ export const FirstRun = () => {
           <>
             <Title title={t("style.title")} sub={t("onb.style.sub")} />
             <StylePicker />
+          </>
+        ) : null}
+        {name === "privacy" ? (
+          <>
+            <Title title={t("onb.privacy.title")} sub={t("onb.privacy.sub")} />
+            <UsageConsent />
+            <Card>
+              <CloudConsent />
+            </Card>
           </>
         ) : null}
         {name === "mode" ? (

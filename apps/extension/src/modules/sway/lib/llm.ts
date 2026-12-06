@@ -109,7 +109,28 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
     : [settings.aiProvider];
 
-export const chat = async (input: ChatOptions): Promise<string> => {
+const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
+// "It isn't there": weaker than a cause the user can fix on another provider.
+const ABSENT = new Set<AiErrorCode>(["offline", "unavailable", "setup"]);
+const rank = (code: AiErrorCode) =>
+  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : 2;
+
+export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
+
+/** The message for a failed draft: the specific cause when it has one. */
+export const draftErrorKey = (code?: AiErrorCode): DraftErrorKey =>
+  code && !VAGUE.has(code) ? `ai.err.${code}` : "ai.none";
+
+/** chat()'s text, or "" with why nothing answered (for screens to explain). */
+export interface ChatResult {
+  text: string;
+  error?: AiErrorCode;
+}
+
+export const chat = async (input: ChatOptions): Promise<string> =>
+  (await chatResult(input)).text;
+
+export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
   const options = {
     ...input,
     system: input.system.slice(0, MAX_SYSTEM),
@@ -128,22 +149,26 @@ export const chat = async (input: ChatOptions): Promise<string> => {
       ]
     : chain;
   const request = { ...options, arabic: undefined };
+  let failure: AiErrorCode | undefined;
 
   for (const provider of order) {
     try {
       const text = await callProvider(provider, request, settings);
       if (text.trim()) {
         void storage.setAiOk(true);
-        return text.trim();
+        return { text: text.trim() };
       }
       console.warn(`[sway] ${provider} answered empty`);
     } catch (error) {
-      console.warn(`[sway] ${provider} unavailable:`, errorCode(error), error);
+      const code = errorCode(error);
+      // The most fixable cause wins; on a tie, the provider the user put first.
+      if (!failure || rank(code) > rank(failure)) failure = code;
+      console.warn(`[sway] ${provider} unavailable:`, code, error);
     }
   }
 
   void storage.setAiOk(false);
-  return "";
+  return { text: "", error: failure };
 };
 
 const callProvider = (

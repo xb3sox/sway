@@ -26,6 +26,8 @@ const pathsConfig = {
   marketing: {
     pricing: "/pricing",
     contact: "/contact",
+    welcome: "/welcome",
+    goodbye: "/goodbye",
     waitlist: "/waitlist",
     blog: {
       index: BLOG_PREFIX,
@@ -44,7 +46,6 @@ const pathsConfig = {
   dashboard: {
     user: {
       index: DASHBOARD_PREFIX,
-      ai: `${DASHBOARD_PREFIX}/ai`,
       sway: `${DASHBOARD_PREFIX}/sway`,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,
