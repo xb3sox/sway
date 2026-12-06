@@ -380,6 +380,8 @@
     "stop": "Pause everything",
     "stopDesc": "Emergency stop: no swipes, no messages.",
     "shield": "Scam shield is always on: flagged chats never get automatic messages.",
+    "help": "Help & report a bug",
+    "helpDesc": "Opens the contact form with the app version and language. No names or chats.",
     "restriction": "Report a Tinder restriction",
     "restrictionDone": "Thank you. It goes out with your usage stats; we will look into it.",
     "restrictionOff": "Not sent: usage stats are off. Turn them on in the App tab to send it.",
