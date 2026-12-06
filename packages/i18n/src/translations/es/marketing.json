@@ -1,13 +1,14 @@
 {
   "home": {
     "seo": {
-      "title": "YOVLO — Citas, con mejor rumbo.",
-      "description": "Tu compañero personal de citas con IA. Consejos para tu perfil, inteligencia en las conversaciones y un siguiente paso claro hacia citas reales."
+      "title": "YOVLO: asistente de citas con IA",
+      "description": "Ordena tus chats de Tinder, recibe respuestas con tu estilo y planea citas reales. Local primero y privado por diseño."
     }
   },
   "product": {
-    "title": "Tu vida amorosa, con mejor rumbo",
-    "description": "YOVLO es un compañero personal de citas con IA. Aprende tu estilo, organiza tus matches y lleva las conversaciones hacia citas reales, con tu control en cada paso.",
+    "title": "Del match a una cita real",
+    "description": "YOVLO vive en un panel lateral junto a Tinder en la web. Ordena tus chats, responde con tu estilo y planea citas reales. Tus chats se quedan en tu navegador.",
+    "screenshot": "El panel lateral de YOVLO: Hoy con Copilot y Autopilot, el mejor momento para Boost y First Impression",
     "mobile": {
       "ios": {
         "title": "App para iOS",
@@ -33,8 +34,8 @@
       }
     }
   },
-  "announcement": "Aquí va el anuncio de tu próxima función",
-  "shippedWith": "Incluye herramientas listas para producción",
+  "announcement": "Gratis con tu propia IA",
+  "disclaimer": "YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización.",
   "cta": {
     "question": "¿Listo para empezar?",
     "button": "Empieza gratis",
@@ -54,107 +55,68 @@
     "description": "Actualmente {{feature}} no está disponible. Estamos trabajando en ello y estará disponible pronto."
   },
   "features": {
-    "label": "Características",
-    "title": "Convierte a los visitantes en clientes",
-    "description": "Todo lo que necesitas para crear, desplegar y escalar tus aplicaciones con confianza.",
+    "label": "Por qué YOVLO",
+    "title": "Todo lo que hay entre el match y la cita",
+    "description": "Un panel lateral junto a Tinder en la web, en Chrome o Edge.",
     "feature": {
-      "core": {
-        "title": "Base fundamental",
-        "description": "Autenticación, base de datos y API ya conectadas para que puedas enfocarte en aportar valor a tus clientes."
+      "chats": {
+        "title": "Sabe quién espera tu respuesta",
+        "description": "Cada chat ordenado: tu turno, esperando o listo para pedir una cita. Hoy muestra los pocos chats que te necesitan ahora.",
+        "alt": "La lista de chats ordenada en Tu turno y Esperando, con un borrador listo y una cita confirmada"
       },
-      "ai": {
-        "title": "Capacidades impulsadas por IA",
-        "description": "Funciones inteligentes con recomendaciones y flujos de trabajo automatizados impulsados por IA."
+      "drafts": {
+        "title": "Respuestas con tu estilo",
+        "description": "Tres borradores para cada respuesta, en el idioma del chat. Edítalos, genera otros o marca uno como \"No soy yo\" y los siguientes aprenden.",
+        "alt": "Un chat con tres respuestas sugeridas, un botón Enviar y opciones para pedir una cita"
       },
-      "mobile": {
-        "title": "Experiencia móvil nativa",
-        "description": "Aplicación móvil completamente equipada con sincronización perfecta en todos tus dispositivos."
+      "modes": {
+        "title": "Copilot o Autopilot",
+        "description": "En Copilot tú pulsas Enviar. Autopilot es opcional y solo envía borradores cortos que pasan sus controles, en una pestaña de Tinder abierta. Una sola Pausa lo detiene todo.",
+        "alt": "Hoy con el selector Copilot y Autopilot, el mejor momento para Boost y First Impression"
       },
-      "extension": {
-        "title": "Extensión de navegador",
-        "description": "Mantén a los usuarios comprometidos en su navegador con accesos directos personalizables a tu producto."
-      }
-    }
-  },
-  "testimonials": {
-    "label": "Testimonios",
-    "title": "Los equipos lanzan más rápido con nosotros",
-    "description": "Conoce a fundadores y desarrolladores que personalizaron el starter para lanzar antes y convertir mejor.",
-    "rating": "{{rating}} de {{count}}+ reseñas",
-    "reviews": {
-      "jack": {
-        "name": "Jack",
-        "position": "Desarrollador Full Stack",
-        "body": "El starter liberó a nuestro equipo del trabajo repetitivo. Sustituimos el copy en un fin de semana y nos concentramos en las funciones que los clientes realmente querían."
-      },
-      "jill": {
-        "name": "Jill",
-        "position": "Fundadora de startup",
-        "body": "Lanzamos nuestro MVP en dos semanas. Todo, desde las páginas de marketing hasta la autenticación, estaba listo; solo reescribimos el copy para nuestra audiencia."
-      },
-      "john": {
-        "name": "John",
-        "position": "Desarrollador senior",
-        "body": "La experiencia de desarrollador es incomparable. El stack funciona desde el primer momento y se mantiene lo suficientemente flexible como para adaptarse a la narrativa de nuestro producto."
-      },
-      "sarah": {
-        "name": "Sarah",
-        "position": "Product Manager",
-        "body": "Escalamos del prototipo a miles de usuarios sin complicaciones. La analítica, la facturación y los flujos de marketing estaban listos para personalizar."
-      },
-      "mike": {
-        "name": "Mike",
-        "position": "Líder de ingeniería",
-        "body": "La comunidad es excelente. Respuestas rápidas, feedback para los lanzamientos y mejoras constantes mantienen a nuestro equipo avanzando."
+      "private": {
+        "title": "Privado, en tu idioma",
+        "description": "Tus chats se quedan en tu navegador. Usa tu propia IA: la IA integrada del navegador, Ollama o LM Studio, o tu propia clave. En español, inglés y árabe, de derecha a izquierda incluido.",
+        "alt": "El panel de YOVLO en árabe, de derecha a izquierda, en modo oscuro"
       }
     }
   },
   "faq": {
-    "title": "Questions, answered",
-    "items": [
-      {
-        "question": "Is YOVLO a dating app?",
-        "answer": "No. YOVLO is a personal AI companion for the dating life you already have. You bring the matches; YOVLO brings the direction."
-      },
-      {
-        "question": "Will it message people for me?",
-        "answer": "Only if you explicitly allow it. The default is ASK: YOVLO prepares every action and you approve. Switch to suggestions-only anytime."
-      },
-      {
-        "question": "Where does my data go?",
-        "answer": "Nowhere by default. Point YOVLO at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
-      },
-      {
-        "question": "Does it work in Arabic?",
-        "answer": "Yes — YOVLO understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
-      }
-    ],
+    "title": "Preguntas y respuestas",
     "label": "FAQ",
-    "description": "How YOVLO works, what it never does, and where your data stays.",
-    "cta": "See pricing",
+    "description": "Cómo funciona YOVLO, lo que nunca hace y dónde se quedan tus datos.",
+    "cta": "Ver precios",
     "question": {
-      "isSwayADatingApp": {
-        "question": "Is YOVLO a dating app?",
-        "answer": "No. YOVLO is a personal AI companion for the dating life you already have. You bring the matches; YOVLO brings the direction."
+      "isYovloADatingApp": {
+        "question": "¿YOVLO es una app de citas?",
+        "answer": "No. YOVLO es un panel lateral que funciona junto a Tinder en la web, en Chrome o Edge. Tus matches siguen en Tinder; YOVLO ordena tus chats, redacta respuestas y te ayuda a planear citas."
       },
       "willItMessageForMe": {
-        "question": "Will it message people for me?",
-        "answer": "Only if you explicitly allow it. The default is ASK: YOVLO prepares every action and you approve. Switch to suggestions-only anytime."
+        "question": "¿Enviará mensajes por mí?",
+        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo."
       },
       "whereDoesDataGo": {
-        "question": "Where does my data go?",
-        "answer": "Nowhere by default. Point YOVLO at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+        "question": "¿Adónde van mis datos?",
+        "answer": "Tus matches, chats y ajustes se quedan en tu navegador, y no necesitas cuenta. Para escribir un borrador, YOVLO envía el chat reciente a la IA que elegiste. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
+      },
+      "whichAi": {
+        "question": "¿Qué IA usa?",
+        "answer": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. Con un plan de pago también puedes usar YOVLO Cloud AI. Sin una IA configurada, YOVLO no escribe borradores."
       },
       "doesItWorkInArabic": {
-        "question": "Does it work in Arabic?",
-        "answer": "Yes — YOVLO understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+        "question": "¿Funciona en árabe?",
+        "answer": "Sí. El panel funciona en español, inglés y árabe, con escritura de derecha a izquierda, y cada borrador sigue el idioma de su chat."
+      },
+      "isItAllowedOnTinder": {
+        "question": "¿YOVLO es parte de Tinder?",
+        "answer": "No. YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización, por eso nada se envía automáticamente hasta que lo actives, y la Pausa siempre está a un toque."
       }
     }
   },
   "contact": {
     "label": "Contacto",
     "title": "Ponte en contacto con nosotros hoy para soporte",
-    "cta": "Hablar con ventas",
+    "cta": "Contáctanos",
     "description": "Contáctanos para recibir ayuda o compartir comentarios",
     "form": {
       "name": {
