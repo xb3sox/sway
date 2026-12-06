@@ -395,6 +395,8 @@
     "language": "Language",
     "privacy": "Privacy & data",
     "privacyDesc": "Everything is stored only in this browser.",
+    "export": "Export my data",
+    "exportDesc": "Downloads everything YOVLO saved on this device as a JSON file. AI keys are never included.",
     "wipe": "Delete all data",
     "wipeWarn": "Deletes everything YOVLO stored. Can't be undone.",
     "test": "Test",
