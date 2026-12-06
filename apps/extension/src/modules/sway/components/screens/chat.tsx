@@ -48,7 +48,7 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
-import { draftErrorKey, lastAiError } from "~/modules/sway/lib/llm";
+import { draftErrorKey } from "~/modules/sway/lib/llm";
 import { outboxOp } from "~/modules/sway/lib/outbox";
 import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
 import {
@@ -401,7 +401,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           result.kind,
           result.options,
         );
-      else setFailed(draftErrorKey(lastAiError()));
+      else setFailed(draftErrorKey(result.error));
     } finally {
       setBusy(false);
     }
@@ -731,7 +731,7 @@ const TakeItFurther = ({
           result.kind,
           result.options,
         );
-      else setFailed(draftErrorKey(lastAiError()));
+      else setFailed(draftErrorKey(result.error));
     } finally {
       setBusy(null);
     }

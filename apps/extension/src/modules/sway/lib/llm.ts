@@ -109,11 +109,6 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
     : [settings.aiProvider];
 
-/** Why the last chat() got nothing, so screens can say more than "no AI". */
-let lastError: AiErrorCode | undefined;
-
-export const lastAiError = () => lastError;
-
 const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
@@ -122,7 +117,16 @@ export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 export const draftErrorKey = (code?: AiErrorCode): DraftErrorKey =>
   code && !VAGUE.has(code) ? `ai.err.${code}` : "ai.none";
 
-export const chat = async (input: ChatOptions): Promise<string> => {
+/** chat()'s text, or "" with why nothing answered (for screens to explain). */
+export interface ChatResult {
+  text: string;
+  error?: AiErrorCode;
+}
+
+export const chat = async (input: ChatOptions): Promise<string> =>
+  (await chatResult(input)).text;
+
+export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
   const options = {
     ...input,
     system: input.system.slice(0, MAX_SYSTEM),
@@ -148,8 +152,7 @@ export const chat = async (input: ChatOptions): Promise<string> => {
       const text = await callProvider(provider, request, settings);
       if (text.trim()) {
         void storage.setAiOk(true);
-        lastError = undefined;
-        return text.trim();
+        return { text: text.trim() };
       }
       console.warn(`[sway] ${provider} answered empty`);
     } catch (error) {
@@ -161,8 +164,7 @@ export const chat = async (input: ChatOptions): Promise<string> => {
   }
 
   void storage.setAiOk(false);
-  lastError = failure;
-  return "";
+  return { text: "", error: failure };
 };
 
 const callProvider = (

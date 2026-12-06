@@ -22,7 +22,7 @@ vi.mock("./storage", () => ({
   },
 }));
 
-const { chat, draftErrorKey, lastAiError } = await import("./llm");
+const { chatResult, draftErrorKey } = await import("./llm");
 
 const CODES: AiErrorCode[] = [
   "key",
@@ -48,23 +48,24 @@ describe("draft errors", () => {
 
   it.each(CODES)("a %s failure shows ai.err.%s", async (code) => {
     send.mockRejectedValue(aiError(code));
-    expect(await chat(input)).toBe("");
-    expect(lastAiError()).toBe(code);
-    expect(draftErrorKey(lastAiError())).toBe(`ai.err.${code}`);
+    const result = await chatResult(input);
+    expect(result).toEqual({ text: "", error: code });
+    expect(draftErrorKey(result.error)).toBe(`ai.err.${code}`);
   });
 
   it("falls back to ai.none when the cause is unknown", async () => {
     send.mockRejectedValue(new Error("boom"));
-    await chat(input);
-    expect(draftErrorKey(lastAiError())).toBe("ai.none");
+    expect(draftErrorKey((await chatResult(input)).error)).toBe("ai.none");
     expect(draftErrorKey(undefined)).toBe("ai.none");
   });
 
-  it("clears the error once a provider answers", async () => {
-    send.mockRejectedValueOnce(aiError("rate"));
-    await chat(input);
-    send.mockResolvedValueOnce("hi");
-    expect(await chat(input)).toBe("hi");
-    expect(lastAiError()).toBeUndefined();
+  it("keeps each call's reason when calls overlap", async () => {
+    send.mockRejectedValueOnce(aiError("rate")).mockResolvedValueOnce("hi");
+    const [failed, ok] = await Promise.all([
+      chatResult(input),
+      chatResult(input),
+    ]);
+    expect(failed.error).toBe("rate");
+    expect(ok).toEqual({ text: "hi" });
   });
 });

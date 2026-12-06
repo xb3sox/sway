@@ -15,7 +15,7 @@ import {
 } from "~/modules/sway/components/panel/kit";
 import { draftFor } from "~/modules/sway/lib/ai";
 import { useConversations, useT } from "~/modules/sway/lib/hooks";
-import { draftErrorKey, lastAiError } from "~/modules/sway/lib/llm";
+import { draftErrorKey } from "~/modules/sway/lib/llm";
 import { storage } from "~/modules/sway/lib/storage";
 
 import { sendNow } from "./chat";
@@ -71,7 +71,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
       if (result.text) {
         setText(result.text);
         setWritten(result.text);
-      } else setFailed(draftErrorKey(lastAiError()));
+      } else setFailed(draftErrorKey(result.error));
     } finally {
       setBusy(false);
     }
