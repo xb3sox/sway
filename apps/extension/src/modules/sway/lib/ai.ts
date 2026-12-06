@@ -10,6 +10,7 @@ import {
   authHeaders,
   chainOf,
   chat,
+  chatResult,
   listModels,
   loadCloudAllowed,
   postJson,
@@ -19,7 +20,7 @@ import { flavorOf, storage } from "./storage";
 
 import type { AskWay } from "./ask";
 import type { ChatLanguage, Dialect } from "./language";
-import type { PresetId } from "./providers";
+import type { AiErrorCode, PresetId } from "./providers";
 import type { Conversation, Flavor, Insight, Settings } from "./storage";
 
 export { chat } from "./llm";
@@ -502,7 +503,13 @@ export const draftFor = async (
   many = false,
   /** A flavor for this draft only, instead of the user's default. */
   flavor?: Flavor,
-): Promise<{ text: string; kind?: AskWay; options?: string[] }> => {
+): Promise<{
+  text: string;
+  kind?: AskWay;
+  options?: string[];
+  /** Why no AI answered (unset when none was connected, or one answered but its draft was dropped). */
+  error?: AiErrorCode;
+}> => {
   let c = thread;
   // Opt-in: an opener may mention what their photo shows (described once, cached).
   if (
@@ -557,8 +564,9 @@ export const draftFor = async (
     momentOf(c),
   ].join(" ");
 
-  const request = async (count: 1 | 3) =>
-    chat({
+  let error: AiErrorCode | undefined;
+  const request = async (count: 1 | 3) => {
+    const result = await chatResult({
       system: await voiceSystem(
         `${facts}\n${
           count === 3
@@ -600,6 +608,9 @@ export const draftFor = async (
       arabic: language.lang === "ar",
       json: count === 3,
     });
+    error = result.text ? undefined : result.code;
+    return result.text;
+  };
   const ask = async () => cleanLine(await request(1));
   // Off-app or risky words, except the one app the user chose to ask for.
   const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
@@ -643,6 +654,7 @@ export const draftFor = async (
         ? undefined
         : (contact ?? (proposeDate ? "date" : undefined)),
     options: options.length > 1 ? options : undefined,
+    error: text ? undefined : error,
   };
 };
 

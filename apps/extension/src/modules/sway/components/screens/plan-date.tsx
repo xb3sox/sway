@@ -15,9 +15,12 @@ import {
 } from "~/modules/sway/components/panel/kit";
 import { draftFor } from "~/modules/sway/lib/ai";
 import { useConversations, useT } from "~/modules/sway/lib/hooks";
+import { aiErrorKey } from "~/modules/sway/lib/llm";
 import { storage } from "~/modules/sway/lib/storage";
 
 import { sendNow } from "./chat";
+
+import type { AiErrorCode } from "~/modules/sway/lib/providers";
 
 const KINDS = [
   ["coffee", Icons.Coffee],
@@ -53,7 +56,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
   /** The invitation as SWAY wrote it, to tell a sent-as-is from an edited one. */
   const [written, setWritten] = useState("");
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ code?: AiErrorCode } | null>(null);
 
   if (!c) return <ScreenHeader title="" />;
   const dayLabel = week.find(([d]) => d === day)?.[1] ?? day;
@@ -61,14 +64,14 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
 
   const write = async () => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const plan = `${kind}${place ? ` at ${place}` : ""}, ${dayLabel} at ${time}`;
       const result = await draftFor(c, "date", plan);
       if (result.text) {
         setText(result.text);
         setWritten(result.text);
-      } else setFailed(true);
+      } else setFailed({ code: result.error });
     } finally {
       setBusy(false);
     }
@@ -182,7 +185,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
         </Button>
       )}
       {failed ? (
-        <p className="text-destructive text-xs">{t("ai.none")}</p>
+        <p className="text-destructive text-xs">{t(aiErrorKey(failed.code))}</p>
       ) : null}
     </div>
   );

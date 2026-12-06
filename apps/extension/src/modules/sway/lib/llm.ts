@@ -109,7 +109,35 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
     : [settings.aiProvider];
 
-export const chat = async (input: ChatOptions): Promise<string> => {
+/** A draft, or why none came (see `failureOf`). */
+export interface ChatResult {
+  text: string;
+  /** Unset when there was nothing to try (no AI connected). */
+  code?: AiErrorCode;
+}
+
+/** "It isn't there": from an auto fallback (Ollama, built-in) it says less than any other failure. */
+const ABSENT: ReadonlySet<AiErrorCode> = new Set<AiErrorCode>([
+  "offline",
+  "unavailable",
+  "setup",
+]);
+
+/**
+ * The failure to show: the first one with a fix the user can act on
+ * (a rejected key, a needed download), else the first one.
+ */
+export const failureOf = (codes: AiErrorCode[]): AiErrorCode | undefined =>
+  codes.find((c) => !ABSENT.has(c)) ?? codes[0];
+
+/** The message for a failed draft: its specific `ai.err.*`, else "no AI connected". */
+export const aiErrorKey = (code?: AiErrorCode) =>
+  code ? (`ai.err.${code}` as const) : ("ai.none" as const);
+
+export const chat = async (input: ChatOptions): Promise<string> =>
+  (await chatResult(input)).text;
+
+export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
   const options = {
     ...input,
     system: input.system.slice(0, MAX_SYSTEM),
@@ -128,22 +156,25 @@ export const chat = async (input: ChatOptions): Promise<string> => {
       ]
     : chain;
   const request = { ...options, arabic: undefined };
+  const codes: AiErrorCode[] = [];
 
   for (const provider of order) {
     try {
       const text = await callProvider(provider, request, settings);
       if (text.trim()) {
         void storage.setAiOk(true);
-        return text.trim();
+        return { text: text.trim() };
       }
       console.warn(`[sway] ${provider} answered empty`);
+      codes.push("empty");
     } catch (error) {
       console.warn(`[sway] ${provider} unavailable:`, errorCode(error), error);
+      codes.push(errorCode(error));
     }
   }
 
   void storage.setAiOk(false);
-  return "";
+  return { text: "", code: failureOf(codes) };
 };
 
 const callProvider = (
