@@ -25,7 +25,7 @@ export const expectNoA11yViolations = async (page: Page, screen: string) => {
 const isExtension = (url: string) => url.startsWith("chrome-extension://");
 
 /** Third-party analytics/monitoring hosts: a test build's key may be rejected. */
-const ANALYTICS =
+export const ANALYTICS =
   /^https:\/\/[^/]*(posthog\.com|sentry\.io|google-analytics\.com)\//;
 
 /**
