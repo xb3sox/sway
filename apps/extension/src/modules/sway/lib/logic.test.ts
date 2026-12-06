@@ -14,7 +14,7 @@ import {
   withTried,
 } from "./auto-draft";
 import { decideSwipe, sameCard, swipeAllowed, swipedToday } from "./engine";
-import { chatsOf, datesOf, insightsOf, matchesOf } from "./journey";
+import { chatsOf, datesOf, insightsOf, matchesOf, whenOf } from "./journey";
 import {
   dateReadiness,
   dateReady,
@@ -639,6 +639,33 @@ describe("journey", () => {
     const dates = datesOf([soon, gone, talk], NOW);
     expect(dates.upcoming.map((c) => c.matchId)).toEqual(["s"]);
     expect(dates.past.map((c) => c.matchId)).toEqual(["g"]);
+  });
+
+  it("a date without a readable day is upcoming, last, never past", () => {
+    const later = convo([them("x")], {
+      matchId: "l",
+      date: { stage: "proposed", at: 0, when: daysAgo(-5) },
+    });
+    const text = convo([them("x")], {
+      matchId: "x",
+      date: { stage: "proposed", at: 0, when: "Sat 7 pm" },
+    });
+    const none = convo([them("x")], {
+      matchId: "o",
+      date: { stage: "proposed", at: 1 },
+    });
+    const soon = convo([them("x")], {
+      matchId: "s",
+      date: { stage: "confirmed", at: 0, when: daysAgo(-2) },
+    });
+
+    const dates = datesOf([text, later, none, soon], NOW);
+
+    expect(dates.upcoming.map((c) => c.matchId)).toEqual(["s", "l", "x", "o"]);
+    expect(dates.past).toEqual([]);
+    expect(whenOf("Sat 7 pm")).toBeNull();
+    expect(whenOf(undefined)).toBeNull();
+    expect(whenOf(daysAgo(0))).toBe(NOW);
   });
 
   it("insights are real counts from the last 7 days", () => {

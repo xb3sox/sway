@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "audit:deps": "pnpm audit --prod --audit-level high",
     "build": "pnpm with-env turbo build",
     "clean": "turbo clean && git clean -xdf .turbo .cache node_modules",
     "dev": "pnpm with-env turbo dev",

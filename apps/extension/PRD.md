@@ -1,6 +1,6 @@
 # YOVLO: PRD
 
-One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, Arabic and English (Spanish strings exist but are not offered yet). Code and packages still say SWAY.
+One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English, Arabic and Spanish (drafts follow each chat's language). Code and packages still say SWAY.
 
 **For:** Tinder users on desktop Chrome/Edge who want dates without hours of chatting.
 
@@ -11,6 +11,7 @@ One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side pa
 - **North star**: confirmed dates per active tester per week.
 - **Guardrails**: drafts sent as-is, "Not like me" rate, Pause and Autopilot-off rate, Tinder restriction reports.
 - Baselines come from the first tester cohort; targets are set after it.
+- Events and the weekly per-tester query: [METRICS.md](METRICS.md).
 
 ## Product
 
@@ -23,9 +24,9 @@ Panel: Today · Matches · Chats · Dates · Insights, plus Settings (goal, me, 
 5. **Draft guard**: drafts that sound like AI, comment on looks, invent photos, push off-app (except the contact you chose to ask for) or use the wrong language are retried once, then dropped.
 6. **Memory** (local): your style, openers that got replies, per-match interests, date ideas and red flags, and coach notes.
 7. **Needs you**: Today lists up to 3 chats by next move: confirm a date, send a ready reply, ask out, reply, revive.
-8. **Dates**: warm chats get an ask-out draft. The ask can be a date, your number, Snapchat or Instagram (your own handles). Plan a date writes the invitation. A yes surfaces **Confirm date**; confirmed dates count in Insights.
+8. **Dates**: warm chats get an ask-out draft. The ask can be a date, your number, Snapchat or Instagram (your own handles). Plan a date writes the invitation. A yes surfaces **Confirm date**; confirmed dates count in Insights. A date whose day is missing or unreadable shows "Day not set" with **Set day**, listed last.
 9. **Safety**: flags their messages for phone numbers, off-app pushes (WhatsApp, Telegram, Snapchat, Instagram), money, crypto, investment, pressure and links, in English and Arabic. Flagged chats sort first, get no auto-sends, and can be marked safe.
-10. **Sending**: your Send taps go through an outbox to the Tinder tab; Autopilot sends ready drafts directly in the open chat. One send per chat per 10 minutes; logged once Tinder shows it (an unconfirmed Autopilot send is logged too and starts the cooldown; Autopilot never types the same text twice in a chat). The tab glows while YOVLO acts. Auto-sends must be short (≤300 characters) and pass a best-effort filter for links, contacts and prompt text; anything else stays a draft. Off-app asks (number, Snapchat, Instagram) are always your tap. A tapped Send not confirmed within 60 seconds is never retried: if it was submitted it shows "may have sent, check Tinder" (no Try again), otherwise "not sent" with Try again. Pause should cancel queued Sends (see Known gaps).
+10. **Sending**: your Send taps go through an outbox to the Tinder tab; Autopilot sends ready drafts directly in the open chat. One send per chat per 10 minutes; logged once Tinder shows it (an unconfirmed Autopilot send is logged too and starts the cooldown; Autopilot never types the same text twice in a chat). The tab glows while YOVLO acts. Auto-sends must be short (≤300 characters) and pass a best-effort filter for links, contacts and prompt text; anything else stays a draft. Off-app asks (number, Snapchat, Instagram) are always your tap. A tapped Send not confirmed within 60 seconds is never retried: if it was submitted it shows "may have sent, check Tinder" (no Try again), otherwise "not sent" with Try again. Pause cancels a queued Send at once ("not sent"), so Resume never sends it.
 11. **Auto-swipe** (Swipe = Auto): likes cards that fit, passes deal-breakers, scam bios and your learned taste. Human-paced, daily cap 25, 50 or 100, optional free Super Likes on top fits. Visits Explore categories when the stack runs out. Stops when Tinder's like limit hits and resumes after. Taste learns from the profile text of your own swipes (never photos, never auto-swipes) plus interests from long chats and confirmed dates, causes no pass before 30 of your swipes, and Settings shows your top traits so you can forget them.
 12. **Insights**: last 7 days of the activity log (swiped, sent, dates confirmed), plus openers answered, what works and your style from stored chats. No estimates. Today shows a Boost timing tip.
 13. **Your data**: Settings shows what YOVLO stores; **Delete all data** wipes everything on this device. The synced copy is deleted separately (best effort).
@@ -45,8 +46,6 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 
 ## Known gaps
 
-- Auto-sends have no undo or cancel window (#38).
-- Pause may not cancel a queued Send: resuming within 60 seconds can still send it (#36).
 - The privacy policy is not yet updated for Cloud and Sync.
 
 ## Decision (2026-11-22)
