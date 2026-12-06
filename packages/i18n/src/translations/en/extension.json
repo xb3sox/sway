@@ -296,7 +296,12 @@
     },
     "options": "Pick one, edit it, send",
     "retry": "Try again",
-    "autoBadge": "Autopilot handles this chat"
+    "autoBadge": "Autopilot handles this chat",
+    "autoHold": {
+      "label": "Autopilot is about to send a message",
+      "title": "Autopilot sends to {{name}} in {{seconds}}s",
+      "cancel": "Cancel, keep as draft"
+    }
   },
   "memory": {
     "none": "YOVLO hasn't read {{name}} yet.",

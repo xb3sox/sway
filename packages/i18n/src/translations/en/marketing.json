@@ -1,13 +1,14 @@
 {
   "home": {
     "seo": {
-      "title": "YOVLO — Dating, with better direction.",
-      "description": "Your personal AI dating companion. Profile coaching, conversation intelligence, and a clear next step toward real dates."
+      "title": "YOVLO: AI dating assistant",
+      "description": "Sort your Tinder chats, get replies in your voice, and plan real dates. Local-first and private by design."
     }
   },
   "product": {
-    "title": "Your dating life, with better direction",
-    "description": "YOVLO is a personal AI dating companion. It learns your voice, organizes your matches, and moves conversations toward real dates — with your control at every step.",
+    "title": "From match to a real date",
+    "description": "YOVLO sits in a side panel next to Tinder on the web. Sort your chats, reply in your voice, plan real dates. Your chats stay in your browser.",
+    "screenshot": "The YOVLO side panel: Today with Copilot and Autopilot, Boost timing and First Impression",
     "mobile": {
       "ios": {
         "title": "iOS App",
@@ -33,8 +34,8 @@
       }
     }
   },
-  "announcement": "YOVLO — your personal AI dating companion is here",
-  "shippedWith": "Built private by default",
+  "announcement": "Free with your own AI",
+  "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.",
   "cta": {
     "question": "Ready to start?",
     "button": "Start for free",
@@ -56,105 +57,66 @@
   "features": {
     "label": "Why YOVLO",
     "title": "Everything between match and date",
-    "description": "One connected loop: profile, discovery, conversation, dates, learning.",
+    "description": "One side panel next to Tinder on the web, in Chrome or Edge.",
     "feature": {
-      "core": {
-        "title": "Your next best action",
-        "description": "One clear recommendation at a time: what to do, why, and the draft to send. Approve, edit, skip, or snooze."
+      "chats": {
+        "title": "Know who needs a reply",
+        "description": "Every chat sorted: your turn, waiting, or ready to ask out. Today shows the few chats that need you next.",
+        "alt": "The Chats list sorted into Your turn and Waiting, with a ready draft and a confirmed date"
       },
-      "ai": {
-        "title": "Conversation intelligence",
-        "description": "Replies in your own voice, openers that get answers, and a nudge when it's time to ask them out. Arabic, English, or mixed."
+      "drafts": {
+        "title": "Replies in your voice",
+        "description": "Three drafts for each reply, in the language of the chat. Edit, regenerate, or mark one \"Not like me\" and the next ones learn.",
+        "alt": "A chat with three suggested replies, a Send button and ask-out options"
       },
-      "mobile": {
-        "title": "Personal AI memory",
-        "description": "A transparent, editable memory of preferences, boundaries and match details. Export or delete everything anytime."
+      "modes": {
+        "title": "Copilot or Autopilot",
+        "description": "In Copilot you tap Send. Autopilot is opt-in and sends only short drafts that pass its checks, in an open Tinder tab. One Pause stops everything.",
+        "alt": "Today with the Copilot and Autopilot switch, Boost timing and First Impression"
       },
-      "extension": {
-        "title": "Local-first privacy",
-        "description": "Run on on-device models via Ollama so conversations never leave your machine. Cloud is optional, never required."
-      }
-    }
-  },
-  "testimonials": {
-    "label": "Testimonials",
-    "title": "Teams ship faster with us",
-    "description": "Hear from founders and developers who customized the starter to launch sooner and convert better.",
-    "rating": "{{rating}} from {{count}}+ reviews",
-    "reviews": {
-      "jack": {
-        "name": "Jack",
-        "position": "Software Engineer",
-        "body": "The starter freed our team from boilerplate work. We swapped in our copy over a weekend and focused on features customers actually wanted."
-      },
-      "jill": {
-        "name": "Jill",
-        "position": "Startup Founder",
-        "body": "We launched our MVP in two weeks. Everything from marketing pages to auth was ready—we just rewrote the copy for our audience."
-      },
-      "john": {
-        "name": "John",
-        "position": "Senior Developer",
-        "body": "The DX is unmatched. The stack works out of the box and stays flexible enough to shape around our product narrative."
-      },
-      "sarah": {
-        "name": "Sarah",
-        "position": "Product Manager",
-        "body": "We scaled from prototype to thousands of users without drama. Analytics, billing, and marketing flows were ready to customize."
-      },
-      "mike": {
-        "name": "Mike",
-        "position": "Engineering Lead",
-        "body": "The community is stellar. Fast answers, launch feedback, and constant improvements keep our team moving."
+      "private": {
+        "title": "Private, in your language",
+        "description": "Your chats stay in your browser. Use your own AI: built-in browser AI, Ollama or LM Studio, or your own key. In English, Spanish and Arabic, right to left included.",
+        "alt": "The YOVLO panel in Arabic, right to left, in dark mode"
       }
     }
   },
   "faq": {
     "title": "Questions, answered",
-    "items": [
-      {
-        "question": "Is YOVLO a dating app?",
-        "answer": "No. YOVLO is a personal AI companion for the dating life you already have. You bring the matches; YOVLO brings the direction."
-      },
-      {
-        "question": "Will it message people for me?",
-        "answer": "Only if you explicitly allow it. The default is ASK: YOVLO prepares every action and you approve. Switch to suggestions-only anytime."
-      },
-      {
-        "question": "Where does my data go?",
-        "answer": "Nowhere by default. Point YOVLO at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
-      },
-      {
-        "question": "Does it work in Arabic?",
-        "answer": "Yes — YOVLO understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
-      }
-    ],
     "label": "FAQ",
     "description": "How YOVLO works, what it never does, and where your data stays.",
     "cta": "See pricing",
     "question": {
-      "isSwayADatingApp": {
+      "isYovloADatingApp": {
         "question": "Is YOVLO a dating app?",
-        "answer": "No. YOVLO is a personal AI companion for the dating life you already have. You bring the matches; YOVLO brings the direction."
+        "answer": "No. YOVLO is a side panel that works next to Tinder on the web, in Chrome or Edge. Your matches stay on Tinder; YOVLO sorts your chats, drafts replies and helps you plan dates."
       },
       "willItMessageForMe": {
         "question": "Will it message people for me?",
-        "answer": "Only if you explicitly allow it. The default is ASK: YOVLO prepares every action and you approve. Switch to suggestions-only anytime."
+        "answer": "Only if you turn Autopilot on or set an action to Auto. In Copilot, the default, YOVLO drafts and you tap Send. Autopilot takes a second tap to switch on, sends at most one message per chat every 10 minutes, and only in an open Tinder tab. Asking for your number or socials is always your tap. One Pause stops everything."
       },
       "whereDoesDataGo": {
         "question": "Where does my data go?",
-        "answer": "Nowhere by default. Point YOVLO at a local Ollama model and your conversations never leave your machine. Memory is visible and editable, and you can export or delete everything with one click."
+        "answer": "Your matches, chats and settings stay in your browser, and no account is needed. To write a draft, YOVLO sends the recent chat to the AI you chose. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+      },
+      "whichAi": {
+        "question": "Which AI does it use?",
+        "answer": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. On a paid plan you can also use YOVLO Cloud AI. With no AI set up, YOVLO writes no drafts."
       },
       "doesItWorkInArabic": {
         "question": "Does it work in Arabic?",
-        "answer": "Yes — YOVLO understands Arabic, English and mixed-language conversations, and drafts in the language of the conversation."
+        "answer": "Yes. The panel works in English, Arabic and Spanish, right to left included, and each draft follows the language of its chat."
+      },
+      "isItAllowedOnTinder": {
+        "question": "Is YOVLO part of Tinder?",
+        "answer": "No. YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation, so nothing is sent automatically until you turn it on, and Pause is always one tap away."
       }
     }
   },
   "contact": {
     "label": "Contact",
     "title": "Get in touch with us today for support",
-    "cta": "Talk to sales",
+    "cta": "Contact us",
     "description": "Reach us for assistance or feedback",
     "form": {
       "name": {

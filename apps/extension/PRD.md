@@ -46,7 +46,6 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 
 ## Known gaps
 
-- Auto-sends have no undo or cancel window (#38).
 - The privacy policy is not yet updated for Cloud and Sync.
 
 ## Decision (2026-11-22)

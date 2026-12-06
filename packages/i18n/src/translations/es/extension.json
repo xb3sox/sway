@@ -296,7 +296,12 @@
     },
     "options": "Elige una, edítala, envía",
     "retry": "Reintentar",
-    "autoBadge": "El piloto automático lleva este chat"
+    "autoBadge": "El piloto automático lleva este chat",
+    "autoHold": {
+      "label": "El piloto automático está a punto de enviar un mensaje",
+      "title": "El piloto automático envía a {{name}} en {{seconds}} s",
+      "cancel": "Cancelar, dejar como borrador"
+    }
   },
   "memory": {
     "none": "YOVLO aún no ha leído a {{name}}.",

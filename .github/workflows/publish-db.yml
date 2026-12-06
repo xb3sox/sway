@@ -2,6 +2,9 @@ name: CI / Publish db
 
 on:
   workflow_dispatch:
+  # Publish / Web runs this first: the API must never go live ahead of its
+  # schema (e.g. sway_draft_call for cloud draft limits).
+  workflow_call:
 
 jobs:
   db:
