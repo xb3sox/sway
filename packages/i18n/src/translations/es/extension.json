@@ -395,6 +395,8 @@
     "language": "Idioma",
     "privacy": "Privacidad y datos",
     "privacyDesc": "Todo se guarda solo en este navegador.",
+    "export": "Exportar mis datos",
+    "exportDesc": "Descarga todo lo que YOVLO guardó en este dispositivo como archivo JSON. Las claves de IA nunca se incluyen.",
     "wipe": "Borrar todos los datos",
     "wipeWarn": "Borra todo lo que YOVLO guardó. No se puede deshacer.",
     "test": "Probar",
