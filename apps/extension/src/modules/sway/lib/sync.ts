@@ -8,6 +8,7 @@ import { api } from "~/lib/api";
 import { useAccount } from "./account";
 import { useActivity, useConversations, useGoal, useSettings } from "./hooks";
 import { toSnapshot } from "./storage";
+import { syncStatus } from "./sync-status";
 
 /** Wait for changes to settle before uploading. */
 const DEBOUNCE = 5_000;
@@ -31,24 +32,45 @@ export const useCloudSync = () => {
   useEffect(() => {
     if (!enabled) return;
     wasOn.current = true;
-    const timer = setTimeout(() => {
+    const upload = () => {
       queue.current = queue.current.then(() =>
         handle(api.sway.sync.$put)({
           json: toSnapshot(goal, conversations, activity),
-        }).catch((error: unknown) => logger.warn("[sway] sync failed", error)),
+        })
+          .then(syncStatus.ok)
+          .catch((error: unknown) => {
+            syncStatus.fail();
+            logger.warn("[sway] sync failed", error);
+          }),
       );
-    }, DEBOUNCE);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(upload, DEBOUNCE);
+    const stopRetry = syncStatus.onRetry(upload);
+    return () => {
+      clearTimeout(timer);
+      stopRetry();
+    };
   }, [enabled, goal, conversations, activity]);
 
   useEffect(() => {
     if (cloudSync || !user || !wasOn.current) return;
-    wasOn.current = false;
-    // After any upload still in flight, so the copy can't come back.
-    queue.current = queue.current.then(() =>
-      handle(api.sway.sync.$delete)().catch((error: unknown) =>
-        logger.warn("[sway] sync delete failed", error),
-      ),
-    );
+    const remove = () => {
+      wasOn.current = false;
+      // After any upload still in flight, so the copy can't come back.
+      queue.current = queue.current.then(() =>
+        handle(api.sway.sync.$delete)()
+          .then(syncStatus.ok)
+          .catch((error: unknown) => {
+            syncStatus.fail();
+            // The cloud copy is still there: Retry deletes again.
+            wasOn.current = true;
+            logger.warn("[sway] sync delete failed", error);
+          }),
+      );
+    };
+    remove();
+    return syncStatus.onRetry(() => {
+      if (wasOn.current) remove();
+    });
   }, [cloudSync, user]);
 };

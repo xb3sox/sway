@@ -6,6 +6,8 @@ import { handle } from "@workspace/api/utils";
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 
+import { useCloudAi } from "./hooks";
+import { planState } from "./plan-state";
 import { storage } from "./storage";
 
 /**
@@ -22,12 +24,18 @@ export const useAccount = () => {
     enabled: !!user,
   });
 
-  const cloudAi = !!user && cloud.data?.cloudAi === true;
+  const stored = useCloudAi();
+  const { cloudAi, mirror } = planState({
+    signedIn: !!user,
+    fetched: cloud.data?.cloudAi,
+    failed: !!session.error || cloud.isError,
+    stored,
+  });
   const isPending = session.isPending || (!!user && cloud.isPending);
 
   useEffect(() => {
-    if (!isPending) void storage.setCloudAi(cloudAi);
-  }, [isPending, cloudAi]);
+    if (!isPending && mirror !== null) void storage.setCloudAi(mirror);
+  }, [isPending, mirror]);
 
   // Cloud consent belongs to the account that gave it: a different account
   // signing in starts opted out.
