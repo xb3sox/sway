@@ -213,6 +213,8 @@
     "customLine": "Funcionando con tus ajustes por acción.",
     "coaching": "Solo consejos",
     "coachingDesc": "Abre Tinder para que YOVLO pueda actuar.",
+    "loggedOut": "Inicia sesión en Tinder",
+    "loggedOutDesc": "YOVLO podrá actuar cuando inicies sesión.",
     "running": "En marcha",
     "runningOn": "{{mode}} en marcha"
   },

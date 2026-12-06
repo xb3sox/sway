@@ -213,6 +213,8 @@
     "customLine": "يعمل بإعداداتك الخاصة لكل إجراء.",
     "coaching": "نصائح فقط",
     "coachingDesc": "افتح تيندر ليقدر YOVLO يتصرف.",
+    "loggedOut": "سجّل الدخول إلى تيندر",
+    "loggedOutDesc": "يقدر YOVLO يتصرف بعد ما تسجّل الدخول.",
     "running": "يعمل",
     "runningOn": "{{mode}} يعمل"
   },
