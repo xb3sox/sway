@@ -110,6 +110,10 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
     : [settings.aiProvider];
 
 const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
+// "It isn't there": weaker than a cause the user can fix on another provider.
+const ABSENT = new Set<AiErrorCode>(["offline", "unavailable", "setup"]);
+const rank = (code: AiErrorCode) =>
+  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : 2;
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 
@@ -157,8 +161,8 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
       console.warn(`[sway] ${provider} answered empty`);
     } catch (error) {
       const code = errorCode(error);
-      // The first specific cause wins: it's the provider the user put first.
-      if (!failure || VAGUE.has(failure)) failure = code;
+      // The most fixable cause wins; on a tie, the provider the user put first.
+      if (!failure || rank(code) > rank(failure)) failure = code;
       console.warn(`[sway] ${provider} unavailable:`, code, error);
     }
   }

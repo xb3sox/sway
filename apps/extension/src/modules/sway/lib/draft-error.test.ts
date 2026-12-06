@@ -4,6 +4,9 @@ import { aiError } from "./providers";
 
 import type { AiErrorCode } from "./providers";
 
+const settings = vi.hoisted(() => ({
+  current: {} as Record<string, unknown>,
+}));
 const send = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<string>>());
 
 vi.mock("~/lib/messaging", () => ({
@@ -14,8 +17,7 @@ vi.mock("~/lib/api", () => ({ api: {} }));
 vi.mock("~/lib/auth", () => ({ authClient: {} }));
 vi.mock("./storage", () => ({
   storage: {
-    getSettings: () =>
-      Promise.resolve({ aiProvider: "openai", aiOrder: ["openai"] }),
+    getSettings: () => Promise.resolve(settings.current),
     getCloudAi: () => Promise.resolve(false),
     getCloudConsent: () => Promise.resolve(null),
     setAiOk: () => Promise.resolve(),
@@ -44,6 +46,7 @@ describe("draft errors", () => {
   beforeEach(() => {
     vi.stubGlobal("location", { protocol: "http:" });
     send.mockReset();
+    settings.current = { aiProvider: "openai", aiOrder: ["openai"] };
   });
 
   it.each(CODES)("a %s failure shows ai.err.%s", async (code) => {
@@ -67,5 +70,19 @@ describe("draft errors", () => {
     ]);
     expect(failed.error).toBe("rate");
     expect(ok).toEqual({ text: "hi" });
+  });
+
+  it("a missing provider doesn't hide a later one's fix", async () => {
+    // Auto with no keys: Ollama (always "set up") isn't running, the next
+    // provider needs its download. The download is what the user can fix.
+    settings.current = {
+      aiProvider: "auto",
+      aiOrder: ["ollama", "custom"],
+      providers: { custom: { baseUrl: "http://x", key: "k" } },
+    };
+    send
+      .mockRejectedValueOnce(aiError("offline"))
+      .mockRejectedValueOnce(aiError("download"));
+    expect((await chatResult(input)).error).toBe("download");
   });
 });
