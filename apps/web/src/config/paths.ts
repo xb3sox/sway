@@ -46,7 +46,6 @@ const pathsConfig = {
   dashboard: {
     user: {
       index: DASHBOARD_PREFIX,
-      ai: `${DASHBOARD_PREFIX}/ai`,
       sway: `${DASHBOARD_PREFIX}/sway`,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,

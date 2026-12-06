@@ -35,6 +35,7 @@ import { openTinderProfile } from "~/modules/sway/components/panel/shared";
 import { TasteView } from "~/modules/sway/components/panel/taste";
 import { YourData } from "~/modules/sway/components/panel/your-data";
 import { useAccount } from "~/modules/sway/lib/account";
+import { downloadExport } from "~/modules/sway/lib/export";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
 import {
   useAutomation,
@@ -313,6 +314,16 @@ export const SettingsScreen = () => {
             </Card>
             <YourData signedIn={!!user} />
             <UsageConsent />
+            <Card>
+              <SettingRow
+                label={t("settings.export")}
+                desc={t("settings.exportDesc")}
+              >
+                <Button variant="outline" onClick={() => void downloadExport()}>
+                  <Icons.Download /> {t("settings.export")}
+                </Button>
+              </SettingRow>
+            </Card>
             {wipe ? (
               <ConfirmInline
                 text={t("settings.wipeWarn")}
