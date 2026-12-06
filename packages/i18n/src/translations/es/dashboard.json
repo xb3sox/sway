@@ -6,36 +6,45 @@
     },
     "sway": {
       "title": "YOVLO",
-      "description": "Your dating goal, dates and last 7 days, synced from the YOVLO extension.",
+      "description": "Tu objetivo de citas, tus citas y los últimos 7 días, sincronizados desde la extensión YOVLO.",
       "empty": {
-        "title": "Nothing synced yet",
-        "description": "In the YOVLO extension, sign in and turn on Settings → Privacy → Sync to my account. Chats and names never sync."
+        "title": "Aún no hay nada sincronizado",
+        "description": "En la extensión YOVLO, inicia sesión y activa Ajustes → Privacidad → Sincronizar con mi cuenta. Los chats y los nombres nunca se sincronizan."
       },
       "stats": {
         "goal": {
-          "title": "Dates",
-          "description": "Confirmed toward your goal"
+          "title": "Citas",
+          "description": "Confirmadas para tu objetivo"
         },
         "sent": {
-          "title": "Messages",
-          "description": "Sent in the last 7 days"
+          "title": "Mensajes",
+          "description": "Enviados en los últimos 7 días"
         },
         "likes": {
           "title": "Likes",
-          "description": "Swipes right in the last 7 days"
+          "description": "Deslizados a la derecha en los últimos 7 días"
         },
         "dates": {
-          "title": "New dates",
-          "description": "Confirmed in the last 7 days"
+          "title": "Citas nuevas",
+          "description": "Confirmadas en los últimos 7 días"
         }
       },
       "upcoming": {
-        "title": "Upcoming dates",
-        "description": "Planned in YOVLO, soonest first.",
-        "empty": "No upcoming dates planned.",
-        "confirmed": "Confirmed"
+        "title": "Próximas citas",
+        "description": "Planeadas en YOVLO, la más cercana primero.",
+        "empty": "No hay citas próximas planeadas.",
+        "confirmed": "Confirmada"
       },
-      "syncedAt": "Last synced {{date}}"
+      "trend": {
+        "title": "Citas por semana",
+        "description": "Citas confirmadas por semana, últimas {{weeks}} semanas.",
+        "empty": "Aún no hay citas confirmadas en las últimas {{weeks}} semanas.",
+        "week": "{{start}} – {{end}}: {{value}} confirmadas",
+        "latest": "Esta semana: {{value}}",
+        "premium": "Mira tus citas confirmadas semana a semana con YOVLO Premium.",
+        "upgrade": "Mejorar plan"
+      },
+      "syncedAt": "Última sincronización {{date}}"
     }
   },
   "organization": {
