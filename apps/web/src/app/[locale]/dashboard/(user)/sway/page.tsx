@@ -16,7 +16,8 @@ import {
   DashboardHeaderDescription,
   DashboardHeaderTitle,
 } from "~/modules/common/layout/dashboard/header";
-import { summarize } from "~/modules/sway/summary";
+import { summarize, weeklyConfirmed } from "~/modules/sway/summary";
+import { SwayTrend } from "~/modules/sway/trend";
 
 export const generateMetadata = getMetadata({
   title: "dashboard:user.sway.title",
@@ -25,7 +26,10 @@ export const generateMetadata = getMetadata({
 
 export default async function SwayPage() {
   const { t, i18n } = await getTranslation({ ns: ["dashboard", "common"] });
-  const snapshot = await handle(api.sway.sync.$get)();
+  const [snapshot, cloud] = await Promise.all([
+    handle(api.sway.sync.$get)(),
+    handle(api.sway.cloud.$get)(),
+  ]);
   const number = new Intl.NumberFormat(i18n.language);
 
   const header = (
@@ -101,6 +105,11 @@ export default async function SwayPage() {
           </li>
         ))}
       </ul>
+
+      <SwayTrend
+        weeks={weeklyConfirmed(snapshot.dates, now)}
+        isPremium={cloud.cloudAi}
+      />
 
       <Card>
         <CardHeader>
