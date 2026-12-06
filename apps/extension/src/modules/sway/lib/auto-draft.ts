@@ -1,6 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
+import { autoTriedBefore, outboxOp } from "./outbox";
 import { storage } from "./storage";
 import {
   composerValue,
@@ -13,6 +14,7 @@ import {
 import type {
   Actions,
   Activity,
+  AutoHold,
   AutoTo,
   Conversation,
   Outbox,
@@ -121,19 +123,62 @@ export const sentRecently = (
       now - a.at < SEND_GAP,
   );
 
-/** Autopilot already typed this text in this chat (confirmed or not). */
-export const autoTriedBefore = (
-  c: Pick<Conversation, "autoTried">,
+export { autoTriedBefore };
+export { withTried, withoutTried } from "./outbox";
+
+/** This tab (page load): names whose Autopilot claim is whose. */
+const TAB = crypto.randomUUID();
+
+/** Autopilot shows each send in the panel this long before typing it. */
+export const AUTO_HOLD_MS = 10_000;
+
+/**
+ * A window this old ran out unseen (another chat, a hidden tab, a Pause):
+ * it starts over, so nothing is typed without a fresh look. The grace covers
+ * a couple of 1.5s send ticks.
+ */
+const HOLD_STALE_MS = AUTO_HOLD_MS + 3_000;
+
+const holdLive = (hold: AutoHold, now: number) =>
+  now >= hold.at && now - hold.at < HOLD_STALE_MS;
+
+/** Autopilot's next step for `text` in this chat: open the window, wait, or send. */
+export const holdPhase = (
+  hold: AutoHold | null,
+  matchId: string,
   text: string,
-) => c.autoTried?.includes(text) ?? false;
+  now = Date.now(),
+  tab?: string,
+): "start" | "wait" | "go" => {
+  if (hold?.matchId !== matchId || hold.text !== text || !holdLive(hold, now))
+    return "start";
+  // Another tab opened this window: it sends (or drops) it, this one waits.
+  if (!ownHold(hold, tab)) return "wait";
+  return now - hold.at >= AUTO_HOLD_MS ? "go" : "wait";
+};
 
-/** Remembers an autopilot attempt, newest last, once. */
-export const withTried = (tried: string[] | undefined, text: string) =>
-  tried?.includes(text) ? tried : [...(tried ?? []), text];
+/** The window was opened by `tab` (or by a tab before windows had owners). */
+const ownHold = (hold: AutoHold, tab?: string) =>
+  hold.tab === undefined || tab === undefined || hold.tab === tab;
 
-/** Undoes withTried when nothing was typed. */
-export const withoutTried = (tried: string[] | undefined, text: string) =>
-  tried?.filter((t) => t !== text);
+/**
+ * This chat's window outlived autopilot wanting its text (Pause, a hidden
+ * tab, a setting): it closes, so a later try opens a fresh one. Only its own
+ * tab closes it: another (hidden) tab on this chat, or one that sees the
+ * text already claimed, leaves it be (Pause closes it in the background).
+ */
+export const holdDropped = (
+  hold: AutoHold | null,
+  matchId: string,
+  auto: string | null,
+  tab?: string,
+) => hold?.matchId === matchId && hold.text !== auto && ownHold(hold, tab);
+
+/** Whole seconds left in the window (0: sending now), or null with none open. */
+export const holdLeft = (hold: AutoHold | null, now = Date.now()) =>
+  hold && holdLive(hold, now)
+    ? Math.max(0, Math.ceil((AUTO_HOLD_MS - (now - hold.at)) / 1000))
+    : null;
 
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = 60_000;
@@ -186,13 +231,14 @@ const sendOnce = async (doc: Document) => {
     return; // no composer, or the user is typing — never overwrite them
   }
 
-  const [conversations, settings, automation, outbox, activity] =
+  const [conversations, settings, automation, outbox, activity, openHold] =
     await Promise.all([
       storage.getConversations(),
       storage.getSettings(),
       storage.getAutomation(),
       storage.getOutbox(),
       storage.getActivity(),
+      storage.getAutoHold(),
     ]);
   const c = conversations.find((x) => x.matchId === matchId);
   // A panel send for this chat (tried or not) whose text already shows in
@@ -206,8 +252,15 @@ const sendOnce = async (doc: Document) => {
       .slice(-3)
       .some((m) => m.role === "me" && m.content === outbox.text)
   ) {
-    await storage.markSent(c, false, "panel");
-    await storage.setOutbox(null);
+    // Counted as a send only if this attempt was typed: an untried one may
+    // just match an older message with the same text.
+    await storage.markSent(
+      c,
+      false,
+      "panel",
+      outbox.tried ? outbox.as : undefined,
+    );
+    await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
   }
   const action = c ? actionFor(c) : null;
@@ -221,13 +274,31 @@ const sendOnce = async (doc: Document) => {
       : null;
   // Autopilot acts only in a visible tab; the user's own Send still goes.
   const draft = c ? autoText(c, settings, automation.paused, doc.hidden) : null;
-  const auto = c && draft && !autoTriedBefore(c, draft) ? draft : null;
-  // Pause everything means no messages: a queued panel send is dropped as
-  // "not sent", never held back and sent once resumed.
-  if (outbox && asked && automation.paused) {
-    await storage.setOutbox({ ...outbox, failed: true });
-    return;
-  }
+  // A panel Send that ended "not sent" (Pause, or Tinder refused it) stays
+  // the user's Try again: autopilot never sends that text in its place.
+  const notSent =
+    outbox?.matchId === matchId && outbox.failed ? outbox.text : null;
+  const auto =
+    c && draft && draft !== notSent && !autoTriedBefore(c, draft)
+      ? draft
+      : null;
+  // Autopilot no longer sends this chat's held text now (Pause, hidden tab,
+  // a flag, a setting): its window closes, never resumed with time used up.
+  const autoNow =
+    c &&
+    auto &&
+    !c.flags?.length &&
+    !sentRecently(activity, c.name) &&
+    c.name === currentMatchName(doc)
+      ? auto
+      : null;
+  if (!asked && holdDropped(openHold, matchId, autoNow, TAB))
+    await storage.setAutoHold(null);
+  // Pause everything means no messages. Nothing is written from this
+  // snapshot (a Resume and a new Send may already have landed): a Send queued
+  // before the Pause already reads "not sent", and the serialized claim below
+  // decides for anything newer.
+  if (outbox && asked && automation.paused) return;
 
   const text = asked ?? auto;
 
@@ -243,29 +314,100 @@ const sendOnce = async (doc: Document) => {
   }
 
   // One try: mark it before typing, so no later tick can send it twice.
-  if (asked && outbox) await storage.setOutbox({ ...outbox, tried: true });
-  // Autopilot: same text, same chat, once ever — marked before typing so a
-  // closed tab can't lose it, released only if nothing gets typed.
-  const release = () =>
-    storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      autoTried: withoutTried(x.autoTried, text),
-    }));
+  if (asked && outbox) {
+    // Writes back only while the slot still holds this Send (checked and
+    // written in one step by the background), so a stale attempt never
+    // replaces a newer one.
+    const putIfOurs = (next: Outbox) =>
+      outboxOp({ kind: "replace", ref: outbox, next });
+    // Claimed in one step: still this Send, still queued, not cancelled by a
+    // Pause. A newer Send or a Pause wins.
+    if (!(await outboxOp({ kind: "claim", ref: outbox }))) return;
+    const claimed = { ...outbox, tried: true };
+    // Read after the claim: a Pause any time before this point (typing
+    // hasn't started) still cancels it.
+    const { paused, pausedAt } = await storage.getAutomation();
+    if (paused || (pausedAt ?? 0) >= outbox.at) {
+      await putIfOurs({ ...claimed, failed: true }); // nothing typed
+      return;
+    }
+    if (
+      tinderMatchId(location.href) !== matchId ||
+      c.name !== currentMatchName(doc) ||
+      composerValue(doc) !== ""
+    ) {
+      await putIfOurs(outbox); // nothing typed: a later tick tries
+      return;
+    }
+    // Past its deadline while this ran: the panel already shows "not sent"
+    // with Try again, so this attempt must not type it.
+    if (Date.now() - outbox.at >= OUTBOX_TTL) {
+      await putIfOurs({ ...claimed, failed: true });
+      return;
+    }
+  }
+  // Autopilot: same text, same chat, once ever — claimed before typing in
+  // one step by the background, so of two tabs on this chat only one types.
+  // Marked tried so a closed tab can't lose it; the holder releases it only
+  // if nothing gets typed.
+  const claim = { matchId: c.matchId, text, tab: TAB };
+  const release = (typed = false) =>
+    outboxOp({ kind: "autoRelease", claim, typed });
+  // The window this send waited out (autopilot only), closed once it's used.
+  let hold: AutoHold | null = null;
+  // Cancel (or a newer window) changes the hold: checked again right
+  // before the click, so a late Cancel still stops it.
+  let holdChanged = false;
+  let unwatch: (() => void) | undefined;
+  let closing: Promise<void> | undefined;
+  const closeHold = () =>
+    (closing ??= (async () => {
+      unwatch?.();
+      const current = await storage.getAutoHold();
+      if (hold && current?.at === hold.at && current.matchId === hold.matchId)
+        await storage.setAutoHold(null);
+    })());
   if (!asked) {
-    await storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      autoTried: withTried(x.autoTried, text),
-    }));
+    // Cancel window: the panel shows this text a few seconds first, and its
+    // Cancel keeps it as the user's draft. Nothing is typed until it's over.
+    // Only the tab that opened the window sends it (another tab on this
+    // chat waits); the claim below still lets just one tab type it.
+    hold = await storage.getAutoHold();
+    const phase = holdPhase(hold, matchId, text, Date.now(), TAB);
+    if (phase === "start") {
+      await storage.setAutoHold({ matchId, text, at: Date.now(), tab: TAB });
+      return;
+    }
+    if (phase === "wait") return;
+    const ours = hold;
+    unwatch = storage.watchAutoHold((next) => {
+      if (next?.at !== ours?.at) holdChanged = true;
+    });
+    // Window over: claim it. Lost (another tab is typing it, the user kept
+    // or sent it): not ours, so the window is left to its owner.
+    if (!(await outboxOp({ kind: "autoClaim", claim }))) {
+      unwatch();
+      return;
+    }
     // The write awaited: the user may have paused, changed the permission,
-    // switched chats or tabs, or started typing meanwhile.
-    const [nowSettings, nowAutomation, nowList] = await Promise.all([
-      storage.getSettings(),
-      storage.getAutomation(),
-      storage.getConversations(),
-    ]);
+    // switched chats or tabs, started typing, or cancelled meanwhile.
+    const [nowSettings, nowAutomation, nowList, nowOutbox, nowHold] =
+      await Promise.all([
+        storage.getSettings(),
+        storage.getAutomation(),
+        storage.getConversations(),
+        storage.getOutbox(),
+        storage.getAutoHold(),
+      ]);
     const now = nowList.find((x) => x.matchId === matchId);
     if (
       !now ||
+      // Cancelled (the window closed) or replaced: not this send.
+      nowHold?.at !== hold?.at ||
+      holdChanged ||
+      // The user tapped Send on this same text meanwhile: theirs to send.
+      now.manual?.includes(text) ||
+      (nowOutbox?.matchId === matchId && nowOutbox.text === text) ||
       now.flags?.length ||
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       tinderMatchId(location.href) !== matchId ||
@@ -273,35 +415,53 @@ const sendOnce = async (doc: Document) => {
       composerValue(doc) !== ""
     ) {
       await release();
+      await closeHold(); // a later try opens a new window
       return;
     }
   }
 
   // Autopilot: the button can take a moment to enable; never click it
-  // once the tab went to the background (the user's own Send still goes).
+  // once the tab went to the background or the user cancelled (the user's
+  // own Send still goes).
   const result = await sendIntoComposer(
     doc,
     text,
-    asked ? undefined : () => !doc.hidden,
+    asked ? undefined : () => !doc.hidden && !holdChanged,
+    // Clicking: Cancel can't stop it any more, so the panel stops offering it.
+    asked ? undefined : () => void closeHold(),
   );
+  await closeHold();
   if (!asked && (result === "noComposer" || result === "held")) {
     await release(); // nothing was sent: a later tick may try again
     return;
   }
+  // Typed (or maybe): stays tried for good; the claim is let go.
+  if (!asked) await release(true);
   // No draft clear: the next sync sees the sent message and drops it.
   if (result === "sent") {
-    await storage.markSent(c, followUp, asked ? "panel" : "auto");
-    if (asked) await storage.setOutbox(null);
+    await storage.markSent(
+      c,
+      followUp,
+      asked ? "panel" : "auto",
+      asked ? outbox?.as : undefined,
+    );
+    if (asked && outbox)
+      await outboxOp({ kind: "replace", ref: outbox, next: null });
   } else if (result === "unsure") {
     // Submitted but not seen yet. Panel: stays "sending" while the check
     // at the top watches the thread (then "not sent" on expiry). Autopilot:
     // counted as sent (cooldown); autoTried keeps it from ever being retyped.
     if (!asked) await storage.markSent(c, followUp, "auto");
   } else if (asked && outbox && result === "noComposer") {
-    // Nothing was typed (the chat was still rendering): a later tick tries.
-    await storage.setOutbox(outbox);
+    // Nothing was typed (the chat was still rendering): a later tick tries
+    // (a Pause meanwhile still cancels it: see cancelQueued).
+    await outboxOp({ kind: "replace", ref: outbox, next: outbox });
   } else if (asked && outbox) {
-    await storage.setOutbox({ ...outbox, tried: true, failed: true });
+    await outboxOp({
+      kind: "replace",
+      ref: outbox,
+      next: { ...outbox, tried: true, failed: true },
+    });
   } else console.warn("[sway] send not confirmed by tinder", result);
 };
 
@@ -341,6 +501,8 @@ export const nextAutoChat = (
   settings: Pick<Settings, "actions" | "autoTo">,
   activity: Activity[],
   now = Date.now(),
+  /** The panel's Send slot: a text it holds (queued or not sent) is the user's. */
+  outbox: Outbox | null = null,
 ) =>
   conversations.find((c) => {
     const action = actionFor(c);
@@ -356,6 +518,7 @@ export const nextAutoChat = (
       autoTargets(c, settings.autoTo) &&
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
+      !(outbox?.matchId === c.matchId && outbox.text === c.draft.text) &&
       !sentRecently(activity, c.name, now)
     );
   }) ?? null;

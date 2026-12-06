@@ -5,11 +5,11 @@
       "description": "Overview of your personal account's activity across all your projects."
     },
     "sway": {
-      "title": "SWAY",
-      "description": "هدفك ومواعيدك وآخر ٧ أيام، متزامنة من إضافة SWAY.",
+      "title": "YOVLO",
+      "description": "هدفك ومواعيدك وآخر ٧ أيام، متزامنة من إضافة YOVLO.",
       "empty": {
         "title": "لا شيء متزامن بعد",
-        "description": "في إضافة SWAY، سجّل دخولك وفعّل الإعدادات ← الخصوصية ← المزامنة مع حسابي. المحادثات والأسماء لا تتزامن أبدًا."
+        "description": "في إضافة YOVLO، سجّل دخولك وفعّل الإعدادات ← الخصوصية ← المزامنة مع حسابي. المحادثات والأسماء لا تتزامن أبدًا."
       },
       "stats": {
         "goal": {
@@ -31,7 +31,7 @@
       },
       "upcoming": {
         "title": "المواعيد القادمة",
-        "description": "المخطط لها في SWAY، الأقرب أولًا.",
+        "description": "المخطط لها في YOVLO، الأقرب أولًا.",
         "empty": "لا مواعيد قادمة.",
         "confirmed": "مؤكد"
       },

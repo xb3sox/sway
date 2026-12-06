@@ -41,31 +41,54 @@ import {
 } from "~/modules/sway/lib/fake";
 import {
   useActivity,
+  useAutomation,
   useConversations,
   useOutbox,
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
-import { FLAVORS, storage } from "~/modules/sway/lib/storage";
+import { outboxOp } from "~/modules/sway/lib/outbox";
+import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
+import {
+  SwayEvent,
+  confirmDate,
+  sentAs,
+  trackEvent,
+} from "~/modules/sway/lib/telemetry";
 
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
-import type { Conversation, Flavor } from "~/modules/sway/lib/storage";
+import type { Conversation, Flavor, SentAs } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
-export const sendNow = async (c: Conversation, text: string, base?: string) => {
-  // One send in flight at a time: a second chat's Send waits its turn.
-  const pending = await storage.getOutbox();
-  if (
-    pending &&
-    pending.matchId !== c.matchId &&
-    !pending.failed &&
-    Date.now() - pending.at < 60_000
-  )
-    return;
-  void storage.learnFromSend(c.draft, text, base);
-  await storage.setOutbox({ matchId: c.matchId, text, at: Date.now() });
+export const sendNow = async (
+  c: Conversation,
+  text: string,
+  base?: string,
+  /** A retry keeps the first try's label (the draft may have changed since). */
+  as?: SentAs,
+) => {
+  // Stamped at the tap, so a Pause tapped while this saves still cancels it.
+  const at = Date.now();
+  // One send in flight at a time: a second chat's Send waits its turn. The
+  // background checks and reserves the slot in one step, before anything
+  // else awaits, so two quick taps can't both pass.
+  const queued = await outboxOp({
+    kind: "enqueue",
+    entry: {
+      id: crypto.randomUUID(),
+      matchId: c.matchId,
+      text,
+      at,
+      as: as ?? sentAs(c.draft, text, base),
+    },
+    now: at,
+    learn: { draft: c.draft, base },
+  });
+  // The background also marked the text as the user's (never autopilot's)
+  // and learned from the edit, in the same step.
+  if (!queued) return;
   openChat(c.matchId);
 };
 
@@ -260,7 +283,7 @@ const Thread = ({ c }: { c: Conversation }) => {
           <span className="flex-1 text-sm">
             {t("chat.saidYes", { name: c.name })}
           </span>
-          <Button size="sm" onClick={() => void storage.confirmDate(c.matchId)}>
+          <Button size="sm" onClick={() => void confirmDate(c.matchId)}>
             {t("chat.confirm")}
           </Button>
         </Card>
@@ -295,7 +318,8 @@ const Thread = ({ c }: { c: Conversation }) => {
 /** After Send: sending, then sent, may have sent, or not sent (icon + text). */
 const SendState = ({ c }: { c: Conversation }) => {
   const { t } = useT();
-  const outbox = useOutbox();
+  const { pausedAt } = useAutomation();
+  const outbox = cancelQueued(useOutbox(), pausedAt);
   const status = sendStatus(outbox, useActivity(), c);
   const [, tick] = useState(0);
   // Re-check while sending, so an expired send turns into "not sent" or
@@ -334,7 +358,7 @@ const SendState = ({ c }: { c: Conversation }) => {
           size="sm"
           variant="outline"
           className="ms-auto h-8"
-          onClick={() => void sendNow(c, outbox.text)}
+          onClick={() => void sendNow(c, outbox.text, undefined, outbox.as)}
         >
           <Icons.RotateCcw /> {t("chat.retry")}
         </Button>
@@ -522,9 +546,10 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           className="size-10"
           disabled={busy}
           onClick={() =>
-            void storage
-              .dislikeDraft(c.matchId, c.draft!.text)
-              .then(() => draft())
+            void storage.dislikeDraft(c.matchId, c.draft!.text).then(() => {
+              trackEvent(SwayEvent.NOT_LIKE_ME);
+              return draft();
+            })
           }
           aria-label={t("chat.dislike")}
           title={t("chat.dislike")}

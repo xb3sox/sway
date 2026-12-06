@@ -8,7 +8,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@workspace/ui-web/accordion";
-import { buttonVariants } from "@workspace/ui-web/button";
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -17,7 +16,6 @@ import {
 } from "@workspace/ui-web/navigation-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@workspace/ui-web/sheet";
 
-import { pathsConfig } from "~/config/paths";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { CtaButton } from "~/modules/marketing/layout/cta-button";
 
@@ -95,13 +93,6 @@ export const MobileNavigation = ({
         </NavigationMenu>
 
         <div className="flex w-full flex-col gap-2">
-          <TurboLink
-            href={pathsConfig.marketing.contact}
-            className={buttonVariants({ variant: "outline" })}
-            onClick={() => setOpen(false)}
-          >
-            {t("marketing:contact.cta")}
-          </TurboLink>
           <CtaButton initialSession={initialSession} />
         </div>
       </SheetContent>

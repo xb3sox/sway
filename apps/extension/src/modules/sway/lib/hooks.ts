@@ -19,6 +19,7 @@ import { EMPTY_TASTE } from "./taste";
 import type { Locale } from "./i18n";
 import type { TinderPrefs } from "./prefs";
 import type {
+  AutoHold,
   AutomationState,
   AutoSwipeState,
   Conversation,
@@ -87,6 +88,7 @@ const NO_ACTIVITY: Activity[] = [];
 export const useActivity = () =>
   useWatch<Activity[]>(KEYS.activity, NO_ACTIVITY);
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
+export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
 export const useTinderPrefs = () =>
   useWatch<TinderPrefs | null>(KEYS.tinderPrefs, null);

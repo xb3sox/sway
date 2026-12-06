@@ -1,6 +1,12 @@
 import { expect } from "@playwright/test";
 
 import { test } from "../fixtures/extension";
+import {
+  brandTheme,
+  expectNoA11yViolations,
+  expectTheme,
+  watchErrors,
+} from "../helpers/a11y";
 
 import type { Page } from "@playwright/test";
 
@@ -9,7 +15,7 @@ const now = Date.now();
 
 /** A small, realistic panel state: a new match, a chat with a draft, a date. */
 const seed = {
-  settings: { onboarded: true, locale: "en" },
+  settings: { onboarded: true },
   conversations: [
     {
       matchId: "m-new",
@@ -47,78 +53,130 @@ const seed = {
   ],
 };
 
-/** Collects console errors and page crashes for one page. */
-const watchErrors = (page: Page) => {
-  const errors: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  page.on("pageerror", (e) => errors.push(e.message));
-  return errors;
-};
+/** Labels the test clicks, per panel language. */
+const LOCALES = {
+  en: {
+    tabs: ["Matches", "Chats", "Dates", "Insights"],
+    settings: "Settings",
+    settingsTabs: ["Goal", "Me", "Safety", "App"],
+    mode: "Mode",
+    askOut: "Ask out",
+    when: "When",
+    sent: "Messages sent",
+    dateWithMia: "Date with Mia",
+    suggested: "Suggested reply",
+    openTinder: "Open Tinder",
+  },
+  ar: {
+    tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
+    settings: "الإعدادات",
+    settingsTabs: ["الهدف", "أنا", "الأمان", "التطبيق"],
+    mode: "الوضع",
+    askOut: "اطلب موعد",
+    when: "متى",
+    sent: "رسائل مرسلة",
+    dateWithMia: "موعد مع Mia",
+    suggested: "رد مقترح",
+    openTinder: "افتح تيندر",
+  },
+} as const;
 
-/** The screen rendered: no error boundary, no console error so far. */
-const expectHealthy = async (page: Page, errors: string[]) => {
-  await expect(
-    page.getByText("Something went wrong, please try again."),
-  ).toHaveCount(0);
+/**
+ * The screen rendered: no error boundary, no console error so far, and no
+ * WCAG 2.2 AA violation axe can find (CONSTRAINTS.md: 0 axe violations).
+ */
+const expectHealthy = async (page: Page, errors: string[], screen: string) => {
+  await expect(page.getByText(/Something went wrong|حدث خطأ/)).toHaveCount(0);
+  await expectNoA11yViolations(page, screen);
+  // After the scan, so errors raised while it ran are caught too.
   expect(errors).toEqual([]);
 };
 
-test("every panel screen opens with seeded data", async ({
-  context,
-  extensionId,
-}) => {
-  const page = await context.newPage();
-  const errors = watchErrors(page);
-  // Side-panel size, as users see it (and as the store captures use).
-  await page.setViewportSize({ width: 380, height: 760 });
-  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
-  await page.evaluate((data) => chrome.storage.local.set(data), seed);
-  await page.reload();
+for (const [locale, l] of Object.entries(LOCALES))
+  for (const mode of ["light", "dark"] as const)
+    test(`every panel screen opens with seeded data (${locale}, ${mode})`, async ({
+      context,
+      extensionId,
+    }) => {
+      test.slow(); // an axe scan per screen
+      const page = await context.newPage();
+      const errors = watchErrors(page);
+      // Side-panel size, as users see it (and as the store captures use).
+      await page.setViewportSize({ width: 380, height: 760 });
+      await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+      // The shipped theme, set explicitly: a checked-in default may differ.
+      await page.evaluate((data) => chrome.storage.local.set(data), {
+        ...seed,
+        settings: { ...seed.settings, locale },
+        theme: brandTheme(mode),
+      });
+      await page.reload();
+      await expectTheme(page, mode);
+      // Arabic lays the panel out right to left.
+      await expect(page.locator("[dir]").first()).toHaveAttribute(
+        "dir",
+        locale === "ar" ? "rtl" : "ltr",
+      );
 
-  // Today is the first screen.
-  await expect(page.getByRole("radiogroup", { name: "Mode" })).toBeVisible();
-  await expectHealthy(page, errors);
+      // Today is the first screen.
+      await expect(
+        page.getByRole("radiogroup", { name: l.mode }),
+      ).toBeVisible();
+      await expectHealthy(page, errors, "today");
+      // A primary button while hovered (its hover color must pass too).
+      await page.getByRole("button", { name: l.openTinder }).hover();
+      await expectNoA11yViolations(page, "today (hover)");
 
-  const tab = (name: string) =>
-    page.getByRole("button", { name, exact: true }).click();
+      const tab = (name: string) =>
+        page.getByRole("button", { name, exact: true }).click();
+      const [matches, chats, dates, insights] = l.tabs;
 
-  await tab("Matches");
-  await expect(page.getByText("Noa").first()).toBeVisible();
-  await expectHealthy(page, errors);
+      await tab(matches);
+      await expect(page.getByText("Noa").first()).toBeVisible();
+      await expectHealthy(page, errors, "matches");
 
-  await tab("Chats");
-  await expect(page.getByText("Lea").first()).toBeVisible();
-  await expectHealthy(page, errors);
+      await tab(chats);
+      await expect(page.getByText("Lea").first()).toBeVisible();
+      await expectHealthy(page, errors, "chats");
 
-  // A chat: the thread and YOVLO's draft.
-  await page.getByText("Lea").first().click();
-  await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
-  const draft = page.getByRole("textbox", { name: "Suggested reply" });
-  await expect(draft).toBeVisible();
-  await expect(draft).toHaveValue("Coffee sounds perfect, any favorite spot?");
-  await expectHealthy(page, errors);
+      // A chat: the thread and YOVLO's draft.
+      await page.getByText("Lea").first().click();
+      await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
+      const draft = page.getByRole("textbox", { name: l.suggested });
+      await expect(draft).toBeVisible();
+      await expect(draft).toHaveValue(
+        "Coffee sounds perfect, any favorite spot?",
+      );
+      await expectHealthy(page, errors, "chat");
 
-  // Plan a date, from the chat's Ask out.
-  await page.getByRole("button", { name: /^Ask out/ }).click();
-  await expect(page.getByText("When", { exact: true }).first()).toBeVisible();
-  await expectHealthy(page, errors);
+      // Plan a date, from the chat's Ask out.
+      await page
+        .getByRole("button", { name: new RegExp(`^${l.askOut}`) })
+        .click();
+      await expect(
+        page.getByText(l.when, { exact: true }).first(),
+      ).toBeVisible();
+      await expectHealthy(page, errors, "plan");
 
-  await tab("Dates");
-  await expect(page.getByText("Date with Mia")).toBeVisible();
-  await expectHealthy(page, errors);
+      await tab(dates);
+      await expect(page.getByText(l.dateWithMia)).toBeVisible();
+      await expectHealthy(page, errors, "dates");
 
-  await tab("Insights");
-  // The seeded activity shows up: exactly one send in the last 7 days.
-  await expect(page.getByText("Messages sent").locator("..")).toHaveText(
-    /^\s*1\s*Messages sent\s*$/,
-  );
-  await expectHealthy(page, errors);
+      await tab(insights);
+      // The seeded activity shows up: exactly one send in the last 7 days.
+      await expect(page.getByText(l.sent).locator("..")).toHaveText(
+        new RegExp(String.raw`^\s*1\s*${l.sent}\s*$`),
+      );
+      await expectHealthy(page, errors, "insights");
 
-  await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByRole("tab", { name: /safety/i })).toBeVisible();
-  await expectHealthy(page, errors);
+      // Settings: every tab, each scanned once it's open.
+      await page.getByRole("button", { name: l.settings }).click();
+      for (const name of l.settingsTabs) {
+        const settingsTab = page.getByRole("tab", { name });
+        await settingsTab.click();
+        await expect(settingsTab).toHaveAttribute("aria-selected", "true");
+        await expectHealthy(page, errors, `settings/${name}`);
+      }
 
-  await page.close();
-});
+      await page.close();
+    });
