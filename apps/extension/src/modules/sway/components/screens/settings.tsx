@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { storage as browserStorage } from "wxt/utils/storage";
 
-import { Button } from "@workspace/ui-web/button";
+import { cn } from "@workspace/ui";
+import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import {
   Tabs,
@@ -10,6 +11,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui-web/tabs";
 
+import { appConfig } from "~/config/app";
 import { AccountCard } from "~/modules/sway/components/panel/account";
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
 import { ExploreHubsPicker } from "~/modules/sway/components/panel/hubs";
@@ -37,6 +39,7 @@ import { YourData } from "~/modules/sway/components/panel/your-data";
 import { useAccount } from "~/modules/sway/lib/account";
 import { downloadExport } from "~/modules/sway/lib/export";
 import { useSwayFlags } from "~/modules/sway/lib/flags";
+import { helpUrl } from "~/modules/sway/lib/help";
 import {
   useAutomation,
   useCloudConsent,
@@ -340,6 +343,23 @@ export const SettingsScreen = () => {
                 <Icons.Trash2 /> {t("settings.wipe")}
               </Button>
             )}
+          </Section>
+
+          <Section
+            title={t("settings.help")}
+            description={t("settings.helpDesc")}
+          >
+            <a
+              href={helpUrl(appConfig.url, {
+                version: appConfig.version,
+                locale,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              <Icons.LifeBuoy /> {t("settings.help")}
+            </a>
           </Section>
         </TabsContent>
       </Tabs>
