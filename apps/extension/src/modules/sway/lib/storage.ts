@@ -436,6 +436,8 @@ export const KEYS = {
   optedInAt: "optedInAt",
   /** The signed-in user's plan includes SWAY Cloud (checked by the panel). */
   cloudAi: "cloudAi",
+  /** The account `cloudAi` was last checked for. */
+  cloudAiFor: "cloudAiFor",
   /**
    * Opt-in for SWAY Cloud drafts: the id of the account that turned it on.
    * Its own key (not in settings) so no stale settings write can restore it.
@@ -752,6 +754,7 @@ export const storage = {
     ),
   getCloudAi: () => get<boolean>(KEYS.cloudAi, false),
   setCloudAi: (ok: boolean) => set(KEYS.cloudAi, ok),
+  setCloudAiFor: (userId: string | null) => set(KEYS.cloudAiFor, userId),
   getCloudConsent: () => get<string | null>(KEYS.cloudConsent, null),
   setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
   getTrackedAt: () => get<number>(KEYS.trackedAt, 0),

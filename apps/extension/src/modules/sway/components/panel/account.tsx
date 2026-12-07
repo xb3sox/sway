@@ -10,6 +10,7 @@ import { authClient } from "~/lib/auth";
 import { Card, Pill } from "~/modules/sway/components/panel/kit";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useCloudConsent, useT } from "~/modules/sway/lib/hooks";
+import { syncStatus, useSyncFailed } from "~/modules/sway/lib/sync-status";
 
 /** Optional account: SWAY works signed out; signing in unlocks paid extras. */
 export const AccountCard = () => {
@@ -73,6 +74,7 @@ export const AccountCard = () => {
       ) : (
         <UpgradeBody onUpgrade={watchCheckout} />
       )}
+      <SyncFailedNote userId={user.id} />
       <Button
         variant="ghost"
         size="sm"
@@ -82,6 +84,25 @@ export const AccountCard = () => {
         <Icons.LogOut /> {t("account.signOut")}
       </Button>
     </Card>
+  );
+};
+
+/** A short note with Retry when the last cloud sync didn't go through. */
+const SyncFailedNote = ({ userId }: { userId: string }) => {
+  const { t } = useT();
+  if (!useSyncFailed(userId)) return null;
+  return (
+    <div
+      role="status"
+      className="bg-muted/50 flex items-center justify-between gap-2 rounded-lg p-2"
+    >
+      <span className="text-muted-foreground text-xs">
+        {t("account.syncFailed")}
+      </span>
+      <Button variant="outline" size="sm" onClick={syncStatus.retry}>
+        <Icons.RefreshCw /> {t("account.syncRetry")}
+      </Button>
+    </div>
   );
 };
 
