@@ -15,7 +15,7 @@ import { syncStatus, useSyncFailed } from "~/modules/sway/lib/sync-status";
 /** Optional account: SWAY works signed out; signing in unlocks paid extras. */
 export const AccountCard = () => {
   const { t } = useT();
-  const { user, cloudAi, isPending } = useAccount();
+  const { user, cloudAi, isPending, watchCheckout } = useAccount();
   const consent = useCloudConsent();
   const signOut = useMutation({
     mutationKey: ["auth", "signOut"],
@@ -58,23 +58,21 @@ export const AccountCard = () => {
         </Pill>
       </div>
       {cloudAi ? (
-        <span className="text-muted-foreground text-xs">
-          {consent === user.id ? t("account.cloudOn") : t("account.cloudOff")}
-        </span>
-      ) : (
         <>
           <span className="text-muted-foreground text-xs">
-            {t("account.plusPerks")}
+            {consent === user.id ? t("account.cloudOn") : t("account.cloudOff")}
           </span>
           <a
-            href={`${appConfig.url}/pricing`}
+            href={BILLING_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(buttonVariants({ size: "sm" }))}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           >
-            <Icons.Sparkles /> {t("account.upgrade")}
+            <Icons.CreditCard /> {t("account.manage")}
           </a>
         </>
+      ) : (
+        <UpgradeBody onUpgrade={watchCheckout} />
       )}
       <SyncFailedNote userId={user.id} />
       <Button
@@ -105,5 +103,41 @@ const SyncFailedNote = ({ userId }: { userId: string }) => {
         <Icons.RefreshCw /> {t("account.syncRetry")}
       </Button>
     </div>
+  );
+};
+
+/**
+ * Shown where YOVLO Cloud is picked without Premium: what it adds and the
+ * Upgrade button. Watching the checkout lets the panel pick the plan up.
+ */
+export const UpgradePrompt = () => {
+  const { cloudAi, isPending, watchCheckout } = useAccount();
+  if (isPending || cloudAi) return null;
+  return (
+    <div className="bg-muted/50 flex flex-col gap-2 rounded-lg p-3">
+      <UpgradeBody onUpgrade={watchCheckout} />
+    </div>
+  );
+};
+
+const BILLING_URL = `${appConfig.url}/dashboard/settings/billing`;
+
+const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
+  const { t } = useT();
+  return (
+    <>
+      <span className="text-muted-foreground text-xs">
+        {t("account.plusPerks")}
+      </span>
+      <a
+        href={`${appConfig.url}/pricing`}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onUpgrade}
+        className={cn(buttonVariants({ size: "sm" }))}
+      >
+        <Icons.Sparkles /> {t("account.upgrade")}
+      </a>
+    </>
   );
 };

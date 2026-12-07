@@ -7,6 +7,7 @@ import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 
 import { useCloudAi, useCloudAiFor } from "./hooks";
+import { markCheckout, planRefetchInterval } from "./plan-refresh";
 import { planState } from "./plan-state";
 import { storage } from "./storage";
 
@@ -24,6 +25,10 @@ export const useAccount = () => {
     enabled: !!user,
     // Offline, fail (and keep the last plan) instead of pausing on a skeleton.
     networkMode: "always",
+    // Checkout happens in another tab: re-check on focus, and poll briefly
+    // after Upgrade so the new plan shows up without a reinstall.
+    refetchOnWindowFocus: "always",
+    refetchInterval: (query) => planRefetchInterval(query.state.data?.cloudAi),
   });
 
   const stored = useCloudAi();
@@ -50,7 +55,12 @@ export const useAccount = () => {
     if (userId) void dropOtherConsent(userId);
   }, [userId]);
 
-  return { user, plan: cloud.data?.plan, cloudAi, isPending };
+  const watchCheckout = () => {
+    markCheckout();
+    if (user) void cloud.refetch();
+  };
+
+  return { user, plan: cloud.data?.plan, cloudAi, isPending, watchCheckout };
 };
 
 const dropOtherConsent = async (userId: string) => {
