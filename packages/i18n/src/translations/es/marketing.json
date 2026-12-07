@@ -267,5 +267,41 @@
     "demo": {
       "banner": "Feature flag \"{{flag}}\" está activado"
     }
+  },
+  "welcome": {
+    "label": "Bienvenida",
+    "title": "YOVLO está instalado",
+    "description": "Tres pasos y listo.",
+    "steps": {
+      "open": "Abre Tinder en la web en este navegador.",
+      "panel": "Haz clic en el icono de YOVLO en la barra de herramientas para abrir el panel lateral.",
+      "actions": "En ajustes, elige cómo actúa YOVLO en Tinder: automático, preguntar antes o apagado."
+    },
+    "privacy": "Tus nombres, chats y lugares se quedan en este dispositivo.",
+    "cta": "Abrir Tinder"
+  },
+  "goodbye": {
+    "label": "Adiós",
+    "title": "Sentimos que te vayas",
+    "description": "YOVLO se ha quitado, y los chats que guardaba en tu navegador se fueron con él. Cuéntanos por qué, si quieres.",
+    "feedback": {
+      "reason": "¿Por qué lo quitaste? (opcional)",
+      "reasons": {
+        "notUseful": "No me resultó útil",
+        "notWorking": "No funcionaba",
+        "privacy": "Dudas de privacidad",
+        "foundSomeone": "Conocí a alguien",
+        "other": "Otra cosa"
+      },
+      "message": "¿Algo más? (opcional)",
+      "placeholder": "¿Qué podríamos mejorar?",
+      "submit": "Enviar comentarios",
+      "thanks": "Gracias, leemos cada respuesta."
+    },
+    "delete": {
+      "title": "Elimina tu cuenta",
+      "description": "¿Tienes una cuenta de YOVLO? Elimínala junto con sus ajustes sincronizados desde los ajustes de tu cuenta.",
+      "cta": "Eliminar mi cuenta"
+    }
   }
 }
