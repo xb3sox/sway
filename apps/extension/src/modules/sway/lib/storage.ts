@@ -404,6 +404,8 @@ export const KEYS = {
   profile: "profile",
   /** Tinder's discovery settings (age, distance, who), read from /app/settings. */
   tinderPrefs: "tinderPrefs",
+  /** The tinder tab shows its login page (true) or the app (false). Local only. */
+  tinderLoggedOut: "tinderLoggedOut",
   /** Traits of the people the user likes / skips by hand. */
   taste: "taste",
   /** The panel asked the tinder tab to open an Explore hub by name. */
@@ -706,6 +708,9 @@ export const storage = {
   setProfile: (profile: Profile) => set(KEYS.profile, profile),
   getTinderPrefs: () => get<TinderPrefs | null>(KEYS.tinderPrefs, null),
   setTinderPrefs: (prefs: TinderPrefs) => set(KEYS.tinderPrefs, prefs),
+  getTinderLoggedOut: () => get<boolean>(KEYS.tinderLoggedOut, false),
+  setTinderLoggedOut: (loggedOut: boolean) =>
+    set(KEYS.tinderLoggedOut, loggedOut),
   getTaste: () => getMerged(KEYS.taste, EMPTY_TASTE),
   setTaste: (taste: Taste) => set(KEYS.taste, taste),
   /** One of the user's own swipes (never SWAY's): learn from its traits. */

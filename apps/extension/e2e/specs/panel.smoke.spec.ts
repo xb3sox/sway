@@ -66,6 +66,7 @@ const LOCALES = {
     dateWithMia: "Date with Mia",
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
+    help: "Help & report a bug",
   },
   ar: {
     tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
@@ -78,6 +79,7 @@ const LOCALES = {
     dateWithMia: "موعد مع Mia",
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
+    help: "المساعدة والإبلاغ عن خطأ",
   },
 } as const;
 
@@ -177,6 +179,18 @@ for (const [locale, l] of Object.entries(LOCALES))
         await expect(settingsTab).toHaveAttribute("aria-selected", "true");
         await expectHealthy(page, errors, `settings/${name}`);
       }
+
+      // Help: the web contact page, told the version and language only.
+      const help = page.getByRole("link", { name: l.help });
+      await expect(help).toHaveAttribute("target", "_blank");
+      const href = new URL((await help.getAttribute("href")) ?? "");
+      expect(href.pathname).toMatch(/\/contact$/);
+      expect([...href.searchParams.keys()].sort()).toEqual([
+        "locale",
+        "source",
+        "version",
+      ]);
+      expect(href.searchParams.get("locale")).toBe(locale);
 
       await page.close();
     });
