@@ -36,7 +36,7 @@ jobs:
           haskell: true
           large-packages: true
           docker-images: true
-          swap-storage: true
+          swap-storage: false
 
       - name: ✅ Checkout code
         uses: actions/checkout@v7
@@ -66,8 +66,9 @@ jobs:
         working-directory: apps/mobile
         run: |
           eas build --platform android --profile e2e --non-interactive --wait --json > /tmp/eas.json &
+          eas_pid=$!
           (cd ../.. && pnpm with-env pnpm turbo build --filter=web)
-          wait
+          wait "$eas_pid"
           eas build:download --build-id "$(jq -r '.[-1].id' /tmp/eas.json)" --non-interactive --json | jq -r '.path' > /tmp/app-path.txt
 
       - name: 💾 Cache Maestro
@@ -179,8 +180,9 @@ jobs:
         working-directory: apps/mobile
         run: |
           eas build --platform ios --profile e2e --non-interactive --wait --json > /tmp/eas.json &
+          eas_pid=$!
           (cd ../.. && pnpm with-env pnpm turbo build --filter=web)
-          wait
+          wait "$eas_pid"
           eas build:download --build-id "$(jq -r '.[-1].id' /tmp/eas.json)" --non-interactive --json | jq -r '.path' > /tmp/app-path.txt
 
       - name: 💾 Cache Maestro
