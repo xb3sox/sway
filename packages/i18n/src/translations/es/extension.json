@@ -451,7 +451,9 @@
     "manage": "Gestionar suscripción",
     "cloudOn": "YOVLO Cloud está activado: los borradores funcionan sin configurar una IA.",
     "cloudOff": "YOVLO Cloud está listo. Actívalo en Privacy & data para usarlo en borradores.",
-    "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. 7 días de prueba gratis. Todo lo demás sigue gratis con tu propia IA."
+    "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. 7 días de prueba gratis. Todo lo demás sigue gratis con tu propia IA.",
+    "syncFailed": "No se pudo sincronizar. Tus datos siguen seguros en este dispositivo.",
+    "syncRetry": "Reintentar"
   },
   "options": {
     "description": "YOVLO vive en el panel lateral: haz clic en el icono de YOVLO en tu barra de herramientas. Aquí puedes gestionar tu cuenta."

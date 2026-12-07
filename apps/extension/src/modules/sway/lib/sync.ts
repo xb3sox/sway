@@ -10,6 +10,7 @@ import { useAccount } from "./account";
 import { useActivity, useConversations, useGoal, useSettings } from "./hooks";
 import { outboxOp } from "./outbox";
 import { toSnapshot } from "./storage";
+import { syncStatus } from "./sync-status";
 
 /** Wait for changes to settle before uploading. */
 const DEBOUNCE = 5_000;
@@ -70,10 +71,11 @@ export const useCloudSync = () => {
   const goal = useGoal();
   const conversations = useConversations();
   const activity = useActivity();
-  const wasOn = useRef(false);
+  /** The account whose cloud copy exists (sync was on), if any. */
+  const onFor = useRef<string | null>(null);
 
-  const enabled = cloudSync && !!user;
-  const userId = user?.id;
+  const userId = user?.id ?? null;
+  const enabled = cloudSync && userId !== null;
 
   // A Delete all data whose cloud delete failed: retry it for that account.
   useEffect(() => {
@@ -85,26 +87,46 @@ export const useCloudSync = () => {
 
   useEffect(() => {
     if (!enabled) return;
-    wasOn.current = true;
+    onFor.current = userId;
     const at = epoch;
-    const timer = setTimeout(() => {
+    const upload = () => {
       queue = queue.then(() =>
         at === epoch
           ? handle(api.sway.sync.$put)({
               json: toSnapshot(goal, conversations, activity),
-            }).catch((error: unknown) =>
-              logger.warn("[sway] sync failed", error),
-            )
+            })
+              .then(syncStatus.ok)
+              .catch((error: unknown) => {
+                syncStatus.fail(userId);
+                logger.warn("[sway] sync failed", error);
+              })
           : undefined,
       );
-    }, DEBOUNCE);
-    return () => clearTimeout(timer);
-  }, [enabled, goal, conversations, activity]);
+    };
+    const timer = setTimeout(upload, DEBOUNCE);
+    const stopRetry = syncStatus.onRetry(upload);
+    return () => {
+      clearTimeout(timer);
+      stopRetry();
+    };
+  }, [enabled, userId, goal, conversations, activity]);
 
   useEffect(() => {
-    if (cloudSync || !user || !wasOn.current) return;
-    wasOn.current = false;
-    // After any upload still in flight, so the copy can't come back.
-    void deleteCloudCopy();
-  }, [cloudSync, user]);
+    if (cloudSync || userId === null || onFor.current !== userId) return;
+    const remove = () => {
+      onFor.current = null;
+      // After any upload still in flight, so the copy can't come back.
+      void deleteCloudCopy().then((ok) => {
+        if (ok) return syncStatus.ok();
+        // The cloud copy is still there: Retry deletes again, unless
+        // another account took over sync meanwhile.
+        onFor.current ??= userId;
+        return syncStatus.fail(userId);
+      });
+    };
+    remove();
+    return syncStatus.onRetry(() => {
+      if (onFor.current === userId) remove();
+    });
+  }, [cloudSync, userId]);
 };
