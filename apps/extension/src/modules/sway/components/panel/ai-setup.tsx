@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@workspace/ui-web/select";
 
+import { UpgradePrompt } from "~/modules/sway/components/panel/account";
 import {
   useCloudAi,
   useCloudConsent,
@@ -65,9 +66,8 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     (p) =>
       p === "builtin" ||
       p === "ollama" ||
-      // Cloud is offered (and pinnable) only once the user turned it on.
-      (p === "cloud" &&
-        (cloudAllowed(cloudAi, consent) || settings.aiProvider === "cloud")) ||
+      // Cloud is always offered; picking it without Premium shows Upgrade.
+      p === "cloud" ||
       (isPreset(p) && settings.providers[p]),
   );
   const addable = PRESET_IDS.filter((id) => !settings.providers[id]);
@@ -314,6 +314,7 @@ const Advanced = ({
             ))}
           </SelectContent>
         </Select>
+        {settings.aiProvider === "cloud" ? <UpgradePrompt /> : null}
         <ol className="flex flex-col gap-1">
           {shown.map((p, i) => {
             const name = nameOf(p, t);
@@ -403,9 +404,7 @@ const ProviderRow = ({
           ) : p === "ollama" ? (
             <OllamaBody />
           ) : p === "cloud" ? (
-            <span className="text-muted-foreground text-xs">
-              {t("ai.cloudDesc")}
-            </span>
+            <CloudBody />
           ) : (
             <PresetBody id={p} />
           )}
@@ -815,4 +814,25 @@ const removeProvider = async (id: PresetId) => {
     ),
     ...(fresh.aiProvider === id ? { aiProvider: "auto" as const } : {}),
   });
+};
+
+/** Cloud row: what it is, then Upgrade (no Premium) or how to turn it on. */
+const CloudBody = () => {
+  const { t } = useT();
+  const cloudAi = useCloudAi();
+  const consent = useCloudConsent();
+  return (
+    <>
+      <span className="text-muted-foreground text-xs">{t("ai.cloudDesc")}</span>
+      {cloudAi ? (
+        consent ? null : (
+          <span className="text-muted-foreground text-xs">
+            {t("account.cloudOff")}
+          </span>
+        )
+      ) : (
+        <UpgradePrompt />
+      )}
+    </>
+  );
 };
