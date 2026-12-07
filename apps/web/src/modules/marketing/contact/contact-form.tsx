@@ -1,6 +1,7 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { useTranslation } from "@workspace/i18n";
@@ -13,6 +14,7 @@ import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
 import { sendContactForm } from "./actions";
+import { contactPrefill } from "./utils/prefill";
 import {
   contactFormSchema,
   MAX_MESSAGE_LENGTH,
@@ -31,6 +33,13 @@ export function ContactForm() {
       message: "",
     },
   });
+
+  // Opened from the extension's Help: start the message with its version.
+  useEffect(() => {
+    const prefill = contactPrefill(window.location.search);
+    if (prefill && !form.getValues("message"))
+      form.setValue("message", prefill);
+  }, [form]);
 
   const onSubmit = async (data: ContactFormPayload) => {
     const { error } = await sendContactForm(data);

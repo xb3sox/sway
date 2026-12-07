@@ -104,6 +104,10 @@
     "style": {
       "sub": "Elige un toque por defecto. Cámbialo en cada chat cuando quieras."
     },
+    "privacy": {
+      "title": "Ayuda a mejorar YOVLO (opcional)",
+      "sub": "Ambos siguen apagados salvo que los actives. Omite este paso para dejarlos apagados; cámbialo cuando quieras en Ajustes."
+    },
     "mode": {
       "title": "¿Cuánto debe hacer YOVLO?",
       "sub": "Puedes cambiarlo cuando quieras."
@@ -209,6 +213,8 @@
     "customLine": "Funcionando con tus ajustes por acción.",
     "coaching": "Solo consejos",
     "coachingDesc": "Abre Tinder para que YOVLO pueda actuar.",
+    "loggedOut": "Inicia sesión en Tinder",
+    "loggedOutDesc": "YOVLO podrá actuar cuando inicies sesión.",
     "running": "En marcha",
     "runningOn": "{{mode}} en marcha"
   },
@@ -380,6 +386,8 @@
     "stop": "Pausar todo",
     "stopDesc": "Parada de emergencia: sin swipes ni mensajes.",
     "shield": "El escudo antiestafas siempre está activo: los chats marcados nunca reciben mensajes automáticos.",
+    "help": "Ayuda e informar de un error",
+    "helpDesc": "Abre el formulario de contacto con la versión y el idioma de la app. Sin nombres ni chats.",
     "restriction": "Informar de una restricción de Tinder",
     "restrictionDone": "Gracias. Se envía con tus estadísticas de uso; lo revisaremos.",
     "restrictionOff": "No enviado: las estadísticas de uso están desactivadas. Actívalas en la pestaña App para enviarlo.",
