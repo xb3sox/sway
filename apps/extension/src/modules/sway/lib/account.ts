@@ -6,6 +6,7 @@ import { handle } from "@workspace/api/utils";
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 
+import { markCheckout, planRefetchInterval } from "./plan-refresh";
 import { storage } from "./storage";
 
 /**
@@ -20,6 +21,10 @@ export const useAccount = () => {
     queryKey: ["sway", "cloud", user?.id],
     queryFn: () => handle(api.sway.cloud.$get)(),
     enabled: !!user,
+    // Checkout happens in another tab: re-check on focus, and poll briefly
+    // after Upgrade so the new plan shows up without a reinstall.
+    refetchOnWindowFocus: "always",
+    refetchInterval: (query) => planRefetchInterval(query.state.data?.cloudAi),
   });
 
   const cloudAi = !!user && cloud.data?.cloudAi === true;
@@ -36,7 +41,12 @@ export const useAccount = () => {
     if (userId) void dropOtherConsent(userId);
   }, [userId]);
 
-  return { user, plan: cloud.data?.plan, cloudAi, isPending };
+  const watchCheckout = () => {
+    markCheckout();
+    if (user) void cloud.refetch();
+  };
+
+  return { user, plan: cloud.data?.plan, cloudAi, isPending, watchCheckout };
 };
 
 const dropOtherConsent = async (userId: string) => {
