@@ -13,14 +13,27 @@ const posthog = new PostHog();
 /** Usage stats are on: errors may be sent. Off, every event is dropped. */
 let consented = false;
 let watching = false;
+/** The latest signed-in user id (null: signed out), kept before consent. */
+let userId: string | null | undefined;
+const applyIdentity = () => {
+  if (userId === undefined) return;
+  if (userId) {
+    posthog.identify(userId);
+  } else {
+    posthog.reset();
+  }
+};
 const watchConsent = () => {
   if (watching) return;
   watching = true;
   onConsentChange(() => {
     void (async () => {
       consented = await hasTechnicalAndInteractionConsent();
-      // Opted in with the panel open: start now, not on the next reload.
-      if (consented) await init();
+      if (!consented) return;
+      // Opted in with the panel open: start now, not on the next reload,
+      // with the user the panel already reported.
+      await init();
+      applyIdentity();
     })();
   });
 };
@@ -77,17 +90,14 @@ export const strategy = {
     })();
   },
   identify: <T extends { id: string }>(user: T | null) => {
+    userId = user?.id ?? null;
     void (async () => {
       if (!(await hasTechnicalAndInteractionConsent())) {
         return;
       }
 
       await init();
-      if (user) {
-        posthog.identify(user.id);
-      } else {
-        posthog.reset();
-      }
+      applyIdentity();
     })();
   },
   initialize: () => {

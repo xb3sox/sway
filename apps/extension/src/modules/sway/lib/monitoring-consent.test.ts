@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-const { init } = vi.hoisted(() => ({
+const { init, identify } = vi.hoisted(() => ({
   init: vi.fn<(config?: Record<string, unknown>) => void>(),
+  identify: vi.fn<(id: string) => void>(),
 }));
 vi.mock("posthog-js/dist/module.no-external", () => ({
   PostHog: function PostHog(this: Record<string, unknown>) {
@@ -12,6 +13,8 @@ vi.mock("posthog-js/dist/module.no-external", () => ({
       init(config);
     };
     this.captureException = vi.fn<() => void>();
+    this.identify = identify;
+    this.reset = vi.fn<() => void>();
   },
 }));
 
@@ -86,5 +89,18 @@ describe("crash reports and the usage-stats switch", () => {
     await settle();
 
     expect(beforeSend()?.({ event: "$exception" })).toBeNull();
+  });
+
+  it("opting in with a signed-in user attributes reports to them", async () => {
+    const { initialize, identify: identifyUser } = await load();
+    initialize();
+    identifyUser({ id: "user-1" });
+    await settle();
+    expect(identify).not.toHaveBeenCalled();
+
+    await fakeBrowser.storage.local.set({ telemetryConsent: true });
+    await settle();
+
+    expect(identify).toHaveBeenCalledWith("user-1");
   });
 });
