@@ -92,6 +92,7 @@ const LOCALES = {
     dateWithMia: "Cita con Mia",
     suggested: "Respuesta sugerida",
     openTinder: "Abrir Tinder",
+    help: "Ayuda e informar de un error",
   },
 } as const;
 
