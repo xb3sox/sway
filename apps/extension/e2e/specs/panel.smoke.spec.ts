@@ -81,6 +81,19 @@ const LOCALES = {
     openTinder: "افتح تيندر",
     help: "المساعدة والإبلاغ عن خطأ",
   },
+  es: {
+    tabs: ["Matches", "Chats", "Citas", "Resultados"],
+    settings: "Ajustes",
+    settingsTabs: ["Meta", "Yo", "Seguridad", "App"],
+    mode: "Modo",
+    askOut: "Invitar a salir",
+    when: "Cuándo",
+    sent: "Mensajes enviados",
+    dateWithMia: "Cita con Mia",
+    suggested: "Respuesta sugerida",
+    openTinder: "Abrir Tinder",
+    help: "Ayuda e informar de un error",
+  },
 } as const;
 
 /**
@@ -88,7 +101,9 @@ const LOCALES = {
  * WCAG 2.2 AA violation axe can find (CONSTRAINTS.md: 0 axe violations).
  */
 const expectHealthy = async (page: Page, errors: string[], screen: string) => {
-  await expect(page.getByText(/Something went wrong|حدث خطأ/)).toHaveCount(0);
+  await expect(
+    page.getByText(/Something went wrong|حدث خطأ|Algo salió mal/),
+  ).toHaveCount(0);
   await expectNoA11yViolations(page, screen);
   // After the scan, so errors raised while it ran are caught too.
   expect(errors).toEqual([]);

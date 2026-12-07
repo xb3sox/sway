@@ -25,7 +25,6 @@ export interface SwayDate {
   stage: "proposed" | "confirmed";
   at: number;
   when?: string;
-  place?: string;
 }
 
 /** One activity log entry, without the match's name. */
