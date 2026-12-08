@@ -29,7 +29,9 @@ export const requestSiteAccess = async (site: Site) => {
       origins: site.tabUrls,
       permissions: ["scripting"],
     });
-    if (granted) await registerSiteScript(site);
+    // The background registers it too (permissions.onAdded): a duplicate id
+    // from that race must not turn a granted site into "denied".
+    if (granted) await registerSiteScript(site).catch(() => undefined);
     return granted;
   } catch {
     return false;

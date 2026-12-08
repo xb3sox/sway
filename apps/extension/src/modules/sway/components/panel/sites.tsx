@@ -20,14 +20,18 @@ const siteList = Object.values(SITES);
 /** Header: which site the panel shows; "All sites" for Today and Insights. */
 export const SiteSwitcher = () => {
   const { t } = useT();
-  const view = useSiteView();
+  const stored = useSiteView();
+  // An id this build doesn't know (a removed site, a downgrade) means all.
+  const view: SiteView = stored in SITES ? stored : "all";
   const access = useSiteAccess();
   const on = siteList.filter((s) => access[s.id]);
 
   // A site turned off falls back to every site.
   useEffect(() => {
-    if (view !== "all" && access[view] === false) void setSiteView("all");
-  }, [view, access]);
+    if (stored !== view || (view !== "all" && access[view] === false)) {
+      void setSiteView("all");
+    }
+  }, [stored, view, access]);
 
   const current = view === "all" ? t("site.all") : SITES[view].name;
 

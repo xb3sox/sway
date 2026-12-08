@@ -2,6 +2,7 @@
 
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
 import { clearKeys, getKeys, isTrusted, setKeys } from "./secrets";
@@ -364,7 +365,8 @@ export type SiteView = PlatformId | "all";
 
 /** Chats of the site in view (all of them for "all"); old chats are Tinder's. */
 export const forSite = (list: Conversation[], view: SiteView) =>
-  view === "all"
+  // An id this build doesn't know (a removed site, a downgrade) shows all.
+  view === "all" || !(view in SITES)
     ? list
     : list.filter((c) => (c.platform ?? LEGACY_PLATFORM) === view);
 

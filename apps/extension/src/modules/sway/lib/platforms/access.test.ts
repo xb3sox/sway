@@ -69,6 +69,14 @@ describe("site permissions", () => {
     ]);
   });
 
+  it("reports a granted site even if the background registered it first", async () => {
+    const { scripting } = stubChrome(true);
+    scripting.registerContentScripts.mockRejectedValueOnce(
+      new Error("Duplicate script ID"),
+    );
+    expect(await requestSiteAccess(later)).toBe(true);
+  });
+
   it("stays off when the user declines", async () => {
     const { scripting } = stubChrome(false);
     expect(await requestSiteAccess(later)).toBe(false);
@@ -105,6 +113,8 @@ describe("site view", () => {
   it("shows every site's chats for all, one site's otherwise", () => {
     const list = [chat("m1", "tinder"), chat("m2")];
     expect(forSite(list, "all")).toBe(list);
+    // A site this build doesn't know shows everything, not nothing.
+    expect(forSite(list, "gone" as "tinder")).toBe(list);
     // Chats saved before platforms are Tinder's.
     expect(forSite(list, "tinder").map((c) => c.matchId)).toEqual(["m1", "m2"]);
   });
