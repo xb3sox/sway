@@ -31,6 +31,7 @@ import {
   fillImpression,
   isConversationPage,
   isCardOpen,
+  loggedOutState,
   isOwnProfilePage,
   isRecsPage,
   isSwipePage,
@@ -234,6 +235,14 @@ export default defineContentScript({
     every(2000, "list", async () => {
       await followOpening(document);
       await syncMatchList(document);
+    });
+
+    // Logged out: the panel says "Log in to Tinder" instead of acting.
+    every(2000, "login check", async () => {
+      const loggedOut = loggedOutState(document);
+      if (loggedOut === null) return; // neutral page: leave the flag alone
+      if ((await storage.getTinderLoggedOut()) !== loggedOut)
+        await storage.setTinderLoggedOut(loggedOut);
     });
 
     // Onboarding import: the user's own profile page → goal + preferences (read-only).

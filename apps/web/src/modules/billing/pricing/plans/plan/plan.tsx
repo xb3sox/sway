@@ -330,9 +330,10 @@ export const Plan = memo<PlanProps>(({ plan }) => {
               </Button>
             )}
 
-            {variant.custom ? (
+            {/* A subscriber still gets the portal ("Manage"), never the custom link. */}
+            {variant.custom && !hasPlan ? (
               <TurboLink href={variant.href} className={buttonVariants()}>
-                {hasPlan ? t("manage") : t("getStarted")}
+                {t("getStarted")}
               </TurboLink>
             ) : isFree(variant) ? (
               <TurboLink

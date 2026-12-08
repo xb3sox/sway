@@ -30,6 +30,7 @@ import {
   useProfile,
   useSettings,
   useT,
+  useTinderLoggedOut,
   useTinderOpen,
 } from "~/modules/sway/lib/hooks";
 import { chatsOf, datesOf, matchesOf } from "~/modules/sway/lib/journey";
@@ -172,6 +173,7 @@ const StatusCard = () => {
   const { paused } = useAutomation();
   const swipe = useAutoSwipe();
   const tinder = useTinderOpen();
+  const loggedOut = useTinderLoggedOut();
   const mode = modeOf(actions);
   const automated = Object.values(actions).some((a) => a !== "off");
   const running = automated && !paused && tinder !== false;
@@ -184,6 +186,23 @@ const StatusCard = () => {
           <span className="text-sm font-medium">{t("status.coaching")}</span>
           <span className="text-muted-foreground text-xs">
             {t("status.coachingDesc")}
+          </span>
+        </span>
+        <Button size="sm" onClick={() => openChat()}>
+          <Icons.ExternalLink /> {t("common.openTinder")}
+        </Button>
+      </Card>
+    );
+  }
+
+  if (tinder && loggedOut) {
+    return (
+      <Card role="status" className="flex items-center gap-3">
+        <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
+        <span className="flex flex-1 flex-col">
+          <span className="text-sm font-medium">{t("status.loggedOut")}</span>
+          <span className="text-muted-foreground text-xs">
+            {t("status.loggedOutDesc")}
           </span>
         </span>
         <Button size="sm" onClick={() => openChat()}>

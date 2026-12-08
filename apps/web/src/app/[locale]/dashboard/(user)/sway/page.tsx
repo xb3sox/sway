@@ -131,12 +131,6 @@ export default async function SwayPage() {
                   <Icons.CalendarHeart className="text-primary size-4" />
                   {dateTime.format(new Date(date.when ?? ""))}
                 </span>
-                {date.place ? (
-                  <span className="text-muted-foreground flex items-center gap-2">
-                    <Icons.MapPin className="size-4" />
-                    {date.place}
-                  </span>
-                ) : null}
                 {date.stage === "confirmed" ? (
                   <span className="text-success text-xs font-medium">
                     {t("user.sway.upcoming.confirmed")}

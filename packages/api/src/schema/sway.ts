@@ -27,7 +27,6 @@ const swayDateSchema = z.object({
   stage: z.enum(["proposed", "confirmed"]),
   at: z.number(),
   when: z.string().max(80).optional(),
-  place: z.string().max(120).optional(),
 });
 
 const swayActivitySchema = z.object({
