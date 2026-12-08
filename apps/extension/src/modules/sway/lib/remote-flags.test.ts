@@ -67,6 +67,19 @@ describe("remote kill switches", () => {
     });
   });
 
+  it("still read the switches when the answer gains other fields", async () => {
+    const flags = createFlagsClient(URL);
+    remote = {
+      "sway-automation": false,
+      "sway-photo-openers": true,
+      version: 2,
+    } as unknown as Record<string, boolean>;
+
+    await checkKillSwitches(flags);
+
+    expect((await storage.getKillSwitches()).automation).toBe(false);
+  });
+
   it("send no cookies or user data", async () => {
     await checkKillSwitches(createFlagsClient(URL));
 

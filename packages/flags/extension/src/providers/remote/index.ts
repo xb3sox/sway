@@ -6,7 +6,16 @@ import {
 } from "@openfeature/web-sdk";
 import * as z from "zod";
 
-const remoteFlagsSchema = z.record(z.string(), z.boolean());
+/** Lenient on purpose: a field added later never breaks installed builds. */
+const remoteFlagsSchema = z
+  .record(z.string(), z.unknown())
+  .transform((raw) =>
+    Object.fromEntries(
+      Object.entries(raw).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+      ),
+    ),
+  );
 
 const unknownFlag = <T>(value: T): ResolutionDetails<T> => ({
   value,
