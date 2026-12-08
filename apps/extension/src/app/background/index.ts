@@ -7,11 +7,14 @@ import {
   getBooleanFlag,
   onFlagsChange,
 } from "@workspace/flags-extension/client";
+import { config as i18nConfig } from "@workspace/i18n";
 import { logger } from "@workspace/shared/logger";
 
+import { appConfig } from "~/config/app";
 import { isSlop } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
 import { nextMoves } from "~/modules/sway/lib/learn";
+import { registerLifecycle } from "~/modules/sway/lib/lifecycle";
 import { KEYS, storage } from "~/modules/sway/lib/storage";
 
 import "./messaging/ai";
@@ -64,6 +67,15 @@ const main = () => {
     .catch((error: unknown) => logger.error("[sway] panel behavior", error));
 
   updateBadge().catch((error: unknown) => logger.error("[sway] badge", error));
+
+  // Install opens the welcome page; uninstall opens goodbye (feedback form).
+  registerLifecycle({
+    runtime: chrome.runtime,
+    tabs: chrome.tabs,
+    base: appConfig.url,
+    lang: chrome.i18n.getUILanguage(),
+    locales: { all: i18nConfig.locales, fallback: appConfig.locale },
+  }).catch((error: unknown) => logger.error("[sway] uninstall url", error));
 
   // Drafts saved by older builds can break today's rules (looks, made-up
   // photos, AI words): drop them on update so they're drafted again.

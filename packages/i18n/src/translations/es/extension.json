@@ -104,6 +104,10 @@
     "style": {
       "sub": "Elige un toque por defecto. Cámbialo en cada chat cuando quieras."
     },
+    "privacy": {
+      "title": "Ayuda a mejorar YOVLO (opcional)",
+      "sub": "Ambos siguen apagados salvo que los actives. Omite este paso para dejarlos apagados; cámbialo cuando quieras en Ajustes."
+    },
     "mode": {
       "title": "¿Cuánto debe hacer YOVLO?",
       "sub": "Puedes cambiarlo cuando quieras."
@@ -209,6 +213,8 @@
     "customLine": "Funcionando con tus ajustes por acción.",
     "coaching": "Solo consejos",
     "coachingDesc": "Abre Tinder para que YOVLO pueda actuar.",
+    "loggedOut": "Inicia sesión en Tinder",
+    "loggedOutDesc": "YOVLO podrá actuar cuando inicies sesión.",
     "running": "En marcha",
     "runningOn": "{{mode}} en marcha"
   },
@@ -380,6 +386,8 @@
     "stop": "Pausar todo",
     "stopDesc": "Parada de emergencia: sin swipes ni mensajes.",
     "shield": "El escudo antiestafas siempre está activo: los chats marcados nunca reciben mensajes automáticos.",
+    "help": "Ayuda e informar de un error",
+    "helpDesc": "Abre el formulario de contacto con la versión y el idioma de la app. Sin nombres ni chats.",
     "restriction": "Informar de una restricción de Tinder",
     "restrictionDone": "Gracias. Se envía con tus estadísticas de uso; lo revisaremos.",
     "restrictionOff": "No enviado: las estadísticas de uso están desactivadas. Actívalas en la pestaña App para enviarlo.",
@@ -395,8 +403,11 @@
     "language": "Idioma",
     "privacy": "Privacidad y datos",
     "privacyDesc": "Todo se guarda solo en este navegador.",
+    "export": "Exportar mis datos",
+    "exportDesc": "Descarga todo lo que YOVLO guardó en este dispositivo como archivo JSON. Las claves de IA nunca se incluyen.",
     "wipe": "Borrar todos los datos",
-    "wipeWarn": "Borra todo lo que YOVLO guardó. No se puede deshacer.",
+    "wipeWarnCloud": "Borra todo lo que YOVLO guardó, en este dispositivo y tu copia en la nube. No se puede deshacer.",
+    "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se queda hasta que inicies sesión y borres de nuevo. No se puede deshacer.",
     "test": "Probar",
     "sync": "Sincronizar con mi cuenta",
     "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats se quedan aquí.",
@@ -437,9 +448,12 @@
     "free": "Gratis",
     "pro": "Plus",
     "upgrade": "Obtener YOVLO Plus",
+    "manage": "Gestionar suscripción",
     "cloudOn": "YOVLO Cloud está activado: los borradores funcionan sin configurar una IA.",
     "cloudOff": "YOVLO Cloud está listo. Actívalo en Privacy & data para usarlo en borradores.",
-    "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. 7 días de prueba gratis. Todo lo demás sigue gratis con tu propia IA."
+    "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. 7 días de prueba gratis. Todo lo demás sigue gratis con tu propia IA.",
+    "syncFailed": "No se pudo sincronizar. Tus datos siguen seguros en este dispositivo.",
+    "syncRetry": "Reintentar"
   },
   "options": {
     "description": "YOVLO vive en el panel lateral: haz clic en el icono de YOVLO en tu barra de herramientas. Aquí puedes gestionar tu cuenta."

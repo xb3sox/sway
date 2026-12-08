@@ -66,6 +66,7 @@ const LOCALES = {
     dateWithMia: "Date with Mia",
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
+    help: "Help & report a bug",
   },
   ar: {
     tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
@@ -78,6 +79,20 @@ const LOCALES = {
     dateWithMia: "موعد مع Mia",
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
+    help: "المساعدة والإبلاغ عن خطأ",
+  },
+  es: {
+    tabs: ["Matches", "Chats", "Citas", "Resultados"],
+    settings: "Ajustes",
+    settingsTabs: ["Meta", "Yo", "Seguridad", "App"],
+    mode: "Modo",
+    askOut: "Invitar a salir",
+    when: "Cuándo",
+    sent: "Mensajes enviados",
+    dateWithMia: "Cita con Mia",
+    suggested: "Respuesta sugerida",
+    openTinder: "Abrir Tinder",
+    help: "Ayuda e informar de un error",
   },
 } as const;
 
@@ -86,7 +101,9 @@ const LOCALES = {
  * WCAG 2.2 AA violation axe can find (CONSTRAINTS.md: 0 axe violations).
  */
 const expectHealthy = async (page: Page, errors: string[], screen: string) => {
-  await expect(page.getByText(/Something went wrong|حدث خطأ/)).toHaveCount(0);
+  await expect(
+    page.getByText(/Something went wrong|حدث خطأ|Algo salió mal/),
+  ).toHaveCount(0);
   await expectNoA11yViolations(page, screen);
   // After the scan, so errors raised while it ran are caught too.
   expect(errors).toEqual([]);
@@ -177,6 +194,18 @@ for (const [locale, l] of Object.entries(LOCALES))
         await expect(settingsTab).toHaveAttribute("aria-selected", "true");
         await expectHealthy(page, errors, `settings/${name}`);
       }
+
+      // Help: the web contact page, told the version and language only.
+      const help = page.getByRole("link", { name: l.help });
+      await expect(help).toHaveAttribute("target", "_blank");
+      const href = new URL((await help.getAttribute("href")) ?? "");
+      expect(href.pathname).toMatch(/\/contact$/);
+      expect([...href.searchParams.keys()].sort()).toEqual([
+        "locale",
+        "source",
+        "version",
+      ]);
+      expect(href.searchParams.get("locale")).toBe(locale);
 
       await page.close();
     });
