@@ -10,9 +10,12 @@ import { TurboLink } from "~/modules/common/turbo-link";
 
 export const CtaButton = ({
   initialSession,
+  guest = "login",
   ...props
 }: Omit<React.ComponentProps<typeof TurboLink>, "href"> & {
   initialSession: Session | null;
+  /** Where a signed-out visitor goes: sign in, or the waitlist before launch. */
+  guest?: "login" | "waitlist";
 }) => {
   const { t } = useTranslation(["common", "marketing"]);
   authClient.hydrateSession(initialSession);
@@ -25,11 +28,17 @@ export const CtaButton = ({
       href={
         session?.session
           ? pathsConfig.dashboard.user.index
-          : pathsConfig.auth.login
+          : guest === "waitlist"
+            ? pathsConfig.marketing.waitlist
+            : pathsConfig.auth.login
       }
       className={cn(buttonVariants(), props.className)}
     >
-      {session?.session ? t("dashboard") : t("cta.button")}
+      {session?.session
+        ? t("dashboard")
+        : guest === "waitlist"
+          ? t("getExtension.waitlist")
+          : t("cta.button")}
     </TurboLink>
   );
 };
