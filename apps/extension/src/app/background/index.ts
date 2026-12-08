@@ -2,7 +2,10 @@ import "~/lib/jitless";
 import { defineBackground } from "wxt/utils/define-background";
 import { storage as browserStorage } from "wxt/utils/storage";
 
-import { createFlagsClient } from "@workspace/flags-extension/client";
+import {
+  createFlagsClient,
+  type FlagsClient,
+} from "@workspace/flags-extension/client";
 import { config as i18nConfig } from "@workspace/i18n";
 import { logger } from "@workspace/shared/logger";
 
@@ -37,14 +40,17 @@ const FLAGS_EVERY_MINUTES = 1;
  * Kill switches apply even if the panel never opens: the flags are stored,
  * and every settings read (the Tinder tab's, each tick) applies them.
  */
-const flags = createFlagsClient(
-  `${appConfig.url.replace(/\/$/, "")}${FLAGS_PATH}`,
-);
+// Built on first check, not at import (wxt prepare loads this without env).
+let flags: FlagsClient | null = null;
+const getFlags = () =>
+  (flags ??= createFlagsClient(
+    `${appConfig.url.replace(/\/$/, "")}${FLAGS_PATH}`,
+  ));
 /** One check at a time, in order: an older read never lands after a newer one. */
 let checking = Promise.resolve();
 const checkFlagsLogged = () => {
   checking = checking
-    .then(() => checkKillSwitches(flags))
+    .then(() => checkKillSwitches(getFlags()))
     .catch((error: unknown) => logger.warn("[sway] kill switches", error));
 };
 
