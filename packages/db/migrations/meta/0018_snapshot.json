@@ -1,5 +1,5 @@
 {
-  "id": "533e8926-69ba-41e8-b3c3-3b3e84e27b89",
+  "id": "9f1c4268-72d9-4214-bf1e-881309743e3c",
   "prevId": "b40341f3-7d3c-46b4-ad3c-7fbb52f81ad3",
   "version": "7",
   "dialect": "postgresql",
@@ -1372,7 +1372,23 @@
           "default": 1
         }
       },
-      "indexes": {},
+      "indexes": {
+        "waitlist_attempt_window_start_index": {
+          "name": "waitlist_attempt_window_start_index",
+          "columns": [
+            {
+              "expression": "window_start",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

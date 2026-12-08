@@ -10,3 +10,5 @@ CREATE TABLE "waitlist_attempt" (
 	"window_start" timestamp with time zone DEFAULT now() NOT NULL,
 	"count" integer DEFAULT 1 NOT NULL
 );
+--> statement-breakpoint
+CREATE INDEX "waitlist_attempt_window_start_index" ON "waitlist_attempt" USING btree ("window_start");

@@ -85,6 +85,17 @@ describe("waitlist router", () => {
     expect(first).not.toContain("203.0.113.7");
   });
 
+  it("buckets IPv6 clients by /64", async () => {
+    const { clientBucket } = await import("../router");
+    expect(clientBucket("2001:db8:1:2:aaaa::1")).toBe(
+      clientBucket("2001:0db8:1:2::ffff"),
+    );
+    expect(clientBucket("2001:db8:1:2::1")).not.toBe(
+      clientBucket("2001:db8:1:3::1"),
+    );
+    expect(clientBucket("203.0.113.7")).toBe("203.0.113.7");
+  });
+
   it("counts invalid requests against the limit too", async () => {
     await join({ email: "nope" });
     expect(mocks.admit).toHaveBeenCalledOnce();
