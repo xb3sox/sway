@@ -142,8 +142,8 @@ export const EditPassword = () => {
               <div className="flex w-full items-center justify-center rounded-md border border-dashed p-6">
                 <p className="text-center text-sm">
                   <Trans
-                    i18nKey="account.password.update.noPassword"
-                    ns="auth"
+                    t={t}
+                    i18nKey="auth:account.password.update.noPassword"
                     components={{
                       bold: (
                         <TurboLink

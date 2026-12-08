@@ -1,7 +1,7 @@
 "use client";
 
 import { getFilteredPlans } from "@workspace/billing";
-import { Trans } from "@workspace/i18n";
+import { Trans, useTranslation } from "@workspace/i18n";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { usePricingControls } from "~/modules/billing/pricing/controls";
@@ -12,6 +12,7 @@ import { PricingHeader } from "./layout/header";
 import { Plans, PlansSkeleton } from "./plans/plans";
 
 export const Pricing = () => {
+  const { t } = useTranslation("billing");
   const controls = usePricingControls((c) => c.controls);
 
   const filters = {
@@ -27,6 +28,7 @@ export const Pricing = () => {
 
       <p className="text-muted-foreground max-w-md text-center text-sm">
         <Trans
+          t={t}
           i18nKey="pricing.disclaimer"
           ns="billing"
           components={{

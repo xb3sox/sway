@@ -107,7 +107,10 @@ export const UserNavigation = memo<UserNavigationProps>(
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <button className="relative flex items-center gap-4 rounded-md">
+            <button
+              aria-label={organization?.name ?? user.name}
+              className="relative flex items-center gap-4 rounded-md"
+            >
               <Avatar className="size-10">
                 {organization ? (
                   <>

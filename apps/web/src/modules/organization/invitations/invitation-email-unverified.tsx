@@ -29,8 +29,8 @@ export const InvitationEmailUnverified = async ({
         title={t("invitations.emailUnverified.title")}
         description={
           <Trans
+            t={t}
             i18nKey="invitations.emailUnverified.description"
-            ns="organization"
             values={{ email }}
             components={{ bold: <strong /> }}
           />
