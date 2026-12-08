@@ -246,6 +246,10 @@
       "title": "You're on the list!",
       "description": "We'll notify you when we launch.",
       "cta": "See ya!"
+    },
+    "error": {
+      "title": "We couldn't add you",
+      "description": "Something went wrong. Please try again in a few minutes."
     }
   },
   "newsletter": {
