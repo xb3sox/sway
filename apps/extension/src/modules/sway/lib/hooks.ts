@@ -6,6 +6,7 @@ import { useTranslation } from "@workspace/i18n";
 import { useLocale } from "~/lib/i18n";
 
 import { NAMESPACE, isRtl, toLocale } from "./i18n";
+import { platformFor, platformTabUrls } from "./platforms";
 import { storage } from "./storage";
 import {
   DEFAULT_AUTO_SWIPE,
@@ -134,9 +135,6 @@ export const useLocaleMirror = () => {
   }, [locale, settings.locale]);
 };
 
-const isTinder = (url?: string) =>
-  /^https:\/\/([\w-]+\.)?tinder\.com\//.test(url ?? "");
-
 /** URLs of the open tinder tabs; null until the first check. */
 const useTinderTabs = () => {
   const [urls, setUrls] = useState<string[] | null>(null);
@@ -144,11 +142,11 @@ const useTinderTabs = () => {
   useEffect(() => {
     const check = () =>
       void chrome.tabs
-        .query({ url: ["https://tinder.com/*", "https://*.tinder.com/*"] })
+        .query({ url: platformTabUrls() })
         .then((tabs) =>
           setUrls(
             tabs.flatMap((tab) =>
-              tab.url && isTinder(tab.url) ? [tab.url] : [],
+              tab.url && platformFor(tab.url) ? [tab.url] : [],
             ),
           ),
         );

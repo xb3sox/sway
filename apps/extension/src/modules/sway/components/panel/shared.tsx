@@ -1,5 +1,9 @@
 import { Message, sendMessage } from "~/lib/messaging";
+import { activePlatform } from "~/modules/sway/lib/platforms";
 import { storage } from "~/modules/sway/lib/storage";
+
+/** The site the panel drives (one today; picked by the user later). */
+const platform = activePlatform();
 
 /**
  * Shows a tinder page in the user's existing tinder tab (focusing it), or
@@ -9,12 +13,12 @@ import { storage } from "~/modules/sway/lib/storage";
 export const tinderTab = async () =>
   (
     await chrome.tabs.query({
-      url: ["https://tinder.com/*", "https://*.tinder.com/*"],
+      url: platform.tabUrls,
     })
   ).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
 
 const openTinder = async (path: string) => {
-  const url = `https://tinder.com${path}`;
+  const url = `${platform.origin}${path}`;
   const tab = await tinderTab();
 
   if (tab?.id === undefined) {
@@ -37,15 +41,16 @@ const openTinder = async (path: string) => {
 
 export const openChat = (matchId?: string) => {
   if (matchId) void storage.setOpening({ matchId, at: Date.now() });
-  // Tinder web has no bare /app/messages page: chats live in the side list.
-  void openTinder(matchId ? `/app/messages/${matchId}` : "/app/recs");
+  void openTinder(
+    matchId ? platform.paths.thread(matchId) : platform.paths.recs,
+  );
 };
 
 /** Opens the swipe stack (where Tinder's own Boost button is). */
-export const openSwipe = () => void openTinder("/app/recs");
+export const openSwipe = () => void openTinder(platform.paths.recs);
 
 /** Opens the user's own tinder profile; the content script imports it. */
-export const openTinderProfile = () => void openTinder("/app/profile");
+export const openTinderProfile = () => void openTinder(platform.paths.profile);
 
 /**
  * Opens an Explore hub: straight to its page once SWAY has seen it, else
@@ -55,11 +60,12 @@ export const openHub = async (hub: string) => {
   const path = (await storage.getHubPaths())[hub];
   if (path) return openTinder(path);
   await storage.setHubRequest({ hub, at: Date.now() });
-  await openTinder("/app/explore");
+  await openTinder(platform.paths.explore);
 };
 
 /** Opens tinder's settings; the content script reads only the discovery fields. */
-export const openTinderSettings = () => void openTinder("/app/settings");
+export const openTinderSettings = () =>
+  void openTinder(platform.paths.settings);
 
 /** Reverse image search (Google Lens) of a match's photo: is it someone else's? */
 export const checkPhoto = (photo: string) =>

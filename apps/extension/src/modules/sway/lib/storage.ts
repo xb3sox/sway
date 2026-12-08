@@ -8,6 +8,7 @@ import { clearKeys, getKeys, isTrusted, setKeys } from "./secrets";
 import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
 import type { AskWay } from "./ask";
+import type { PlatformId } from "./platforms";
 import type { Preferences, TinderPrefs } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
 import type { Signal, Taste, Trait } from "./taste";
@@ -180,6 +181,8 @@ export interface Insight {
 }
 
 export interface Conversation {
+  /** The site this chat lives on; missing on data saved before platforms. */
+  platform?: PlatformId;
   /** tinder match id from the thread URL — stable identity. */
   matchId: string;
   name: string;
@@ -353,6 +356,18 @@ export const countSince = (log: Activity[], since: number) => {
 };
 
 /** What sync uploads: dashboard data only. Names, chats and memory never leave. */
+/** The site data from before platforms (all Tinder) belongs to. */
+const LEGACY_PLATFORM: PlatformId = "tinder";
+
+/**
+ * Migration: stamps chats saved before platforms with Tinder, so every
+ * chat is keyed by (platform, matchId). Same array back when nothing changed.
+ */
+export const withPlatform = (list: Conversation[]): Conversation[] =>
+  list.every((c) => c.platform)
+    ? list
+    : list.map((c) => (c.platform ? c : { ...c, platform: LEGACY_PLATFORM }));
+
 export const toSnapshot = (
   goal: Goal | null,
   conversations: Conversation[],
@@ -531,7 +546,7 @@ export const storage = {
   /** With each chat's manual Sends merged in (see KEYS.manualSends). */
   getConversations: async () => {
     const [list, manual] = await Promise.all([
-      get<Conversation[]>(KEYS.conversations, []),
+      get<Conversation[]>(KEYS.conversations, []).then(withPlatform),
       get<Record<string, string[]>>(KEYS.manualSends, {}),
     ]);
     return list.map((c) => {
@@ -550,7 +565,7 @@ export const storage = {
       settle(
         KEYS.conversations,
         () => get<Conversation[]>(KEYS.conversations, []),
-        next,
+        (list) => withPlatform(next(withPlatform(list))),
       ),
     ),
   /** Read-modify-write of one thread. */
