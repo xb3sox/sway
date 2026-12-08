@@ -15,6 +15,7 @@ import { isSlop } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { registerLifecycle } from "~/modules/sway/lib/lifecycle";
+import { syncSiteScripts } from "~/modules/sway/lib/platforms/access";
 import { KEYS, storage } from "~/modules/sway/lib/storage";
 
 import "./messaging/ai";
@@ -60,6 +61,11 @@ const checkFlagsLogged = () => {
     .catch((error: unknown) => logger.error("[sway] kill switches", error));
 };
 
+const syncSites = () =>
+  void syncSiteScripts().catch((error: unknown) =>
+    logger.error("[sway] site scripts", error),
+  );
+
 const main = () => {
   // Toolbar click opens the side panel — the whole product surface.
   chrome.sidePanel
@@ -91,6 +97,11 @@ const main = () => {
       .then(updateBadge)
       .catch((error: unknown) => logger.error("[sway] update cleanup", error));
   });
+
+  // Optional sites the user turned on get the content script; off, removed.
+  syncSites();
+  chrome.permissions.onAdded.addListener(syncSites);
+  chrome.permissions.onRemoved.addListener(syncSites);
 
   browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
 

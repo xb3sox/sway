@@ -13,6 +13,7 @@ import {
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
   KEYS,
+  forSite,
   normalizeSettings,
 } from "./storage";
 import { EMPTY_TASTE } from "./taste";
@@ -29,6 +30,7 @@ import type {
   Activity,
   Outbox,
   Settings,
+  SiteView,
 } from "./storage";
 import type { Taste } from "./taste";
 
@@ -80,6 +82,16 @@ export const useSettings = () => {
 export const useGoal = () => useWatch<Goal | null>(KEYS.goal, null);
 export const useConversations = () =>
   useWatch<Conversation[]>(KEYS.conversations, NO_CONVERSATIONS);
+/** The site the panel shows ("all" until the user picks one). */
+export const useSiteView = () => useWatch<SiteView>(KEYS.siteView, "all");
+export const setSiteView = (view: SiteView) =>
+  browserStorage.setItem(`local:${KEYS.siteView}`, view);
+/** Chats of the site in view: each site's matches and chats stay apart. */
+export const useSiteConversations = () => {
+  const list = useConversations();
+  const view = useSiteView();
+  return useMemo(() => forSite(list, view), [list, view]);
+};
 export const useAutoSwipe = () =>
   useWatch<AutoSwipeState>(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE);
 export const useAutomation = () =>

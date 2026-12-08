@@ -37,6 +37,7 @@ import {
   WhoPicker,
 } from "~/modules/sway/components/panel/prefs";
 import { openTinderProfile } from "~/modules/sway/components/panel/shared";
+import { SitesCard } from "~/modules/sway/components/panel/sites";
 import { TasteView } from "~/modules/sway/components/panel/taste";
 import { YourData } from "~/modules/sway/components/panel/your-data";
 import { useAccount } from "~/modules/sway/lib/account";
@@ -267,6 +268,10 @@ export const SettingsScreen = () => {
             <Card>
               <AiSetup />
             </Card>
+          </Section>
+
+          <Section title={t("site.title")} description={t("site.desc")}>
+            <SitesCard />
           </Section>
 
           <Section title={t("settings.language")}>

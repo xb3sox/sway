@@ -10,17 +10,20 @@ replies in your voice, and helps you plan dates, from a side panel.
 
 ## Permission justifications
 
-| Permission                                                                 | Why                                                                                                                                                            |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                                                  | Keeps matches, chats, drafts and settings on the device (local-first).                                                                                         |
-| `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                        |
-| `alarms`                                                                   | Checks the remote safety switches every minute, even with the panel closed, so automatic actions can be stopped remotely.                                      |
-| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and swipes there.                                      |
-| Host `https://images-ssl.gotndr1.com/*`                                    | Reads a match's photo only when the user turns on photo-based openers, to describe it to their chosen AI.                                                      |
-| Host: the YOVLO site                                                       | Sign-in, plan check, YOVLO Cloud AI and opt-in sync.                                                                                                           |
-| Optional hosts (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Asked one site at a time, only when the user adds an AI provider (a hosted API, their own https endpoint, or a local server such as Ollama). Never at install. |
+| Permission                                                                 | Why                                                                                                                                                              |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                                                  | Keeps matches, chats, drafts and settings on the device (local-first).                                                                                           |
+| `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                          |
+| `alarms`                                                                   | Checks the remote safety switches every minute, even with the panel closed, so automatic actions can be stopped remotely.                                        |
+| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and swipes there.                                        |
+| Host `https://images-ssl.gotndr1.com/*`                                    | Reads a match's photo only when the user turns on photo-based openers, to describe it to their chosen AI.                                                        |
+| Host: the YOVLO site                                                       | Sign-in, plan check, YOVLO Cloud AI and opt-in sync.                                                                                                             |
+| Optional hosts: other dating sites (none yet), with optional `scripting`   | Asked for one site's hosts only when the user turns that site on in Settings → Sites, to run the same panel there; given back when turned off. Never at install. |
+| Optional hosts (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Asked one site at a time, only when the user adds an AI provider (a hosted API, their own https endpoint, or a local server such as Ollama). Never at install.   |
 
-No `cookies`, `tabs`, `history`, `webRequest` or `scripting` permission.
+No `cookies`, `tabs`, `history` or `webRequest` permission. `scripting` is
+optional and appears only once a site beyond Tinder ships (to run on that site
+after the user turns it on).
 
 ## Remote code
 

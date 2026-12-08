@@ -16,7 +16,11 @@ import {
 import { openChat } from "~/modules/sway/components/panel/shared";
 import { TRIAGE_ORDER, withTriage } from "~/modules/sway/lib/analyze";
 import { actionFor } from "~/modules/sway/lib/auto-draft";
-import { useConversations, useSettings, useT } from "~/modules/sway/lib/hooks";
+import {
+  useSiteConversations,
+  useSettings,
+  useT,
+} from "~/modules/sway/lib/hooks";
 import { chatsOf } from "~/modules/sway/lib/journey";
 
 import type { Conversation } from "~/modules/sway/lib/storage";
@@ -36,7 +40,7 @@ export const Chats = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const { actions } = useSettings();
-  const raw = useConversations();
+  const raw = useSiteConversations();
   const [filter, setFilter] = useState<Filter>("all");
 
   const chats = useMemo(

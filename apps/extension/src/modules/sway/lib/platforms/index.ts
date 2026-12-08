@@ -3,6 +3,8 @@ import { tinder } from "./tinder";
 import type { Platform, PlatformId } from "./types";
 
 export type * from "./types";
+export type { Site } from "./sites";
+export { SITES, optionalSiteHosts, requiredSiteHosts } from "./sites";
 export { waitFor } from "../tinder";
 
 /** Every supported site, by id. */
