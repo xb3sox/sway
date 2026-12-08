@@ -235,11 +235,6 @@
       "description": "La actualización está siendo instalada. Por favor, espera un momento."
     }
   },
-  "buyCta": {
-    "title": "Esta aplicación puede ser tuya.",
-    "description": "Personaliza, despliega y empieza a ganar $$$ en minutos.",
-    "link": "Obtén TurboStarter"
-  },
   "waitlist": {
     "label": "Lista de espera",
     "description": "Recopila emails antes del lanzamiento oficial",

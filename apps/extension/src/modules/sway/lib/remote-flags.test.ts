@@ -3,26 +3,36 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { createFlagsClient } from "@workspace/flags-extension/client";
 
-import { checkKillSwitches } from "./remote-flags";
+import { FLAGS_ALARM, registerKillSwitches } from "./kill-switches";
 import { MODES, storage } from "./storage";
-
-// The barrel pulls React (.tsx) in; the keys are the API's contract anyway.
-vi.mock("@workspace/flags", () => ({
-  Flag: {
-    SWAY_AUTOMATION: "sway-automation",
-    SWAY_PHOTO_OPENERS: "sway-photo-openers",
-  },
-}));
 
 const URL = "https://sway.test/api/sway/flags";
 
-/** The API's answer, flipped between ticks. */
-let remote: Record<string, boolean> | null = null;
+/** The API's answer, flipped between ticks (`null`: the API is down). */
+let remote: Record<string, unknown> | null = null;
 const fetchMock = vi.fn<typeof fetch>(() =>
   Promise.resolve(
     remote ? Response.json(remote) : new Response("down", { status: 503 }),
   ),
 );
+
+/** The background wiring with the real remote client and fake alarms. */
+const start = () => {
+  const flags = createFlagsClient(URL);
+  let onAlarm: ((alarm: { name: string }) => void) | undefined;
+  registerKillSwitches({
+    refresh: flags.refresh,
+    getBooleanFlag: flags.getBooleanFlag,
+    alarms: {
+      create: () => undefined,
+      onAlarm: { addListener: (listener) => (onAlarm = listener) },
+    },
+  });
+  return () => onAlarm?.({ name: FLAGS_ALARM });
+};
+
+/** Lets the queued check (fetch, then storage) finish. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe("remote kill switches", () => {
   beforeEach(async () => {
@@ -35,13 +45,13 @@ describe("remote kill switches", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("stop automation on the next tick once the remote value flips", async () => {
-    const flags = createFlagsClient(URL);
-
-    await checkKillSwitches(flags);
+    const tick = start();
+    await settle();
     expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
 
     remote = { "sway-automation": false, "sway-photo-openers": false };
-    await checkKillSwitches(flags);
+    tick();
+    await settle();
 
     const settings = await storage.getSettings();
     expect(settings.actions.swipe).toBe("off");
@@ -50,16 +60,15 @@ describe("remote kill switches", () => {
   });
 
   it("keep the last known value when the fetch fails", async () => {
-    const flags = createFlagsClient(URL);
     remote = { "sway-automation": false, "sway-photo-openers": true };
-    await checkKillSwitches(flags);
+    const tick = start();
+    await settle();
 
     remote = null;
-    await expect(checkKillSwitches(flags)).rejects.toThrow("flags: HTTP 503");
+    tick();
     // A fresh worker (restart) with the API down keeps the stored Off too.
-    await expect(checkKillSwitches(createFlagsClient(URL))).rejects.toThrow(
-      "flags: HTTP 503",
-    );
+    start();
+    await settle();
 
     expect(await storage.getKillSwitches()).toEqual({
       automation: false,
@@ -68,20 +77,20 @@ describe("remote kill switches", () => {
   });
 
   it("still read the switches when the answer gains other fields", async () => {
-    const flags = createFlagsClient(URL);
     remote = {
       "sway-automation": false,
       "sway-photo-openers": true,
       version: 2,
-    } as unknown as Record<string, boolean>;
-
-    await checkKillSwitches(flags);
+    };
+    start();
+    await settle();
 
     expect((await storage.getKillSwitches()).automation).toBe(false);
   });
 
   it("send no cookies or user data", async () => {
-    await checkKillSwitches(createFlagsClient(URL));
+    start();
+    await settle();
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe(URL);

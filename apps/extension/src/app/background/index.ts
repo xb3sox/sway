@@ -2,19 +2,19 @@ import "~/lib/jitless";
 import { defineBackground } from "wxt/utils/define-background";
 import { storage as browserStorage } from "wxt/utils/storage";
 
-import {
-  createFlagsClient,
-  type FlagsClient,
-} from "@workspace/flags-extension/client";
+import { createFlagsClient } from "@workspace/flags-extension/client";
 import { config as i18nConfig } from "@workspace/i18n";
 import { logger } from "@workspace/shared/logger";
 
 import { appConfig } from "~/config/app";
 import { isSlop } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
+import {
+  FLAGS_PATH,
+  registerKillSwitches,
+} from "~/modules/sway/lib/kill-switches";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { registerLifecycle } from "~/modules/sway/lib/lifecycle";
-import { FLAGS_PATH, checkKillSwitches } from "~/modules/sway/lib/remote-flags";
 import { KEYS, storage } from "~/modules/sway/lib/storage";
 
 import "./messaging/ai";
@@ -30,28 +30,6 @@ const updateBadge = async () => {
   ).length;
   await chrome.action.setBadgeBackgroundColor({ color: "#8b5cf6" });
   await chrome.action.setBadgeText({ text: n ? String(n) : "" });
-};
-
-/** How often the kill switches are re-read with the panel closed. */
-const FLAGS_ALARM = "sway-flags";
-const FLAGS_EVERY_MINUTES = 1;
-
-/**
- * Kill switches apply even if the panel never opens: the flags are stored,
- * and every settings read (the Tinder tab's, each tick) applies them.
- */
-// Built on first check, not at import (wxt prepare loads this without env).
-let flags: FlagsClient | null = null;
-const getFlags = () =>
-  (flags ??= createFlagsClient(
-    `${appConfig.url.replace(/\/$/, "")}${FLAGS_PATH}`,
-  ));
-/** One check at a time, in order: an older read never lands after a newer one. */
-let checking = Promise.resolve();
-const checkFlagsLogged = () => {
-  checking = checking
-    .then(() => checkKillSwitches(getFlags()))
-    .catch((error: unknown) => logger.warn("[sway] kill switches", error));
 };
 
 const main = () => {
@@ -88,12 +66,14 @@ const main = () => {
 
   browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
 
-  checkFlagsLogged();
-  void chrome.alarms.create(FLAGS_ALARM, {
-    periodInMinutes: FLAGS_EVERY_MINUTES,
-  });
-  chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === FLAGS_ALARM) checkFlagsLogged();
+  // Public endpoint on the site: no cookies, no user data, no PostHog.
+  const flags = createFlagsClient(
+    `${appConfig.url.replace(/\/$/, "")}${FLAGS_PATH}`,
+  );
+  registerKillSwitches({
+    refresh: flags.refresh,
+    getBooleanFlag: flags.getBooleanFlag,
+    alarms: chrome.alarms,
   });
 };
 
