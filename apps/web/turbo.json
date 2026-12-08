@@ -63,6 +63,8 @@
 
         "OPENAI_API_KEY",
         "SWAY_DRAFT_MODEL",
+        "SWAY_AUTOMATION",
+        "SWAY_PHOTO_OPENERS",
         "ANTHROPIC_API_KEY",
         "GOOGLE_GENERATIVE_AI_API_KEY",
         "MISTRAL_API_KEY",
