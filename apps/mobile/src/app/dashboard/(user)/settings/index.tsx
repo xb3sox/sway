@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import * as Linking from "expo-linking";
-import { Link, router } from "expo-router";
+import { router } from "expo-router";
 import * as StoreReview from "expo-store-review";
 import { Share, View } from "react-native";
 
@@ -80,15 +80,6 @@ const getSections = (session?: Session | null) =>
         onPress: () => Linking.openURL(`${appConfig.url}/legal/privacy-policy`),
         visible: true,
       },
-      {
-        title: "common:sourceCode",
-        icon: Icons.Code,
-        onPress: () =>
-          Linking.openURL(
-            "https://turbostarter.lemonsqueezy.com/buy/b4a3d6cd-bf86-4cf0-af3f-78fa10f9636c?enabled=542201",
-          ),
-        visible: true,
-      },
     ],
   ] as const;
 
@@ -123,8 +114,7 @@ export default function Settings() {
         </View>
 
         {demo ? (
-          <Link
-            href="https://www.turbostarter.dev/docs/mobile/flags/overview"
+          <View
             className={cn(
               badgeVariants({ variant: "secondary" }),
               "self-center",
@@ -133,7 +123,7 @@ export default function Settings() {
             <Text className={cn(badgeTextVariants({ variant: "secondary" }))}>
               {t("featureFlags.demo.banner", { flag: Flag.DEMO })}
             </Text>
-          </Link>
+          </View>
         ) : null}
       </ScrollView>
     </SafeAreaView>

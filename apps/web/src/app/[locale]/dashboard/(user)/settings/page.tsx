@@ -40,12 +40,11 @@ export default async function SettingsPage() {
       <LanguageSwitcher />
       <DeleteAccount user={user} />
       {demo ? (
-        <a
+        <span
           className={cn(badgeVariants({ variant: "secondary" }), "self-center")}
-          href="https://www.turbostarter.dev/docs/web/flags/overview"
         >
           {t("featureFlags.demo.banner", { flag: Flag.DEMO })}
-        </a>
+        </span>
       ) : null}
     </>
   );
