@@ -17,6 +17,7 @@ import { billingRouter } from "./modules/billing/router";
 import { organizationRouter } from "./modules/organization/router";
 import { swayRouter } from "./modules/sway/router";
 import { userRouter } from "./modules/user/router";
+import { waitlistRouter } from "./modules/waitlist/router";
 import { monitor } from "./monitor";
 import { onError } from "./utils/on-error";
 
@@ -70,6 +71,7 @@ const appRouter = new Hono()
   .route("/organizations", organizationRouter)
   .route("/sway", swayRouter)
   .route("/user", userRouter)
+  .route("/waitlist", waitlistRouter)
   .onError(onError);
 
 type AppRouter = typeof appRouter;

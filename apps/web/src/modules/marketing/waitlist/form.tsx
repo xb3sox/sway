@@ -12,6 +12,7 @@ import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
+import { WaitlistResult, joinWaitlist } from "./api";
 import { useWaitlistStore } from "./store";
 
 const waitlistFormSchema = z.object({
@@ -21,6 +22,7 @@ const waitlistFormSchema = z.object({
 export function WaitlistForm() {
   const { t } = useTranslation("marketing");
   const setEmail = useWaitlistStore((state) => state.setEmail);
+  const isJoined = useWaitlistStore((state) => state.email !== null);
   const form = useForm({
     resolver: standardSchemaResolver(waitlistFormSchema),
     defaultValues: {
@@ -29,74 +31,18 @@ export function WaitlistForm() {
   });
 
   const onSubmit = async (data: z.infer<typeof waitlistFormSchema>) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const result = await joinWaitlist(data.email);
 
-    /**
-     * Collect waitlist emails here. `data.email` is already validated by Zod.
-     *
-     * --- Option 1: Server Action (recommended for simple flows) ---
-     * Mirror `apps/web/src/modules/marketing/contact/actions/index.ts`:
-     *
-     * ```ts
-     * // apps/web/src/modules/marketing/waitlist/actions.ts
-     * "use server";
-     *
-     * import { db } from "@workspace/db";
-     * import { sendEmail } from "@workspace/email/server";
-     *
-     * export const joinWaitlist = async (data: { email: string }) => {
-     *   try {
-     *     await db.insert(waitlist).values({ email: data.email });
-     *     // optional: notify yourself
-     *     // await sendEmail({ to: env.CONTACT_EMAIL, template: ..., variables: data });
-     *     return { error: null };
-     *   } catch (e) {
-     *     return { error: e instanceof Error ? e.message : "Something went wrong" };
-     *   }
-     * };
-     * ```
-     *
-     * Then call it from here (same pattern as `contact-form.tsx`):
-     *
-     * ```ts
-     * const { error } = await joinWaitlist(data);
-     * if (error) return toast.add({ title: error, type: "error" });
-     * ```
-     *
-     * --- Option 2: Hono API route ---
-     * Add a public endpoint in `packages/api/src/modules/` and call it via the API client:
-     *
-     * ```ts
-     * import { handle } from "~/lib/api/server";
-     * import { api } from "~/lib/api/client";
-     *
-     * const { error } = await handle(api.waitlist.$post)({ json: data });
-     * if (error) return toast.add({ title: error, type: "error" });
-     * ```
-     *
-     * --- Option 3: Third-party provider ---
-     * POST to your ESP (Loops, Resend Audiences, Mailchimp, etc.) inside a Server Action.
-     * Store the API key in `apps/web/env.config.ts` under `server`, then use `pnpm with-env`.
-     *
-     * ```ts
-     * await fetch("https://app.loops.so/api/v1/contacts/create", {
-     *   method: "POST",
-     *   headers: {
-     *     Authorization: `Bearer ${env.LOOPS_API_KEY}`,
-     *     "Content-Type": "application/json",
-     *   },
-     *   body: JSON.stringify({ email: data.email, source: "waitlist" }),
-     * });
-     * ```
-     *
-     * --- Option 4: Persist in Postgres ---
-     * 1. Add a `waitlist` table in `packages/db/src/schema/`
-     * 2. Run `pnpm with-env pnpm -F @workspace/db db:generate` and `db:migrate`
-     * 3. Insert from a Server Action or API mutation
-     *
-     * On success, call `setEmail(data.email)` to drive the success gradient + button state.
-     * Remove the artificial delay above once real persistence is wired up.
-     */
+    if (result !== WaitlistResult.JOINED) {
+      const message = t(
+        result === WaitlistResult.RATE_LIMITED
+          ? "waitlist.error.rateLimited"
+          : "waitlist.error.general",
+      );
+      form.setError("root", { message });
+      toast.add({ title: message, type: "error" });
+      return;
+    }
 
     toast.add({
       title: t("waitlist.success.title"),
@@ -106,6 +52,8 @@ export function WaitlistForm() {
 
     setEmail(data.email);
   };
+
+  const isLocked = form.formState.isSubmitting || isJoined;
 
   return (
     <form
@@ -129,16 +77,17 @@ export function WaitlistForm() {
               required
               aria-invalid={fieldState.invalid}
               placeholder="elon@tesla.com"
-              disabled={
-                form.formState.isSubmitting || form.formState.isSubmitSuccessful
-              }
+              disabled={isLocked}
               className={cn(
                 "bg-background/50 h-11 rounded-lg shadow-sm backdrop-blur-md",
-                form.formState.isSubmitSuccessful && "disabled:opacity-100",
+                isJoined && "disabled:opacity-100",
               )}
             />
             {fieldState.invalid ? (
               <FieldError errors={[fieldState.error]} />
+            ) : null}
+            {form.formState.errors.root ? (
+              <FieldError errors={[form.formState.errors.root]} />
             ) : null}
           </Field>
         )}
@@ -147,12 +96,10 @@ export function WaitlistForm() {
       <Button
         type="submit"
         size="lg"
-        disabled={
-          form.formState.isSubmitting || form.formState.isSubmitSuccessful
-        }
+        disabled={isLocked}
         className={cn(
           "relative h-11 w-full shrink-0 rounded-lg px-6 text-base shadow-lg transition-all md:w-fit",
-          form.formState.isSubmitSuccessful &&
+          isJoined &&
             "bg-success text-success-foreground hover:bg-success/90 disabled:opacity-100",
         )}
       >
@@ -162,9 +109,7 @@ export function WaitlistForm() {
             form.formState.isSubmitting && "opacity-0",
           )}
         >
-          {form.formState.isSubmitSuccessful
-            ? t("waitlist.success.cta")
-            : t("waitlist.submit")}
+          {isJoined ? t("waitlist.success.cta") : t("waitlist.submit")}
         </span>
         <Spinner
           aria-hidden={!form.formState.isSubmitting}
