@@ -141,25 +141,6 @@ export default function NotificationsSettings() {
               }}
             />
           </Text>
-
-          <Text className="text-muted-foreground text-sm">
-            <Trans
-              t={t}
-              i18nKey="notifications.docs"
-              components={{
-                a: (
-                  <Text
-                    className="text-primary text-sm font-medium underline active:no-underline"
-                    onPress={() =>
-                      Linking.openURL(
-                        "https://www.turbostarter.dev/docs/mobile/push-notifications",
-                      )
-                    }
-                  />
-                ),
-              }}
-            />
-          </Text>
         </View>
       </ScrollView>
 
