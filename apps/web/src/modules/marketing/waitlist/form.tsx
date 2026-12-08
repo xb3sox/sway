@@ -13,6 +13,7 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { useWaitlistStore } from "./store";
+import { joinWaitlist } from "./submit";
 
 const waitlistFormSchema = z.object({
   email: z.email().max(254),
@@ -29,74 +30,16 @@ export function WaitlistForm() {
   });
 
   const onSubmit = async (data: z.infer<typeof waitlistFormSchema>) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    /**
-     * Collect waitlist emails here. `data.email` is already validated by Zod.
-     *
-     * --- Option 1: Server Action (recommended for simple flows) ---
-     * Mirror `apps/web/src/modules/marketing/contact/actions/index.ts`:
-     *
-     * ```ts
-     * // apps/web/src/modules/marketing/waitlist/actions.ts
-     * "use server";
-     *
-     * import { db } from "@workspace/db";
-     * import { sendEmail } from "@workspace/email/server";
-     *
-     * export const joinWaitlist = async (data: { email: string }) => {
-     *   try {
-     *     await db.insert(waitlist).values({ email: data.email });
-     *     // optional: notify yourself
-     *     // await sendEmail({ to: env.CONTACT_EMAIL, template: ..., variables: data });
-     *     return { error: null };
-     *   } catch (e) {
-     *     return { error: e instanceof Error ? e.message : "Something went wrong" };
-     *   }
-     * };
-     * ```
-     *
-     * Then call it from here (same pattern as `contact-form.tsx`):
-     *
-     * ```ts
-     * const { error } = await joinWaitlist(data);
-     * if (error) return toast.add({ title: error, type: "error" });
-     * ```
-     *
-     * --- Option 2: Hono API route ---
-     * Add a public endpoint in `packages/api/src/modules/` and call it via the API client:
-     *
-     * ```ts
-     * import { handle } from "~/lib/api/server";
-     * import { api } from "~/lib/api/client";
-     *
-     * const { error } = await handle(api.waitlist.$post)({ json: data });
-     * if (error) return toast.add({ title: error, type: "error" });
-     * ```
-     *
-     * --- Option 3: Third-party provider ---
-     * POST to your ESP (Loops, Resend Audiences, Mailchimp, etc.) inside a Server Action.
-     * Store the API key in `apps/web/env.config.ts` under `server`, then use `pnpm with-env`.
-     *
-     * ```ts
-     * await fetch("https://app.loops.so/api/v1/contacts/create", {
-     *   method: "POST",
-     *   headers: {
-     *     Authorization: `Bearer ${env.LOOPS_API_KEY}`,
-     *     "Content-Type": "application/json",
-     *   },
-     *   body: JSON.stringify({ email: data.email, source: "waitlist" }),
-     * });
-     * ```
-     *
-     * --- Option 4: Persist in Postgres ---
-     * 1. Add a `waitlist` table in `packages/db/src/schema/`
-     * 2. Run `pnpm with-env pnpm -F @workspace/db db:generate` and `db:migrate`
-     * 3. Insert from a Server Action or API mutation
-     *
-     * On success, call `setEmail(data.email)` to drive the success gradient + button state.
-     * Remove the artificial delay above once real persistence is wired up.
-     */
+    if (!(await joinWaitlist(data.email))) {
+      toast.add({
+        title: t("waitlist.error.title"),
+        description: t("waitlist.error.description"),
+        type: "error",
+      });
+      // Not a successful submit: the form stays usable for a retry.
+      form.setError("root", { message: t("waitlist.error.title") });
+      return;
+    }
 
     toast.add({
       title: t("waitlist.success.title"),

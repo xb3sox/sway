@@ -14,6 +14,7 @@ import {
   isRecsPage,
   isSwipePage,
   likesGone,
+  loggedOutState,
   nextPhoto,
   openCard,
   parseProfileText,
@@ -42,6 +43,7 @@ export const tinder: Platform = {
   isConversationPage,
   isRecsPage,
   isOwnProfilePage,
+  loggedOutState: (doc) => loggedOutState(doc),
   matchId: tinderMatchId,
   // Tinder web has no bare /app/messages page: chats live in the side list.
   paths: {

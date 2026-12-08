@@ -98,6 +98,9 @@ export const useTaste = () => useWatch<Taste>(KEYS.taste, EMPTY_TASTE);
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);
 /** The signed-in plan includes SWAY Cloud (mirrored by `useAccount`). */
 export const useCloudAi = () => useWatch<boolean>(KEYS.cloudAi, false);
+/** The account the mirrored `cloudAi` belongs to. */
+export const useCloudAiFor = () =>
+  useWatch<string | null>(KEYS.cloudAiFor, null);
 /** The account id that opted in to SWAY Cloud drafts, or null. */
 export const useCloudConsent = () =>
   useWatch<string | null>(KEYS.cloudConsent, null);
@@ -132,19 +135,21 @@ export const useLocaleMirror = () => {
   }, [locale, settings.locale]);
 };
 
-/**
- * Is a tinder tab open in this browser? Automation runs there; without
- * one SWAY is coaching-only. (Tab URLs are only visible for tinder — the
- * host permission — so this needs no "tabs" permission.)
- */
-export const useTinderOpen = () => {
-  const [open, setOpen] = useState<boolean | null>(null);
+/** URLs of the open tinder tabs; null until the first check. */
+const useTinderTabs = () => {
+  const [urls, setUrls] = useState<string[] | null>(null);
 
   useEffect(() => {
     const check = () =>
       void chrome.tabs
         .query({ url: platformTabUrls() })
-        .then((tabs) => setOpen(tabs.some((tab) => platformFor(tab.url))));
+        .then((tabs) =>
+          setUrls(
+            tabs.flatMap((tab) =>
+              tab.url && platformFor(tab.url) ? [tab.url] : [],
+            ),
+          ),
+        );
     check();
     chrome.tabs.onUpdated.addListener(check);
     chrome.tabs.onRemoved.addListener(check);
@@ -154,5 +159,27 @@ export const useTinderOpen = () => {
     };
   }, []);
 
-  return open;
+  return urls;
+};
+
+/**
+ * Is a tinder tab open in this browser? Automation runs there; without
+ * one SWAY is coaching-only. (Tab URLs are only visible for tinder — the
+ * host permission — so this needs no "tabs" permission.)
+ */
+export const useTinderOpen = () => {
+  const urls = useTinderTabs();
+  return urls && urls.length > 0;
+};
+
+/**
+ * Tinder shows its login page: the content script's flag, trusted only
+ * while no tinder tab is inside /app (signed in). So a second tab, a
+ * closed tab or an orphaned script never leaves a stale "Log in".
+ */
+export const useTinderLoggedOut = () => {
+  const urls = useTinderTabs();
+  const flag = useWatch<boolean>(KEYS.tinderLoggedOut, false);
+  const inApp = urls?.some((url) => new URL(url).pathname.startsWith("/app"));
+  return flag && urls !== null && !inApp;
 };

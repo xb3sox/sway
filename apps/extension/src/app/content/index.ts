@@ -236,6 +236,14 @@ export default defineContentScript({
       await syncMatchList(document);
     });
 
+    // Logged out: the panel says "Log in to Tinder" instead of acting.
+    every(2000, "login check", async () => {
+      const loggedOut = platform.loggedOutState(document);
+      if (loggedOut === null) return; // neutral page: leave the flag alone
+      if ((await storage.getTinderLoggedOut()) !== loggedOut)
+        await storage.setTinderLoggedOut(loggedOut);
+    });
+
     // Onboarding import: the user's own profile page → goal + preferences (read-only).
     every(2000, "profile import", async () => {
       if (!platform.isOwnProfilePage(location.href)) return;

@@ -79,7 +79,7 @@ const sync = (body: unknown) =>
 
 const SNAPSHOT = {
   goal: null,
-  dates: [{ stage: "confirmed", at: 1, when: "Fri 8pm", place: "Cafe" }],
+  dates: [{ stage: "confirmed", at: 1, when: "Fri 8pm" }],
   activity: [{ kind: "sent", at: 2, via: "auto" }],
 };
 
@@ -179,6 +179,11 @@ describe("sway sync", () => {
     };
     expect((await sync(withName)).status).toBe(400);
     expect((await sync({ ...SNAPSHOT, chats: [] })).status).toBe(400);
+    const withPlace = {
+      ...SNAPSHOT,
+      dates: [{ stage: "confirmed", at: 1, place: "Cafe" }],
+    };
+    expect((await sync(withPlace)).status).toBe(400);
     expect(mocks.save).not.toHaveBeenCalled();
   });
 

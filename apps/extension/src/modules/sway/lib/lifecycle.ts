@@ -1,0 +1,62 @@
+/** Site pages opened when SWAY is installed and removed. */
+export const LifecyclePage = {
+  WELCOME: "/welcome",
+  GOODBYE: "/goodbye",
+} as const;
+
+type LifecyclePage = (typeof LifecyclePage)[keyof typeof LifecyclePage];
+
+interface LifecycleDeps {
+  runtime: {
+    onInstalled: {
+      addListener: (listener: (details: { reason: string }) => void) => void;
+    };
+    setUninstallURL: (url: string) => Promise<void>;
+  };
+  tabs: { create: (props: { url: string }) => Promise<unknown> };
+  /** Site origin, e.g. `appConfig.url`. */
+  base: string;
+  /** Browser UI language, e.g. `chrome.i18n.getUILanguage()`. */
+  lang: string;
+  locales: SiteLocales;
+}
+
+/** The site's locales; the default one has no path prefix. */
+export interface SiteLocales {
+  all: readonly string[];
+  fallback: string;
+}
+
+/** Site path in the browser's language when the site has it (`/ar/welcome`). */
+export const lifecyclePath = (
+  page: LifecyclePage,
+  lang: string,
+  locales: SiteLocales,
+) => {
+  const locale = lang.toLowerCase().split("-")[0] ?? "";
+  const isPrefixed =
+    locales.all.includes(locale) && locale !== locales.fallback;
+  return isPrefixed ? `/${locale}${page}` : page;
+};
+
+/**
+ * Fresh installs (not updates) open the welcome page; uninstalling opens the
+ * goodbye page with a feedback form and a delete-account link.
+ */
+export const registerLifecycle = ({
+  runtime,
+  tabs,
+  base,
+  lang,
+  locales,
+}: LifecycleDeps) => {
+  const url = (page: LifecyclePage) =>
+    `${base}${lifecyclePath(page, lang, locales)}`;
+
+  runtime.onInstalled.addListener(({ reason }) => {
+    if (reason !== "install") return;
+    void tabs.create({ url: url(LifecyclePage.WELCOME) });
+  });
+
+  return runtime.setUninstallURL(url(LifecyclePage.GOODBYE));
+};

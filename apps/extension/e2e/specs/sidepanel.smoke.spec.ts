@@ -44,14 +44,14 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expectTheme(page, mode);
       if (l.title) await expect(page.getByText(l.title)).toBeVisible();
 
-      // Five steps: welcome, connect, preferences, style, mode.
-      for (let step = 1; step <= 5; step += 1) {
+      // Six steps: welcome, connect, preferences, style, privacy, mode.
+      for (let step = 1; step <= 6; step += 1) {
         await expect(
-          page.getByText(new RegExp(String.raw`^${step}\D+5$`)),
+          page.getByText(new RegExp(String.raw`^${step}\D+6$`)),
         ).toBeVisible();
         await expectNoA11yViolations(page, `first run ${step}`);
         expect(errors).toEqual([]);
-        if (step < 5)
+        if (step < 6)
           await page
             .getByRole("button", { name: step === 1 ? l.start : l.next })
             .click();

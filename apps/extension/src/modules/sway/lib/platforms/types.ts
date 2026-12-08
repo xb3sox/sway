@@ -36,6 +36,8 @@ export interface Platform {
   isConversationPage: (url: string) => boolean;
   isRecsPage: (url: string) => boolean;
   isOwnProfilePage: (url: string) => boolean;
+  /** Login page shown? null on a neutral page (leave the flag alone). */
+  loggedOutState: (doc: Document) => boolean | null;
   /** Match id from a thread URL ("" when not a thread). */
   matchId: (url: string) => string;
   /** Site paths the panel opens. */

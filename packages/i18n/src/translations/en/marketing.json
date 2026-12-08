@@ -49,6 +49,11 @@
       }
     }
   },
+  "getExtension": {
+    "chrome": "Add to Chrome",
+    "edge": "Get it for Edge",
+    "waitlist": "Join the waitlist"
+  },
   "editToReload": "Edit <code>{{file}}</code> and save to reload.",
   "workInProgress": {
     "title": "We're working on it!",
@@ -246,6 +251,10 @@
       "title": "You're on the list!",
       "description": "We'll notify you when we launch.",
       "cta": "See ya!"
+    },
+    "error": {
+      "title": "We couldn't add you",
+      "description": "Something went wrong. Please try again in a few minutes."
     }
   },
   "newsletter": {
@@ -266,6 +275,42 @@
   "featureFlags": {
     "demo": {
       "banner": "Feature flag \"{{flag}}\" is enabled"
+    }
+  },
+  "welcome": {
+    "label": "Welcome",
+    "title": "YOVLO is installed",
+    "description": "Three steps and you're set.",
+    "steps": {
+      "open": "Open Tinder on the web in this browser.",
+      "panel": "Click the YOVLO icon in the toolbar to open the side panel.",
+      "actions": "In settings, pick how YOVLO acts on Tinder: auto, ask first, or off."
+    },
+    "privacy": "Your names, chats and places stay on this device.",
+    "cta": "Open Tinder"
+  },
+  "goodbye": {
+    "label": "Goodbye",
+    "title": "Sorry to see you go",
+    "description": "YOVLO is removed, and the chats it kept in your browser went with it. Tell us why, if you like.",
+    "feedback": {
+      "reason": "Why did you remove it? (optional)",
+      "reasons": {
+        "notUseful": "It wasn't useful",
+        "notWorking": "It didn't work",
+        "privacy": "Privacy worries",
+        "foundSomeone": "I met someone",
+        "other": "Something else"
+      },
+      "message": "Anything else? (optional)",
+      "placeholder": "What could we do better?",
+      "submit": "Send feedback",
+      "thanks": "Thanks, we read every answer."
+    },
+    "delete": {
+      "title": "Delete your account",
+      "description": "Have a YOVLO account? Delete it and its synced settings from your account settings.",
+      "cta": "Delete my account"
     }
   }
 }
