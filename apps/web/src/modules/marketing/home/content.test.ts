@@ -40,6 +40,9 @@ const homeKeys = [
   "faq.label",
   "faq.title",
   "faq.description",
+  "getExtension.chrome",
+  "getExtension.edge",
+  "getExtension.waitlist",
   ...features.flatMap((feature) => [
     `features.feature.${feature.key}.title`,
     `features.feature.${feature.key}.description`,

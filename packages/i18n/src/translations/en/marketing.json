@@ -49,6 +49,11 @@
       }
     }
   },
+  "getExtension": {
+    "chrome": "Add to Chrome",
+    "edge": "Get it for Edge",
+    "waitlist": "Join the waitlist"
+  },
   "editToReload": "Edit <code>{{file}}</code> and save to reload.",
   "workInProgress": {
     "title": "We're working on it!",

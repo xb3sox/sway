@@ -49,6 +49,11 @@
       }
     }
   },
+  "getExtension": {
+    "chrome": "أضِف إلى Chrome",
+    "edge": "احصل عليه لـ Edge",
+    "waitlist": "انضم إلى قائمة الانتظار"
+  },
   "editToReload": "عدّل <code>{{file}}</code> واحفظ لإعادة التحميل.",
   "workInProgress": {
     "title": "نعمل عليها!",

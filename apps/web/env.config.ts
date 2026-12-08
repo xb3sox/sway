@@ -9,6 +9,8 @@ import { envConfig, NodeEnv } from "@workspace/shared/constants";
 import { castStringToBool } from "@workspace/shared/schema";
 import { ThemeColor, ThemeMode } from "@workspace/ui";
 
+import { storeUrlSchema } from "./src/modules/marketing/install/stores";
+
 export default defineEnv({
   ...envConfig,
   extends: [vercel, api, analytics, i18n],
@@ -49,6 +51,9 @@ export default defineEnv({
       .default(ThemeColor.VIOLET),
 
     NEXT_PUBLIC_C15T_BACKEND_URL: z.url().optional(),
+
+    NEXT_PUBLIC_CHROME_STORE_URL: storeUrlSchema,
+    NEXT_PUBLIC_EDGE_STORE_URL: storeUrlSchema,
   },
   /**
    * Destructure all variables from `process.env` to make sure they aren't tree-shaken away.
@@ -61,6 +66,8 @@ export default defineEnv({
     NEXT_PUBLIC_THEME_MODE: process.env.NEXT_PUBLIC_THEME_MODE,
     NEXT_PUBLIC_THEME_COLOR: process.env.NEXT_PUBLIC_THEME_COLOR,
     NEXT_PUBLIC_C15T_BACKEND_URL: process.env.NEXT_PUBLIC_C15T_BACKEND_URL,
+    NEXT_PUBLIC_CHROME_STORE_URL: process.env.NEXT_PUBLIC_CHROME_STORE_URL,
+    NEXT_PUBLIC_EDGE_STORE_URL: process.env.NEXT_PUBLIC_EDGE_STORE_URL,
 
     NEXT_PUBLIC_AUTH_PASSWORD: process.env.NEXT_PUBLIC_AUTH_PASSWORD,
     NEXT_PUBLIC_AUTH_MAGIC_LINK: process.env.NEXT_PUBLIC_AUTH_MAGIC_LINK,
