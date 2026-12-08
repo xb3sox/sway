@@ -1,0 +1,60 @@
+import { Flag } from "@workspace/flags";
+import { logger } from "@workspace/shared/logger";
+
+import { storage } from "./storage";
+
+/** How often the kill switches are re-read with the panel closed. */
+export const FLAGS_ALARM = "sway-flags";
+export const FLAGS_EVERY_MINUTES = 1;
+
+interface KillSwitchDeps {
+  /** `null` when the flag could not be evaluated. */
+  getBooleanFlag: (
+    flag: string,
+    defaultValue: boolean,
+  ) => Promise<boolean | null>;
+  onFlagsChange: (listener: () => void) => void;
+  alarms: {
+    create: (name: string, info: { periodInMinutes: number }) => unknown;
+    onAlarm: {
+      addListener: (listener: (alarm: { name: string }) => void) => void;
+    };
+  };
+}
+
+/**
+ * Kill switches apply even if the panel never opens: the flags are stored,
+ * and every settings read (the Tinder tab's, each tick) applies them.
+ */
+export const registerKillSwitches = ({
+  getBooleanFlag,
+  onFlagsChange,
+  alarms,
+}: KillSwitchDeps) => {
+  const checkFlags = async () => {
+    const [automation, photos, known] = await Promise.all([
+      getBooleanFlag(Flag.SWAY_AUTOMATION, true),
+      getBooleanFlag(Flag.SWAY_PHOTO_OPENERS, true),
+      storage.getKillSwitches(),
+    ]);
+    // A flag that failed to evaluate keeps its last value (an Off stays off).
+    await storage.setKillSwitches({
+      automation: automation ?? known.automation,
+      photos: photos ?? known.photos,
+    });
+  };
+  /** One check at a time, in order: an older read never lands after a newer one. */
+  let checking = Promise.resolve();
+  const checkFlagsLogged = () => {
+    checking = checking
+      .then(checkFlags)
+      .catch((error: unknown) => logger.error("[sway] kill switches", error));
+  };
+
+  checkFlagsLogged();
+  onFlagsChange(checkFlagsLogged);
+  void alarms.create(FLAGS_ALARM, { periodInMinutes: FLAGS_EVERY_MINUTES });
+  alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === FLAGS_ALARM) checkFlagsLogged();
+  });
+};
