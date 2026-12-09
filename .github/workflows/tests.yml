@@ -70,3 +70,6 @@ jobs:
 
       - name: 🛡️ Audit (production dependencies, fails on high)
         run: node --run audit:deps
+
+      - name: 🧭 AGENTS.md names only paths that exist
+        run: node tooling/scripts/src/agents-md.mjs
