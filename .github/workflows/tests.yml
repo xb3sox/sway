@@ -51,6 +51,9 @@ jobs:
       - name: 🔨 Setup
         uses: ./tooling/github/setup
 
+      - name: 🔑 Secrets (whole tree, same scan as the pre-commit hook)
+        run: node --run verify:secrets
+
       - name: 🖌️ Format
         run: node --run format
 
