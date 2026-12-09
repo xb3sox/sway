@@ -44,7 +44,7 @@
       "description": "Purchase to unlock full access to the codebase and start shipping your product today. On all platforms.",
       "button": "Get access",
       "join": {
-        "description": "Join other founders customizing TurboStarter, share launch tactics, and stay close to new drops.",
+        "description": "Join other founders customizing YOVLO, share launch tactics, and stay close to new drops.",
         "button": "Join the community"
       }
     }
@@ -173,14 +173,14 @@
   },
   "docs": {
     "title": "Docs",
-    "description": "Learn how to use TurboStarter"
+    "description": "Learn how to use YOVLO"
   },
   "sourceCode": {
     "title": "Source code",
     "description": "Customize and ship your product"
   },
   "ai": {
-    "description": "Unlock productivity and innovation with TurboStarter's AI assistant. Get instant answers, automate tasks, and boost your workflow using advanced artificial intelligence—secure, reliable, and designed for modern teams.",
+    "description": "Unlock productivity and innovation with YOVLO's AI assistant. Get instant answers, automate tasks, and boost your workflow using advanced artificial intelligence—secure, reliable, and designed for modern teams.",
     "prompt": {
       "history": "Tell the history of the internet",
       "capitals": "Quiz me on the world capitals",
@@ -234,11 +234,6 @@
       "title": "Installing update...",
       "description": "The update is being installed. Please wait a moment."
     }
-  },
-  "buyCta": {
-    "title": "This app can be yours.",
-    "description": "Customize, deploy and start earning $$$. In minutes.",
-    "link": "Get TurboStarter"
   },
   "waitlist": {
     "label": "Waitlist",
