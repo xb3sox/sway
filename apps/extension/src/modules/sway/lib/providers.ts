@@ -159,8 +159,17 @@ export const isSafeAiUrl = (url: string) => {
   );
 };
 
+/** Only these take a server URL from the user; presets use their own. */
+export const OWN_URL: ReadonlySet<PresetId> = new Set<PresetId>([
+  "custom",
+  "lmstudio",
+]);
+
 export const baseUrlOf = (id: PresetId, config?: ProviderConfig) =>
-  (config?.baseUrl || PRESETS[id].baseUrl).replace(/\/+$/, "");
+  ((OWN_URL.has(id) && config?.baseUrl) || PRESETS[id].baseUrl).replace(
+    /\/+$/,
+    "",
+  );
 
 /** Models that can't chat (embeddings, images, audio, moderation). */
 const NOT_CHAT =

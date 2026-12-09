@@ -6,6 +6,9 @@ import { createFlagsClient } from "@workspace/flags-extension/client";
 import { FLAGS_ALARM, registerKillSwitches } from "./kill-switches";
 import { MODES, storage } from "./storage";
 
+// Settings here are written as the panel/background (extension pages).
+vi.mock("./secrets", () => import("./secrets.fake"));
+
 const URL = "https://sway.test/api/sway/flags";
 
 /** The API's answer, flipped between ticks (`null`: the API is down). */

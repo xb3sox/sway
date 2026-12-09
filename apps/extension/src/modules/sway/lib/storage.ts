@@ -4,8 +4,20 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
-import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
-import { clearKeys, getKeys, isTrusted, setKeys } from "./secrets";
+import {
+  DEFAULT_ORDER,
+  OWN_URL,
+  isPreset,
+  migrateLegacyKey,
+} from "./providers";
+import {
+  clearKeys,
+  getKeys,
+  getUrls,
+  isTrusted,
+  setKeys,
+  setUrls,
+} from "./secrets";
 import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
 import type { AskWay } from "./ask";
@@ -545,11 +557,18 @@ export const storage = {
   },
   /** Provider keys go to the secret store; chrome.storage keeps only `keySet`. */
   setSettings: async (patch: Partial<Settings>) => {
+    // The Tinder tab can't pick where keys go, which AI runs, or what runs on
+    // its own: those come from extension pages only.
+    if (!isTrusted())
+      return merge(
+        KEYS.settings,
+        Object.fromEntries(
+          Object.entries(patch).filter(([k]) => !PANEL_ONLY.has(k)),
+        ),
+        DEFAULT_SETTINGS,
+      );
     const { providers } = patch;
-    // Only trusted contexts can hold keys: elsewhere (the Tinder tab) the
-    // settings are written as they are, so no key can be dropped there.
-    if (!providers || !isTrusted())
-      return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
+    if (!providers) return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
     // A blank key keeps the saved one unless the user cleared it (keySet:
     // false). Removed providers lose theirs.
     const saved = await getKeys();
@@ -560,6 +579,7 @@ export const storage = {
       ]),
     );
     await setKeys(keys);
+    await setUrls(urlsOf(providers));
     return merge(
       KEYS.settings,
       { ...patch, providers: withoutKeys(providers, keys) },
@@ -923,21 +943,59 @@ export const withoutKeys = (
     ]),
   );
 
-/** Trusted contexts get the keys back; a key still in chrome.storage moves. */
+/** Settings the Tinder tab can't write (see setSettings). */
+const PANEL_ONLY = new Set([
+  "providers",
+  "aiOrder",
+  "actions",
+  "aiProvider",
+  "ollamaUrl",
+]);
+
+const urlsOf = (providers: Providers): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(providers).flatMap(([id, c]) =>
+      isPreset(id) && OWN_URL.has(id) && c?.baseUrl ? [[id, c.baseUrl]] : [],
+    ),
+  );
+
+/**
+ * Trusted contexts get the keys back, with server URLs from the secret store
+ * (chrome.storage's can be written by the Tinder tab). A key still in
+ * chrome.storage moves. A URL never does: one saved before this store existed
+ * can't be told from a planted one, so the user saves it again in the panel.
+ */
 const withKeys = async (settings: Settings): Promise<Settings> => {
   if (!isTrusted()) return settings;
-  const stored = await getKeys();
-  const plain = Object.entries(settings.providers).filter(([, c]) => c?.key);
-  if (plain.length)
-    await storage.setSettings({ providers: settings.providers });
-  const keys = {
-    ...stored,
-    ...Object.fromEntries(plain.map(([id, c]) => [id, c?.key ?? ""])),
-  };
+  const [stored, saved] = await Promise.all([getKeys(), getUrls()]);
+  const urls = saved ?? {};
+  const providers: Providers = Object.fromEntries(
+    Object.entries(settings.providers).map(([id, c]) => {
+      if (!c) return [id, c];
+      const { baseUrl: _untrusted, ...rest } = c;
+      return [id, urls[id] ? { ...rest, baseUrl: urls[id] } : rest];
+    }),
+  );
+  // A key still in chrome.storage (0.4 migration) fills an empty slot only:
+  // chrome.storage can't replace or drop a key the secret store holds.
+  const moved = Object.fromEntries(
+    Object.entries(providers).flatMap(([id, c]) =>
+      c?.key && !stored[id] ? [[id, c.key]] : [],
+    ),
+  );
+  const keys = { ...moved, ...stored };
+  if (Object.values(providers).some((c) => c?.key)) {
+    await setKeys(keys);
+    await merge(
+      KEYS.settings,
+      { providers: withoutKeys(providers, keys) },
+      DEFAULT_SETTINGS,
+    );
+  }
   return {
     ...settings,
     providers: Object.fromEntries(
-      Object.entries(settings.providers).map(([id, c]) => [
+      Object.entries(providers).map(([id, c]) => [
         id,
         c && { ...c, key: keys[id] ?? "" },
       ]),
