@@ -579,11 +579,11 @@ export const MODE_ICONS = {
 const MODE_ORDER: Mode[] = ["copilot", "autopilot"];
 
 /** Saves a mode preset and records the switch (mode names only). */
-const apply = (m: Mode, from: Mode | "custom") => {
-  // Autopilot is only reached through its confirm, which asks for the risk tick.
+const apply = (m: Mode, from: Mode | "custom", riskAccepted?: true) => {
+  // Only the confirm (which shows the risk tick) records acceptance.
   void storage.setSettings({
     actions: MODES[m],
-    ...(m === "autopilot" && { riskAccepted: true }),
+    ...(riskAccepted && { riskAccepted }),
   });
   trackEvent(SwayEvent.MODE_CHANGED, { mode: m });
   trackModeChange(from, m);
@@ -607,7 +607,7 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
 
   const turnOn = () => {
     setConfirm(false);
-    apply("autopilot", current);
+    apply("autopilot", current, true);
   };
 
   const pick = (m: Mode) => {
