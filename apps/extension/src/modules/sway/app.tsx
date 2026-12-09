@@ -6,6 +6,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { StorageKey, useStorage } from "~/lib/storage";
 import { AutoHoldBar } from "~/modules/sway/components/panel/auto-hold";
+import { Disclosure } from "~/modules/sway/components/panel/disclosure";
 import { NavContext } from "~/modules/sway/components/panel/kit";
 import { Logo } from "~/modules/sway/components/panel/logo";
 import { SiteSwitcher } from "~/modules/sway/components/panel/sites";
@@ -19,6 +20,7 @@ import { PlanDate } from "~/modules/sway/components/screens/plan-date";
 import { SettingsScreen } from "~/modules/sway/components/screens/settings";
 import { Today } from "~/modules/sway/components/screens/today";
 import { useAccount } from "~/modules/sway/lib/account";
+import { needsDisclosure } from "~/modules/sway/lib/disclosure";
 import { useFlagGuards } from "~/modules/sway/lib/flags";
 import {
   useAutomation,
@@ -79,6 +81,11 @@ export const App = () => {
     >
       {!settings.onboarded ? (
         <FirstRun />
+      ) : needsDisclosure(settings) ? (
+        // What YOVLO reads changed (or was never accepted): ask again.
+        <div className="flex min-h-screen flex-col px-5 py-5">
+          <Disclosure />
+        </div>
       ) : (
         <NavContext.Provider value={nav}>
           {detail ? null : (

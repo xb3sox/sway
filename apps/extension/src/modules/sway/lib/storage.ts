@@ -129,6 +129,8 @@ export interface Settings {
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
+  /** Data disclosure version the user accepted (0 = never); see `disclosure.ts`. */
+  disclosureAccepted: number;
   /** Per-action permissions; the engine reads only these. */
   actions: Actions;
   /** Max auto-swipes per day. */
@@ -271,6 +273,7 @@ export const DEFAULT_SETTINGS: Settings = {
   handles: { snapchat: "", instagram: "" },
   boundaries: [],
   onboarded: false,
+  disclosureAccepted: 0,
   actions: MODES.copilot,
   autoSwipeCap: 50,
   autoTo: "both",
