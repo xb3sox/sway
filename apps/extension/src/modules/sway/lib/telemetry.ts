@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { hasUsageConsent, track } from "@workspace/analytics-extension";
 
-import { useActivity } from "./hooks";
+import { useActivity, useTinderChanged } from "./hooks";
 import { outboxOp } from "./outbox";
 import { countSince, storage } from "./storage";
 
@@ -29,6 +29,8 @@ export const SwayEvent = {
   AUTOPILOT_OFF: "sway_autopilot_off",
   /** Guardrail: the user reported a Tinder restriction. */
   RESTRICTION_REPORTED: "sway_restriction_reported",
+  /** Guardrail: the DOM canary paused auto (`which`: the first failed selector). */
+  SELECTOR_BROKEN: "sway_selector_broken",
 } as const;
 
 export type SwayEvent = (typeof SwayEvent)[keyof typeof SwayEvent];
@@ -60,6 +62,10 @@ const SAFE_TEXT = new Set([
   "header",
   "settings",
   "today",
+  // which Tinder selector broke (DOM canary)
+  "main",
+  "composer",
+  "thread",
 ]);
 
 /** The only properties an event may carry, and the type each one has. */
@@ -69,6 +75,7 @@ const SAFE_KEYS: Record<string, "string" | "number" | "boolean"> = {
   as: "string",
   mode: "string",
   from: "string",
+  which: "string",
   count: "number",
   /** When it happened (ms), for events reported later than they occurred. */
   at: "number",
@@ -134,6 +141,21 @@ export const reportRestriction = async () => {
 export const trackModeChange = (from: Mode | "custom", to: Mode | "custom") => {
   if (from === "autopilot" && to !== "autopilot")
     trackEvent(SwayEvent.AUTOPILOT_OFF);
+};
+
+/**
+ * Reports a DOM canary pause while the panel is open (analytics runs in the
+ * panel only). Each panel open re-sends it: `at` (when auto paused) counts
+ * one break once in queries.
+ */
+export const useSelectorBrokenTracking = () => {
+  const changed = useTinderChanged();
+  const which = changed?.which;
+  const at = changed?.at;
+
+  useEffect(() => {
+    if (which && at) trackEvent(SwayEvent.SELECTOR_BROKEN, { which, at });
+  }, [which, at]);
 };
 
 /**

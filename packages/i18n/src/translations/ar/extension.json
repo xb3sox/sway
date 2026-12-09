@@ -220,7 +220,8 @@
     "loggedOut": "سجّل الدخول إلى تيندر",
     "loggedOutDesc": "يقدر YOVLO يتصرف بعد ما تسجّل الدخول.",
     "running": "يعمل",
-    "runningOn": "{{mode}} يعمل"
+    "runningOn": "{{mode}} يعمل",
+    "autoPaused": "تغيّر Tinder. الوضع التلقائي متوقف مؤقتًا. المسودات ما زالت تعمل."
   },
   "swipe": {
     "running": "يسحب",
