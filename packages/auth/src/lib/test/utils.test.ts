@@ -5,6 +5,7 @@ import {
   generateName,
   getAllRolesAtOrAbove,
   getAllRolesAtOrBelow,
+  getTrustedOrigins,
   getUrl,
   hasAdminPermission,
   toMemberRole,
@@ -79,12 +80,12 @@ describe("getUrl", () => {
     );
   });
 
-  it("should use turbostarter scheme from x-url", () => {
+  it("should ignore the template turbostarter scheme in x-url", () => {
     const request = new Request(BASE_URL, {
       headers: { "x-url": "turbostarter://setup/auth/join" },
     });
     const url = getUrl({ request });
-    expect(url.toString()).toBe("turbostarter://setup/auth/join");
+    expect(url.toString()).toBe(`${BASE_URL}/`);
   });
 
   it("should fallback to request url for web", () => {
@@ -178,4 +179,41 @@ describe("toMemberRole", () => {
       expect(toMemberRole(input)).toBe(MemberRole.MEMBER);
     },
   );
+});
+
+describe("getTrustedOrigins", () => {
+  const CHROME_ID = "abcdefghijklmnopabcdefghijklmnop";
+  const EDGE_ID = "ponmlkjihgfedcbaponmlkjihgfedcba";
+
+  it("lists exact extension origins for configured store IDs", () => {
+    const origins = getTrustedOrigins({
+      NODE_ENV: "production",
+      CHROME_EXTENSION_ID: CHROME_ID,
+      EDGE_EXTENSION_ID: EDGE_ID,
+    });
+    expect(origins).toContain(`chrome-extension://${CHROME_ID}`);
+    expect(origins).toContain(`chrome-extension://${EDGE_ID}`);
+    expect(origins).not.toContain("chrome-extension://");
+    expect(origins).not.toContain("turbostarter://");
+  });
+
+  it("never trusts the bare extension prefix when IDs are missing or invalid", () => {
+    const origins = getTrustedOrigins({
+      NODE_ENV: "production",
+      CHROME_EXTENSION_ID: "",
+      EDGE_EXTENSION_ID: "not-an-id",
+    });
+    expect(origins.some((o) => o.startsWith("chrome-extension://"))).toBe(
+      false,
+    );
+  });
+
+  it("trusts the mobile scheme only when configured", () => {
+    expect(
+      getTrustedOrigins({ NODE_ENV: "production", MOBILE_APP_SCHEME: "yovlo" }),
+    ).toContain("yovlo://");
+    expect(
+      getTrustedOrigins({ NODE_ENV: "production", MOBILE_APP_SCHEME: "x://" }),
+    ).not.toContain("x://://");
+  });
 });
