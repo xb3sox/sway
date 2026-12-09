@@ -44,36 +44,49 @@ export const selectorHealth = (
   };
 };
 
-/** Did this page have anything to check? */
-const judged = (health: SelectorHealth) =>
-  CHECKS.some((check) => check in health);
+/**
+ * Failed ticks in a row, per selector. A page only moves the selectors it
+ * checks: a pass on the swipe stack (main only) never resets a broken chat
+ * selector, so the chat round's short visits still add up.
+ */
+export type Canary = Partial<Record<BrokenSelector, number>>;
 
-export interface Canary {
-  /** Failed ticks in a row. */
-  fails: number;
-  which: BrokenSelector | null;
-}
+export const NO_CANARY: Canary = {};
 
-export const NO_CANARY: Canary = { fails: 0, which: null };
-
-/** The canary after one more reading: a pass resets it, a page with no checks keeps it. */
+/** The canary after one more reading. */
 export const nextCanary = (prev: Canary, health: SelectorHealth): Canary => {
-  if (!judged(health)) return prev;
-  const which = CHECKS.find((check) => health[check] === false) ?? null;
-  return which ? { fails: prev.fails + 1, which } : NO_CANARY;
+  const next = { ...prev };
+  for (const check of CHECKS) {
+    const ok = health[check];
+    if (ok !== undefined) next[check] = ok ? 0 : (prev[check] ?? 0) + 1;
+  }
+  return next;
 };
 
-/** Reads the page, then pauses auto after CANARY_FAILS fails or resumes it on a pass. */
+/** The first selector failing CANARY_FAILS ticks in a row, or null. */
+export const brokenSelector = (canary: Canary) =>
+  CHECKS.find((check) => (canary[check] ?? 0) >= CANARY_FAILS) ?? null;
+
+/**
+ * Reads the page, then pauses auto once a selector failed CANARY_FAILS ticks
+ * in a row. Resumes only when every selector that failed has passed again.
+ */
 export const canaryTick = async (
   doc: Document,
   prev: Canary,
   url = doc.location.href,
 ): Promise<Canary> => {
   const health = selectorHealth(doc, url);
-  if (!judged(health)) return prev;
   const next = nextCanary(prev, health);
-  if (next.fails === 0) await storage.setTinderChanged(null);
-  else if (next.fails >= CANARY_FAILS && next.which)
-    await storage.setTinderChanged({ which: next.which, at: Date.now() });
+  const which = brokenSelector(next);
+  if (which) {
+    await storage.setTinderChanged({ which, at: Date.now() });
+    return next;
+  }
+  // A pause from an earlier tab or load clears once its selector passes here.
+  const known = await storage.getTinderChanged();
+  const stillFailing = CHECKS.some((check) => (next[check] ?? 0) > 0);
+  if (known && health[known.which] === true && !stillFailing)
+    await storage.setTinderChanged(null);
   return next;
 };

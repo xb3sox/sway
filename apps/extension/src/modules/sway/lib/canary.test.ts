@@ -93,12 +93,28 @@ describe("canaryTick", () => {
     expect(await storage.getTinderChanged()).toBeNull();
   });
 
+  it("a swipe-stack pass neither resets nor lifts a broken chat selector", async () => {
+    const noThread = CHAT_HTML.replace(
+      '<ol aria-label="Conversation">',
+      "<ol>",
+    );
+    let canary = NO_CANARY;
+    // The chat round: a short chat visit, then back to the stack, repeated.
+    for (let i = 0; i < CANARY_FAILS; i++) {
+      canary = await canaryTick(page(noThread), canary, CHAT);
+      canary = await canaryTick(page("<main></main>"), canary, RECS);
+    }
+    expect((await storage.getTinderChanged())?.which).toBe("thread");
+    canary = await canaryTick(page("<main></main>"), canary, RECS);
+    expect((await storage.getTinderChanged())?.which).toBe("thread");
+  });
+
   it("a passing tick resets the count and resumes auto", async () => {
     let canary = NO_CANARY;
     for (let i = 0; i < CANARY_FAILS; i++)
       canary = await canaryTick(page(MUTATED_HTML), canary, CHAT);
     canary = await canaryTick(page(CHAT_HTML), canary, CHAT);
-    expect(canary.fails).toBe(0);
+    expect(canary).toEqual({ main: 0, composer: 0, thread: 0 });
     expect(await storage.getTinderChanged()).toBeNull();
   });
 
