@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  admit: vi.fn<(form: string, headers: Headers) => Promise<boolean>>(),
+  send: vi.fn<(input: unknown) => Promise<void>>(),
+}));
+
+vi.mock("@workspace/api/lib/form-limit", () => ({
+  admitFormSubmission: mocks.admit,
+}));
+vi.mock("@workspace/email/server", () => ({ sendEmail: mocks.send }));
+vi.mock("@workspace/email", () => ({
+  EmailTemplate: { CONTACT_FORM: "contact" },
+}));
+vi.mock("@workspace/shared/logger", () => ({
+  logger: { error: vi.fn<(...args: unknown[]) => void>() },
+}));
+vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ "x-real-ip": "203.0.113.7" })),
+}));
+vi.mock("~/lib/i18n", () => ({
+  getTranslation: () => Promise.resolve({ t: (key: string) => key }),
+}));
+vi.mock("../../../env.config", () => ({
+  default: { CONTACT_EMAIL: "team@example.com" },
+}));
+
+const { sendContactForm } = await import("./contact/actions");
+const { sendUninstallFeedback } = await import("./goodbye/actions");
+
+const forms = [
+  {
+    form: "contact",
+    submit: sendContactForm,
+    data: { name: "Sam", email: "sam@example.com", message: "Hello there" },
+  },
+  {
+    form: "feedback",
+    submit: sendUninstallFeedback,
+    data: { reason: "other", message: "Bye" },
+  },
+] as const;
+
+describe.each(forms)("$form action rate limit", ({ form, submit, data }) => {
+  beforeEach(() => {
+    mocks.admit.mockReset().mockResolvedValue(true);
+    mocks.send.mockReset().mockResolvedValue();
+  });
+
+  it("checks the limit for this form and client before mailing", async () => {
+    expect(await submit(data)).toEqual({ error: null });
+    expect(mocks.admit).toHaveBeenCalledOnce();
+    const [scope, headers] = mocks.admit.mock.calls[0]!;
+    expect(scope).toBe(form);
+    expect(headers.get("x-real-ip")).toBe("203.0.113.7");
+    expect(mocks.send).toHaveBeenCalledOnce();
+  });
+
+  it("sends nothing once the client is over the limit", async () => {
+    mocks.admit.mockResolvedValue(false);
+    expect(await submit(data)).toEqual({ error: "error.general" });
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("counts invalid submissions against the limit too", async () => {
+    expect(await submit({})).toEqual({ error: "error.invalid" });
+    expect(mocks.admit).toHaveBeenCalledOnce();
+  });
+});
