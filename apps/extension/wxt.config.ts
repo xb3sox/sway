@@ -34,11 +34,15 @@ const ICONS = Object.fromEntries(
 export default defineConfig({
   manifest: async () => {
     const { appConfig } = await import("./src/config/app");
+    const { optionalSiteHosts, requiredSiteHosts } =
+      await import("./src/modules/sway/lib/platforms/sites");
+    // Sites turned on later: asked on enable (with `scripting`, to run there).
+    const siteHosts = optionalSiteHosts();
     const site = URL.canParse(appConfig.url) ? new URL(appConfig.url) : null;
     const hosts = [
       ...(site ? [`${site.protocol}//${site.hostname}/*`] : []),
-      "https://tinder.com/*",
-      "https://*.tinder.com/*",
+      // The launch site(s), granted at install.
+      ...requiredSiteHosts(),
       // Match photos (Tinder CDN), read only for opt-in photo openers.
       "https://images-ssl.gotndr1.com/*",
     ];
@@ -47,12 +51,14 @@ export default defineConfig({
       description:
         "Your AI dating companion: triage, drafts and match insights, local-first.",
       permissions: ["storage", "sidePanel", "alarms"],
+      ...(siteHosts.length && { optional_permissions: ["scripting"] }),
       host_permissions: hosts,
       // AI the user adds (a hosted provider, their own https endpoint, or a
       // local server: Ollama, LM Studio), asked one site at a time when they
       // add it, never at install. A dev build's site is localhost: Chrome
       // flags a repeat as redundant.
       optional_host_permissions: [
+        ...siteHosts,
         "https://*/*",
         "http://localhost/*",
         "http://127.0.0.1/*",

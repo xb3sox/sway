@@ -2,6 +2,7 @@
 
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
 import { clearKeys, getKeys, isTrusted, setKeys } from "./secrets";
@@ -359,6 +360,16 @@ export const countSince = (log: Activity[], since: number) => {
 /** The site data from before platforms (all Tinder) belongs to. */
 const LEGACY_PLATFORM: PlatformId = "tinder";
 
+/** Which site's matches and chats the panel shows. */
+export type SiteView = PlatformId | "all";
+
+/** Chats of the site in view (all of them for "all"); old chats are Tinder's. */
+export const forSite = (list: Conversation[], view: SiteView) =>
+  // An id this build doesn't know (a removed site, a downgrade) shows all.
+  view === "all" || !(view in SITES)
+    ? list
+    : list.filter((c) => (c.platform ?? LEGACY_PLATFORM) === view);
+
 /**
  * Migration: stamps chats saved before platforms with Tinder, so every
  * chat is keyed by (platform, matchId). Same array back when nothing changed.
@@ -412,6 +423,8 @@ export const CONSENT_KEY = "telemetryConsent";
 
 export const KEYS = {
   settings: "settings",
+  /** The site the panel shows (a platform id, or "all"). Local only. */
+  siteView: "siteView",
   goal: "goal",
   conversations: "conversations",
   autoSwipe: "autoSwipe",

@@ -23,6 +23,7 @@ import {
   DEFAULT_PLATFORM,
   PLATFORMS,
   activePlatform,
+  requiredSiteHosts,
   waitFor,
 } from "~/modules/sway/lib/platforms";
 import {
@@ -99,7 +100,8 @@ const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
 };
 
 export default defineContentScript({
-  matches: ["https://tinder.com/*", "https://*.tinder.com/*"],
+  // Install-time sites; optional ones are registered when turned on.
+  matches: requiredSiteHosts(),
   runAt: "document_idle",
 
   main() {

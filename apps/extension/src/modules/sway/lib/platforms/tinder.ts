@@ -28,16 +28,14 @@ import {
   superLikesLeft,
   tinderMatchId,
 } from "../tinder";
+import { SITES } from "./sites";
 
 import type { Platform } from "./types";
 
 const TINDER_URL = /^https:\/\/([\w-]+\.)?tinder\.com\//;
 
 export const tinder: Platform = {
-  id: "tinder",
-  name: "Tinder",
-  origin: "https://tinder.com",
-  tabUrls: ["https://tinder.com/*", "https://*.tinder.com/*"],
+  ...SITES.tinder,
 
   matches: (url) => TINDER_URL.test(url ?? ""),
   isConversationPage,

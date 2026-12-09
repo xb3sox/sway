@@ -637,5 +637,14 @@
     "notOpen": "Tap First Impressions in Tinder first, then try again. Or copy it.",
     "filled": "It's in Tinder's box. Check it, then send it there yourself.",
     "copied": "Copied. Paste it in Tinder's First Impressions box."
+  },
+  "site": {
+    "label": "Site",
+    "all": "All sites",
+    "title": "Sites",
+    "desc": "Turn a site on to use YOVLO there. Each site's matches and chats stay apart, on this device.",
+    "included": "Always on",
+    "ask": "Your browser asks for access to {{name}} when you turn it on.",
+    "denied": "Access to {{name}} wasn't granted, so it stays off."
   }
 }

@@ -8,6 +8,7 @@ import { StorageKey, useStorage } from "~/lib/storage";
 import { AutoHoldBar } from "~/modules/sway/components/panel/auto-hold";
 import { NavContext } from "~/modules/sway/components/panel/kit";
 import { Logo } from "~/modules/sway/components/panel/logo";
+import { SiteSwitcher } from "~/modules/sway/components/panel/sites";
 import { ChatScreen } from "~/modules/sway/components/screens/chat";
 import { Chats } from "~/modules/sway/components/screens/chats";
 import { Dates } from "~/modules/sway/components/screens/dates";
@@ -92,6 +93,7 @@ export const App = () => {
                   {t(`intent.${settings.intent}`)}
                 </span>
               </span>
+              <SiteSwitcher />
               <HeaderControls />
               <Button
                 size="icon"

@@ -6,6 +6,7 @@ import type {
   extractThread,
   parseProfileText,
 } from "../tinder";
+import type { Site } from "./sites";
 
 export type { CardSignals, ListEntry, SendResult, SwipeDirection };
 
@@ -21,15 +22,7 @@ export type PlatformId = "tinder";
  * Everything site-specific behind one object: URLs, reading the DOM,
  * sending and swiping. Adding a site is one module implementing this.
  */
-export interface Platform {
-  id: PlatformId;
-  /** Shown to the user ("Open Tinder"). */
-  name: string;
-  /** Site origin, e.g. https://tinder.com. */
-  origin: string;
-  /** Tab URL patterns (match the manifest's host permissions). */
-  tabUrls: string[];
-
+export interface Platform extends Site {
   // URL match
   /** Is this URL one of the site's pages? */
   matches: (url?: string) => boolean;

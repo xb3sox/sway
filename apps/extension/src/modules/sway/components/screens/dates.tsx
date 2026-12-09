@@ -11,7 +11,7 @@ import {
   Segmented,
   useNav,
 } from "~/modules/sway/components/panel/kit";
-import { useConversations, useT } from "~/modules/sway/lib/hooks";
+import { useSiteConversations, useT } from "~/modules/sway/lib/hooks";
 import { datesOf, whenOf } from "~/modules/sway/lib/journey";
 import { confirmDate } from "~/modules/sway/lib/telemetry";
 
@@ -19,7 +19,7 @@ import { confirmDate } from "~/modules/sway/lib/telemetry";
 export const Dates = () => {
   const { t, locale } = useT();
   const nav = useNav();
-  const conversations = useConversations();
+  const conversations = useSiteConversations();
   const { upcoming, past } = useMemo(
     () => datesOf(conversations),
     [conversations],

@@ -12,14 +12,14 @@ import {
 } from "~/modules/sway/components/panel/kit";
 import { openChat } from "~/modules/sway/components/panel/shared";
 import { prefetchPhotoNotes } from "~/modules/sway/lib/ai";
-import { useConversations, useT } from "~/modules/sway/lib/hooks";
+import { useSiteConversations, useT } from "~/modules/sway/lib/hooks";
 import { matchesOf } from "~/modules/sway/lib/journey";
 
 /** New matches nobody wrote to yet — each one is a chance to open. */
 export const Matches = () => {
   const { t, locale } = useT();
   const nav = useNav();
-  const conversations = useConversations();
+  const conversations = useSiteConversations();
   const matches = useMemo(() => matchesOf(conversations), [conversations]);
   useEffect(() => void prefetchPhotoNotes(matches), [matches]);
 

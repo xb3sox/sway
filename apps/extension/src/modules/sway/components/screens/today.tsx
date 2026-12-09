@@ -26,7 +26,7 @@ import {
   useAiOk,
   useAutomation,
   useAutoSwipe,
-  useConversations,
+  useSiteConversations,
   useProfile,
   useSettings,
   useT,
@@ -47,7 +47,7 @@ export const Today = () => {
   const nav = useNav();
   const profile = useProfile();
   const aiOk = useAiOk();
-  const raw = useConversations();
+  const raw = useSiteConversations();
   // Re-triage at render: ages move on even without a sync.
   const conversations = useMemo(() => raw.map((c) => withTriage(c)), [raw]);
   const moves = useMemo(() => nextMoves(conversations), [conversations]);

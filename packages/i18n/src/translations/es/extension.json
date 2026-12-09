@@ -637,5 +637,14 @@
     "notOpen": "Pulsa First Impressions en Tinder y vuelve a intentarlo. O cópiala.",
     "filled": "Ya está en la casilla de Tinder. Revísala y envíala tú allí.",
     "copied": "Copiada. Pégala en la casilla de First Impressions de Tinder."
+  },
+  "site": {
+    "label": "Sitio",
+    "all": "Todos los sitios",
+    "title": "Sitios",
+    "desc": "Activa un sitio para usar YOVLO allí. Los matches y chats de cada sitio se guardan por separado, en este dispositivo.",
+    "included": "Siempre activo",
+    "ask": "Tu navegador pide acceso a {{name}} cuando lo activas.",
+    "denied": "No se concedió acceso a {{name}}, así que sigue desactivado."
   }
 }

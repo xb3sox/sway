@@ -5,7 +5,11 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { Coach } from "~/modules/sway/components/panel/coach";
 import { Card, EmptyState, Section } from "~/modules/sway/components/panel/kit";
-import { useActivity, useConversations, useT } from "~/modules/sway/lib/hooks";
+import {
+  useActivity,
+  useSiteConversations,
+  useT,
+} from "~/modules/sway/lib/hooks";
 import { insightsOf } from "~/modules/sway/lib/journey";
 import { learnStyle } from "~/modules/sway/lib/learn";
 
@@ -13,7 +17,7 @@ import { learnStyle } from "~/modules/sway/lib/learn";
 export const Insights = () => {
   const { t } = useT();
   const activity = useActivity();
-  const conversations = useConversations();
+  const conversations = useSiteConversations();
   const i = useMemo(
     () => insightsOf(activity, conversations),
     [activity, conversations],

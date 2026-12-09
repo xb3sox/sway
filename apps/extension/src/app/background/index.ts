@@ -15,6 +15,7 @@ import {
 } from "~/modules/sway/lib/kill-switches";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { registerLifecycle } from "~/modules/sway/lib/lifecycle";
+import { syncSiteScripts } from "~/modules/sway/lib/platforms/access";
 import { KEYS, storage } from "~/modules/sway/lib/storage";
 
 import "./messaging/ai";
@@ -31,6 +32,11 @@ const updateBadge = async () => {
   await chrome.action.setBadgeBackgroundColor({ color: "#8b5cf6" });
   await chrome.action.setBadgeText({ text: n ? String(n) : "" });
 };
+
+const syncSites = () =>
+  void syncSiteScripts().catch((error: unknown) =>
+    logger.error("[sway] site scripts", error),
+  );
 
 const main = () => {
   // Toolbar click opens the side panel — the whole product surface.
@@ -63,6 +69,11 @@ const main = () => {
       .then(updateBadge)
       .catch((error: unknown) => logger.error("[sway] update cleanup", error));
   });
+
+  // Optional sites the user turned on get the content script; off, removed.
+  syncSites();
+  chrome.permissions.onAdded.addListener(syncSites);
+  chrome.permissions.onRemoved.addListener(syncSites);
 
   browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
 
