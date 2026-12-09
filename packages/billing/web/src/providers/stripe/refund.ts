@@ -16,6 +16,12 @@ const CANCELED_STATUSES = new Set<Stripe.Subscription.Status>([
   "incomplete_expired",
 ]);
 
+/** Disputes the merchant won (or Stripe prevented) keep access. */
+const KEPT_DISPUTE_STATUSES = new Set<Stripe.Dispute.Status>([
+  "won",
+  "prevented",
+]);
+
 const idOf = (value: string | { id: string } | null) =>
   typeof value === "string" ? value : (value?.id ?? null);
 
@@ -75,11 +81,21 @@ const revokeOrders = async (paymentIntent: string, customerId: string) => {
  * Dispute inquiries (`warning_*`) are questions, not chargebacks: no revoke.
  */
 export const isChargeback = (dispute: Stripe.Dispute) =>
-  !dispute.status.startsWith("warning_");
+  !dispute.status.startsWith("warning_") &&
+  !KEPT_DISPUTE_STATUSES.has(dispute.status);
 
-/** Refunded or disputed: the charge no longer pays for anything. */
-export const isChargeReversed = (charge: Stripe.Charge) =>
-  charge.refunded || charge.disputed;
+/**
+ * Refunded, or under a real chargeback: the charge no longer pays for
+ * anything. `charge.disputed` is also true for inquiries, so the disputes
+ * themselves decide.
+ */
+export const isChargeReversed = async (charge: Stripe.Charge) => {
+  if (charge.refunded) return true;
+  if (!charge.disputed) return false;
+
+  const { data } = await stripe().disputes.list({ charge: charge.id });
+  return data.some(isChargeback);
+};
 
 /**
  * A fully refunded or disputed charge revokes what it paid for: the

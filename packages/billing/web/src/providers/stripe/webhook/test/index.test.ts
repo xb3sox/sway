@@ -8,6 +8,7 @@ type Call = (...args: unknown[]) => Promise<unknown>;
 const mocks = vi.hoisted(() => ({
   event: null as unknown,
   charges: { retrieve: vi.fn<Call>() },
+  disputes: { list: vi.fn<Call>() },
   invoicePayments: { list: vi.fn<Call>() },
   subscriptions: { retrieve: vi.fn<Call>(), cancel: vi.fn<Call>() },
   sessions: { list: vi.fn<Call>(), retrieve: vi.fn<Call>() },
@@ -27,6 +28,7 @@ vi.mock("../event", () => ({
 vi.mock("../../sdk", () => ({
   stripe: () => ({
     charges: mocks.charges,
+    disputes: mocks.disputes,
     invoicePayments: mocks.invoicePayments,
     subscriptions: mocks.subscriptions,
     checkout: { sessions: mocks.sessions },
@@ -177,6 +179,59 @@ describe("stripe webhook: refunds and disputes", () => {
       expect.objectContaining({ status: SubscriptionStatus.CANCELED }),
     );
   });
+
+  it.each(["charge.dispute.updated", "charge.dispute.funds_withdrawn"])(
+    "revokes when an inquiry escalates (%s)",
+    async (type) => {
+      paidBy("subscription");
+      await send(type, {
+        id: "dp_2",
+        charge: "ch_1",
+        status: "needs_response",
+      });
+      expect(mocks.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
+    },
+  );
+
+  it.each(["won", "warning_under_review"])(
+    "keeps access on a dispute update to %s",
+    async (status) => {
+      paidBy("subscription");
+      await send("charge.dispute.updated", {
+        id: "dp_2",
+        charge: "ch_1",
+        status,
+      });
+      expect(mocks.subscriptions.cancel).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["an inquiry", "warning_needs_response", PaymentStatus.SUCCEEDED],
+    ["a chargeback", "needs_response", PaymentStatus.FAILED],
+  ])(
+    "a retried checkout with %s on its charge stores the right status",
+    async (_, status, expected) => {
+      mocks.disputes.list.mockResolvedValue({ data: [{ status }] });
+      mocks.sessions.retrieve.mockResolvedValue({
+        id: "cs_1",
+        payment_status: "paid",
+        line_items: { data: [{ price: { id: "price_once" } }] },
+        payment_intent: {
+          latest_charge: { id: "ch_1", refunded: false, disputed: true },
+        },
+      });
+      await send("checkout.session.completed", {
+        id: "cs_1",
+        mode: "payment",
+        customer: "cus_1",
+      });
+      expect(mocks.disputes.list).toHaveBeenCalledWith({ charge: "ch_1" });
+      expect(mocks.upsertOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ status: expected }),
+      );
+    },
+  );
 
   it("ignores a dispute inquiry", async () => {
     paidBy("subscription");

@@ -120,7 +120,7 @@ export const checkoutStatusChangeHandler = async (
   // must not grant a refunded or disputed order again.
   const charge = getLatestCharge(checkoutSession);
   const status =
-    charge && isChargeReversed(charge)
+    charge && (await isChargeReversed(charge))
       ? PaymentStatus.FAILED
       : toPaymentStatus(checkoutSession.payment_status);
 

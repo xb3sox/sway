@@ -70,7 +70,10 @@ export const webhookHandler = async (
     case "charge.refunded":
       await chargeRevokeHandler(event.data.object, { reason: "refund" });
       break;
+    // An inquiry (warning_*) that escalates arrives as updated/funds_withdrawn.
     case "charge.dispute.created":
+    case "charge.dispute.updated":
+    case "charge.dispute.funds_withdrawn":
       if (isChargeback(event.data.object)) {
         await chargeRevokeHandler(event.data.object.charge, {
           reason: "dispute",
