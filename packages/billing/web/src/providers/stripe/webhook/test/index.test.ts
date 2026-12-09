@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   charges: { retrieve: vi.fn<Call>() },
   invoicePayments: { list: vi.fn<Call>() },
   subscriptions: { retrieve: vi.fn<Call>(), cancel: vi.fn<Call>() },
-  sessions: { list: vi.fn<Call>() },
+  sessions: { list: vi.fn<Call>(), retrieve: vi.fn<Call>() },
   upsertOrder: vi.fn<Call>(),
   upsertSubscription: vi.fn<Call>(),
 }));
@@ -156,6 +156,7 @@ describe("stripe webhook: refunds and disputes", () => {
     const response = await send("charge.dispute.created", {
       id: "dp_1",
       charge: "ch_1",
+      status: "needs_response",
     });
     expect(response.status).toBe(200);
     expect(mocks.charges.retrieve).toHaveBeenCalledWith("ch_1");
@@ -169,6 +170,47 @@ describe("stripe webhook: refunds and disputes", () => {
     expect(mocks.subscriptions.cancel).not.toHaveBeenCalled();
     expect(mocks.upsertSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ status: SubscriptionStatus.CANCELED }),
+    );
+  });
+
+  it("ignores a dispute inquiry", async () => {
+    paidBy("subscription");
+    await send("charge.dispute.created", {
+      id: "dp_2",
+      charge: "ch_1",
+      status: "warning_needs_response",
+    });
+    expect(mocks.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(mocks.upsertSubscription).not.toHaveBeenCalled();
+  });
+
+  it("leaves Stripe alone for a customer it does not know", async () => {
+    paidBy("subscription");
+    const response = await send("charge.refunded", {
+      ...CHARGE,
+      customer: "cus_other",
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.subscriptions.cancel).not.toHaveBeenCalled();
+  });
+
+  it("a retried checkout event does not grant a refunded order again", async () => {
+    mocks.sessions.retrieve.mockResolvedValue({
+      id: "cs_1",
+      payment_status: "paid",
+      line_items: { data: [{ price: { id: "price_once" } }] },
+      payment_intent: { latest_charge: CHARGE },
+    });
+    await send("checkout.session.completed", {
+      id: "cs_1",
+      mode: "payment",
+      customer: "cus_1",
+    });
+    expect(mocks.upsertOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalId: "cs_1",
+        status: PaymentStatus.FAILED,
+      }),
     );
   });
 });

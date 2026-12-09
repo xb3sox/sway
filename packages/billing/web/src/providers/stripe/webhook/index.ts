@@ -4,7 +4,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { checkoutStatusChangeHandler } from "../checkout";
 import { env } from "../env";
-import { chargeRevokeHandler } from "../refund";
+import { chargeRevokeHandler, isChargeback } from "../refund";
 import { subscriptionStatusChangeHandler } from "../subscription";
 import { STRIPE_SIGNATURE_HEADER } from "./constants";
 import { constructEvent } from "./event";
@@ -71,9 +71,11 @@ export const webhookHandler = async (
       await chargeRevokeHandler(event.data.object, { reason: "refund" });
       break;
     case "charge.dispute.created":
-      await chargeRevokeHandler(event.data.object.charge, {
-        reason: "dispute",
-      });
+      if (isChargeback(event.data.object)) {
+        await chargeRevokeHandler(event.data.object.charge, {
+          reason: "dispute",
+        });
+      }
       break;
   }
 

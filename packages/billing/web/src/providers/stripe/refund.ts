@@ -54,17 +54,6 @@ const revokeOrders = async (paymentIntent: string, customerId: string) => {
   });
   const sessions = data.filter((session) => session.mode === "payment");
 
-  if (!sessions.length) {
-    return;
-  }
-
-  const customer = await getCustomerByExternalId(customerId);
-
-  if (!customer) {
-    logger.warn(`Refunded order without a known customer: ${customerId}`);
-    return;
-  }
-
   for (const session of sessions) {
     const variantId = session.line_items?.data[0]?.price?.id;
 
@@ -73,7 +62,7 @@ const revokeOrders = async (paymentIntent: string, customerId: string) => {
     }
 
     await upsertOrder({
-      customerId: customer.id,
+      customerId,
       externalId: session.id,
       status: PaymentStatus.FAILED,
       variantId,
@@ -81,6 +70,16 @@ const revokeOrders = async (paymentIntent: string, customerId: string) => {
     });
   }
 };
+
+/**
+ * Dispute inquiries (`warning_*`) are questions, not chargebacks: no revoke.
+ */
+export const isChargeback = (dispute: Stripe.Dispute) =>
+  !dispute.status.startsWith("warning_");
+
+/** Refunded or disputed: the charge no longer pays for anything. */
+export const isChargeReversed = (charge: Stripe.Charge) =>
+  charge.refunded || charge.disputed;
 
 /**
  * A fully refunded or disputed charge revokes what it paid for: the
@@ -103,8 +102,12 @@ export const chargeRevokeHandler = async (
 
   const paymentIntent = idOf(data.payment_intent);
   const customerId = idOf(data.customer);
+  const customer = customerId
+    ? await getCustomerByExternalId(customerId)
+    : null;
 
-  if (!paymentIntent || !customerId) {
+  // Not ours (or unmapped): touch nothing in Stripe and do not make it retry.
+  if (!paymentIntent || !customerId || !customer) {
     logger.warn(`Cannot map ${reason} on ${data.id} to a purchase`);
     return;
   }
@@ -113,7 +116,7 @@ export const chargeRevokeHandler = async (
     await revokeSubscription(id, customerId);
   }
 
-  await revokeOrders(paymentIntent, customerId);
+  await revokeOrders(paymentIntent, customer.id);
 
   logger.info(`⛔ Access revoked after ${reason} on charge ${data.id}`);
 };
