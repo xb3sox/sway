@@ -651,5 +651,25 @@
     "included": "Siempre activo",
     "ask": "Tu navegador pide acceso a {{name}} cuando lo activas.",
     "denied": "No se concedió acceso a {{name}}, así que sigue desactivado."
+  },
+  "disclosure": {
+    "title": "Qué lee YOVLO y quién lo recibe",
+    "sub": "Lee esto antes de conectar Tinder. YOVLO solo funciona con tu permiso.",
+    "readTitle": "YOVLO lee, en las páginas de Tinder que abres:",
+    "read": {
+      "chats": "Mensajes del chat (el texto que escriben tú y tus matches)",
+      "profiles": "Texto del perfil: bio, intereses y preguntas",
+      "names": "El nombre de tus matches",
+      "photos": "La foto principal de un match, solo si activas Usar fotos"
+    },
+    "shareTitle": "Quién lo recibe:",
+    "share": {
+      "ai": "La IA que elijas, para escribir borradores e ideas (una IA en línea lo recibe bajo los términos de privacidad de esa empresa)",
+      "cloud": "YOVLO Cloud, solo si lo activas"
+    },
+    "local": "Todo lo demás se queda en este equipo. YOVLO nunca vende tus datos.",
+    "policy": "Leer la política de privacidad",
+    "accept": "Entiendo, acepto",
+    "later": "Puedes cambiar estas opciones cuando quieras en Ajustes."
   }
 }

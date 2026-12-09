@@ -11,6 +11,7 @@ import {
   CloudConsent,
   UsageConsent,
 } from "~/modules/sway/components/panel/consent";
+import { Disclosure } from "~/modules/sway/components/panel/disclosure";
 import {
   Card,
   ModePicker,
@@ -35,6 +36,7 @@ import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
 
 const STEPS = [
   "welcome",
+  "disclosure",
   "connect",
   "prefs",
   "style",
@@ -42,7 +44,7 @@ const STEPS = [
   "mode",
 ] as const;
 
-/** First run: 6 short steps, taps only. Every choice can change later in Settings. */
+/** First run: 7 short steps, taps only. Every choice can change later in Settings. */
 export const FirstRun = () => {
   const { t } = useT();
   const [step, setStep] = useState(0);
@@ -83,6 +85,9 @@ export const FirstRun = () => {
         {name === "welcome" ? (
           <Welcome adult={saved || adult} onAdult={setAdult} />
         ) : null}
+        {name === "disclosure" ? (
+          <Disclosure onAccept={() => setStep(step + 1)} />
+        ) : null}
         {name === "connect" ? <Connect /> : null}
         {name === "prefs" ? (
           <>
@@ -119,14 +124,26 @@ export const FirstRun = () => {
             {t("common.back")}
           </Button>
         ) : null}
-        <Button size="lg" className="flex-1" disabled={blocked} onClick={next}>
-          {step === 0 ? t("onb.start") : last ? t("onb.finish") : t("onb.next")}
-          {last ? (
-            <Icons.Check />
-          ) : (
-            <Icons.ArrowRight className="rtl:rotate-180" />
-          )}
-        </Button>
+        {/* The disclosure needs its own Accept tap: no plain Next past it. */}
+        {name === "disclosure" ? null : (
+          <Button
+            size="lg"
+            className="flex-1"
+            disabled={blocked}
+            onClick={next}
+          >
+            {step === 0
+              ? t("onb.start")
+              : last
+                ? t("onb.finish")
+                : t("onb.next")}
+            {last ? (
+              <Icons.Check />
+            ) : (
+              <Icons.ArrowRight className="rtl:rotate-180" />
+            )}
+          </Button>
+        )}
       </div>
     </div>
   );

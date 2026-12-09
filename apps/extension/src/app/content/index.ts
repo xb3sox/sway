@@ -11,6 +11,7 @@ import {
   nextAutoChat,
   sendTick,
 } from "~/modules/sway/lib/auto-draft";
+import { mayReadPage } from "~/modules/sway/lib/disclosure";
 import { startAutoSwipe } from "~/modules/sway/lib/engine";
 import { removeGlow, setGlow } from "~/modules/sway/lib/glow";
 import {
@@ -86,12 +87,18 @@ const goTo = async (path: string) => {
   return waitFor(() => location.pathname === path, 2000);
 };
 
+/** Data disclosure accepted, as of the last tick (sync reads like swipe learning use it). */
+let pageReadable = false;
+
 /** Runs `tick` every `ms` while the extension lives, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
   void (async () => {
     while (alive()) {
       await new Promise((r) => setTimeout(r, ms));
       if (!alive()) return; // reloaded: the new copy takes over, quietly
+      // Nothing is read from the page until the data disclosure is accepted.
+      pageReadable = await mayReadPage().catch(() => false);
+      if (!pageReadable) continue;
       await tick().catch((error: unknown) => {
         if (alive()) logger.warn(`[sway] ${name} failed`, error);
       });
@@ -286,7 +293,7 @@ export default defineContentScript({
         opened = { text: cardText(), at: Date.now() };
     });
     const learn = (signal: Signal) => {
-      if (!platform.isRecsPage(location.href)) return;
+      if (!pageReadable || !platform.isRecsPage(location.href)) return;
       // An opened card shows its lifestyle and interests; a closed one rarely
       // does, so use the card they opened a moment ago when there is one.
       const text =

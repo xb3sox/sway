@@ -651,5 +651,25 @@
     "included": "Always on",
     "ask": "Your browser asks for access to {{name}} when you turn it on.",
     "denied": "Access to {{name}} wasn't granted, so it stays off."
+  },
+  "disclosure": {
+    "title": "What YOVLO reads, and who gets it",
+    "sub": "Please read this before connecting Tinder. YOVLO only works with your OK.",
+    "readTitle": "YOVLO reads, on Tinder pages you open:",
+    "read": {
+      "chats": "Chat messages (the text you and your matches write)",
+      "profiles": "Profile text: bios, interests and prompts",
+      "names": "Your matches' first names",
+      "photos": "A match's main photo, only if you turn on Use photos"
+    },
+    "shareTitle": "Who gets it:",
+    "share": {
+      "ai": "The AI you choose, to write drafts and insights (an online AI gets it under that company's privacy terms)",
+      "cloud": "YOVLO Cloud, only if you turn it on"
+    },
+    "local": "Everything else stays on this computer. YOVLO never sells your data.",
+    "policy": "Read the privacy policy",
+    "accept": "I understand, accept",
+    "later": "You can change these choices any time in Settings."
   }
 }

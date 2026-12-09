@@ -125,6 +125,8 @@ export interface Settings {
   adult: boolean;
   /** The user ticked once that automation may get their Tinder account limited. */
   riskAccepted: boolean;
+  /** Data disclosure version the user accepted (0 = never); see `disclosure.ts`. */
+  disclosureAccepted: number;
   /** Per-action permissions; the engine reads only these. */
   actions: Actions;
   /** Max auto-swipes per day. */
@@ -269,6 +271,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   adult: false,
   riskAccepted: false,
+  disclosureAccepted: 0,
   actions: MODES.copilot,
   autoSwipeCap: 50,
   autoTo: "both",
