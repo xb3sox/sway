@@ -84,7 +84,8 @@ export const SettingsScreen = () => {
   const { user } = useAccount();
   const [tab, setTab] = useState<SettingsTab>("goal");
   // An "auto" level waiting for the one-time Tinder risk checkbox.
-  const [pending, setPending] = useState<Actions | null>(null);
+  // Only the key is held: confirming applies it to the actions saved by then.
+  const [pending, setPending] = useState<keyof Actions | null>(null);
 
   const saveActions = (actions: Actions, riskAccepted?: true) => {
     setPending(null);
@@ -98,7 +99,7 @@ export const SettingsScreen = () => {
   const setAction = (key: keyof Actions, level: Level) => {
     const actions = { ...settings.actions, [key]: level };
     if (level === "auto" && needsRiskAck(settings.riskAccepted, actions))
-      return setPending(actions);
+      return setPending(key);
     saveActions(actions);
   };
 
@@ -209,7 +210,12 @@ export const SettingsScreen = () => {
                   label={t("settings.automation")}
                   warn={t("mode.autoWarn")}
                   cta={t("mode.autoOn")}
-                  onConfirm={() => saveActions(pending, true)}
+                  onConfirm={() =>
+                    saveActions(
+                      { ...settings.actions, [pending]: "auto" },
+                      true,
+                    )
+                  }
                   onCancel={() => setPending(null)}
                 />
               ) : null}
