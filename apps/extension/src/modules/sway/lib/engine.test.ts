@@ -69,10 +69,18 @@ describe("startAutoSwipe", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     // Only the loop's clock: fake storage needs real microtasks.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    // Midday: no local midnight resets the daily count mid-test.
+    vi.setSystemTime(new Date(2026, 5, 15, 12));
     await saveSettings({ actions: AUTO, autoSwipeCap: 50 });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // Ends a loop a failed test left running, so the next test really runs.
+    await saveSettings({
+      actions: { ...AUTO, swipe: DEFAULT_SETTINGS.actions.swipe },
+    });
+    page.hidden = false;
+    await run(10_000);
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
