@@ -10,7 +10,7 @@ This block is written for Next.js 16.4. Verify patterns against bundled docs whe
 
 <!-- END:nextjs-agent-rules -->
 
-Guide for AI agents working on the Turbostarter monorepo.
+Guide for AI agents working on the YOVLO (SWAY) monorepo, built on TurboStarter.
 
 ## Agent rules
 
@@ -45,7 +45,7 @@ GitHub is the source of truth: issues hold the goal, **Done when** (measurable) 
 1. **Start clean**: remove your worktrees whose PR is merged or closed (clean ones only); `gh pr update-branch` your open auto-merge PRs that are behind. If the base branch's CI is red, fix that first.
 2. **Pick**: the issue number you were given, else `gh issue list -l agent --search "no:assignee -is:blocked -label:blocked -label:human sort:created-asc" --limit 1`. Skip it if it has a linked open PR. No **Done when** list (or Acceptance / Definition of done) → comment what is missing, label `blocked`, pick the next. None → stop.
 3. **Claim**: `gh issue edit <n> --add-assignee @me`; board Status → `In Progress`.
-4. **Build**: `git worktree add` from `origin/main`, branch `<type>/<n>-<slug>`. CodeGraph before reading files. Failing test first, then the smallest change that meets every Done-when item. Subagents only for wide search or independent review.
+4. **Build**: `git worktree add` from `origin/main`, branch `<type>/<n>-<slug>`. CodeGraph first when `.codegraph/` exists. Failing test first, then the smallest change that meets every Done-when item. Subagents only for wide search or independent review.
 5. **Verify**: `pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm audit:deps` (an advisory your change did not add: note it in the PR, fix it in its own issue). UI: browser screenshot, clean console, axe. Sensitive paths: `security-and-hardening` review. Touched pages: Lighthouse. Architecture: core `code-reviewer` + lint. CI `📝 Checks` runs these on every PR with a throwaway Postgres for the database-backed tests (they skip locally without `TEST_DATABASE_URL`); wait for it to pass. Deploy the web app only through `CI / Publish / Web`, which applies migrations first.
 6. **Review**: the other vendor reviews (`codex review --base origin/main` if Claude built it; core `code-reviewer` if Codex did), asked for real bugs only, not style. Fix confirmed findings.
 7. **PR**: `Closes #<n>`, gate output, screenshots, Done-when checklist; board → `In Review`. Then `gh pr merge --auto --squash`; GitHub merges when required checks pass.
@@ -55,6 +55,8 @@ GitHub is the source of truth: issues hold the goal, **Done when** (measurable) 
 11. **Learn**: a mistake seen a second time becomes a lint rule, test or CI step in the same PR.
 
 No paid-API fallback; tests and CI never call real paid providers.
+
+**On the CI runner** (`.github/workflows/agent.yml`) the workflow prompt wins where it differs from the steps above: no worktree, no board updates, no auto-merge (the owner merges every PR), and the `code-reviewer` subagent stands in for `codex review`. Tools that live only on the owner's machine (CodeGraph, the `security-and-hardening` skill, `codex`) are skipped there; say so in the PR.
 
 ## Project board
 
