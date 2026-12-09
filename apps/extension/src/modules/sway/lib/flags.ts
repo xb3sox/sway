@@ -1,15 +1,10 @@
 import { useEffect } from "react";
 
-import { Flag, useBooleanFlagValue } from "@workspace/flags";
-
-import { useSettings } from "./hooks";
+import { useKillSwitches, useSettings } from "./hooks";
 import { killSwitchPatch, storage } from "./storage";
 
-/** Remote kill switches (default on), as the panel sees them. */
-export const useSwayFlags = () => ({
-  automation: useBooleanFlagValue(Flag.SWAY_AUTOMATION, true),
-  photos: useBooleanFlagValue(Flag.SWAY_PHOTO_OPENERS, true),
-});
+/** Remote kill switches (default on), as the background last stored them. */
+export const useSwayFlags = useKillSwitches;
 
 /**
  * Applies a switched-off flag to the saved settings while the panel is open,
