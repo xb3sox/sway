@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { MODES, killSwitchPatch, storage } from "./storage";
+
+// Settings here are written as the panel/background (extension pages).
+vi.mock("./secrets", () => import("./secrets.fake"));
 
 const ON = { automation: true, photos: true };
 

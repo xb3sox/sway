@@ -5,7 +5,14 @@ import { storage as browserStorage } from "wxt/utils/storage";
 import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
-import { clearKeys, getKeys, isTrusted, setKeys } from "./secrets";
+import {
+  clearKeys,
+  getKeys,
+  getUrls,
+  isTrusted,
+  setKeys,
+  setUrls,
+} from "./secrets";
 import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
 import type { AskWay } from "./ask";
@@ -532,11 +539,18 @@ export const storage = {
   },
   /** Provider keys go to the secret store; chrome.storage keeps only `keySet`. */
   setSettings: async (patch: Partial<Settings>) => {
+    // The Tinder tab can't pick where keys go, which AI runs, or what runs on
+    // its own: those come from extension pages only.
+    if (!isTrusted())
+      return merge(
+        KEYS.settings,
+        Object.fromEntries(
+          Object.entries(patch).filter(([k]) => !PANEL_ONLY.has(k)),
+        ),
+        DEFAULT_SETTINGS,
+      );
     const { providers } = patch;
-    // Only trusted contexts can hold keys: elsewhere (the Tinder tab) the
-    // settings are written as they are, so no key can be dropped there.
-    if (!providers || !isTrusted())
-      return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
+    if (!providers) return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
     // A blank key keeps the saved one unless the user cleared it (keySet:
     // false). Removed providers lose theirs.
     const saved = await getKeys();
@@ -547,6 +561,7 @@ export const storage = {
       ]),
     );
     await setKeys(keys);
+    await setUrls(urlsOf(providers));
     return merge(
       KEYS.settings,
       { ...patch, providers: withoutKeys(providers, keys) },
@@ -910,13 +925,38 @@ export const withoutKeys = (
     ]),
   );
 
-/** Trusted contexts get the keys back; a key still in chrome.storage moves. */
+/** Settings the Tinder tab can't write (see setSettings). */
+const PANEL_ONLY = new Set(["providers", "aiOrder", "actions"]);
+
+/** Only these providers take a server URL; presets use their own. */
+const OWN_URL = new Set<string>(["custom", "lmstudio"]);
+
+const urlsOf = (providers: Providers): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(providers).flatMap(([id, c]) =>
+      OWN_URL.has(id) && c?.baseUrl ? [[id, c.baseUrl]] : [],
+    ),
+  );
+
+/**
+ * Trusted contexts get the keys back, with server URLs from the secret store
+ * (chrome.storage's can be written by the Tinder tab). A key still in
+ * chrome.storage moves; so do URLs saved before the store had them.
+ */
 const withKeys = async (settings: Settings): Promise<Settings> => {
   if (!isTrusted()) return settings;
-  const stored = await getKeys();
-  const plain = Object.entries(settings.providers).filter(([, c]) => c?.key);
-  if (plain.length)
-    await storage.setSettings({ providers: settings.providers });
+  const [stored, saved] = await Promise.all([getKeys(), getUrls()]);
+  const urls = saved ?? urlsOf(settings.providers);
+  if (!saved) await setUrls(urls);
+  const providers: Providers = Object.fromEntries(
+    Object.entries(settings.providers).map(([id, c]) => {
+      if (!c) return [id, c];
+      const { baseUrl: _untrusted, ...rest } = c;
+      return [id, urls[id] ? { ...rest, baseUrl: urls[id] } : rest];
+    }),
+  );
+  const plain = Object.entries(providers).filter(([, c]) => c?.key);
+  if (plain.length) await storage.setSettings({ providers });
   const keys = {
     ...stored,
     ...Object.fromEntries(plain.map(([id, c]) => [id, c?.key ?? ""])),
@@ -924,7 +964,7 @@ const withKeys = async (settings: Settings): Promise<Settings> => {
   return {
     ...settings,
     providers: Object.fromEntries(
-      Object.entries(settings.providers).map(([id, c]) => [
+      Object.entries(providers).map(([id, c]) => [
         id,
         c && { ...c, key: keys[id] ?? "" },
       ]),

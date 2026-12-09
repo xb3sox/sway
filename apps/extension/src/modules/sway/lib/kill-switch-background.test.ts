@@ -10,6 +10,9 @@ import {
 } from "./kill-switches";
 import { MODES, storage } from "./storage";
 
+// Settings here are written as the panel/background (extension pages).
+vi.mock("./secrets", () => import("./secrets.fake"));
+
 type AlarmListener = (alarm: { name: string }) => void;
 
 /** The background wiring with a fake flag provider and fake alarms. */

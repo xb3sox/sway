@@ -6,6 +6,8 @@
 const DB = "yovlo-secrets";
 const STORE = "keys";
 const PROVIDERS = "providers";
+/** Custom/LM Studio server URLs the panel saved (where keys may go). */
+const URLS = "urls";
 
 /** Extension pages and the service worker; never the Tinder tab. */
 export const isTrusted = () =>
@@ -64,4 +66,18 @@ export const setKeys = async (keys: Record<string, string>) => {
 export const clearKeys = async () => {
   if (!isTrusted()) return;
   await run("readwrite", (s) => s.delete(PROVIDERS));
+  await run("readwrite", (s) => s.delete(URLS));
+};
+
+/** Provider id → server URL, or null before the panel ever saved one. */
+export const getUrls = async (): Promise<Record<string, string> | null> => {
+  if (!isTrusted()) return null;
+  const value: unknown = await run("readonly", (s) => s.get(URLS));
+  return isKeyMap(value) ? value : null;
+};
+
+/** Replaces the whole URL map (only extension pages can). */
+export const setUrls = async (urls: Record<string, string>) => {
+  if (!isTrusted()) return;
+  await run("readwrite", (s) => s.put(urls, URLS));
 };
