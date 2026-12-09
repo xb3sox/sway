@@ -18,7 +18,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../env", () => ({
   env: { STRIPE_SECRET_KEY: "sk", STRIPE_WEBHOOK_SECRET: "whsec" },
 }));
-vi.mock("../event", () => ({ constructEvent: () => mocks.event }));
+vi.mock("../event", () => ({
+  constructEvent: () => {
+    if (mocks.event instanceof Error) throw mocks.event;
+    return mocks.event;
+  },
+}));
 vi.mock("../../sdk", () => ({
   stripe: () => ({
     charges: mocks.charges,
@@ -212,5 +217,99 @@ describe("stripe webhook: refunds and disputes", () => {
         status: PaymentStatus.FAILED,
       }),
     );
+  });
+});
+
+describe("stripe webhook: existing events", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.subscriptions.retrieve.mockResolvedValue(subscription("past_due"));
+  });
+
+  it("rejects a request without a signature", async () => {
+    await expect(
+      webhookHandler(new Request("https://x/webhook", { method: "POST" })),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("rejects a bad signature", async () => {
+    mocks.event = new Error("bad signature");
+    await expect(
+      webhookHandler(
+        new Request("https://x/webhook", {
+          method: "POST",
+          headers: { "stripe-signature": "sig" },
+          body: "{}",
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it.each([
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+  ])("stores the live subscription status on %s", async (type) => {
+    await send(type, { id: "sub_1", customer: "cus_1" });
+    // past_due is stored as is: no grace period (revoked at once).
+    expect(mocks.upsertSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalId: "sub_1",
+        status: SubscriptionStatus.PAST_DUE,
+      }),
+    );
+  });
+
+  it("syncs the subscription of a completed subscription checkout", async () => {
+    await send("checkout.session.completed", {
+      id: "cs_1",
+      mode: "subscription",
+      customer: "cus_1",
+      subscription: "sub_1",
+    });
+    expect(mocks.upsertSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ externalId: "sub_1" }),
+    );
+  });
+
+  it("stores a paid one-time checkout as succeeded", async () => {
+    mocks.sessions.retrieve.mockResolvedValue({
+      id: "cs_1",
+      payment_status: "paid",
+      line_items: { data: [{ price: { id: "price_once" } }] },
+      payment_intent: { latest_charge: { refunded: false, disputed: false } },
+    });
+    await send("checkout.session.completed", {
+      id: "cs_1",
+      mode: "payment",
+      customer: "cus_1",
+    });
+    expect(mocks.upsertOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ status: PaymentStatus.SUCCEEDED }),
+    );
+  });
+
+  it.each([
+    ["no customer", { id: "cs_1", mode: "payment", customer: null }],
+    ["an unknown customer", { id: "cs_1", mode: "payment", customer: "x" }],
+  ])("refuses a checkout with %s", async (_, session) => {
+    await expect(
+      send("checkout.session.completed", session),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("refuses a checkout without a price", async () => {
+    mocks.sessions.retrieve.mockResolvedValue({
+      id: "cs_1",
+      payment_status: "paid",
+      line_items: { data: [] },
+    });
+    await expect(
+      send("checkout.session.completed", {
+        id: "cs_1",
+        mode: "payment",
+        customer: "cus_1",
+      }),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });
