@@ -69,6 +69,17 @@ export const withoutAuto = (actions: Actions): Actions => ({
 export const hasAuto = (actions: Actions) =>
   Object.values(actions).some((level) => level === "auto");
 
+/** A selector the Tinder DOM canary checks (a fixed label, safe for analytics). */
+export type BrokenSelector = "main" | "composer" | "thread";
+
+/** Tinder's markup no longer matches SWAY's selectors: auto is paused. */
+export interface TinderChanged {
+  /** The first selector that failed. */
+  which: BrokenSelector;
+  /** When auto paused (ms). */
+  at: number;
+}
+
 /** Remote kill switches; `true` = allowed (the default). */
 export interface KillSwitches {
   automation: boolean;
@@ -501,6 +512,11 @@ export const KEYS = {
    * read, so the Tinder tab stops on its next tick, panel open or not.
    */
   killSwitches: "killSwitches",
+  /**
+   * Set by the Tinder tab's DOM canary; applied like the automation kill
+   * switch on every settings read. Cleared once Tinder reads fine again.
+   */
+  tinderChanged: "tinderChanged",
 } as const;
 
 export interface Outbox {
@@ -535,11 +551,16 @@ export interface AutoHold {
 export const storage = {
   /** The saved settings with the kill switches applied (what automation obeys). */
   getSettings: async () => {
-    const [settings, flags] = await Promise.all([
+    const [settings, flags, changed] = await Promise.all([
       storage.getSavedSettings(),
       storage.getKillSwitches(),
+      storage.getTinderChanged(),
     ]);
-    return { ...settings, ...killSwitchPatch(settings, flags) };
+    const automation = flags.automation && !changed;
+    return {
+      ...settings,
+      ...killSwitchPatch(settings, { ...flags, automation }),
+    };
   },
   getSavedSettings: async () => {
     const stored = await getMerged(KEYS.settings, DEFAULT_SETTINGS);
@@ -827,6 +848,13 @@ export const storage = {
   setKillSwitches: async (flags: KillSwitches) => {
     if (!same(await storage.getKillSwitches(), flags))
       await set(KEYS.killSwitches, flags);
+  },
+  getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
+  /** Writes only on a change; an ongoing break keeps its first `which` and time. */
+  setTinderChanged: async (changed: TinderChanged | null) => {
+    const known = await storage.getTinderChanged();
+    if (Boolean(known) !== Boolean(changed))
+      await set(KEYS.tinderChanged, changed);
   },
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
   /** Pausing stamps pausedAt, which cancels any Send queued before it. */

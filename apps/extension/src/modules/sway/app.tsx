@@ -6,6 +6,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { StorageKey, useStorage } from "~/lib/storage";
 import { AutoHoldBar } from "~/modules/sway/components/panel/auto-hold";
+import { AutoPausedBanner } from "~/modules/sway/components/panel/auto-paused";
 import { Disclosure } from "~/modules/sway/components/panel/disclosure";
 import { NavContext } from "~/modules/sway/components/panel/kit";
 import { Logo } from "~/modules/sway/components/panel/logo";
@@ -30,7 +31,11 @@ import {
 } from "~/modules/sway/lib/hooks";
 import { BRAND } from "~/modules/sway/lib/i18n";
 import { useCloudSync } from "~/modules/sway/lib/sync";
-import { setPaused, useActivityTracking } from "~/modules/sway/lib/telemetry";
+import {
+  setPaused,
+  useActivityTracking,
+  useSelectorBrokenTracking,
+} from "~/modules/sway/lib/telemetry";
 
 import type { Detail, Nav, Tab } from "~/modules/sway/components/panel/kit";
 
@@ -50,6 +55,7 @@ export const App = () => {
   useAccount();
   useCloudSync();
   useActivityTracking();
+  useSelectorBrokenTracking();
   const settings = useSettings();
   const [tab, setTab] = useState<Tab>("today");
   const [stack, setStack] = useState<Detail[]>([]);
@@ -120,6 +126,7 @@ export const App = () => {
             {!detail && tab !== "today" ? (
               <h1 className="sr-only">{t(`tab.${tab}`)}</h1>
             ) : null}
+            <AutoPausedBanner />
             <AutoHoldBar />
             {detail?.screen === "chat" ? (
               <ChatScreen key={detail.matchId} matchId={detail.matchId} />

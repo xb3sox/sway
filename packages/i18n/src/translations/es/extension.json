@@ -220,7 +220,8 @@
     "loggedOut": "Inicia sesión en Tinder",
     "loggedOutDesc": "YOVLO podrá actuar cuando inicies sesión.",
     "running": "En marcha",
-    "runningOn": "{{mode}} en marcha"
+    "runningOn": "{{mode}} en marcha",
+    "autoPaused": "Tinder cambió. El modo auto está en pausa. Los borradores siguen funcionando."
   },
   "swipe": {
     "running": "Haciendo swipes",
