@@ -48,7 +48,7 @@ export const fitsLimits = (
 /** Expired rows of other users removed per admission. */
 const EXPIRED_BATCH = 100;
 
-/** Rows older than this are past every window (the daily cap). */
+/** Rows older than this are past every window (the monthly cap). */
 const RETENTION_MS = Math.max(...LIMITS.map((limit) => limit.window));
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -107,7 +107,7 @@ export const admitDraft = async (
  * Other users' expired rows, a batch at a time, so users who stop drafting
  * leave nothing behind. Outside the admission transaction and skipping
  * rows another transaction holds, so it never blocks or deadlocks a draft.
- * Only rows past the longest real window (a day) by the database's own
+ * Only rows past the longest real window (30 days) by the database's own
  * clock go, whatever time or limits a caller (or a test) passes.
  */
 const sweepExpired = () =>
