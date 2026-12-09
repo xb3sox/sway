@@ -6,6 +6,7 @@ const { fitsLimits } = await import("../queries");
 const { LIMITS } = await import("../limits");
 
 const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
 const at = (ms: number) => new Date(ms);
 
 describe("fitsLimits (rolling windows)", () => {
@@ -32,5 +33,20 @@ describe("fitsLimits (rolling windows)", () => {
       at(now - 20 * MIN - i * MIN),
     );
     expect(fitsLimits(spread, LIMITS, at(now))).toBe(false);
+  });
+
+  it("enforces a monthly cap below 30 days of the daily cap", () => {
+    const monthly = LIMITS.find((limit) => limit.window === 30 * DAY);
+    expect(monthly).toBeDefined();
+    const max = monthly?.max ?? 0;
+    expect(max).toBeLessThan(30 * 600);
+    const now = 100_000 * MIN;
+    // Spread over 28 days, a day back: well under the daily cap any day.
+    const spread = Array.from({ length: max }, (_, i) =>
+      at(now - DAY - Math.floor((i * 28 * DAY) / max)),
+    );
+    expect(fitsLimits(spread, LIMITS, at(now))).toBe(false);
+    // Once the oldest leave the 30-day window, room again.
+    expect(fitsLimits(spread, LIMITS, at(now + 2 * DAY))).toBe(true);
   });
 });
