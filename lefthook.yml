@@ -9,7 +9,9 @@ pre-commit:
       glob:
         - "*.{js,ts,tsx,jsx,mjs,cjs,json,css,md,mdx}"
     lint:
-      run: pnpm lint:fix {staged_files}
+      # Staged files only, no `turbo build` (fails with Exec format error in
+      # cloud sandboxes). CI runs the full `pnpm lint`.
+      run: pnpm exec oxlint --fix {staged_files}
       stage_fixed: true
       glob:
         - "*.{js,ts,tsx,jsx,mjs,cjs}"
