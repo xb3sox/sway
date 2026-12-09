@@ -1,1 +1,1 @@
-export * from "./posthog/env";
+export * from "./vercel/env";
