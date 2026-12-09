@@ -72,8 +72,8 @@ export const Invitation = (props: InvitationProps) => {
         })}
         description={
           <Trans
-            i18nKey="invitations.invitation.description"
-            ns="organization"
+            t={t}
+            i18nKey="organization:invitations.invitation.description"
             values={{
               inviterEmail: props.invitation.inviterEmail,
               organizationName: props.organization.name,

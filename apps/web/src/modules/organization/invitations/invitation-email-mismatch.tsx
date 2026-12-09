@@ -31,8 +31,8 @@ export const InvitationEmailMismatch = async ({
         title={t("invitations.emailMismatch.title")}
         description={
           <Trans
+            t={t}
             i18nKey="invitations.emailMismatch.description"
-            ns="organization"
             values={{ email }}
             components={{ bold: <strong /> }}
           />
