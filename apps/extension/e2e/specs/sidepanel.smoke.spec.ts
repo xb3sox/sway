@@ -14,8 +14,15 @@ const LOCALES = {
     start: "Get started",
     accept: "I understand, accept",
     next: "Next",
+    adult: "I am 18 or older",
   },
-  ar: { title: null, start: "ابدأ", accept: "فهمت، أوافق", next: "التالي" },
+  ar: {
+    title: null,
+    start: "ابدأ",
+    accept: "فهمت، أوافق",
+    next: "التالي",
+    adult: "عمري 18 سنة أو أكثر",
+  },
 } as const;
 
 test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
@@ -25,6 +32,67 @@ test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
   await expect(page.getByText("Your AI dating assistant")).toBeVisible({
     timeout: 15_000,
   });
+
+  await page.close();
+});
+
+test("first run needs 18+ before it starts, and remembers it", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const start = page.getByRole("button", { name: "Get started" });
+  await expect(start).toBeDisabled({ timeout: 15_000 });
+
+  await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
+  await start.click();
+  await expect(page.getByText(/^2\D+7$/)).toBeVisible();
+  const { settings } = await page.evaluate(() =>
+    chrome.storage.local.get("settings"),
+  );
+  expect(settings).toMatchObject({ adult: true });
+
+  await page.close();
+});
+
+test("auto-swipe asks once for the Tinder risk checkbox", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await page.evaluate(() =>
+    chrome.storage.local.set({
+      settings: { onboarded: true, disclosureAccepted: 1, adult: true },
+    }),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("tab", { name: "Safety" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Swipe" })
+    .getByRole("radio", { name: "Auto" })
+    .click();
+
+  const turnOn = page.getByRole("button", { name: "Turn on", exact: true });
+  await expect(turnOn).toBeDisabled();
+  await expectNoA11yViolations(page, "risk checkbox");
+  await page
+    .getByRole("checkbox", { name: /may break Tinder's terms/ })
+    .click();
+  await turnOn.click();
+
+  const { settings } = await page.evaluate(() =>
+    chrome.storage.local.get("settings"),
+  );
+  expect(settings).toMatchObject({
+    riskAccepted: true,
+    actions: { swipe: "auto" },
+  });
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  expect(errors).toEqual([]);
 
   await page.close();
 });
@@ -58,6 +126,8 @@ for (const [locale, l] of Object.entries(LOCALES))
         ).toBeVisible();
         await expectNoA11yViolations(page, `first run ${step}`);
         expect(errors).toEqual([]);
+        if (step === 1)
+          await page.getByRole("checkbox", { name: l.adult }).click();
         if (step < 7)
           await page
             .getByRole("button", { name: names[step - 1] ?? l.next })

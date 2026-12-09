@@ -19,6 +19,7 @@ import {
 } from "~/modules/sway/components/panel/consent";
 import { ExploreHubsPicker } from "~/modules/sway/components/panel/hubs";
 import {
+  AutoConfirm,
   Card,
   ConfirmInline,
   ModePicker,
@@ -51,7 +52,7 @@ import {
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
-import { modeOf, storage } from "~/modules/sway/lib/storage";
+import { modeOf, needsRiskAck, storage } from "~/modules/sway/lib/storage";
 import { deleteAllData } from "~/modules/sway/lib/sync";
 import {
   reportRestriction,
@@ -82,11 +83,24 @@ export const SettingsScreen = () => {
   const flags = useSwayFlags();
   const { user } = useAccount();
   const [tab, setTab] = useState<SettingsTab>("goal");
+  // An "auto" level waiting for the one-time Tinder risk checkbox.
+  // Only the key is held: confirming applies it to the actions saved by then.
+  const [pending, setPending] = useState<keyof Actions | null>(null);
+
+  const saveActions = (actions: Actions, riskAccepted?: true) => {
+    setPending(null);
+    trackModeChange(modeOf(settings.actions), modeOf(actions));
+    void storage.setSettings({
+      actions,
+      ...(riskAccepted && { riskAccepted }),
+    });
+  };
 
   const setAction = (key: keyof Actions, level: Level) => {
     const actions = { ...settings.actions, [key]: level };
-    trackModeChange(modeOf(settings.actions), modeOf(actions));
-    void storage.setSettings({ actions });
+    if (level === "auto" && needsRiskAck(settings.riskAccepted, actions))
+      return setPending(key);
+    saveActions(actions);
   };
 
   return (
@@ -191,6 +205,20 @@ export const SettingsScreen = () => {
                     />
                   </SettingRow>
                 ))}
+              {pending ? (
+                <AutoConfirm
+                  label={t("settings.automation")}
+                  warn={t("mode.autoWarn")}
+                  cta={t("mode.autoOn")}
+                  onConfirm={() =>
+                    saveActions(
+                      { ...settings.actions, [pending]: "auto" },
+                      true,
+                    )
+                  }
+                  onCancel={() => setPending(null)}
+                />
+              ) : null}
               <SettingRow
                 label={t("settings.autoTo")}
                 desc={t("settings.autoToDesc")}
@@ -356,6 +384,10 @@ export const SettingsScreen = () => {
               <Icons.LifeBuoy /> {t("settings.help")}
             </a>
           </Section>
+
+          <p className="text-muted-foreground text-xs">
+            {t("settings.notAffiliated")}
+          </p>
         </TabsContent>
       </Tabs>
     </div>
