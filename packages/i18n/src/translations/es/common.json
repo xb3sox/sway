@@ -264,5 +264,42 @@
   "discover": "Descubrir",
   "conversations": "Conversaciones",
   "dates": "Citas",
-  "sway": "YOVLO"
+  "sway": "YOVLO",
+  "consent": {
+    "acceptAll": "Aceptar todo",
+    "rejectAll": "Rechazar todo",
+    "customize": "Personalizar",
+    "save": "Guardar ajustes",
+    "close": "Cerrar",
+    "banner": {
+      "title": "Valoramos tu privacidad",
+      "description": "Este sitio usa cookies para mejorar tu experiencia de navegación, analizar el tráfico y mostrar contenido personalizado."
+    },
+    "dialog": {
+      "title": "Ajustes de privacidad",
+      "description": "Personaliza aquí tu privacidad. Puedes elegir qué tipos de cookies y tecnologías de seguimiento permites."
+    },
+    "types": {
+      "necessary": {
+        "title": "Estrictamente necesarias",
+        "description": "Estas cookies son esenciales para que el sitio funcione correctamente y no se pueden desactivar."
+      },
+      "measurement": {
+        "title": "Analítica",
+        "description": "Estas cookies nos ayudan a entender cómo interactúan los visitantes con el sitio y a mejorar su rendimiento."
+      },
+      "marketing": {
+        "title": "Marketing",
+        "description": "Estas cookies se usan para mostrar anuncios relevantes y medir su eficacia."
+      },
+      "experience": {
+        "title": "Experiencia",
+        "description": "Estas cookies nos ayudan a ofrecer una mejor experiencia y a probar nuevas funciones."
+      },
+      "functionality": {
+        "title": "Funcionalidad",
+        "description": "Estas cookies permiten funciones mejoradas y la personalización del sitio."
+      }
+    }
+  }
 }
