@@ -2,17 +2,17 @@ import "~/lib/jitless";
 import { defineBackground } from "wxt/utils/define-background";
 import { storage as browserStorage } from "wxt/utils/storage";
 
-import {
-  getBooleanFlag,
-  onFlagsChange,
-} from "@workspace/flags-extension/client";
+import { createFlagsClient } from "@workspace/flags-extension/client";
 import { config as i18nConfig } from "@workspace/i18n";
 import { logger } from "@workspace/shared/logger";
 
 import { appConfig } from "~/config/app";
 import { isSlop } from "~/modules/sway/lib/ai";
 import { withTriage } from "~/modules/sway/lib/analyze";
-import { registerKillSwitches } from "~/modules/sway/lib/kill-switches";
+import {
+  FLAGS_PATH,
+  registerKillSwitches,
+} from "~/modules/sway/lib/kill-switches";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { registerLifecycle } from "~/modules/sway/lib/lifecycle";
 import { syncSiteScripts } from "~/modules/sway/lib/platforms/access";
@@ -77,9 +77,13 @@ const main = () => {
 
   browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
 
+  // Public endpoint on the site: no cookies, no user data, no PostHog.
+  const flags = createFlagsClient(
+    `${appConfig.url.replace(/\/$/, "")}${FLAGS_PATH}`,
+  );
   registerKillSwitches({
-    getBooleanFlag,
-    onFlagsChange,
+    refresh: flags.refresh,
+    getBooleanFlag: flags.getBooleanFlag,
     alarms: chrome.alarms,
   });
 };

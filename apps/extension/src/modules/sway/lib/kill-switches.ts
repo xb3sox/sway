@@ -3,17 +3,22 @@ import { logger } from "@workspace/shared/logger";
 
 import { storage } from "./storage";
 
+/** Public kill-switch endpoint on the site (no auth, no user data sent). */
+export const FLAGS_PATH = "/api/sway/flags";
+
 /** How often the kill switches are re-read with the panel closed. */
 export const FLAGS_ALARM = "sway-flags";
 export const FLAGS_EVERY_MINUTES = 1;
 
 interface KillSwitchDeps {
+  /** Fetches fresh flags before each read; a throw skips that check. */
+  refresh?: () => Promise<void>;
   /** `null` when the flag could not be evaluated. */
   getBooleanFlag: (
     flag: string,
     defaultValue: boolean,
   ) => Promise<boolean | null>;
-  onFlagsChange: (listener: () => void) => void;
+  onFlagsChange?: (listener: () => void) => void;
   alarms: {
     create: (name: string, info: { periodInMinutes: number }) => unknown;
     onAlarm: {
@@ -27,11 +32,14 @@ interface KillSwitchDeps {
  * and every settings read (the Tinder tab's, each tick) applies them.
  */
 export const registerKillSwitches = ({
+  refresh,
   getBooleanFlag,
   onFlagsChange,
   alarms,
 }: KillSwitchDeps) => {
   const checkFlags = async () => {
+    // A failed fetch writes nothing: the stored values stay (an Off stays off).
+    await refresh?.();
     const [automation, photos, known] = await Promise.all([
       getBooleanFlag(Flag.SWAY_AUTOMATION, true),
       getBooleanFlag(Flag.SWAY_PHOTO_OPENERS, true),
@@ -48,11 +56,11 @@ export const registerKillSwitches = ({
   const checkFlagsLogged = () => {
     checking = checking
       .then(checkFlags)
-      .catch((error: unknown) => logger.error("[sway] kill switches", error));
+      .catch((error: unknown) => logger.warn("[sway] kill switches", error));
   };
 
   checkFlagsLogged();
-  onFlagsChange(checkFlagsLogged);
+  onFlagsChange?.(checkFlagsLogged);
   void alarms.create(FLAGS_ALARM, { periodInMinutes: FLAGS_EVERY_MINUTES });
   alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === FLAGS_ALARM) checkFlagsLogged();

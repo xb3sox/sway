@@ -18,6 +18,9 @@ export const preset = {
     OPENAI_API_KEY: z.string().optional(), // change it to your provider API key (e.g. ANTHROPIC_API_KEY if you use Anthropic)
     /** Cloud drafts: an OpenAI Responses model id (see @ai-sdk/openai). */
     SWAY_DRAFT_MODEL: z.string().min(1).optional().default("gpt-6-luna"),
+    /** Remote kill switches (GET /api/sway/flags): "off" stops it in every install. */
+    SWAY_AUTOMATION: z.enum(["on", "off"]).optional().default("on"),
+    SWAY_PHOTO_OPENERS: z.enum(["on", "off"]).optional().default("on"),
   },
   extends: [auth, billingWeb, billingMobile, db, email, storage, monitoring],
 } as const satisfies Preset;

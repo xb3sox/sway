@@ -1,5 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
+
+import { admitFormSubmission } from "@workspace/api/lib/form-limit";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { logger } from "@workspace/shared/logger";
@@ -12,6 +15,11 @@ import { feedbackSchema } from "../utils/schema";
 /** Anonymous uninstall feedback, mailed to the team like the contact form. */
 export const sendUninstallFeedback = async (data: unknown) => {
   const { t } = await getTranslation({ ns: "common" });
+
+  // Every submission counts, valid or not, before anything is mailed.
+  if (!(await admitFormSubmission("feedback", await headers()))) {
+    return { error: t("error.general") };
+  }
 
   const parsed = feedbackSchema.safeParse(data);
   if (!parsed.success) {

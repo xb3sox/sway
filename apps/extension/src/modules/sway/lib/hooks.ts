@@ -12,6 +12,7 @@ import {
   DEFAULT_AUTO_SWIPE,
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
+  DEFAULT_KILL_SWITCHES,
   KEYS,
   forSite,
   normalizeSettings,
@@ -26,6 +27,7 @@ import type {
   AutoSwipeState,
   Conversation,
   Goal,
+  KillSwitches,
   Profile,
   Activity,
   Outbox,
@@ -100,6 +102,8 @@ export const useAutomation = () =>
 const NO_ACTIVITY: Activity[] = [];
 export const useActivity = () =>
   useWatch<Activity[]>(KEYS.activity, NO_ACTIVITY);
+export const useKillSwitches = () =>
+  useWatch<KillSwitches>(KEYS.killSwitches, DEFAULT_KILL_SWITCHES);
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);

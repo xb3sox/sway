@@ -14,6 +14,11 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
   admit: vi.fn<() => Promise<boolean>>(),
   responses: vi.fn<(model: string) => string>(),
+  env: {
+    SWAY_DRAFT_MODEL: "model-from-env",
+    SWAY_AUTOMATION: "on",
+    SWAY_PHOTO_OPENERS: "on",
+  },
 }));
 
 vi.mock("../queries", () => ({
@@ -25,9 +30,7 @@ vi.mock("../queries", () => ({
   admitDraft: mocks.admit,
 }));
 
-vi.mock("../../../env", () => ({
-  env: { SWAY_DRAFT_MODEL: "model-from-env" },
-}));
+vi.mock("../../../env", () => ({ env: mocks.env }));
 
 vi.mock("../../../middleware", () => ({
   enforceAuth: async (
@@ -97,6 +100,19 @@ describe("sway router", () => {
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
     mocks.admit.mockReset().mockResolvedValue(true);
     mocks.responses.mockReset().mockReturnValue("model");
+  });
+
+  it("serves the kill switches to anyone, cacheable, no user data", async () => {
+    mocks.user = null;
+    mocks.env.SWAY_AUTOMATION = "off";
+    const response = await app.request("/sway/flags");
+    mocks.env.SWAY_AUTOMATION = "on";
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toMatch(/public/);
+    expect(await response.json()).toEqual({
+      "sway-automation": false,
+      "sway-photo-openers": true,
+    });
   });
 
   it("rejects signed-out drafts", async () => {

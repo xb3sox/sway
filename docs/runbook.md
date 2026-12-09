@@ -44,15 +44,15 @@ the API can go live ahead of its schema.
 | `sway-automation`    | Every **Auto** action becomes **Ask** (swipe becomes **Off**). Nothing runs on its own. |
 | `sway-photo-openers` | Photo-aware openers off; no photo is sent to an AI.                                     |
 
-- The background re-reads both flags every minute (`chrome.alarms`, also with the panel closed) and on any provider change, and stores them. Every settings read, including the Tinder tab's next tick, applies them. The user's own settings are kept and come back when the flag is on again.
-- A flag that fails to evaluate keeps its last value, so an Off stays off.
-- Code: `apps/extension/src/modules/sway/lib/kill-switches.ts`; tests: `kill-switch.test.ts`, `kill-switch-background.test.ts`.
+- The background re-reads both flags every minute (`chrome.alarms`, also with the panel closed) from `GET /api/sway/flags` (no cookies, no user data), and stores them. Every settings read, including the Tinder tab's next tick, applies them. The user's own settings are kept and come back when the flag is on again.
+- A failed fetch, or a flag missing from the answer, keeps its last value, so an Off stays off.
+- Code: `apps/extension/src/modules/sway/lib/kill-switches.ts`; tests: `kill-switch.test.ts`, `kill-switch-background.test.ts`, `remote-flags.test.ts`.
 
-**How to flip today:** the extension uses the bundled in-memory provider
-(`packages/flags/extension/src/providers/index.ts`). Set `defaultVariant: "off"`
-for the flag in `packages/flags/shared/src/in-memory.ts`, then release the
-extension. A remote flip (no store review) needs the PostHog provider, which
-only reaches users with usage stats on; until that lands, plan on a release.
+**How to flip:** set `SWAY_AUTOMATION=off` (or `SWAY_PHOTO_OPENERS=off`) in
+the web app's environment and redeploy through `CI / Publish / Web`. The
+public `GET /api/sway/flags` serves them (cached up to 60s); installs pick the
+change up within about 2 minutes, with no store review and no usage-stats
+opt-in needed. Set back to `on` (or remove) and redeploy to undo.
 
 ## Incidents
 

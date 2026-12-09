@@ -286,7 +286,7 @@ export const Plan = memo<PlanProps>(({ plan }) => {
               <div
                 key={feature.id}
                 className={cn("flex items-center gap-3 py-1", {
-                  "opacity-50": !feature.available,
+                  "text-muted-foreground": !feature.available,
                 })}
               >
                 <div
