@@ -8,28 +8,19 @@ import { getTranslation } from "~/lib/i18n";
 
 const getIsOperational = async () => {
   try {
-    const response = await fetch(
-      `${getBaseUrl()}${API_PREFIX}/status/api/metrics`,
-      {
-        next: { revalidate: 60 },
-      },
-    );
+    const response = await fetch(`${getBaseUrl()}${API_PREFIX}/status`, {
+      next: { revalidate: 60 },
+    });
 
     if (!response.ok) {
       return false;
     }
 
     const data = z
-      .object({
-        snapshot: z.object({
-          database: z.object({
-            connected: z.boolean(),
-          }),
-        }),
-      })
+      .object({ status: z.literal("ok") })
       .safeParse(await response.json());
 
-    return data.success && data.data.snapshot.database.connected;
+    return data.success;
   } catch {
     return false;
   }
@@ -42,12 +33,7 @@ export const StatusIndicator = async () => {
   ]);
 
   return (
-    <a
-      href={`${API_PREFIX}/status`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm transition-colors"
-    >
+    <span className="text-muted-foreground inline-flex items-center gap-2 text-sm">
       <span
         className={cn(
           "size-2 shrink-0 rounded-full",
@@ -56,6 +42,6 @@ export const StatusIndicator = async () => {
         aria-hidden
       />
       {isOperational ? t("status.operational") : t("status.degraded")}
-    </a>
+    </span>
   );
 };
