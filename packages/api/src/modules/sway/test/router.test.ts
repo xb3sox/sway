@@ -10,12 +10,18 @@ const mocks = vi.hoisted(() => ({
   user: null as { id: string } | null,
   plan: "free" as BillingPlan,
   generateText:
-    vi.fn<(options: { system: string }) => Promise<{ text: string }>>(),
+    vi.fn<
+      (options: {
+        system: string;
+        maxOutputTokens?: number;
+      }) => Promise<{ text: string }>
+    >(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
   admit: vi.fn<() => Promise<boolean>>(),
   responses: vi.fn<(model: string) => string>(),
   env: {
     SWAY_DRAFT_MODEL: "model-from-env",
+    SWAY_DRAFT_MAX_OUTPUT_TOKENS: 321,
     SWAY_AUTOMATION: "on",
     SWAY_PHOTO_OPENERS: "on",
   },
@@ -144,6 +150,23 @@ describe("sway router", () => {
     mocks.plan = "premium";
     await draft();
     expect(mocks.responses).toHaveBeenCalledWith("model-from-env");
+  });
+
+  it("does not charge the cap for an invalid draft body", async () => {
+    mocks.plan = "premium";
+    const response = await app.request("/sway/draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ system: "", prompt: "p" }),
+    });
+    expect(response.status).toBe(400);
+    expect(mocks.admit).not.toHaveBeenCalled();
+  });
+
+  it("caps output tokens from env on every draft", async () => {
+    mocks.plan = "premium";
+    await draft();
+    expect(mocks.generateText.mock.calls[0]?.[0]?.maxOutputTokens).toBe(321);
   });
 
   it("refuses a draft over the cap", async () => {
