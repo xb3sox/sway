@@ -2,6 +2,7 @@ import {
   Fragment,
   createContext,
   useContext,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -9,6 +10,7 @@ import {
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
+import { Checkbox } from "@workspace/ui-web/checkbox";
 /** Small shared pieces every screen uses: navigation, avatar, rows, pickers. */
 import { Icons } from "@workspace/ui-web/icons";
 import { Switch } from "@workspace/ui-web/switch";
@@ -578,7 +580,11 @@ const MODE_ORDER: Mode[] = ["copilot", "autopilot"];
 
 /** Saves a mode preset and records the switch (mode names only). */
 const apply = (m: Mode, from: Mode | "custom") => {
-  void storage.setSettings({ actions: MODES[m] });
+  // Autopilot is only reached through its confirm, which asks for the risk tick.
+  void storage.setSettings({
+    actions: MODES[m],
+    ...(m === "autopilot" && { riskAccepted: true }),
+  });
   trackEvent(SwayEvent.MODE_CHANGED, { mode: m });
   trackModeChange(from, m);
 };
@@ -693,18 +699,72 @@ const AutopilotConfirm = ({
 }) => {
   const { t } = useT();
   return (
+    <AutoConfirm
+      label={t("mode.autopilot")}
+      warn={t("mode.autopilotWarn")}
+      cta={
+        <>
+          <Icons.Bot /> {t("mode.autopilotOn")}
+        </>
+      }
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+};
+
+/**
+ * Turning on automation: what it does, then a clear yes or not now. Until the
+ * user has accepted it once, "yes" also needs the Tinder risk checkbox.
+ */
+export const AutoConfirm = ({
+  label,
+  warn,
+  cta,
+  onConfirm,
+  onCancel,
+}: {
+  label: string;
+  warn: string;
+  cta: ReactNode;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) => {
+  const { t } = useT();
+  const { riskAccepted } = useSettings();
+  const [ack, setAck] = useState(false);
+  const id = useId();
+  return (
     <div
       role="group"
-      aria-label={t("mode.autopilot")}
+      aria-label={label}
       className="bg-muted/50 animate-in fade-in-0 slide-in-from-top-1 flex flex-col gap-3 rounded-xl border p-3 duration-200"
     >
       <p className="text-muted-foreground flex gap-2 text-xs leading-relaxed">
         <Icons.Info className="text-primary mt-px size-4 shrink-0" />
-        {t("mode.autopilotWarn")}
+        {warn}
       </p>
+      {riskAccepted ? null : (
+        <label
+          htmlFor={id}
+          className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed"
+        >
+          <Checkbox
+            id={id}
+            className="mt-px"
+            checked={ack}
+            onCheckedChange={(v) => setAck(v)}
+          />
+          {t("mode.riskAck")}
+        </label>
+      )}
       <div className="flex gap-2">
-        <Button className="h-10 flex-1" onClick={onConfirm}>
-          <Icons.Bot /> {t("mode.autopilotOn")}
+        <Button
+          className="h-10 flex-1"
+          disabled={!riskAccepted && !ack}
+          onClick={onConfirm}
+        >
+          {cta}
         </Button>
         <Button variant="ghost" className="h-10" onClick={onCancel}>
           {t("mode.notNow")}

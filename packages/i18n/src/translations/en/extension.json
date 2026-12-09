@@ -81,6 +81,7 @@
     "controlDesc": "Approve every message, or let YOVLO handle it.",
     "tinder": "Works inside Tinder",
     "tinderDesc": "Uses the Tinder you're already logged into.",
+    "adult": "I am 18 or older",
     "start": "Get started",
     "next": "Next",
     "finish": "Finish",
@@ -180,7 +181,10 @@
     "example": "Example",
     "copilotExample": "Sara asks “how was your weekend?” and YOVLO has a reply ready. You edit it or tap Send.",
     "autopilotExample": "A new match comes in. YOVLO says hi, keeps the chat going, and asks you before suggesting a date.",
-    "notNow": "Not now"
+    "notNow": "Not now",
+    "riskAck": "This may break Tinder's terms; your account may be limited or banned",
+    "autoWarn": "YOVLO does this for you, within your limits. Tinder may limit automation.",
+    "autoOn": "Turn on"
   },
   "action": {
     "swipe": "Swipe",
@@ -438,7 +442,8 @@
     "usage": "Help improve YOVLO",
     "usageDesc": "Share anonymous usage counts and crash reports. Never names, chats or photos.",
     "autoTo": "Autopilot messages",
-    "autoToDesc": "When you leave Tinder alone, Autopilot opens these chats and sends ready replies."
+    "autoToDesc": "When you leave Tinder alone, Autopilot opens these chats and sends ready replies.",
+    "notAffiliated": "Not affiliated with Tinder or Match Group."
   },
   "account": {
     "title": "Account",

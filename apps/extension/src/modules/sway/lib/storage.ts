@@ -42,6 +42,10 @@ export const MODES: Record<Mode, Actions> = {
   autopilot: { swipe: "auto", chat: "auto", followUp: "auto", askOut: "ask" },
 };
 
+/** Any "auto" (Autopilot, auto-swipe) asks once for the Tinder risk checkbox. */
+export const needsRiskAck = (riskAccepted: boolean, actions: Actions) =>
+  !riskAccepted && Object.values(actions).includes("auto");
+
 /** Automation switched off remotely: nothing runs on its own, "auto" becomes "ask". */
 export const withoutAuto = (actions: Actions): Actions => ({
   swipe: "off",
@@ -117,6 +121,10 @@ export interface Settings {
   boundaries: string[];
   /** First-run setup finished. */
   onboarded: boolean;
+  /** The user confirmed they are 18 or older (first run). */
+  adult: boolean;
+  /** The user ticked once that automation may get their Tinder account limited. */
+  riskAccepted: boolean;
   /** Per-action permissions; the engine reads only these. */
   actions: Actions;
   /** Max auto-swipes per day. */
@@ -259,6 +267,8 @@ export const DEFAULT_SETTINGS: Settings = {
   handles: { snapchat: "", instagram: "" },
   boundaries: [],
   onboarded: false,
+  adult: false,
+  riskAccepted: false,
   actions: MODES.copilot,
   autoSwipeCap: 50,
   autoTo: "both",
