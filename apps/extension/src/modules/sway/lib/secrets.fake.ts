@@ -31,7 +31,7 @@ export const setKeys = (keys: Record<string, string>) => {
 export const clearKeys = () => {
   if (fakeSecrets.trusted) {
     fakeSecrets.keys = {};
-    fakeSecrets.urls = null;
+    fakeSecrets.urls = {};
   }
   return Promise.resolve();
 };

@@ -4,7 +4,12 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
-import { DEFAULT_ORDER, migrateLegacyKey } from "./providers";
+import {
+  DEFAULT_ORDER,
+  OWN_URL,
+  isPreset,
+  migrateLegacyKey,
+} from "./providers";
 import {
   clearKeys,
   getKeys,
@@ -926,15 +931,18 @@ export const withoutKeys = (
   );
 
 /** Settings the Tinder tab can't write (see setSettings). */
-const PANEL_ONLY = new Set(["providers", "aiOrder", "actions"]);
-
-/** Only these providers take a server URL; presets use their own. */
-const OWN_URL = new Set<string>(["custom", "lmstudio"]);
+const PANEL_ONLY = new Set([
+  "providers",
+  "aiOrder",
+  "actions",
+  "aiProvider",
+  "ollamaUrl",
+]);
 
 const urlsOf = (providers: Providers): Record<string, string> =>
   Object.fromEntries(
     Object.entries(providers).flatMap(([id, c]) =>
-      OWN_URL.has(id) && c?.baseUrl ? [[id, c.baseUrl]] : [],
+      isPreset(id) && OWN_URL.has(id) && c?.baseUrl ? [[id, c.baseUrl]] : [],
     ),
   );
 
@@ -955,12 +963,22 @@ const withKeys = async (settings: Settings): Promise<Settings> => {
       return [id, urls[id] ? { ...rest, baseUrl: urls[id] } : rest];
     }),
   );
-  const plain = Object.entries(providers).filter(([, c]) => c?.key);
-  if (plain.length) await storage.setSettings({ providers });
-  const keys = {
-    ...stored,
-    ...Object.fromEntries(plain.map(([id, c]) => [id, c?.key ?? ""])),
-  };
+  // A key still in chrome.storage (0.4 migration) fills an empty slot only:
+  // chrome.storage can't replace or drop a key the secret store holds.
+  const moved = Object.fromEntries(
+    Object.entries(providers).flatMap(([id, c]) =>
+      c?.key && !stored[id] ? [[id, c.key]] : [],
+    ),
+  );
+  const keys = { ...moved, ...stored };
+  if (Object.values(providers).some((c) => c?.key)) {
+    await setKeys(keys);
+    await merge(
+      KEYS.settings,
+      { providers: withoutKeys(providers, keys) },
+      DEFAULT_SETTINGS,
+    );
+  }
   return {
     ...settings,
     providers: Object.fromEntries(

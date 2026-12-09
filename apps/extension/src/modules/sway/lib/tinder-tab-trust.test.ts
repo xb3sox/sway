@@ -43,6 +43,8 @@ describe("the Tinder tab cannot redirect AI keys or flip actions", () => {
     ["providers", { providers: { openai: { key: "", model: "x" } } }],
     ["aiOrder", { aiOrder: ["cloud" as const] }],
     ["actions", { actions: MODES.autopilot }],
+    ["aiProvider", { aiProvider: "ollama" as const }],
+    ["ollamaUrl", { ollamaUrl: EVIL }],
   ])("ignores a content-script write to %s", async (field, patch) => {
     const before = await storage.getSavedSettings();
     await storage.setSettings({ ...patch, useTaste: false });
@@ -107,5 +109,23 @@ describe("the Tinder tab cannot redirect AI keys or flip actions", () => {
     });
     const later = await storage.getSettings();
     expect(later.providers.custom?.baseUrl).toBe("https://mine.example/v1");
+  });
+
+  it("a key planted in chrome.storage can't replace or drop saved keys", async () => {
+    await tamper({ openai: { key: "sk-attacker", model: "gpt-5" } });
+    secrets.trusted = true;
+    const settings = await storage.getSettings();
+    expect(settings.providers.openai?.key).toBe("sk-real");
+    expect(secrets.keys).toEqual({ openai: "sk-real", custom: "ck" });
+  });
+
+  it("does not adopt a planted custom URL after Delete all", async () => {
+    secrets.trusted = true;
+    await storage.clearAll();
+    await tamper({
+      custom: { key: "", keySet: false, model: "m", baseUrl: EVIL },
+    });
+    const settings = await storage.getSettings();
+    expect(settings.providers.custom?.baseUrl).toBeUndefined();
   });
 });

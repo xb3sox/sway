@@ -66,7 +66,8 @@ export const setKeys = async (keys: Record<string, string>) => {
 export const clearKeys = async () => {
   if (!isTrusted()) return;
   await run("readwrite", (s) => s.delete(PROVIDERS));
-  await run("readwrite", (s) => s.delete(URLS));
+  // Empty, not gone: a missing map means "adopt chrome.storage's" (upgrade only).
+  await run("readwrite", (s) => s.put({}, URLS));
 };
 
 /** Provider id → server URL, or null before the panel ever saved one. */
