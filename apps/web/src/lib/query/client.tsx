@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 
 import { NodeEnv } from "@workspace/shared/constants";
 
-import env from "../../../env.config";
 import { createQueryClient } from "./utils";
 
 import type { QueryClient } from "@tanstack/react-query";
@@ -35,7 +34,11 @@ export function QueryClientProvider(props: { children: React.ReactNode }) {
   return (
     <TanstackQueryClientProvider client={queryClient}>
       {props.children}
-      {env.NODE_ENV === NodeEnv.DEVELOPMENT ? <ReactQueryDevtools /> : null}
+      {/* Not `env.NODE_ENV`: envin falls back to "development" in the browser,
+          so the client rendered this boundary and the server didn't (React #418). */}
+      {process.env.NODE_ENV === NodeEnv.DEVELOPMENT ? (
+        <ReactQueryDevtools />
+      ) : null}
     </TanstackQueryClientProvider>
   );
 }
