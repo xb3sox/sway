@@ -9,8 +9,13 @@ import {
 } from "../helpers/a11y";
 
 const LOCALES = {
-  en: { title: "Your AI dating assistant", start: "Get started", next: "Next" },
-  ar: { title: null, start: "ابدأ", next: "التالي" },
+  en: {
+    title: "Your AI dating assistant",
+    start: "Get started",
+    accept: "I understand, accept",
+    next: "Next",
+  },
+  ar: { title: null, start: "ابدأ", accept: "فهمت، أوافق", next: "التالي" },
 } as const;
 
 test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
@@ -44,18 +49,42 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expectTheme(page, mode);
       if (l.title) await expect(page.getByText(l.title)).toBeVisible();
 
-      // Six steps: welcome, connect, preferences, style, privacy, mode.
-      for (let step = 1; step <= 6; step += 1) {
+      // Seven steps: welcome, data disclosure (Accept), connect, preferences,
+      // style, privacy, mode.
+      const names = [l.start, l.accept];
+      for (let step = 1; step <= 7; step += 1) {
         await expect(
-          page.getByText(new RegExp(String.raw`^${step}\D+6$`)),
+          page.getByText(new RegExp(String.raw`^${step}\D+7$`)),
         ).toBeVisible();
         await expectNoA11yViolations(page, `first run ${step}`);
         expect(errors).toEqual([]);
-        if (step < 6)
+        if (step < 7)
           await page
-            .getByRole("button", { name: step === 1 ? l.start : l.next })
+            .getByRole("button", { name: names[step - 1] ?? l.next })
             .click();
       }
 
       await page.close();
     });
+
+test("a data-practice change asks an onboarded user to accept again", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  // Onboarded, but accepted an older disclosure (or none).
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    settings: { onboarded: true, disclosureAccepted: 0, locale: "en" },
+  });
+  await page.reload();
+  const accept = page.getByRole("button", { name: "I understand, accept" });
+  await expect(accept).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Read the privacy policy" }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page, "data disclosure");
+  await accept.click();
+  await expect(accept).toBeHidden();
+  await page.close();
+});

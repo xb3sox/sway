@@ -36,7 +36,7 @@ for (const [locale, l] of Object.entries(LOCALES))
     await panel.setViewportSize({ width: 380, height: 760 });
     await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
     await panel.evaluate((data) => chrome.storage.local.set(data), {
-      settings: { onboarded: true, locale },
+      settings: { onboarded: true, disclosureAccepted: 1, locale },
     });
     await panel.reload();
 

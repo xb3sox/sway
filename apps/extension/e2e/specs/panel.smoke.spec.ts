@@ -15,7 +15,7 @@ const now = Date.now();
 
 /** A small, realistic panel state: a new match, a chat with a draft, a date. */
 const seed = {
-  settings: { onboarded: true },
+  settings: { onboarded: true, disclosureAccepted: 1 },
   conversations: [
     {
       matchId: "m-new",
