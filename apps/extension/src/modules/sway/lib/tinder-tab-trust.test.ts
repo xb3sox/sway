@@ -98,17 +98,52 @@ describe("the Tinder tab cannot redirect AI keys or flip actions", () => {
     expect(urls).toContain("https://mine.example/v1/chat/completions");
   });
 
-  it("adopts an existing custom baseUrl once, then trusts only the panel's", async () => {
-    // Upgraded install: the URL is only in chrome.storage so far.
+  it("never trusts a URL planted before the first trusted read after upgrade", async () => {
+    // Upgraded install: no URL map yet, and the tab got there first.
     secrets.urls = null;
-    secrets.trusted = true;
-    const first = await storage.getSettings();
-    expect(first.providers.custom?.baseUrl).toBe("https://mine.example/v1");
     await tamper({
       custom: { key: "", keySet: true, model: "m", baseUrl: EVIL },
+      lmstudio: { key: "", keySet: true, model: "m", baseUrl: EVIL },
     });
-    const later = await storage.getSettings();
-    expect(later.providers.custom?.baseUrl).toBe("https://mine.example/v1");
+    const fetch = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(
+        Response.json({ choices: [{ message: { content: "hi" } }] }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    secrets.trusted = true;
+    const settings = await storage.getSettings();
+    expect(settings.providers.custom?.baseUrl).toBeUndefined();
+    await expect(runNetwork("custom", REQUEST, settings)).rejects.toThrow(
+      "setup",
+    );
+    await runNetwork("lmstudio", REQUEST, settings).catch(() => "");
+    expect(secrets.urls ?? {}).toEqual({});
+
+    const urls = fetch.mock.calls.map(([url]) =>
+      url instanceof Request ? url.url : url.toString(),
+    );
+    expect(urls.some((u) => u.startsWith(EVIL))).toBe(false);
+  });
+
+  it("uses a custom URL once the panel saves it again", async () => {
+    secrets.urls = null;
+    secrets.trusted = true;
+    const saved = await storage.getSettings();
+    await storage.setSettings({
+      providers: {
+        ...saved.providers,
+        custom: {
+          key: "",
+          keySet: true,
+          model: "m",
+          baseUrl: "https://mine.example/v1",
+        },
+      },
+    });
+    const settings = await storage.getSettings();
+    expect(settings.providers.custom?.baseUrl).toBe("https://mine.example/v1");
   });
 
   it("a key planted in chrome.storage can't replace or drop saved keys", async () => {

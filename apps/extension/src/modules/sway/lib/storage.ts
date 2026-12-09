@@ -949,13 +949,13 @@ const urlsOf = (providers: Providers): Record<string, string> =>
 /**
  * Trusted contexts get the keys back, with server URLs from the secret store
  * (chrome.storage's can be written by the Tinder tab). A key still in
- * chrome.storage moves; so do URLs saved before the store had them.
+ * chrome.storage moves. A URL never does: one saved before this store existed
+ * can't be told from a planted one, so the user saves it again in the panel.
  */
 const withKeys = async (settings: Settings): Promise<Settings> => {
   if (!isTrusted()) return settings;
   const [stored, saved] = await Promise.all([getKeys(), getUrls()]);
-  const urls = saved ?? urlsOf(settings.providers);
-  if (!saved) await setUrls(urls);
+  const urls = saved ?? {};
   const providers: Providers = Object.fromEntries(
     Object.entries(settings.providers).map(([id, c]) => {
       if (!c) return [id, c];
