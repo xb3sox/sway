@@ -81,6 +81,7 @@
     "controlDesc": "Aprueba cada mensaje o deja que YOVLO se encargue.",
     "tinder": "Funciona dentro de Tinder",
     "tinderDesc": "Usa el Tinder en el que ya iniciaste sesión.",
+    "adult": "Tengo 18 años o más",
     "start": "Empezar",
     "next": "Siguiente",
     "finish": "Terminar",
@@ -180,7 +181,10 @@
     "example": "Ejemplo",
     "copilotExample": "Sara pregunta «¿qué tal el finde?» y YOVLO tiene una respuesta lista. La editas o tocas Enviar.",
     "autopilotExample": "Llega un match nuevo. YOVLO saluda, sigue la charla y te pregunta antes de proponer una cita.",
-    "notNow": "Ahora no"
+    "notNow": "Ahora no",
+    "riskAck": "Esto puede incumplir los términos de Tinder; tu cuenta puede ser limitada o bloqueada",
+    "autoWarn": "YOVLO lo hace por ti, dentro de tus límites. Tinder puede limitar la automatización.",
+    "autoOn": "Activar"
   },
   "action": {
     "swipe": "Swipes",
@@ -438,7 +442,8 @@
     "usage": "Ayuda a mejorar YOVLO",
     "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos.",
     "autoTo": "Mensajes del piloto automático",
-    "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas."
+    "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas.",
+    "notAffiliated": "Sin afiliación con Tinder ni Match Group."
   },
   "account": {
     "title": "Cuenta",
@@ -646,5 +651,25 @@
     "included": "Siempre activo",
     "ask": "Tu navegador pide acceso a {{name}} cuando lo activas.",
     "denied": "No se concedió acceso a {{name}}, así que sigue desactivado."
+  },
+  "disclosure": {
+    "title": "Qué lee YOVLO y quién lo recibe",
+    "sub": "Lee esto antes de conectar Tinder. YOVLO solo funciona con tu permiso.",
+    "readTitle": "YOVLO lee, en las páginas de Tinder que abres:",
+    "read": {
+      "chats": "Mensajes del chat (el texto que escriben tú y tus matches)",
+      "profiles": "Texto del perfil: bio, intereses y preguntas",
+      "names": "El nombre de tus matches",
+      "photos": "La foto principal de un match, solo si activas Usar fotos"
+    },
+    "shareTitle": "Quién lo recibe:",
+    "share": {
+      "ai": "La IA que elijas, para escribir borradores e ideas (una IA en línea lo recibe bajo los términos de privacidad de esa empresa)",
+      "cloud": "YOVLO Cloud, solo si lo activas"
+    },
+    "local": "Todo lo demás se queda en este equipo. YOVLO nunca vende tus datos.",
+    "policy": "Leer la política de privacidad",
+    "accept": "Entiendo, acepto",
+    "later": "Puedes cambiar estas opciones cuando quieras en Ajustes."
   }
 }

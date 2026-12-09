@@ -25,7 +25,7 @@ test("Dates shows confirmed, proposed and day-not-set cards", async ({
   await page.evaluate(
     async (conversations) => {
       await chrome.storage.local.set({
-        settings: { onboarded: true, locale: "en" },
+        settings: { onboarded: true, disclosureAccepted: 1, locale: "en" },
         conversations,
       });
     },

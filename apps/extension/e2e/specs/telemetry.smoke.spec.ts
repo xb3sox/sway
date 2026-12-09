@@ -6,7 +6,7 @@ import { ANALYTICS } from "../helpers/a11y";
 import type { BrowserContext, Request } from "@playwright/test";
 
 interface StoredConsent {
-  settings?: { onboarded?: boolean };
+  settings?: { onboarded?: boolean; disclosureAccepted?: number };
   telemetryConsent?: boolean;
   cloudConsent?: string | null;
 }
@@ -62,6 +62,7 @@ test.describe("usage stats off (no opt-in yet)", () => {
     });
     await page.reload();
     await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "I understand, accept" }).click();
     for (let step = 2; step < 5; step += 1)
       await page.getByRole("button", { name: "Next" }).click();
 
@@ -105,7 +106,7 @@ test.describe("usage stats off (no opt-in yet)", () => {
 
     await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
     await page.evaluate((data) => chrome.storage.local.set(data), {
-      settings: { onboarded: true, locale: "en" },
+      settings: { onboarded: true, disclosureAccepted: 1, locale: "en" },
     });
     await page.reload();
     await expect(page.getByRole("radiogroup", { name: "Mode" })).toBeVisible();

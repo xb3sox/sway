@@ -9,8 +9,20 @@ import {
 } from "../helpers/a11y";
 
 const LOCALES = {
-  en: { title: "Your AI dating assistant", start: "Get started", next: "Next" },
-  ar: { title: null, start: "ابدأ", next: "التالي" },
+  en: {
+    title: "Your AI dating assistant",
+    start: "Get started",
+    accept: "I understand, accept",
+    next: "Next",
+    adult: "I am 18 or older",
+  },
+  ar: {
+    title: null,
+    start: "ابدأ",
+    accept: "فهمت، أوافق",
+    next: "التالي",
+    adult: "عمري 18 سنة أو أكثر",
+  },
 } as const;
 
 test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
@@ -20,6 +32,67 @@ test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
   await expect(page.getByText("Your AI dating assistant")).toBeVisible({
     timeout: 15_000,
   });
+
+  await page.close();
+});
+
+test("first run needs 18+ before it starts, and remembers it", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const start = page.getByRole("button", { name: "Get started" });
+  await expect(start).toBeDisabled({ timeout: 15_000 });
+
+  await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
+  await start.click();
+  await expect(page.getByText(/^2\D+7$/)).toBeVisible();
+  const { settings } = await page.evaluate(() =>
+    chrome.storage.local.get("settings"),
+  );
+  expect(settings).toMatchObject({ adult: true });
+
+  await page.close();
+});
+
+test("auto-swipe asks once for the Tinder risk checkbox", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await page.evaluate(() =>
+    chrome.storage.local.set({
+      settings: { onboarded: true, disclosureAccepted: 1, adult: true },
+    }),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("tab", { name: "Safety" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Swipe" })
+    .getByRole("radio", { name: "Auto" })
+    .click();
+
+  const turnOn = page.getByRole("button", { name: "Turn on", exact: true });
+  await expect(turnOn).toBeDisabled();
+  await expectNoA11yViolations(page, "risk checkbox");
+  await page
+    .getByRole("checkbox", { name: /may break Tinder's terms/ })
+    .click();
+  await turnOn.click();
+
+  const { settings } = await page.evaluate(() =>
+    chrome.storage.local.get("settings"),
+  );
+  expect(settings).toMatchObject({
+    riskAccepted: true,
+    actions: { swipe: "auto" },
+  });
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  expect(errors).toEqual([]);
 
   await page.close();
 });
@@ -44,18 +117,44 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expectTheme(page, mode);
       if (l.title) await expect(page.getByText(l.title)).toBeVisible();
 
-      // Six steps: welcome, connect, preferences, style, privacy, mode.
-      for (let step = 1; step <= 6; step += 1) {
+      // Seven steps: welcome, data disclosure (Accept), connect, preferences,
+      // style, privacy, mode.
+      const names = [l.start, l.accept];
+      for (let step = 1; step <= 7; step += 1) {
         await expect(
-          page.getByText(new RegExp(String.raw`^${step}\D+6$`)),
+          page.getByText(new RegExp(String.raw`^${step}\D+7$`)),
         ).toBeVisible();
         await expectNoA11yViolations(page, `first run ${step}`);
         expect(errors).toEqual([]);
-        if (step < 6)
+        if (step === 1)
+          await page.getByRole("checkbox", { name: l.adult }).click();
+        if (step < 7)
           await page
-            .getByRole("button", { name: step === 1 ? l.start : l.next })
+            .getByRole("button", { name: names[step - 1] ?? l.next })
             .click();
       }
 
       await page.close();
     });
+
+test("a data-practice change asks an onboarded user to accept again", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  // Onboarded, but accepted an older disclosure (or none).
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    settings: { onboarded: true, disclosureAccepted: 0, locale: "en" },
+  });
+  await page.reload();
+  const accept = page.getByRole("button", { name: "I understand, accept" });
+  await expect(accept).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Read the privacy policy" }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page, "data disclosure");
+  await accept.click();
+  await expect(accept).toBeHidden();
+  await page.close();
+});
