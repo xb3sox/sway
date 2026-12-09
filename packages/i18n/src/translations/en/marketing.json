@@ -326,7 +326,7 @@
     },
     "device": {
       "title": "What stays on your device",
-      "body": "Your matches, chats and settings stay in your browser, and no account is needed. To write a draft, YOVLO sends the recent chat to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio) or a provider you picked with your own key. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+      "body": "Your matches, chats and settings stay in your browser, and no account is needed. To write a draft, YOVLO sends the match's name and the recent chat to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on in a paid plan. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
     },
     "risk": {
       "title": "The real risk",
