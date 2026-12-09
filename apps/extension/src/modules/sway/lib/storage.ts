@@ -78,6 +78,8 @@ export interface TinderChanged {
   which: BrokenSelector;
   /** When auto paused (ms). */
   at: number;
+  /** Every selector still failing: each must pass before auto resumes. */
+  failing: BrokenSelector[];
 }
 
 /** Remote kill switches; `true` = allowed (the default). */
@@ -850,10 +852,9 @@ export const storage = {
       await set(KEYS.killSwitches, flags);
   },
   getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
-  /** Writes only on a change; an ongoing break keeps its first `which` and time. */
+  /** Writes only on a change, so a tick every few seconds costs no storage event. */
   setTinderChanged: async (changed: TinderChanged | null) => {
-    const known = await storage.getTinderChanged();
-    if (Boolean(known) !== Boolean(changed))
+    if (!same(await storage.getTinderChanged(), changed))
       await set(KEYS.tinderChanged, changed);
   },
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),

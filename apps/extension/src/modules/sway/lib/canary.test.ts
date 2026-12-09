@@ -63,6 +63,31 @@ describe("selectorHealth", () => {
     });
   });
 
+  it("fails the thread when the list stays but its message markup changes", () => {
+    const renamedText = CHAT_HTML.replace(
+      '<span class="text">',
+      '<span class="body">',
+    );
+    expect(selectorHealth(page(renamedText), CHAT).thread).toBe(false);
+    const noArticles = `
+      <main>
+        <ol aria-label="Conversation">
+          <li><p>hey</p></li><li><p>hi!</p></li><li><p>how are you?</p></li>
+        </ol>
+        <form><textarea></textarea><button type="submit">Send</button></form>
+      </main>`;
+    expect(selectorHealth(page(noArticles), CHAT).thread).toBe(false);
+  });
+
+  it("passes an empty new-match chat (a list with no messages yet)", () => {
+    const empty = `
+      <main>
+        <ol aria-label="Conversation"><li>You matched with Sam</li></ol>
+        <form><textarea></textarea><button type="submit">Send</button></form>
+      </main>`;
+    expect(selectorHealth(page(empty), CHAT).thread).toBe(true);
+  });
+
   it("checks only the app shell on the swipe stack", () => {
     expect(selectorHealth(page("<main></main>"), RECS)).toEqual({ main: true });
   });
@@ -88,7 +113,11 @@ describe("canaryTick", () => {
   });
 
   it("a fresh tab's first pass clears a pause left by an older one", async () => {
-    await storage.setTinderChanged({ which: "thread", at: 1 });
+    await storage.setTinderChanged({
+      which: "thread",
+      at: 1,
+      failing: ["thread"],
+    });
     await canaryTick(page(CHAT_HTML), NO_CANARY, CHAT);
     expect(await storage.getTinderChanged()).toBeNull();
   });
@@ -107,6 +136,28 @@ describe("canaryTick", () => {
     expect((await storage.getTinderChanged())?.which).toBe("thread");
     canary = await canaryTick(page("<main></main>"), canary, RECS);
     expect((await storage.getTinderChanged())?.which).toBe("thread");
+  });
+
+  it("keeps the pause until every failed selector passed, across reloads", async () => {
+    // main and thread both fail; main is the reported first one.
+    const noMainNoThread = CHAT_HTML.replace("<main>", "<div>")
+      .replace("</main>", "</div>")
+      .replace('<ol aria-label="Conversation">', "<ol>");
+    let canary = NO_CANARY;
+    for (let i = 0; i < CANARY_FAILS; i++)
+      canary = await canaryTick(page(noMainNoThread), canary, CHAT);
+    expect(await storage.getTinderChanged()).toMatchObject({
+      which: "main",
+      failing: ["main", "thread"],
+    });
+
+    // A reload on the swipe stack: main passes, thread is still unchecked.
+    await canaryTick(page("<main></main>"), NO_CANARY, RECS);
+    expect((await storage.getTinderChanged())?.failing).toEqual(["thread"]);
+
+    // A healthy chat page clears the rest.
+    await canaryTick(page(CHAT_HTML), NO_CANARY, CHAT);
+    expect(await storage.getTinderChanged()).toBeNull();
   });
 
   it("a passing tick resets the count and resumes auto", async () => {

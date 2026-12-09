@@ -39,9 +39,25 @@ export const selectorHealth = (
     main,
     // `form textarea` with a submit button: where sends are typed.
     composer: composerValue(doc) !== null,
-    // The message list `extractThread` reads (`ol[aria-label] div[role="article"]`).
-    thread: Boolean(doc.querySelector("ol[aria-label]")),
+    thread: threadReadable(doc),
   };
+};
+
+/** More list items than an empty chat's "You matched" note: real messages. */
+const EMPTY_CHAT_ITEMS = 2;
+
+/**
+ * Can `extractThread` read this chat? Its list (`ol[aria-label]`), and when
+ * messages show, at least one `div[role="article"]` with `div.msg span.text`.
+ * A new match's list holds no messages yet and passes.
+ */
+const threadReadable = (doc: Document) => {
+  const list = doc.querySelector("ol[aria-label]");
+  if (!list) return false;
+  const articles = list.querySelectorAll('div[role="article"]');
+  if (articles.length)
+    return [...articles].some((a) => a.querySelector("div.msg span.text"));
+  return list.querySelectorAll(":scope > *").length <= EMPTY_CHAT_ITEMS;
 };
 
 /**
@@ -69,7 +85,8 @@ export const brokenSelector = (canary: Canary) =>
 
 /**
  * Reads the page, then pauses auto once a selector failed CANARY_FAILS ticks
- * in a row. Resumes only when every selector that failed has passed again.
+ * in a row. Every failed selector is stored, and the pause lifts only once
+ * each has passed again (in this tab or any later one).
  */
 export const canaryTick = async (
   doc: Document,
@@ -79,14 +96,22 @@ export const canaryTick = async (
   const health = selectorHealth(doc, url);
   const next = nextCanary(prev, health);
   const which = brokenSelector(next);
-  if (which) {
-    await storage.setTinderChanged({ which, at: Date.now() });
-    return next;
-  }
-  // A pause from an earlier tab or load clears once its selector passes here.
   const known = await storage.getTinderChanged();
-  const stillFailing = CHECKS.some((check) => (next[check] ?? 0) > 0);
-  if (known && health[known.which] === true && !stillFailing)
-    await storage.setTinderChanged(null);
+  if (!known && !which) return next;
+  const failing = CHECKS.filter(
+    (check) =>
+      (next[check] ?? 0) > 0 ||
+      (known?.failing.includes(check) && health[check] !== true),
+  );
+  const [first] = failing;
+  await storage.setTinderChanged(
+    first
+      ? {
+          which: known?.which ?? which ?? first,
+          at: known?.at ?? Date.now(),
+          failing,
+        }
+      : null,
+  );
   return next;
 };
