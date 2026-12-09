@@ -64,7 +64,9 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
   const errors = watchErrors(page);
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   await page.evaluate(() =>
-    chrome.storage.local.set({ settings: { onboarded: true, adult: true } }),
+    chrome.storage.local.set({
+      settings: { onboarded: true, disclosureAccepted: 1, adult: true },
+    }),
   );
   await page.reload();
   await page.getByRole("button", { name: "Settings" }).click();
