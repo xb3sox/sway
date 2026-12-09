@@ -3,6 +3,7 @@ import { useState } from "react";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
+import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
@@ -25,6 +26,7 @@ import {
 import {
   useProfile,
   useSetLocale,
+  useSettings,
   useT,
   useTinderOpen,
 } from "~/modules/sway/lib/hooks";
@@ -46,10 +48,15 @@ const STEPS = [
 export const FirstRun = () => {
   const { t } = useT();
   const [step, setStep] = useState(0);
+  const { adult: saved } = useSettings();
+  const [adult, setAdult] = useState(false);
   const name = STEPS[step]!;
   const last = step === STEPS.length - 1;
+  // 18+ only: the first step can't be passed without saying so.
+  const blocked = step === 0 && !saved && !adult;
 
   const next = () => {
+    if (step === 0 && !saved) void storage.setSettings({ adult: true });
     if (!last) return setStep(step + 1);
     void storage.setSettings({ onboarded: true });
     trackEvent(SwayEvent.ONBOARDED);
@@ -75,7 +82,9 @@ export const FirstRun = () => {
       </div>
 
       <div className="flex flex-1 flex-col gap-4">
-        {name === "welcome" ? <Welcome /> : null}
+        {name === "welcome" ? (
+          <Welcome adult={saved || adult} onAdult={setAdult} />
+        ) : null}
         {name === "disclosure" ? (
           <Disclosure onAccept={() => setStep(step + 1)} />
         ) : null}
@@ -117,7 +126,12 @@ export const FirstRun = () => {
         ) : null}
         {/* The disclosure needs its own Accept tap: no plain Next past it. */}
         {name === "disclosure" ? null : (
-          <Button size="lg" className="flex-1" onClick={next}>
+          <Button
+            size="lg"
+            className="flex-1"
+            disabled={blocked}
+            onClick={next}
+          >
             {step === 0
               ? t("onb.start")
               : last
@@ -142,7 +156,13 @@ const Title = ({ title, sub }: { title: string; sub: string }) => (
   </div>
 );
 
-const Welcome = () => {
+const Welcome = ({
+  adult,
+  onAdult,
+}: {
+  adult: boolean;
+  onAdult: (adult: boolean) => void;
+}) => {
   const { t, locale } = useT();
   const setLocale = useSetLocale();
   const promises = [
@@ -183,6 +203,17 @@ const Welcome = () => {
           ["es", "Español"],
         ]}
       />
+      <label
+        htmlFor="onb-adult"
+        className="flex cursor-pointer items-center gap-2 text-sm"
+      >
+        <Checkbox
+          id="onb-adult"
+          checked={adult}
+          onCheckedChange={(v) => onAdult(v)}
+        />
+        {t("onb.adult")}
+      </label>
     </div>
   );
 };

@@ -81,6 +81,7 @@
     "controlDesc": "Aprueba cada mensaje o deja que YOVLO se encargue.",
     "tinder": "Funciona dentro de Tinder",
     "tinderDesc": "Usa el Tinder en el que ya iniciaste sesión.",
+    "adult": "Tengo 18 años o más",
     "start": "Empezar",
     "next": "Siguiente",
     "finish": "Terminar",
@@ -180,7 +181,10 @@
     "example": "Ejemplo",
     "copilotExample": "Sara pregunta «¿qué tal el finde?» y YOVLO tiene una respuesta lista. La editas o tocas Enviar.",
     "autopilotExample": "Llega un match nuevo. YOVLO saluda, sigue la charla y te pregunta antes de proponer una cita.",
-    "notNow": "Ahora no"
+    "notNow": "Ahora no",
+    "riskAck": "Esto puede incumplir los términos de Tinder; tu cuenta puede ser limitada o bloqueada",
+    "autoWarn": "YOVLO lo hace por ti, dentro de tus límites. Tinder puede limitar la automatización.",
+    "autoOn": "Activar"
   },
   "action": {
     "swipe": "Swipes",
@@ -438,7 +442,8 @@
     "usage": "Ayuda a mejorar YOVLO",
     "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos.",
     "autoTo": "Mensajes del piloto automático",
-    "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas."
+    "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas.",
+    "notAffiliated": "Sin afiliación con Tinder ni Match Group."
   },
   "account": {
     "title": "Cuenta",
