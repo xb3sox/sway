@@ -1,0 +1,119 @@
+import { PaymentStatus } from "@workspace/billing";
+import {
+  getCustomerByExternalId,
+  upsertOrder,
+} from "@workspace/billing/server";
+import { logger } from "@workspace/shared/logger";
+
+import { BillingProvider } from "../types";
+import { stripe } from "./sdk";
+import { subscriptionStatusChangeHandler } from "./subscription";
+
+import type { Stripe } from "stripe";
+
+const CANCELED_STATUSES = new Set<Stripe.Subscription.Status>([
+  "canceled",
+  "incomplete_expired",
+]);
+
+const idOf = (value: string | { id: string } | null) =>
+  typeof value === "string" ? value : (value?.id ?? null);
+
+/** Subscriptions whose invoice this payment intent paid. */
+const getSubscriptionIds = async (paymentIntent: string) => {
+  const { data } = await stripe().invoicePayments.list({
+    payment: { type: "payment_intent", payment_intent: paymentIntent },
+    expand: ["data.invoice"],
+  });
+
+  return data
+    .map((payment) =>
+      typeof payment.invoice === "string" || payment.invoice.deleted
+        ? null
+        : idOf(
+            payment.invoice.parent?.subscription_details?.subscription ?? null,
+          ),
+    )
+    .filter((id): id is string => !!id);
+};
+
+const revokeSubscription = async (id: string, customerId: string) => {
+  const subscription = await stripe().subscriptions.retrieve(id);
+
+  if (!CANCELED_STATUSES.has(subscription.status)) {
+    await stripe().subscriptions.cancel(id);
+  }
+
+  await subscriptionStatusChangeHandler({ id, customerId });
+};
+
+const revokeOrders = async (paymentIntent: string, customerId: string) => {
+  const { data } = await stripe().checkout.sessions.list({
+    payment_intent: paymentIntent,
+    expand: ["data.line_items"],
+  });
+  const sessions = data.filter((session) => session.mode === "payment");
+
+  if (!sessions.length) {
+    return;
+  }
+
+  const customer = await getCustomerByExternalId(customerId);
+
+  if (!customer) {
+    logger.warn(`Refunded order without a known customer: ${customerId}`);
+    return;
+  }
+
+  for (const session of sessions) {
+    const variantId = session.line_items?.data[0]?.price?.id;
+
+    if (!variantId) {
+      continue;
+    }
+
+    await upsertOrder({
+      customerId: customer.id,
+      externalId: session.id,
+      status: PaymentStatus.FAILED,
+      variantId,
+      store: BillingProvider.STRIPE,
+    });
+  }
+};
+
+/**
+ * A fully refunded or disputed charge revokes what it paid for: the
+ * subscription is canceled in Stripe (so it neither bills nor grants again)
+ * and a one-time order is stored as failed. Partial refunds keep access.
+ */
+export const chargeRevokeHandler = async (
+  charge: Stripe.Charge | string,
+  { reason }: { reason: "refund" | "dispute" },
+) => {
+  const data =
+    typeof charge === "string"
+      ? await stripe().charges.retrieve(charge)
+      : charge;
+
+  if (reason === "refund" && !data.refunded) {
+    logger.info(`Partial refund on ${data.id}: access kept`);
+    return;
+  }
+
+  const paymentIntent = idOf(data.payment_intent);
+  const customerId = idOf(data.customer);
+
+  if (!paymentIntent || !customerId) {
+    logger.warn(`Cannot map ${reason} on ${data.id} to a purchase`);
+    return;
+  }
+
+  for (const id of await getSubscriptionIds(paymentIntent)) {
+    await revokeSubscription(id, customerId);
+  }
+
+  await revokeOrders(paymentIntent, customerId);
+
+  logger.info(`⛔ Access revoked after ${reason} on charge ${data.id}`);
+};

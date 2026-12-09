@@ -1,0 +1,174 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PaymentStatus, SubscriptionStatus } from "@workspace/billing";
+
+/* Stripe is never called: the SDK, signature check and database are mocked. */
+type Call = (...args: unknown[]) => Promise<unknown>;
+
+const mocks = vi.hoisted(() => ({
+  event: null as unknown,
+  charges: { retrieve: vi.fn<Call>() },
+  invoicePayments: { list: vi.fn<Call>() },
+  subscriptions: { retrieve: vi.fn<Call>(), cancel: vi.fn<Call>() },
+  sessions: { list: vi.fn<Call>() },
+  upsertOrder: vi.fn<Call>(),
+  upsertSubscription: vi.fn<Call>(),
+}));
+
+vi.mock("../../env", () => ({
+  env: { STRIPE_SECRET_KEY: "sk", STRIPE_WEBHOOK_SECRET: "whsec" },
+}));
+vi.mock("../event", () => ({ constructEvent: () => mocks.event }));
+vi.mock("../../sdk", () => ({
+  stripe: () => ({
+    charges: mocks.charges,
+    invoicePayments: mocks.invoicePayments,
+    subscriptions: mocks.subscriptions,
+    checkout: { sessions: mocks.sessions },
+  }),
+}));
+vi.mock("@workspace/billing/server", () => ({
+  getCustomerByExternalId: (id: string) =>
+    Promise.resolve(id === "cus_1" ? { id: "c1" } : null),
+  upsertOrder: mocks.upsertOrder,
+  upsertSubscription: mocks.upsertSubscription,
+  getOrganizationBillableSeatsCount: vi.fn<Call>(),
+}));
+
+const { webhookHandler } = await import("../index");
+
+const send = (type: string, object: unknown) => {
+  mocks.event = { type, data: { object } };
+  return webhookHandler(
+    new Request("https://x/webhook", {
+      method: "POST",
+      headers: { "stripe-signature": "sig" },
+      body: "{}",
+    }),
+  );
+};
+
+const CHARGE = {
+  id: "ch_1",
+  customer: "cus_1",
+  payment_intent: "pi_1",
+  refunded: true,
+};
+
+const subscription = (status: string) => ({
+  id: "sub_1",
+  status,
+  items: {
+    data: [
+      {
+        price: { id: "price_1" },
+        current_period_start: 1,
+        current_period_end: 2,
+      },
+    ],
+  },
+  trial_start: null,
+  trial_end: null,
+});
+
+const paidBy = (kind: "subscription" | "order") => {
+  mocks.invoicePayments.list.mockResolvedValue({
+    data:
+      kind === "subscription"
+        ? [
+            {
+              invoice: {
+                parent: { subscription_details: { subscription: "sub_1" } },
+              },
+            },
+          ]
+        : [],
+  });
+  mocks.sessions.list.mockResolvedValue({
+    data:
+      kind === "order"
+        ? [
+            {
+              id: "cs_1",
+              mode: "payment",
+              line_items: { data: [{ price: { id: "price_once" } }] },
+            },
+          ]
+        : [],
+  });
+};
+
+describe("stripe webhook: refunds and disputes", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.subscriptions.retrieve.mockResolvedValue(subscription("active"));
+    mocks.subscriptions.cancel.mockImplementation(() => {
+      mocks.subscriptions.retrieve.mockResolvedValue(subscription("canceled"));
+      return Promise.resolve(subscription("canceled"));
+    });
+    mocks.charges.retrieve.mockResolvedValue(CHARGE);
+  });
+
+  it("cancels a fully refunded subscription and stores it canceled", async () => {
+    paidBy("subscription");
+    expect((await send("charge.refunded", CHARGE)).status).toBe(200);
+    expect(mocks.invoicePayments.list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payment: { type: "payment_intent", payment_intent: "pi_1" },
+      }),
+    );
+    expect(mocks.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
+    expect(mocks.upsertSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalId: "sub_1",
+        status: SubscriptionStatus.CANCELED,
+      }),
+    );
+  });
+
+  it("marks a fully refunded one-time order failed", async () => {
+    paidBy("order");
+    expect((await send("charge.refunded", CHARGE)).status).toBe(200);
+    expect(mocks.sessions.list).toHaveBeenCalledWith(
+      expect.objectContaining({ payment_intent: "pi_1" }),
+    );
+    expect(mocks.upsertOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customerId: "c1",
+        externalId: "cs_1",
+        variantId: "price_once",
+        status: PaymentStatus.FAILED,
+      }),
+    );
+    expect(mocks.subscriptions.cancel).not.toHaveBeenCalled();
+  });
+
+  it("keeps access on a partial refund", async () => {
+    paidBy("subscription");
+    await send("charge.refunded", { ...CHARGE, refunded: false });
+    expect(mocks.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(mocks.upsertSubscription).not.toHaveBeenCalled();
+    expect(mocks.upsertOrder).not.toHaveBeenCalled();
+  });
+
+  it("revokes on a dispute (chargeback)", async () => {
+    paidBy("subscription");
+    const response = await send("charge.dispute.created", {
+      id: "dp_1",
+      charge: "ch_1",
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.charges.retrieve).toHaveBeenCalledWith("ch_1");
+    expect(mocks.subscriptions.cancel).toHaveBeenCalledWith("sub_1");
+  });
+
+  it("does not cancel twice when Stripe retries the event", async () => {
+    paidBy("subscription");
+    mocks.subscriptions.retrieve.mockResolvedValue(subscription("canceled"));
+    await send("charge.refunded", CHARGE);
+    expect(mocks.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(mocks.upsertSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ status: SubscriptionStatus.CANCELED }),
+    );
+  });
+});
