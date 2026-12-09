@@ -31,7 +31,6 @@
     "ai": "7.0.166",
     "envin": "catalog:",
     "hono": "4.13.18",
-    "hono-status-monitor": "1.0.9",
     "zod": "catalog:"
   },
   "devDependencies": {

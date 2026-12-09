@@ -15,10 +15,10 @@ import { aiRouter } from "./modules/ai/router";
 import { authRouter } from "./modules/auth/router";
 import { billingRouter } from "./modules/billing/router";
 import { organizationRouter } from "./modules/organization/router";
+import { statusRouter } from "./modules/status/router";
 import { swayRouter } from "./modules/sway/router";
 import { userRouter } from "./modules/user/router";
 import { waitlistRouter } from "./modules/waitlist/router";
-import { monitor } from "./monitor";
 import { onError } from "./utils/on-error";
 
 import type { Context } from "hono";
@@ -62,8 +62,7 @@ const appRouter = new Hono()
   .use(loggerMiddleware((...args) => logger.info(...args)))
   .use(delay)
   .use(localize)
-  .use(monitor.middleware)
-  .route("/status", monitor.routes)
+  .route("/status", statusRouter)
   .route("/admin", adminRouter)
   .route("/ai", aiRouter)
   .route("/auth", authRouter)

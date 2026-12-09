@@ -1,5 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
+
+import { admitFormSubmission } from "@workspace/api/lib/form-limit";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { logger } from "@workspace/shared/logger";
@@ -11,6 +14,11 @@ import { contactFormSchema } from "../utils/schema";
 
 export const sendContactForm = async (data: unknown) => {
   const { t } = await getTranslation({ ns: "common" });
+
+  // Every submission counts, valid or not, before anything is mailed.
+  if (!(await admitFormSubmission("contact", await headers()))) {
+    return { error: t("error.general") };
+  }
 
   const parsed = contactFormSchema.safeParse(data);
   if (!parsed.success) {
