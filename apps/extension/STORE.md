@@ -63,7 +63,7 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 
 Private by design: your chats stay in your browser. No account needed. Nothing sold, nothing used for ads.
 
-YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation: what YOVLO does, what it never does and how to lower the risk are on the YOVLO site at /safety.
 
 **Category:** Social & Communication (Chrome) / Social (Edge)
 

@@ -306,5 +306,40 @@
       "description": "¿Tienes una cuenta de YOVLO? Elimínala junto con sus ajustes sincronizados desde los ajustes de tu cuenta.",
       "cta": "Eliminar mi cuenta"
     }
+  },
+  "safety": {
+    "label": "Seguridad",
+    "title": "¿Es YOVLO seguro para mi cuenta de Tinder?",
+    "description": "La respuesta honesta: YOVLO te deja el control, pero ninguna herramienta puede prometer que Tinder nunca restringirá tu cuenta. Esto es lo que hace, lo que nunca hace y cómo reducir el riesgo.",
+    "faqLink": "¿Es seguro para mi cuenta de Tinder?",
+    "does": {
+      "title": "Lo que hace YOVLO",
+      "body": "YOVLO vive en un panel lateral junto a Tinder en la web. Lee los chats de tu pestaña abierta de Tinder, muestra a quién responder, escribe borradores con la IA que elegiste y te ayuda a planear citas. En Copilot, el modo por defecto, lees cada borrador y tú tocas Enviar."
+    },
+    "doesNot": {
+      "title": "Lo que YOVLO nunca hace",
+      "body": "Nunca te pide la contraseña de Tinder ni inicia sesión por ti. Las acciones automáticas solo ocurren en una pestaña de Tinder visible, nunca en segundo plano. Pedir un número o redes sociales siempre lo decides tú. Tus datos nunca se venden ni se usan para anuncios."
+    },
+    "control": {
+      "title": "Tú tienes el control",
+      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante."
+    },
+    "device": {
+      "title": "Lo que se queda en tu dispositivo",
+      "body": "Tus matches, chats y ajustes se quedan en tu navegador, sin necesidad de cuenta. Para escribir un borrador, YOVLO envía el chat reciente a la IA que elegiste: en tu ordenador (IA integrada del navegador, Ollama, LM Studio) o un proveedor que elegiste con tu propia clave. Las claves de IA se guardan donde la pestaña de Tinder no puede leerlas. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
+    },
+    "risk": {
+      "title": "El riesgo real",
+      "body": "YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Las condiciones de Tinder pueden limitar o prohibir el uso automatizado, y Tinder puede advertir, limitar, suspender o bloquear una cuenta que usa automatización, sobre todo Autopilot y el deslizamiento automático. No podemos prometer que no ocurra, ni deshacerlo si ocurre."
+    },
+    "lower": {
+      "title": "Cómo reducir el riesgo",
+      "body": "Quédate en Copilot y envía cada mensaje tú. Deja el deslizamiento en No. Si pruebas Autopilot, úsalo en pocos chats y vigila el panel. Pausa en cuanto Tinder muestre un aviso o se comporte de forma rara. También podemos desactivar a distancia las acciones automáticas de YOVLO si un cambio de Tinder hace que dejen de funcionar como deben."
+    },
+    "report": {
+      "title": "Denunciar un abuso o un problema",
+      "body": "Si ves que YOVLO se usa para enviar spam, acosar o engañar a alguien, o si envió algo que no debía, cuéntanos qué pasó y cuándo. Denuncia también a la persona en Tinder desde su perfil.",
+      "cta": "Denunciarlo"
+    }
   }
 }

@@ -15,7 +15,10 @@ import { marketingLinks } from "~/modules/marketing/layout/links";
 const links = [
   {
     label: "common:product",
-    items: marketingLinks.map(({ label, href }) => ({ title: label, href })),
+    items: [
+      ...marketingLinks.map(({ label, href }) => ({ title: label, href })),
+      { title: "marketing:safety.label", href: pathsConfig.marketing.safety },
+    ],
   },
   {
     label: "legal.label",

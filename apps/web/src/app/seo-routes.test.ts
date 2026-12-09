@@ -31,6 +31,7 @@ describe("sitemap.xml", () => {
       "https://yovlo.test/",
       "https://yovlo.test/pricing",
       "https://yovlo.test/contact",
+      "https://yovlo.test/safety",
       "https://yovlo.test/legal/privacy-policy",
     ]);
     expect(urls.some((url) => url.includes("/blog"))).toBe(false);
