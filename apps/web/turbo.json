@@ -17,6 +17,9 @@
         "GOOGLE_CLIENT_SECRET",
         "GITHUB_CLIENT_ID",
         "GITHUB_CLIENT_SECRET",
+        "CHROME_EXTENSION_ID",
+        "EDGE_EXTENSION_ID",
+        "MOBILE_APP_SCHEME",
 
         "SEED_EMAIL",
         "SEED_PASSWORD",
