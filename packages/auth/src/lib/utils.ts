@@ -10,15 +10,41 @@ import { MemberRole, UserRole } from "../types";
 
 import type { User } from "../types";
 
-export const trustedOrigins = [
-  "chrome-extension://",
-  "turbostarter://",
-  /* Needed only for Apple ID authentication */
-  "https://appleid.apple.com",
-  ...(process.env.NODE_ENV !== "production"
-    ? ["http://localhost*", "https://localhost*", "exp://"]
-    : []),
-];
+/* Chrome Web Store / Edge Add-ons IDs: 32 chars, a-p only */
+const extensionIdSchema = z.string().regex(/^[a-p]{32}$/);
+/* RFC 3986 scheme, e.g. "yovlo" (no "://") */
+const appSchemeSchema = z.string().regex(/^[a-z][a-z0-9+.-]*$/);
+
+interface TrustedOriginsEnv {
+  NODE_ENV?: string;
+  CHROME_EXTENSION_ID?: string;
+  EDGE_EXTENSION_ID?: string;
+  MOBILE_APP_SCHEME?: string;
+}
+
+/**
+ * Exact origins allowed for credentialed `/api` calls (CORS, CSRF) and
+ * Better Auth redirects. Never a bare `chrome-extension://` prefix: that
+ * would trust every installed extension.
+ */
+export const getTrustedOrigins = (env: TrustedOriginsEnv): string[] => {
+  const extensionOrigins = [env.CHROME_EXTENSION_ID, env.EDGE_EXTENSION_ID]
+    .filter((id) => extensionIdSchema.safeParse(id).success)
+    .map((id) => `chrome-extension://${id}`);
+  const appScheme = appSchemeSchema.safeParse(env.MOBILE_APP_SCHEME);
+
+  return [
+    ...extensionOrigins,
+    ...(appScheme.success ? [`${appScheme.data}://`] : []),
+    /* Needed only for Apple ID authentication */
+    "https://appleid.apple.com",
+    ...(env.NODE_ENV !== "production"
+      ? ["http://localhost*", "https://localhost*", "exp://"]
+      : []),
+  ];
+};
+
+export const trustedOrigins = getTrustedOrigins(process.env);
 
 const isTrustedOrigin = (candidate: string, request?: Request) => {
   try {

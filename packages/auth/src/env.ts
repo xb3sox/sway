@@ -18,6 +18,10 @@ export const preset = {
     GITHUB_CLIENT_ID: z.string().optional().default(""),
     GITHUB_CLIENT_SECRET: z.string().optional().default(""),
 
+    CHROME_EXTENSION_ID: z.string().optional(),
+    EDGE_EXTENSION_ID: z.string().optional(),
+    MOBILE_APP_SCHEME: z.string().optional(),
+
     SEED_EMAIL: z.email().optional().default("me@turbostarter.dev"),
     SEED_PASSWORD: z.string().optional().default("Pa$$w0rd"),
   },
