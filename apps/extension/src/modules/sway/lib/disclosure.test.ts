@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import {
@@ -8,6 +8,9 @@ import {
   needsDisclosure,
 } from "./disclosure";
 import { storage } from "./storage";
+
+// The disclosure is accepted in the panel: an extension page.
+vi.mock("./secrets", () => import("./secrets.fake"));
 
 describe("data disclosure", () => {
   beforeEach(() => fakeBrowser.reset());
