@@ -18,6 +18,7 @@ How the PRD's north star and guardrails are measured during the tester beta.
 | `sway_paused`               | Pause or Resume                        | `paused`, `from`: header, settings, today |
 | `sway_autopilot_off`        | Autopilot left (preset or one action)  | none                                      |
 | `sway_restriction_reported` | Settings → Report a Tinder restriction | none (sent only with usage stats on)      |
+| `sway_selector_broken`      | DOM canary paused auto (panel open)    | `which`: main, composer, thread; `at`     |
 | `sway_activity`             | Counts since the last flush            | `kind`, `via`, `count`                    |
 | `sway_mode_changed`         | A mode preset is picked                | `mode`                                    |
 | `sway_onboarded`            | First run finished                     | none                                      |
@@ -39,7 +40,8 @@ SELECT
   countIf(event = 'sway_not_like_me') AS not_like_me,
   countIf(event = 'sway_paused' AND properties.paused = true) AS pauses,
   countIf(event = 'sway_autopilot_off') AS autopilot_off,
-  countIf(event = 'sway_restriction_reported') AS restrictions
+  countIf(event = 'sway_restriction_reported') AS restrictions,
+  uniqIf(properties.at, event = 'sway_selector_broken') AS selector_breaks
 FROM events
 WHERE event LIKE 'sway_%'
   AND event != 'sway_activity'

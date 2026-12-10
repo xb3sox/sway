@@ -58,9 +58,9 @@ opt-in needed. Set back to `on` (or remove) and redeploy to undo.
 
 ### Tinder changed its DOM
 
-Signs: sync stops (empty Matches/Chats), sends not confirmed, swipes not landing, e2e or tester reports.
+Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (the DOM canary in `apps/extension/src/modules/sway/lib/canary.ts` paused auto after 3 failed checks in a row), `sway_selector_broken` events (`which` names the first failed selector), sync stops (empty Matches/Chats), sends not confirmed, swipes not landing, e2e or tester reports.
 
-1. Flip `sway-automation` off (stops auto-swipe and auto-send).
+1. Flip `sway-automation` off (stops auto-swipe and auto-send for everyone, and shows the same banner) so users whose canary has not fired yet stop too.
 2. Reproduce on tinder.com; fix the readers in `apps/extension/src/modules/sway/lib/tinder.ts` / `tinder-sync.ts`, with a test for the new markup.
 3. Release the extension; flip the flag back on once the new version is live.
 
