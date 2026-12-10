@@ -11,6 +11,11 @@ import {
   nextAutoChat,
   sendTick,
 } from "~/modules/sway/lib/auto-draft";
+import {
+  CANARY_EVERY_MS,
+  NO_CANARY,
+  canaryTick,
+} from "~/modules/sway/lib/canary";
 import { mayReadPage } from "~/modules/sway/lib/disclosure";
 import { startAutoSwipe } from "~/modules/sway/lib/engine";
 import { removeGlow, setGlow } from "~/modules/sway/lib/glow";
@@ -132,7 +137,8 @@ export default defineContentScript({
         area === "local" &&
         ("settings" in changes ||
           "automation" in changes ||
-          "killSwitches" in changes)
+          "killSwitches" in changes ||
+          "tinderChanged" in changes)
       )
         syncGlow();
     };
@@ -235,6 +241,13 @@ export default defineContentScript({
     });
 
     every(20_000, "auto-draft", autoDraftTick);
+
+    // DOM canary: Tinder's markup changed → auto pauses until it reads again.
+    let canary = NO_CANARY;
+    every(CANARY_EVERY_MS, "canary", async () => {
+      if (platform.id !== "tinder") return;
+      canary = await canaryTick(document, canary);
+    });
 
     // Mirror tinder's match/chat list. Tinder's own UI stays untouched:
     // everything SWAY knows shows in the side panel, never on the page.

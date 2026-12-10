@@ -220,7 +220,8 @@
     "loggedOut": "Log in to Tinder",
     "loggedOutDesc": "YOVLO can act once you're logged in.",
     "running": "Running",
-    "runningOn": "{{mode}} is running"
+    "runningOn": "{{mode}} is running",
+    "autoPaused": "Tinder changed. Auto is paused. Drafts still work."
   },
   "swipe": {
     "running": "Swiping",

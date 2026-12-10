@@ -1,19 +1,18 @@
 # Constraints
 
 The quality bar for this project. Agents may raise a limit, never lower one without the user's say.
-Fill the TODO values during the first spec; defaults below are the starting point.
 
-| Area            | Limit                                                                                                                               | Check                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Types           | 0 errors                                                                                                                            | `pnpm typecheck`                                             |
-| Lint and format | 0 errors                                                                                                                            | `pnpm lint`, `pnpm format`                                   |
-| Tests           | all pass; new logic has a test                                                                                                      | `pnpm test`                                                  |
-| Coverage        | changed files >= 80% lines                                                                                                          | test runner coverage report                                  |
-| Accessibility   | WCAG 2.2 AA; 0 axe violations on changed pages                                                                                      | axe via Playwright                                           |
-| Performance     | LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1 on key pages                                                                                | Lighthouse                                                   |
-| Security        | 0 secrets in tracked files                                                                                                          | `node tooling/scripts/src/secrets.mjs --all`                 |
-| Dependencies    | no new dependency without a line in `DECISIONS.md`                                                                                  | review                                                       |
-| Cloud AI cost   | one user's capped month (1,000 drafts × ≤32.3k in / 512 out tokens) <= 30% of the cheapest plan's net monthly price ($2.15, yearly) | `limits.test.ts`, `router.test.ts`, `docs/unit-economics.md` |
+| Area            | Limit                                                                                                                               | Check                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Types           | 0 errors                                                                                                                            | `pnpm typecheck`                                                                                |
+| Lint and format | 0 errors                                                                                                                            | `pnpm lint`, `pnpm format`                                                                      |
+| Tests           | all pass; new logic has a test                                                                                                      | `pnpm test`                                                                                     |
+| Coverage        | changed files >= 80% lines; extension >= 72% lines of files its tests load, `engine.ts` and `sync.ts` >= 80% lines                  | `pnpm test` (Vitest `coverage.thresholds` in `apps/extension/vitest.config.ts`, CI `📝 Checks`) |
+| Accessibility   | WCAG 2.2 AA; 0 axe violations on changed pages                                                                                      | axe via Playwright                                                                              |
+| Performance     | LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1 on key pages                                                                                | Lighthouse                                                                                      |
+| Security        | 0 secrets in tracked files                                                                                                          | `node tooling/scripts/src/secrets.mjs --all`                                                    |
+| Dependencies    | no new dependency without a line in `DECISIONS.md`                                                                                  | review                                                                                          |
+| Cloud AI cost   | one user's capped month (1,000 drafts × ≤32.3k in / 512 out tokens) <= 30% of the cheapest plan's net monthly price ($2.15, yearly) | `limits.test.ts`, `router.test.ts`, `docs/unit-economics.md`                                    |
 
 ## Never
 
