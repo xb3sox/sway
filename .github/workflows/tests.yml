@@ -51,6 +51,9 @@ jobs:
       - name: 🔨 Setup
         uses: ./tooling/github/setup
 
+      - name: 🔑 Secrets (whole tree, same scan as the pre-commit hook)
+        run: node --run verify:secrets
+
       - name: 🖌️ Format
         run: node --run format
 
@@ -70,3 +73,6 @@ jobs:
 
       - name: 🛡️ Audit (production dependencies, fails on high)
         run: node --run audit:deps
+
+      - name: 🧭 AGENTS.md names only paths that exist
+        run: node tooling/scripts/src/agents-md.mjs

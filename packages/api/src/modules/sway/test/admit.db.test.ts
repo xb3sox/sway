@@ -89,9 +89,36 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
     expect(exact).toHaveLength(0);
   });
 
+  it("refuses past the real monthly cap, counting drafts up to 30 days old", async () => {
+    const { admitDraft, db, eq, swayDraftCall, user } = await load();
+    const { LIMITS } = await import("../limits");
+    const monthUserId = `${userId}-month`;
+    await db.insert(user).values({
+      id: monthUserId,
+      name: "limit test",
+      email: `${monthUserId}@example.test`,
+    });
+    const DAY = 24 * 60 * 60_000;
+    const monthly = LIMITS.find((limit) => limit.window === 30 * DAY);
+    const max = monthly?.max ?? 0;
+    const now = Date.now();
+    // Spread over days 2..29 back: under the daily and burst caps, but the
+    // month is full.
+    await db.insert(swayDraftCall).values(
+      Array.from({ length: max }, (_, i) => ({
+        userId: monthUserId,
+        at: new Date(now - 2 * DAY - Math.floor((i * 27 * DAY) / max)),
+      })),
+    );
+    const admitted = await admitDraft(monthUserId, LIMITS);
+    await db.delete(user).where(eq(user.id, monthUserId));
+    expect(admitted).toBe(false);
+  });
+
   it("never fails a draft when two users are admitted at once", async () => {
     const { admitDraft, db, swayDraftCall } = await load();
-    const old = new Date(Date.now() - 2 * 24 * 60 * 60_000);
+    // Past the 30-day retention, so the sweep races the per-user delete.
+    const old = new Date(Date.now() - 31 * 24 * 60 * 60_000);
     await db
       .insert(swayDraftCall)
       .values(

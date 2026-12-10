@@ -105,8 +105,9 @@ export const swayRouter = new Hono()
     "/draft",
     enforceAuth,
     enforceCloudAi,
-    enforceDraftLimit,
+    // Before the limit: a malformed body must not spend the user's allowance.
     validate("json", swayDraftSchema),
+    enforceDraftLimit,
     async (c) => {
       const { system, prompt, temperature } = c.req.valid("json");
       const { text } = await generateText({
@@ -114,6 +115,7 @@ export const swayRouter = new Hono()
         system: `${SERVER_RULES}\n\n${system}`,
         prompt,
         temperature: temperature ?? 0.8,
+        maxOutputTokens: env.SWAY_DRAFT_MAX_OUTPUT_TOKENS,
       });
       return c.json({ text });
     },
