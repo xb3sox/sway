@@ -259,4 +259,17 @@ describe("the Tinder tab cannot redirect AI keys or flip actions", () => {
     const settings = await storage.getSettings();
     expect(settings.providers.custom?.baseUrl).toBeUndefined();
   });
+
+  it("keeps both of two overlapping panel saves", async () => {
+    secrets.trusted = true;
+    await Promise.all([
+      storage.setSettings({ aiProvider: "openai" }),
+      storage.setSettings({ aiOrder: ["builtin", "openai"] }),
+    ]);
+    expect(secrets.guarded?.aiProvider).toBe("openai");
+    expect(secrets.guarded?.aiOrder).toEqual(["builtin", "openai"]);
+    const settings = await storage.getSettings();
+    expect(settings.aiProvider).toBe("openai");
+    expect(settings.aiOrder.slice(0, 2)).toEqual(["builtin", "openai"]);
+  });
 });

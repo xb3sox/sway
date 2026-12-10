@@ -1024,10 +1024,14 @@ export const guardedOf = (settings: Partial<Settings>): Guarded => ({
 const saveGuarded = async (patch: Partial<Settings>) => {
   const guarded = guardedOf(patch);
   if (!Object.keys(guarded).length) return;
-  const saved =
-    (await getGuarded()) ??
-    guardedOf(await getMerged(KEYS.settings, DEFAULT_SETTINGS));
-  await setGuarded({ ...saved, ...guarded });
+  // Serial: overlapping saves (aiProvider + aiOrder) must not both read the
+  // old copy and drop each other's change.
+  await serial(async () => {
+    const saved =
+      (await getGuarded()) ??
+      guardedOf(await getMerged(KEYS.settings, DEFAULT_SETTINGS));
+    await setGuarded({ ...saved, ...guarded });
+  });
 };
 
 /**
