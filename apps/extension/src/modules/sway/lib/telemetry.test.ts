@@ -23,7 +23,10 @@ vi.mock("@workspace/analytics-extension", () => ({
   hasUsageConsent: consent,
 }));
 // The panel hooks (and their i18n JSX) are not needed here.
-vi.mock("./hooks", () => ({ useActivity: () => [] }));
+vi.mock("./hooks", () => ({
+  useActivity: () => [],
+  useTinderChanged: () => null,
+}));
 // Pause goes through the background's queue: run it in place.
 vi.mock("./outbox", async (original) => {
   const actual = await original<typeof import("./outbox")>();
@@ -67,6 +70,19 @@ describe("telemetry", () => {
         at: 5,
       }),
     ).toEqual({ as: "asis", at: 5 });
+  });
+
+  it("keeps the DOM canary's fixed selector label, drops anything else", () => {
+    expect(safeData({ which: "composer", at: 5 })).toEqual({
+      which: "composer",
+      at: 5,
+    });
+    expect(safeData({ which: "div.msg span.text" })).toEqual({});
+    expect(safeData({ which: NAME })).toEqual({});
+    trackEvent(SwayEvent.SELECTOR_BROKEN, { which: "thread", text: TEXT });
+    expect(track).toHaveBeenCalledWith("sway_selector_broken", {
+      which: "thread",
+    });
   });
 
   it("never sends a name, a chat or a place in any event", async () => {

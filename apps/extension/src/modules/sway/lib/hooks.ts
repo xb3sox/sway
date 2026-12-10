@@ -33,6 +33,7 @@ import type {
   Outbox,
   Settings,
   SiteView,
+  TinderChanged,
 } from "./storage";
 import type { Taste } from "./taste";
 
@@ -104,6 +105,8 @@ export const useActivity = () =>
   useWatch<Activity[]>(KEYS.activity, NO_ACTIVITY);
 export const useKillSwitches = () =>
   useWatch<KillSwitches>(KEYS.killSwitches, DEFAULT_KILL_SWITCHES);
+export const useTinderChanged = () =>
+  useWatch<TinderChanged | null>(KEYS.tinderChanged, null);
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
