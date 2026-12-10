@@ -4,6 +4,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { checkoutStatusChangeHandler } from "../checkout";
 import { env } from "../env";
+import { chargeRevokeHandler, isChargeback } from "../refund";
 import { subscriptionStatusChangeHandler } from "../subscription";
 import { STRIPE_SIGNATURE_HEADER } from "./constants";
 import { constructEvent } from "./event";
@@ -65,6 +66,19 @@ export const webhookHandler = async (
     case "checkout.session.completed":
       await callbacks?.onCheckoutSessionCompleted?.(event.data.object.id);
       await checkoutStatusChangeHandler(event.data.object);
+      break;
+    case "charge.refunded":
+      await chargeRevokeHandler(event.data.object, { reason: "refund" });
+      break;
+    // An inquiry (warning_*) that escalates arrives as updated/funds_withdrawn.
+    case "charge.dispute.created":
+    case "charge.dispute.updated":
+    case "charge.dispute.funds_withdrawn":
+      if (isChargeback(event.data.object)) {
+        await chargeRevokeHandler(event.data.object.charge, {
+          reason: "dispute",
+        });
+      }
       break;
   }
 

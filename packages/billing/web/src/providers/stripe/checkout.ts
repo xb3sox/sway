@@ -1,6 +1,7 @@
 import {
   BillingConfigVariant,
   BillingType,
+  PaymentStatus,
   findVariantById,
 } from "@workspace/billing";
 import {
@@ -16,6 +17,7 @@ import { BillingProvider } from "../types";
 import { createOrRetrieveCustomer } from "./customer";
 import { toPaymentStatus } from "./mappers/to-billing-status";
 import { toCheckoutMode } from "./mappers/to-checkout-mode";
+import { isChargeReversed } from "./refund";
 import { stripe } from "./sdk";
 import {
   getPromotionCode,
@@ -25,6 +27,16 @@ import {
 import type { CheckoutPayload } from "../../schema";
 import type { BillingUser } from "../types";
 import type { Stripe } from "stripe";
+
+const getLatestCharge = (session: Stripe.Checkout.Session) => {
+  const paymentIntent = session.payment_intent;
+  const charge =
+    paymentIntent && typeof paymentIntent !== "string"
+      ? paymentIntent.latest_charge
+      : null;
+
+  return charge && typeof charge !== "string" ? charge : null;
+};
 
 const getCheckoutQuantity = async ({
   variant,
@@ -58,7 +70,7 @@ const createCheckoutSession = async (
 const getCheckoutSession = async (sessionId: string) => {
   try {
     return await stripe().checkout.sessions.retrieve(sessionId, {
-      expand: ["line_items"],
+      expand: ["line_items", "payment_intent.latest_charge"],
     });
   } catch (e) {
     logger.error(e);
@@ -104,7 +116,13 @@ export const checkoutStatusChangeHandler = async (
     });
   }
 
-  const status = toPaymentStatus(checkoutSession.payment_status);
+  // payment_status stays "paid" after a refund: a late or retried event
+  // must not grant a refunded or disputed order again.
+  const charge = getLatestCharge(checkoutSession);
+  const status =
+    charge && (await isChargeReversed(charge))
+      ? PaymentStatus.FAILED
+      : toPaymentStatus(checkoutSession.payment_status);
 
   await upsertOrder({
     customerId: customer.id,
