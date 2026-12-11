@@ -3,9 +3,38 @@ name: CI / Publish / Extension
 on:
   workflow_dispatch:
 
+# One release at a time, so two runs can't ship the same version.
+concurrency:
+  group: publish-extension
+  cancel-in-progress: false
+
 jobs:
+  version:
+    name: 🏷️ Version guard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.guard.outputs.tag }}
+      last: ${{ steps.guard.outputs.last }}
+    steps:
+      - name: ✅ Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Fails before tests and store submission if the version was not bumped.
+      - name: 🏷️ Version is above the last ext-v* tag
+        id: guard
+        run: |
+          tag=$(node tooling/scripts/src/extension-version.mjs)
+          last=$(git tag --list 'ext-v*' --sort=-v:refname | head -n 1)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+
   tests:
     name: 🧪 Tests
+    needs: [version]
     secrets: inherit
     uses: ./.github/workflows/tests.yml
 
@@ -13,7 +42,9 @@ jobs:
     name: 🚀 Publish
     runs-on: ubuntu-latest
     environment: Production
-    needs: [tests]
+    needs: [version, tests]
+    permissions:
+      contents: write
     env:
       VITE_PRODUCT_NAME: ${{ secrets.PRODUCT_NAME }}
       VITE_DEFAULT_LOCALE: ${{ secrets.DEFAULT_LOCALE }}
@@ -58,3 +89,16 @@ jobs:
           EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
           EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+
+      # Records the shipped build: tag + GitHub Release with generated notes
+      # since the previous ext-v* tag, zips attached.
+      - name: 🏷️ Tag and GitHub Release
+        working-directory: apps/extension
+        run: |
+          args=(--target "$GITHUB_SHA" --title "Extension ${TAG#ext-v}" --generate-notes)
+          if [ -n "$LAST" ]; then args+=(--notes-start-tag "$LAST"); fi
+          gh release create "$TAG" build/*.zip "${args[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          LAST: ${{ needs.version.outputs.last }}
