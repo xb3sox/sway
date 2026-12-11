@@ -128,6 +128,9 @@ const shoot = async (scheme, locale, shots) => {
         uiLocale: l,
         settings: {
           onboarded: true,
+          adult: true,
+          riskAccepted: true,
+          disclosureAccepted: 1,
           intent: "serious",
           actions: {
             swipe: "auto",
@@ -182,6 +185,10 @@ void (async () => {
     ["chats-en", (p) => p.locator("nav button").nth(2).click()],
     ["chat-en", (p) => p.getByText("Lina").first().click()],
   ]);
-  await shoot("dark", "ar", [["today-ar", async () => {}]]);
+  await shoot("dark", "ar", [
+    ["today-ar", async () => {}],
+    ["chats-ar", (p) => p.locator("nav button").nth(2).click()],
+    ["chat-ar", (p) => p.getByText("لينا").first().click()],
+  ]);
   console.log("ok", fs.readdirSync(out));
 })();

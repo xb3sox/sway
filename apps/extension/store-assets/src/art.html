@@ -10,6 +10,18 @@
           format("woff2");
         font-weight: 100 900;
       }
+      @font-face {
+        font-family: "IBM Plex Sans Arabic";
+        src: url("../../../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2")
+          format("woff2");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: "IBM Plex Sans Arabic";
+        src: url("../../../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2")
+          format("woff2");
+        font-weight: 700;
+      }
       :root {
         --brand: #f2490c;
         --ink: #0b0b0e;
@@ -192,6 +204,19 @@
       .shot .panel {
         width: 360px;
       }
+      /* Arabic listing: right to left, the panel's Arabic font, no tracking
+         (it breaks the joined letters). */
+      .shot[dir="rtl"] .copy {
+        font-family: "IBM Plex Sans Arabic", "Geist", sans-serif;
+      }
+      .shot[dir="rtl"] h1 {
+        letter-spacing: 0;
+        line-height: 1.25;
+      }
+      .shot[dir="rtl"] .brand {
+        direction: ltr;
+        justify-content: flex-end;
+      }
     </style>
   </head>
   <body>
@@ -274,6 +299,40 @@
         <p>
           Full right-to-left panel and drafts in Arabic. Private: your chats
           stay in your browser.
+        </p>
+      </div>
+      <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
+    </section>
+    <section id="shot-ar-1" class="frame shot" dir="rtl" lang="ar">
+      <div class="copy">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
+        </div>
+        <h1>اعرف مين ينتظر <em>ردك</em>.</h1>
+        <p>كل محادثة مرتبة: دورك، بانتظار الرد، أو جاهزة لطلب موعد.</p>
+      </div>
+      <div class="panel"><img src="ui/chats-ar.png" alt="" /></div>
+    </section>
+
+    <section id="shot-ar-2" class="frame shot" dir="rtl" lang="ar">
+      <div class="copy">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
+        </div>
+        <h1>ردود <em>بأسلوبك</em>.</h1>
+        <p>مسودة تشبهك: عدّلها وأرسلها، أو دع الوضع التلقائي يتولاها.</p>
+      </div>
+      <div class="panel"><img src="ui/chat-ar.png" alt="" /></div>
+    </section>
+
+    <section id="shot-ar-3" class="frame shot" dir="rtl" lang="ar">
+      <div class="copy">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
+        </div>
+        <h1>من المطابقة إلى <em>موعد حقيقي</em>.</h1>
+        <p>
+          مساعد أو تلقائي، في لوحة جانبية بالعربية. محادثاتك تبقى في متصفحك.
         </p>
       </div>
       <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
