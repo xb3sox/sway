@@ -26,11 +26,7 @@ jobs:
       # Fails before tests and store submission if the version was not bumped.
       - name: 🏷️ Version is above the last ext-v* tag
         id: guard
-        run: |
-          tag=$(node tooling/scripts/src/extension-version.mjs)
-          last=$(git tag --list 'ext-v*' --sort=-v:refname | head -n 1)
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "last=$last" >> "$GITHUB_OUTPUT"
+        run: node tooling/scripts/src/extension-version.mjs "$GITHUB_OUTPUT"
 
   tests:
     name: 🧪 Tests

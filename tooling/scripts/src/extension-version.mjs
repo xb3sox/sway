@@ -1,10 +1,11 @@
 // Fails when apps/extension/package.json#version is not above the last
 // `ext-v*` git tag, so a forgotten bump never wastes a store review.
-// Prints the release tag (`ext-v<version>`) on success. Usage:
-//   node tooling/scripts/src/extension-version.mjs
+// Prints the release tag (`ext-v<version>`) on success; with a file argument
+// (Actions: "$GITHUB_OUTPUT") also appends `tag=` and `last=` to it. Usage:
+//   node tooling/scripts/src/extension-version.mjs [output-file]
 // Needs the tags fetched (actions/checkout with fetch-depth: 0).
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const PREFIX = "ext-v";
@@ -72,4 +73,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     `extension-version: ${version} > ${result.last ?? "no release yet"}`,
   );
   console.log(result.tag);
+  const outputFile = process.argv[2];
+  if (outputFile) {
+    appendFileSync(
+      outputFile,
+      `tag=${result.tag}\nlast=${result.last ?? ""}\n`,
+    );
+  }
 }
