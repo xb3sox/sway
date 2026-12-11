@@ -5,10 +5,11 @@ import {
   BillingType,
   BillingReference,
   PaymentStatus,
+  SubscriptionStatus,
 } from "../types";
 import { isSubscriptionActive } from "./subscription";
 
-import type { RecurringInterval, SubscriptionStatus } from "../types";
+import type { RecurringInterval } from "../types";
 
 export const findPlanByVariantId = (variantId: string) => {
   const plan = config.plans.find((plan) =>
@@ -49,7 +50,11 @@ export const getPlanFeatures = (id: string) => {
 
 export const getActivePlan = <
   Entitlement extends { id: string; active: boolean; variantId?: string },
-  Subscription extends { status: SubscriptionStatus; variantId: string },
+  Subscription extends {
+    status: SubscriptionStatus;
+    variantId: string;
+    trialEndsAt?: Date | string | null;
+  },
   Order extends { status: PaymentStatus; variantId: string },
   Summary extends {
     entitlements?: Entitlement[];
@@ -74,7 +79,9 @@ export const getActivePlan = <
     .flatMap((customer) => customer?.subscriptions)
     .filter(
       (subscription) =>
-        subscription?.status && isSubscriptionActive(subscription),
+        subscription?.status &&
+        isSubscriptionActive(subscription) &&
+        !isTrialOver(subscription),
     )
     .map((subscription) => subscription?.variantId)
     .filter(Boolean);
@@ -107,6 +114,15 @@ export const getActivePlan = <
       .at(-1)?.id ?? BillingPlan.FREE
   );
 };
+
+/** A trial whose end passed grants nothing, even if its status lags behind. */
+const isTrialOver = (subscription: {
+  status: SubscriptionStatus;
+  trialEndsAt?: Date | string | null;
+}) =>
+  subscription.status === SubscriptionStatus.TRIALING &&
+  !!subscription.trialEndsAt &&
+  new Date(subscription.trialEndsAt).getTime() < Date.now();
 
 export const getHigherPlans = (planId: BillingPlan) => {
   const idx = findPlanIndexById(planId);

@@ -1,0 +1,155 @@
+import { zValidator } from "@hono/zod-validator";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PaymentStatus, SubscriptionStatus } from "@workspace/billing";
+import { HttpException } from "@workspace/shared/utils";
+
+/*
+ * Real plan logic (`getActivePlan`) over stored billing rows: only the
+ * database read is mocked. Proves that lost or revoked purchases lose
+ * SWAY Cloud AI on both the draft route and the panel's plan check.
+ */
+
+const PREMIUM_MONTHLY = "core_premium_recurring_month_flat";
+const PREMIUM_ONCE = "core_premium_one_time_flat";
+
+interface Purchases {
+  subscriptions: {
+    status: SubscriptionStatus;
+    variantId: string;
+    trialEndsAt?: Date | null;
+  }[];
+  orders: { status: PaymentStatus; variantId: string }[];
+}
+
+const mocks = vi.hoisted(() => ({
+  purchases: { subscriptions: [], orders: [] } as Purchases,
+  generateText: vi.fn<() => Promise<{ text: string }>>(),
+}));
+
+vi.mock("../queries", () => ({
+  getSwaySnapshot: vi.fn<() => Promise<null>>(),
+  saveSwaySnapshot: vi.fn<() => Promise<void>>(),
+  deleteSwaySnapshot: vi.fn<() => Promise<void>>(),
+  admitDraft: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
+}));
+
+vi.mock("../../../env", () => ({
+  env: {
+    SWAY_DRAFT_MODEL: "m",
+    SWAY_AUTOMATION: "on",
+    SWAY_PHOTO_OPENERS: "on",
+  },
+}));
+
+vi.mock("../../../middleware", () => ({
+  enforceAuth: async (
+    c: { set: (key: string, value: unknown) => void },
+    next: () => Promise<void>,
+  ) => {
+    c.set("user", { id: "u1" });
+    await next();
+  },
+  validate: zValidator,
+}));
+
+vi.mock("@workspace/billing/server", () => ({
+  getCustomersWithPurchasesByReferenceId: () =>
+    Promise.resolve([{ id: "c1", entitlements: [], ...mocks.purchases }]),
+}));
+
+vi.mock("@ai-sdk/openai", () => ({ openai: { responses: () => "model" } }));
+vi.mock("ai", () => ({ generateText: mocks.generateText }));
+
+const { swayRouter } = await import("../router");
+
+const app = new Hono()
+  .route("/sway", swayRouter)
+  .onError((error, c) =>
+    c.json(
+      { message: error.message },
+      error instanceof HttpException ? (error.status as 403) : 500,
+    ),
+  );
+
+const draft = () =>
+  app.request("/sway/draft", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ system: "s", prompt: "p" }),
+  });
+
+const cloud = async () =>
+  (await app.request("/sway/cloud")).json() as Promise<{ cloudAi: boolean }>;
+
+const subscribed = (
+  status: SubscriptionStatus,
+  trialEndsAt: Date | null = null,
+): Purchases => ({
+  subscriptions: [{ status, variantId: PREMIUM_MONTHLY, trialEndsAt }],
+  orders: [],
+});
+
+const DAY = 86_400_000;
+
+describe("sway Cloud AI entitlement", () => {
+  beforeEach(() => {
+    mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
+  });
+
+  it("grants an active subscription", async () => {
+    mocks.purchases = subscribed(SubscriptionStatus.ACTIVE);
+    expect((await draft()).status).toBe(200);
+    expect((await cloud()).cloudAi).toBe(true);
+  });
+
+  it("grants a trial that has not ended", async () => {
+    mocks.purchases = subscribed(
+      SubscriptionStatus.TRIALING,
+      new Date(Date.now() + DAY),
+    );
+    expect((await draft()).status).toBe(200);
+    expect((await cloud()).cloudAi).toBe(true);
+  });
+
+  it("grants a paid one-time order", async () => {
+    mocks.purchases = {
+      subscriptions: [],
+      orders: [{ status: PaymentStatus.SUCCEEDED, variantId: PREMIUM_ONCE }],
+    };
+    expect((await draft()).status).toBe(200);
+    expect((await cloud()).cloudAi).toBe(true);
+  });
+
+  it.each<[string, Purchases]>([
+    // Today's behavior: past_due revokes at once (no grace period).
+    ["past_due", subscribed(SubscriptionStatus.PAST_DUE)],
+    ["canceled", subscribed(SubscriptionStatus.CANCELED)],
+    // Stripe ends an unpaid trial as paused, canceled or incomplete_expired.
+    ["expired trial (paused)", subscribed(SubscriptionStatus.PAUSED)],
+    [
+      "expired trial (incomplete_expired)",
+      subscribed(SubscriptionStatus.INCOMPLETE_EXPIRED),
+    ],
+    // A trial row whose end passed without the status update arriving.
+    [
+      "expired trial (stale trialing)",
+      subscribed(SubscriptionStatus.TRIALING, new Date(Date.now() - DAY)),
+    ],
+    // Refunded/disputed subscription: the webhook cancels it.
+    ["refunded subscription", subscribed(SubscriptionStatus.CANCELED)],
+    [
+      "refunded order",
+      {
+        subscriptions: [],
+        orders: [{ status: PaymentStatus.FAILED, variantId: PREMIUM_ONCE }],
+      },
+    ],
+  ])("revokes when %s", async (_, purchases) => {
+    mocks.purchases = purchases;
+    expect((await draft()).status).toBe(403);
+    expect(mocks.generateText).not.toHaveBeenCalled();
+    expect(await cloud()).toEqual({ plan: "free", cloudAi: false });
+  });
+});

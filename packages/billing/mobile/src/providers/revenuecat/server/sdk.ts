@@ -10,6 +10,6 @@ export const revenuecat = createFetch({
   },
   auth: {
     type: "Bearer",
-    token: env.REVENUECAT_API_KEY,
+    token: () => env.REVENUECAT_API_KEY,
   },
 });

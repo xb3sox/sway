@@ -28,6 +28,7 @@ const pathsConfig = {
     contact: "/contact",
     welcome: "/welcome",
     goodbye: "/goodbye",
+    safety: "/safety",
     waitlist: "/waitlist",
     blog: {
       index: BLOG_PREFIX,

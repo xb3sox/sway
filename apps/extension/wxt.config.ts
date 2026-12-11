@@ -4,6 +4,8 @@ import { type Plugin, transformWithOxc } from "vite";
 import svgr from "vite-plugin-svgr";
 import { defineConfig } from "wxt";
 
+import { localeMessages } from "./src/config/listing";
+
 const svgJsxTransformPlugin = (): Plugin => ({
   name: "extension-svg-jsx-transform",
   async transform(code, id) {
@@ -47,9 +49,10 @@ export default defineConfig({
       "https://images-ssl.gotndr1.com/*",
     ];
     return {
-      name: appConfig.name,
-      description:
-        "Your AI dating companion: triage, drafts and match insights, local-first.",
+      // Store name and summary per language (src/config/listing.ts, STORE.md).
+      name: "__MSG_extName__",
+      description: "__MSG_extDescription__",
+      default_locale: "en",
       permissions: ["storage", "sidePanel", "alarms"],
       ...(siteHosts.length && { optional_permissions: ["scripting"] }),
       host_permissions: hosts,
@@ -69,6 +72,12 @@ export default defineConfig({
       // Chrome and Edge only (DECISIONS.md): no Firefox build or gecko block.
       minimum_chrome_version: "116",
     };
+  },
+  hooks: {
+    "build:publicAssets": async (_wxt, files) => {
+      const { appConfig } = await import("./src/config/app");
+      files.push(...localeMessages(appConfig.name));
+    },
   },
   dev: {
     server: {
