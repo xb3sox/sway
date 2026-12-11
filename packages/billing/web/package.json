@@ -9,7 +9,8 @@
     "./schema": "./src/schema/index.ts"
   },
   "scripts": {
-    "clean": "git clean -xdf .cache .turbo dist node_modules"
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "vitest run"
   },
   "dependencies": {
     "@lemonsqueezy/lemonsqueezy.js": "4.0.0",
@@ -24,6 +25,8 @@
   },
   "devDependencies": {
     "@workspace/tsconfig": "workspace:*",
-    "typescript": "catalog:"
+    "@workspace/vitest-config": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -16,6 +16,8 @@ import type { Conversation, Mode, SentAs } from "./storage";
 export const SwayEvent = {
   ACTIVITY: "sway_activity",
   ONBOARDED: "sway_onboarded",
+  /** Funnel: a first-run step shown (`step`: its fixed label). */
+  ONBOARDING_STEP: "sway_onboarding_step",
   MODE_CHANGED: "sway_mode_changed",
   /** North star: a date the user confirmed. */
   DATE_CONFIRMED: "sway_date_confirmed",
@@ -36,6 +38,17 @@ export const SwayEvent = {
 export type SwayEvent = (typeof SwayEvent)[keyof typeof SwayEvent];
 
 type EventData = Record<string, string | number | boolean>;
+
+/** First-run steps, in order: also the only `step` labels an event may carry. */
+export const ONBOARDING_STEPS = [
+  "welcome",
+  "disclosure",
+  "connect",
+  "prefs",
+  "style",
+  "privacy",
+  "mode",
+] as const;
 
 /** The only text values an event may carry: fixed labels, never user content. */
 const SAFE_TEXT = new Set([
@@ -66,6 +79,8 @@ const SAFE_TEXT = new Set([
   "main",
   "composer",
   "thread",
+  // first-run steps
+  ...ONBOARDING_STEPS,
 ]);
 
 /** The only properties an event may carry, and the type each one has. */
@@ -76,6 +91,7 @@ const SAFE_KEYS: Record<string, "string" | "number" | "boolean"> = {
   mode: "string",
   from: "string",
   which: "string",
+  step: "string",
   count: "number",
   /** When it happened (ms), for events reported later than they occurred. */
   at: "number",

@@ -3,11 +3,15 @@
  * chrome.storage: the panel and the background can read it, the Tinder tab's
  * content script cannot (it sees tinder.com's IndexedDB instead).
  */
+import type { Guarded } from "./storage";
+
 const DB = "yovlo-secrets";
 const STORE = "keys";
 const PROVIDERS = "providers";
 /** Custom/LM Studio server URLs the panel saved (where keys may go). */
 const URLS = "urls";
+/** The settings the Tinder tab must not change, as extension pages saved them. */
+const GUARDED = "settings";
 
 /** Extension pages and the service worker; never the Tinder tab. */
 export const isTrusted = () =>
@@ -81,4 +85,21 @@ export const getUrls = async (): Promise<Record<string, string> | null> => {
 export const setUrls = async (urls: Record<string, string>) => {
   if (!isTrusted()) return;
   await run("readwrite", (s) => s.put(urls, URLS));
+};
+
+/** Only extension pages write this store, so its object is what they saved. */
+const isGuarded = (value: unknown): value is Guarded =>
+  typeof value === "object" && value !== null;
+
+/** Panel-only settings (actions, AI picks) as last saved, or null before any. */
+export const getGuarded = async (): Promise<Guarded | null> => {
+  if (!isTrusted()) return null;
+  const value: unknown = await run("readonly", (s) => s.get(GUARDED));
+  return isGuarded(value) ? value : null;
+};
+
+/** Replaces the panel-only settings (only extension pages can). */
+export const setGuarded = async (value: Guarded) => {
+  if (!isTrusted()) return;
+  await run("readwrite", (s) => s.put(value, GUARDED));
 };

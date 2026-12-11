@@ -1,3 +1,5 @@
+import type { Guarded } from "./storage";
+
 /**
  * In-memory stand-in for secrets.ts in tests (vitest has no IndexedDB):
  * `vi.mock("./secrets", () => import("./secrets.fake"))`. `fakeSecrets.trusted`
@@ -7,12 +9,14 @@ export const fakeSecrets = {
   trusted: true,
   keys: {} as Record<string, string>,
   urls: null as Record<string, string> | null,
+  guarded: null as Guarded | null,
 };
 
 export const resetFakeSecrets = () => {
   fakeSecrets.trusted = true;
   fakeSecrets.keys = {};
   fakeSecrets.urls = null;
+  fakeSecrets.guarded = null;
 };
 
 export const isTrusted = () => fakeSecrets.trusted;
@@ -43,5 +47,17 @@ export const getUrls = () =>
 
 export const setUrls = (urls: Record<string, string>) => {
   if (fakeSecrets.trusted) fakeSecrets.urls = { ...urls };
+  return Promise.resolve();
+};
+
+export const getGuarded = () =>
+  Promise.resolve(
+    fakeSecrets.trusted && fakeSecrets.guarded
+      ? structuredClone(fakeSecrets.guarded)
+      : null,
+  );
+
+export const setGuarded = (value: Guarded) => {
+  if (fakeSecrets.trusted) fakeSecrets.guarded = structuredClone(value);
   return Promise.resolve();
 };

@@ -40,6 +40,12 @@ export const Faq = async () => {
           {t("faq.cta")}
           <Icons.ArrowRight className="ml-1 size-4" />
         </TurboLink>
+        <TurboLink
+          href={pathsConfig.marketing.safety}
+          className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
+        >
+          {t("safety.faqLink")}
+        </TurboLink>
       </SectionHeader>
 
       <Accordion multiple className="grow basis-0">

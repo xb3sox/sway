@@ -3,6 +3,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { storage } from "./storage";
 import {
+  ONBOARDING_STEPS,
   SwayEvent,
   confirmDate,
   reportRestriction,
@@ -82,6 +83,17 @@ describe("telemetry", () => {
     trackEvent(SwayEvent.SELECTOR_BROKEN, { which: "thread", text: TEXT });
     expect(track).toHaveBeenCalledWith("sway_selector_broken", {
       which: "thread",
+    });
+  });
+
+  it("keeps fixed onboarding step labels, drops anything else", () => {
+    for (const step of ONBOARDING_STEPS)
+      expect(safeData({ step })).toEqual({ step });
+    expect(safeData({ step: NAME })).toEqual({});
+    expect(safeData({ step: 3 })).toEqual({});
+    trackEvent(SwayEvent.ONBOARDING_STEP, { step: "privacy", text: TEXT });
+    expect(track).toHaveBeenCalledWith("sway_onboarding_step", {
+      step: "privacy",
     });
   });
 

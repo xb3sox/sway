@@ -7,8 +7,10 @@ export const strategy = {
   Provider: ({ children, enabled = true }) => {
     return (
       <>
-        {children}
+        {/* Before children: its effect sets up `window.va` first, so an
+            event tracked from a child's mount effect isn't dropped. */}
         {enabled ? <Analytics /> : null}
+        {children}
       </>
     );
   },
