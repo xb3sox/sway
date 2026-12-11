@@ -26,6 +26,7 @@ import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
 import { billing } from "~/modules/billing/lib/api";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
+import { RefundPolicyLink } from "~/modules/billing/pricing/faq/faq";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 import { usePlan } from "./hooks/use-plan";
@@ -384,6 +385,13 @@ export const Plan = memo<PlanProps>(({ plan }) => {
                   t("getLifetimeAccess")
                 )}
               </Button>
+            )}
+
+            {!variant.custom && !isFree(variant) && !hasPlan && (
+              <p className="text-muted-foreground text-center text-xs">
+                {t("billing:pricing.note")}{" "}
+                <RefundPolicyLink className="text-xs" />
+              </p>
             )}
           </div>
         </Card>
