@@ -52,6 +52,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    {
+      ...getEntry(pathsConfig.marketing.safety),
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
     // No blog: its posts are the starter's samples, not YOVLO content.
     ...getContentItems({
       collection: CollectionType.LEGAL,

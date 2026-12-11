@@ -21,6 +21,16 @@ import {
 
 vi.mock("../../config", () => import("./__mocks__/config"));
 
+const trial = (trialEndsAt: Date | string) => ({
+  subscriptions: [
+    {
+      status: SubscriptionStatus.TRIALING,
+      variantId: "premium-one-time",
+      trialEndsAt,
+    },
+  ],
+});
+
 describe("findPlanByVariantId", () => {
   it("should find plan and variant by variant ID", () => {
     const result = findPlanByVariantId("free-lifetime");
@@ -194,6 +204,18 @@ describe("getActivePlan", () => {
     const result = getActivePlan(summary);
 
     expect(result).toBe(BillingPlan.PREMIUM);
+  });
+
+  it("should ignore a trial whose end passed, also with JSON dates", () => {
+    const past = new Date(Date.now() - 1_000);
+    const future = new Date(Date.now() + 60_000);
+
+    expect(getActivePlan(trial(past))).toBe(BillingPlan.FREE);
+    expect(getActivePlan(trial(past.toISOString()))).toBe(BillingPlan.FREE);
+    expect(getActivePlan(trial(future))).toBe(BillingPlan.PREMIUM);
+    expect(getActivePlan(trial(future.toISOString()))).toBe(
+      BillingPlan.PREMIUM,
+    );
   });
 
   it("should ignore inactive entitlements", () => {
