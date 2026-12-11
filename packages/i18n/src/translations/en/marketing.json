@@ -306,5 +306,40 @@
       "description": "Have a YOVLO account? Delete it and its synced settings from your account settings.",
       "cta": "Delete my account"
     }
+  },
+  "safety": {
+    "label": "Safety",
+    "title": "Is YOVLO safe for my Tinder account?",
+    "description": "The honest answer: YOVLO keeps you in control, but no tool can promise that Tinder will never restrict your account. Here is what it does, what it never does, and how to lower the risk.",
+    "faqLink": "Is it safe for my Tinder account?",
+    "does": {
+      "title": "What YOVLO does",
+      "body": "YOVLO sits in a side panel next to Tinder on the web. It reads the chats in your open Tinder tab, shows who needs a reply, writes drafts with the AI you chose, and helps you plan dates. In Copilot, the default, you read each draft and tap Send yourself."
+    },
+    "doesNot": {
+      "title": "What YOVLO never does",
+      "body": "It never asks for your Tinder password and never signs in for you. Automatic actions run only in a visible Tinder tab, never in the background. Asking for a number or socials is always your tap. Your data is never sold or used for ads."
+    },
+    "control": {
+      "title": "You stay in control",
+      "body": "Autopilot is off by default and takes a second tap to switch on. You choose what may run alone: swiping (Auto or Off), and chatting, follow-ups and asking out (each Auto, Ask or Off). Before each Autopilot message, the panel gives you a 10-second window to cancel it. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause in the header stops everything at once."
+    },
+    "device": {
+      "title": "What stays on your device",
+      "body": "Your matches, chats and settings stay in your browser, and no account is needed. To write a draft, YOVLO sends the match's name and the recent chat to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on in a paid plan. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+    },
+    "risk": {
+      "title": "The real risk",
+      "body": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder's terms may limit or forbid automated use, and Tinder may warn, limit, suspend or ban an account that uses automation, most of all Autopilot and auto-swipe. We cannot promise that will not happen, and we cannot undo it if it does."
+    },
+    "lower": {
+      "title": "How to lower the risk",
+      "body": "Stay in Copilot and send each message yourself. Leave swiping Off. If you try Autopilot, keep it to a few chats and watch the panel. Pause as soon as Tinder shows a warning or acts oddly. We can also switch YOVLO's automatic actions off remotely if a Tinder change stops them working as intended."
+    },
+    "report": {
+      "title": "Report abuse or a problem",
+      "body": "If you see YOVLO used to spam, harass or mislead people, or it sent something it should not have, tell us what happened and when. Please also report the person to Tinder from their profile.",
+      "cta": "Report it"
+    }
   }
 }

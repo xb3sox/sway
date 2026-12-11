@@ -20,6 +20,7 @@ import { KEYS, storage } from "~/modules/sway/lib/storage";
 
 import "./messaging/ai";
 import "./messaging/outbox";
+import "./messaging/settings";
 
 /** Toolbar badge = chats that need the user now (opened chats only). */
 const updateBadge = async () => {
@@ -37,6 +38,12 @@ const syncSites = () =>
   void syncSiteScripts().catch((error: unknown) =>
     logger.error("[sway] site scripts", error),
   );
+
+/** A trusted settings read: puts back actions / AI picks a tab overwrote. */
+const guardSettings = () =>
+  void storage
+    .getSavedSettings()
+    .catch((error: unknown) => logger.error("[sway] settings guard", error));
 
 const main = () => {
   // Toolbar click opens the side panel — the whole product surface.
@@ -76,6 +83,11 @@ const main = () => {
   chrome.permissions.onRemoved.addListener(syncSites);
 
   browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
+  // A Tinder tab that wrote actions or AI picks straight to chrome.storage
+  // gets them put back (a trusted read restores the panel's).
+  // Reading once at start also keeps the panel's copy before a tab can write.
+  guardSettings();
+  browserStorage.watch(`local:${KEYS.settings}`, guardSettings);
 
   // Public endpoint on the site: no cookies, no user data, no PostHog.
   const flags = createFlagsClient(

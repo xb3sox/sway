@@ -1,1 +1,1 @@
-export * from "./nodemailer/env";
+export * from "./resend-or-smtp/env";
