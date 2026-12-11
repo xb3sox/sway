@@ -1,5 +1,7 @@
+import { getLocale } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import { Pricing } from "~/modules/billing/pricing/pricing";
+import { LandingView } from "~/modules/marketing/analytics/landing-view";
 import { Banner } from "~/modules/marketing/home/banner";
 import { Faq } from "~/modules/marketing/home/faq";
 import { Features } from "~/modules/marketing/home/features";
@@ -10,9 +12,10 @@ export const generateMetadata = getMetadata({
   description: "marketing:product.description",
 });
 
-export default function HomePage() {
+export default async function HomePage() {
   return (
     <>
+      <LandingView locale={await getLocale()} />
       <Hero />
       <Features />
       <Pricing />
