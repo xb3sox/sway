@@ -70,7 +70,7 @@ Where people drop between the landing page and a first date. Each step counts di
 | 5   | First draft sent     | first `sway_draft_sent` (`as` asis or edited)  | Panel                                                            |
 | 6   | First date confirmed | first `sway_date_confirmed`                    | Panel                                                            |
 
-- **Consent:** web events need the cookie banner's measurement consent (`src/modules/marketing/analytics/funnel.ts` in `apps/web`); `utm_*` is kept only as a short lowercase slug, and nothing a visitor typed is sent. Extension events need usage stats on, so step 3 counts only testers with usage stats on while the step is shown; a fresh install turns it on at `privacy`, so `welcome` → `style` undercount and the extension funnel is read from `privacy` on.
+- **Consent:** web events need the cookie banner's measurement consent (`src/modules/marketing/analytics/funnel.ts` in `apps/web`); `utm_*` is kept only as a short lowercase slug, and nothing a visitor typed is sent. Extension events need usage stats on, so step 3 counts only testers with usage stats on while the step is shown; a fresh install can only turn it on at `privacy` (after that step was shown), so the extension funnel is read from `mode` on; earlier steps count returning testers only.
 - **Web provider:** steps 1-2 go to the web app's analytics provider. With PostHog on the web (`packages/analytics/web/src/providers/index.tsx`) the query below covers the whole funnel; with Vercel Analytics, read steps 1-2 in its Events view and run the query for steps 3-6.
 
 ```sql
