@@ -1,7 +1,8 @@
-import { isKey } from "@workspace/i18n";
+import { config as i18nConfig, isKey } from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
 import { getTranslation } from "~/lib/i18n";
+import { getAlternateLanguages } from "~/lib/seo/structured-data";
 
 import type { TranslationKey } from "@workspace/i18n";
 import type { Metadata, Viewport } from "next";
@@ -26,6 +27,8 @@ interface SeoProps {
   readonly image?: string;
   readonly url?: string;
   readonly canonical?: string;
+  /** Unlocalized route ("/pricing"): adds hreflang for every locale. */
+  readonly path?: string;
   readonly type?: OpenGraphType;
   readonly images?: {
     url: string;
@@ -52,6 +55,7 @@ export const getMetadata =
       description = "marketing:product.description",
       url,
       canonical,
+      path,
       images = [DEFAULT_IMAGE],
       type = "website",
     } = {} as SeoProps,
@@ -61,9 +65,17 @@ export const getMetadata =
   }: {
     params?: Promise<{ locale: string }>;
   }): Promise<Metadata> => {
-    const { t, i18n } = await getTranslation({
-      locale: (await params)?.locale,
-    });
+    const locale = (await params)?.locale;
+    const { t, i18n } = await getTranslation({ locale });
+    const languages =
+      path === undefined
+        ? undefined
+        : getAlternateLanguages({
+            path,
+            url: appConfig.url,
+            locales: i18nConfig.locales,
+            defaultLocale: appConfig.locale,
+          });
 
     const common = {
       ...(title && {
@@ -83,9 +95,10 @@ export const getMetadata =
         type,
         images,
       },
-      ...(canonical && {
+      ...((canonical ?? languages) && {
         alternates: {
-          canonical,
+          canonical: canonical ?? languages?.[locale ?? appConfig.locale],
+          languages,
         },
       }),
       twitter: {
