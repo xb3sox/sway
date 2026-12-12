@@ -531,7 +531,16 @@ export const KEYS = {
    * switch on every settings read. Cleared once Tinder reads fine again.
    */
   tinderChanged: "tinderChanged",
+  /** Tester survey: first panel use, and when it was answered or dismissed. */
+  survey: "survey",
 } as const;
+
+/** Tester survey clock: shown once, about 7 days after the first panel use. */
+export interface SurveyState {
+  firstUsedAt?: number;
+  /** Answered or dismissed: never shown again. */
+  doneAt?: number;
+}
 
 export interface Outbox {
   /** Unique per Send: two Sends at the same millisecond stay apart. */
@@ -864,6 +873,8 @@ export const storage = {
   setTrackedAt: (at: number) => set(KEYS.trackedAt, at),
   getOptedInAt: () => get<number>(KEYS.optedInAt, 0),
   setOptedInAt: (at: number) => set(KEYS.optedInAt, at),
+  getSurvey: () => getMerged<SurveyState>(KEYS.survey, {}),
+  setSurvey: (state: SurveyState) => set(KEYS.survey, state),
   getKillSwitches: () => getMerged(KEYS.killSwitches, DEFAULT_KILL_SWITCHES),
   /** Writes only on a change, so a check every minute costs no storage event. */
   setKillSwitches: async (flags: KillSwitches) => {

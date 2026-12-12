@@ -33,6 +33,10 @@ export const SwayEvent = {
   RESTRICTION_REPORTED: "sway_restriction_reported",
   /** Guardrail: the DOM canary paused auto (`which`: the first failed selector). */
   SELECTOR_BROKEN: "sway_selector_broken",
+  /** Tester survey answered (`score`: NPS 0-10, `reason`: a fixed label). */
+  SURVEY_ANSWERED: "sway_survey_answered",
+  /** Tester survey closed without an answer. */
+  SURVEY_DISMISSED: "sway_survey_dismissed",
 } as const;
 
 export type SwayEvent = (typeof SwayEvent)[keyof typeof SwayEvent];
@@ -49,6 +53,20 @@ export const ONBOARDING_STEPS = [
   "privacy",
   "mode",
 ] as const;
+
+/** "What almost made you quit": fixed choices, never free text. */
+export const QUIT_REASONS = [
+  "setup",
+  "trust",
+  "drafts",
+  "speed",
+  "bugs",
+  "price",
+  "nothing",
+  "other",
+] as const;
+
+export type QuitReason = (typeof QUIT_REASONS)[number];
 
 /** The only text values an event may carry: fixed labels, never user content. */
 const SAFE_TEXT = new Set([
@@ -81,6 +99,8 @@ const SAFE_TEXT = new Set([
   "thread",
   // first-run steps
   ...ONBOARDING_STEPS,
+  // tester survey
+  ...QUIT_REASONS,
 ]);
 
 /** The only properties an event may carry, and the type each one has. */
@@ -93,6 +113,9 @@ const SAFE_KEYS: Record<string, "string" | "number" | "boolean"> = {
   which: "string",
   step: "string",
   count: "number",
+  /** Tester survey NPS, 0-10. */
+  score: "number",
+  reason: "string",
   /** When it happened (ms), for events reported later than they occurred. */
   at: "number",
   paused: "boolean",

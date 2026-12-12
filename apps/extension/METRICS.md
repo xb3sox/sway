@@ -23,6 +23,8 @@ How the PRD's north star and guardrails are measured during the tester beta.
 | `sway_mode_changed`         | A mode preset is picked                | `mode`                                    |
 | `sway_onboarded`            | First run finished                     | none                                      |
 | `sway_onboarding_step`      | A first-run step shown                 | `step`: welcome … mode (see Funnel)       |
+| `sway_survey_answered`      | Tester survey sent (once, day 7+)      | `score`: 0-10; `reason`: a fixed label    |
+| `sway_survey_dismissed`     | Tester survey closed without an answer | none                                      |
 
 ## Weekly per-tester query (PostHog SQL)
 
