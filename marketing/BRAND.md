@@ -23,6 +23,6 @@ Sources: `apps/extension/STORE.md`, `apps/extension/PRD.md`, `apps/extension/sto
 | Launch film, 19.6 s        | `media/launch-film/renders/yovlo-launch.mp4` | Done, with sound; `REVIEW.md`  |
 | Pitch deck                 | `marketing/deck/OUTLINE.md`                  | Outline with the facts we have |
 | Landing page copy          | `marketing/copy/landing.md`                  | Not started                    |
-| Email sequence             | `marketing/copy/emails.md`                   | Not started                    |
+| Email sequence             | `marketing/copy/emails.md`                   | Done: 5 emails in en/es/ar     |
 | Social posts (drafts only) | `marketing/copy/social.md`                   | Drafts, en and ar              |
 | Press kit                  | `marketing/PRESS.md`                         | Done                           |

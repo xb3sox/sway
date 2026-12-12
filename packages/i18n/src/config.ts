@@ -16,6 +16,7 @@ export const config = {
     "billing",
     "marketing",
     "extension",
+    "email",
   ],
   cookie: "locale",
 } as const;

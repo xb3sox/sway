@@ -35,17 +35,36 @@ type AuthEmailVariables = Record<
   };
 };
 
+/** Marketing emails: each needs consent and an unsubscribe link. */
+export const LifecycleEmailTemplate = {
+  WELCOME: "welcome",
+  ACTIVATION: "activation",
+  TRIAL_ENDING: "trial-ending",
+  TRIAL_ENDED: "trial-ended",
+  WIN_BACK: "win-back",
+} as const;
+
+export type LifecycleEmailTemplate =
+  (typeof LifecycleEmailTemplate)[keyof typeof LifecycleEmailTemplate];
+
+type LifecycleEmailVariables = Record<
+  LifecycleEmailTemplate,
+  { url: string; unsubscribeUrl: string }
+>;
+
 export const EmailTemplate = {
   ...AuthEmailTemplate,
+  ...LifecycleEmailTemplate,
   CONTACT_FORM: "contact-form",
 } as const;
 
 export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
 
-export type EmailVariables = AuthEmailVariables & {
-  [EmailTemplate.CONTACT_FORM]: {
-    name: string;
-    email: string;
-    message: string;
+export type EmailVariables = AuthEmailVariables &
+  LifecycleEmailVariables & {
+    [EmailTemplate.CONTACT_FORM]: {
+      name: string;
+      email: string;
+      message: string;
+    };
   };
-};

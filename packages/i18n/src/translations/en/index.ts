@@ -7,4 +7,5 @@ export const en = {
   admin: () => import("./admin.json"),
   dashboard: () => import("./dashboard.json"),
   extension: () => import("./extension.json"),
+  email: () => import("./email.json"),
 } as const;
