@@ -13,8 +13,9 @@ export const getAlternateLanguages = ({
   locales: readonly string[];
   defaultLocale: string;
 }): Record<string, string> => {
+  // "/es/" would 308 to "/es": keep only the root's slash.
   const localized = (locale: string) =>
-    `${url}${getPathname({ path, locale, defaultLocale })}`;
+    `${url}${getPathname({ path, locale, defaultLocale }).replace(/(.)\/$/, "$1")}`;
 
   return {
     ...Object.fromEntries(locales.map((locale) => [locale, localized(locale)])),

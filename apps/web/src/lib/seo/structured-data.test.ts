@@ -28,7 +28,7 @@ describe("getAlternateLanguages", () => {
     });
   });
 
-  it("keeps the home page at the bare root", () => {
+  it("keeps the home page at the bare root, without a trailing slash", () => {
     const languages = getAlternateLanguages({
       path: "/",
       url: site.url,
@@ -36,7 +36,7 @@ describe("getAlternateLanguages", () => {
       defaultLocale: "en",
     });
     expect(languages["x-default"]).toBe("https://yovlo.app/");
-    expect(languages.es).toBe("https://yovlo.app/es/");
+    expect(languages.es).toBe("https://yovlo.app/es");
   });
 });
 
