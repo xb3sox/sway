@@ -7,7 +7,12 @@ import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 
-export const TagsPicker = () => {
+interface TagsPickerProps {
+  /** Tags the published posts use; the picker hides the rest. */
+  tags: ContentTag[];
+}
+
+export const TagsPicker = ({ tags }: TagsPickerProps) => {
   const { t } = useTranslation("marketing");
   const [activeTag, setActiveTag] = useQueryState("tag", {
     ...parseAsStringLiteral(Object.values(ContentTag)),
@@ -16,7 +21,7 @@ export const TagsPicker = () => {
 
   return (
     <div className="mx-auto flex flex-wrap items-center justify-center gap-1.5">
-      {Object.values(ContentTag).map((tag) => (
+      {tags.map((tag) => (
         <Button
           key={tag}
           variant={tag === activeTag ? "default" : "outline"}

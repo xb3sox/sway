@@ -46,6 +46,15 @@ export default async function Page({
     pathsConfig.marketing.blog.post(item.slug),
     appConfig.url,
   ).toString();
+  const publisher = {
+    "@type": "Organization",
+    name: appConfig.name,
+    url: appConfig.url,
+    logo: {
+      "@type": "ImageObject",
+      url: `${appConfig.url}/icon.svg`,
+    },
+  };
 
   return (
     <Section>
@@ -57,15 +66,10 @@ export default async function Page({
             "@type": "Article",
             headline: item.title,
             description: item.description,
-            image: item.thumbnail,
-            publisher: {
-              "@type": "Organization",
-              name: appConfig.name,
-              logo: {
-                "@type": "ImageObject",
-                url: `${appConfig.url}/icon.svg`,
-              },
-            },
+            image: new URL(item.thumbnail, appConfig.url).toString(),
+            inLanguage: locale,
+            author: publisher,
+            publisher,
             datePublished: item.publishedAt.toISOString(),
             dateModified: item.lastModifiedAt,
             mainEntityOfPage: {
