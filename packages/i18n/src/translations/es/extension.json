@@ -644,6 +644,27 @@
     "filled": "Ya está en la casilla de Tinder. Revísala y envíala tú allí.",
     "copied": "Copiada. Pégala en la casilla de First Impressions de Tinder."
   },
+  "survey": {
+    "title": "Dos preguntas rápidas",
+    "score": "¿Qué tan probable es que recomiendes YOVLO a un amigo?",
+    "low": "Nada probable",
+    "high": "Muy probable",
+    "quit": "¿Qué casi te hizo dejarlo?",
+    "reasons": {
+      "setup": "La configuración",
+      "trust": "Miedo por mi cuenta",
+      "drafts": "Los borradores no sonaban a mí",
+      "speed": "Demasiado lento",
+      "bugs": "Errores",
+      "price": "El precio",
+      "nothing": "Nada",
+      "other": "Otra cosa"
+    },
+    "send": "Enviar",
+    "skip": "No, gracias",
+    "privacy": "Solo te lo preguntamos una vez. Envía tu puntuación y tu elección con tus estadísticas de uso, nunca nombres ni chats.",
+    "thanks": "¡Gracias! Esto nos ayuda a decidir qué arreglar primero."
+  },
   "site": {
     "label": "Sitio",
     "all": "Todos los sitios",
