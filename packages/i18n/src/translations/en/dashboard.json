@@ -41,7 +41,7 @@
         "empty": "No confirmed dates in the last {{weeks}} weeks yet.",
         "week": "{{start}} – {{end}}: {{value}} confirmed",
         "latest": "This week: {{value}}",
-        "premium": "See your confirmed dates week by week with YOVLO Premium.",
+        "premium": "See your confirmed dates week by week with YOVLO Plus.",
         "upgrade": "Upgrade"
       },
       "syncedAt": "Last synced {{date}}"

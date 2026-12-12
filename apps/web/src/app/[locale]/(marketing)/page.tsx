@@ -1,3 +1,4 @@
+import { pathsConfig } from "~/config/paths";
 import { getLocale } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import { Pricing } from "~/modules/billing/pricing/pricing";
@@ -6,15 +7,18 @@ import { Banner } from "~/modules/marketing/home/banner";
 import { Faq } from "~/modules/marketing/home/faq";
 import { Features } from "~/modules/marketing/home/features";
 import { Hero } from "~/modules/marketing/home/hero";
+import { ProductJsonLd } from "~/modules/marketing/seo/product-json-ld";
 
 export const generateMetadata = getMetadata({
   title: "marketing:home.seo.title",
   description: "marketing:product.description",
+  path: pathsConfig.index,
 });
 
 export default async function HomePage() {
   return (
     <>
+      <ProductJsonLd />
       <LandingView locale={await getLocale()} />
       <Hero />
       <Features />

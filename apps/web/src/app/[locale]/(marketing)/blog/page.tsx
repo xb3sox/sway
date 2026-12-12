@@ -2,7 +2,12 @@ import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import Image from "next/image";
 
-import { CollectionType, ContentStatus, getContentItems } from "@workspace/cms";
+import {
+  CollectionType,
+  ContentStatus,
+  ContentTag,
+  getContentItems,
+} from "@workspace/cms";
 import { SortOrder } from "@workspace/shared/constants";
 import { Badge } from "@workspace/ui-web/badge";
 import {
@@ -24,8 +29,6 @@ import {
   SectionHeader,
   SectionTitle,
 } from "~/modules/marketing/layout/section";
-
-import type { ContentTag } from "@workspace/cms";
 
 dayjs.extend(duration);
 
@@ -55,6 +58,15 @@ export default async function BlogPage({
     locale,
   });
 
+  const allItems = getContentItems({
+    collection: CollectionType.BLOG,
+    status: ContentStatus.PUBLISHED,
+    locale,
+  }).items;
+  const usedTags = Object.values(ContentTag).filter((contentTag) =>
+    allItems.some((item) => item.tags.includes(contentTag)),
+  );
+
   return (
     <Section>
       <SectionHeader className="flex flex-col items-center justify-center gap-3">
@@ -64,7 +76,7 @@ export default async function BlogPage({
       </SectionHeader>
 
       <div className="-mt-2 sm:-mt-4 md:-mt-6 lg:-mt-10">
-        <TagsPicker />
+        <TagsPicker tags={usedTags} />
       </div>
 
       <div className="grid grid-cols-1 items-start justify-center gap-x-6 gap-y-8 md:grid-cols-2 md:gap-y-12 lg:grid-cols-3 lg:gap-y-16">

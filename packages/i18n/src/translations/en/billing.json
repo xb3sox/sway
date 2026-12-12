@@ -3,7 +3,24 @@
     "label": "Pricing",
     "title": "Simple, transparent pricing",
     "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
-    "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge."
+    "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge.",
+    "note": "Cancel anytime. You are not charged until the free trial ends.",
+    "refundLink": "Refund policy",
+    "faq": {
+      "title": "Billing questions",
+      "trial": {
+        "question": "How does the free trial work?",
+        "answer": "YOVLO Plus starts with a free trial: {{monthDays}} days on the monthly plan, {{yearDays}} days on the yearly plan. You are not charged until the trial ends, and you can cancel before then at no cost."
+      },
+      "cancel": {
+        "question": "How do I cancel?",
+        "answer": "Anytime, from Billing in your dashboard or Manage subscription in the extension panel. YOVLO Plus stays on until the end of the period you paid for, then you are back on Free. Your data stays on your device either way."
+      },
+      "refund": {
+        "question": "Can I get a refund?",
+        "answer": "Yes, in the cases our refund policy lists: for example a charge you did not expect, or a first payment you ask about within 14 days. Purchases made in the App Store or Google Play are refunded by the store."
+      }
+    }
   },
   "settings": {
     "subscriptions": {
@@ -46,12 +63,12 @@
       "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick."
     },
     "premium": {
-      "name": "Premium",
+      "name": "YOVLO Plus",
       "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI.",
       "badge": "Most popular"
     },
     "enterprise": {
-      "name": "Premium",
+      "name": "YOVLO Plus",
       "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI."
     }
   },

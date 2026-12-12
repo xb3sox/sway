@@ -181,10 +181,13 @@ YOVLO غير تابع لـ Tinder أو Match Group ولا معتمد منهما.
 Free: everything, with the user's own AI (built-in, Ollama, LM Studio, own key).
 Plus: YOVLO Cloud AI (server checks the plan on every draft; `SWAY_CLOUD_AI` feature).
 
+Customer-facing name: **YOVLO Plus** everywhere (panel, pricing page, store listing, checkout, legal). `premium` is only the internal plan id.
+Free trial: 7 days monthly, 14 days yearly, set once in `PREMIUM_TRIAL_DAYS` (`packages/billing/shared/src/config/index.ts`); checkout, the pricing FAQ and the panel read it from there. Refunds: `/legal/refund-policy`, linked from pricing and checkout.
+
 Before launch, in your billing provider (not done by code):
 
-1. Create the product "YOVLO Plus": monthly and yearly prices, 7-day trial.
+1. Create the product "YOVLO Plus": monthly and yearly prices. The trial comes from `PREMIUM_TRIAL_DAYS` at checkout; for store products, set the same trial (7 days monthly, 14 yearly) in App Store Connect and Google Play.
 2. Replace the template price ids and costs in `packages/billing/shared/src/config/index.ts` (premium plan) with yours; drop the template variants you don't sell.
 3. Set the provider keys and webhook secret in the web app env; point the provider's webhook at the web app.
-4. Replace template plan features/names in the web pricing page translations.
+4. Review the refund policy text (`packages/cms/src/collections/legal/content/refund-policy/`) before taking payments.
 5. Test: sign in from the panel → Get YOVLO Plus → checkout (test mode) → panel shows Plus and Cloud drafts work; cancel → panel falls back to Free.

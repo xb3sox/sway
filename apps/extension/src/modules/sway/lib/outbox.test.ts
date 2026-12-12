@@ -244,3 +244,18 @@ describe("the one outbox writer", () => {
     expect(await runOutboxOp({ kind: "claim", ref: queued })).toBe(false);
   });
 });
+
+describe("survey close", () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  it("lets one panel close the survey when several race (answer vs dismiss)", async () => {
+    await storage.setSurvey({ firstUsedAt: 1 });
+    const results = await Promise.all([
+      runOutboxOp({ kind: "surveyClose", at: 5 }),
+      runOutboxOp({ kind: "surveyClose", at: 6 }),
+      runOutboxOp({ kind: "surveyClose", at: 7 }),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await storage.getSurvey()).toEqual({ firstUsedAt: 1, doneAt: 5 });
+  });
+});

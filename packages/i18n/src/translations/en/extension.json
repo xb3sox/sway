@@ -457,7 +457,7 @@
     "manage": "Manage subscription",
     "cloudOn": "YOVLO Cloud is on: drafts work with no AI setup.",
     "cloudOff": "YOVLO Cloud is ready. Turn it on under Privacy & data to use it for drafts.",
-    "plusPerks": "Plus: YOVLO Cloud writes your drafts with no AI setup. 7-day free trial. Everything else stays free with your own AI.",
+    "plusPerks": "Plus: YOVLO Cloud writes your drafts with no AI setup. Free trial: {{monthDays}} days monthly, {{yearDays}} days yearly. Everything else stays free with your own AI.",
     "syncFailed": "Couldn't sync. Your data is safe on this device.",
     "syncRetry": "Retry"
   },
@@ -643,6 +643,27 @@
     "notOpen": "Tap First Impressions in Tinder first, then try again. Or copy it.",
     "filled": "It's in Tinder's box. Check it, then send it there yourself.",
     "copied": "Copied. Paste it in Tinder's First Impressions box."
+  },
+  "survey": {
+    "title": "Two quick questions",
+    "score": "How likely are you to recommend YOVLO to a friend?",
+    "low": "Not likely",
+    "high": "Very likely",
+    "quit": "What almost made you quit?",
+    "reasons": {
+      "setup": "Setup",
+      "trust": "Worried about my account",
+      "drafts": "Drafts didn't sound like me",
+      "speed": "Too slow",
+      "bugs": "Bugs",
+      "price": "Price",
+      "nothing": "Nothing",
+      "other": "Something else"
+    },
+    "send": "Send",
+    "skip": "No thanks",
+    "privacy": "Asked once. Sends your score and choice with your usage stats, never names or chats.",
+    "thanks": "Thanks! This helps us decide what to fix next."
   },
   "site": {
     "label": "Site",

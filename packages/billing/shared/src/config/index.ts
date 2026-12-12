@@ -12,6 +12,15 @@ import { billingConfigSchema } from "./schema";
 
 import type { BillingConfig } from "./schema";
 
+/**
+ * YOVLO Plus free trial, in days, per billing interval. The one source for
+ * checkout, the pricing FAQ and the extension panel: change it here only.
+ */
+export const PREMIUM_TRIAL_DAYS = {
+  [RecurringInterval.MONTH]: 7,
+  [RecurringInterval.YEAR]: 14,
+} as const;
+
 /*
  * The starter's web demo price ids belong to TurboStarter's own Stripe
  * account: YOVLO never sold them, so they are gone. Store products (mobile)
@@ -50,8 +59,8 @@ export const config = billingConfigSchema.parse({
       features: Object.values(FEATURES[BillingPlan.PREMIUM]),
       variants: [
         /* WEB: price ids from env (see prices.ts) */
-        webVariant(RecurringInterval.MONTH, PREMIUM_PRICE_IDS.month, 1_900, 7),
-        webVariant(RecurringInterval.YEAR, PREMIUM_PRICE_IDS.year, 8_900, 14),
+        webVariant(RecurringInterval.MONTH, PREMIUM_PRICE_IDS.month, 1_900),
+        webVariant(RecurringInterval.YEAR, PREMIUM_PRICE_IDS.year, 8_900),
 
         /* MOBILE: store product ids */
         {
@@ -60,7 +69,7 @@ export const config = billingConfigSchema.parse({
           type: BillingType.FLAT,
           model: BillingModel.RECURRING,
           interval: RecurringInterval.MONTH,
-          trialDays: 7,
+          trialDays: PREMIUM_TRIAL_DAYS[RecurringInterval.MONTH],
           hidden: true,
         },
         {
@@ -69,7 +78,7 @@ export const config = billingConfigSchema.parse({
           type: BillingType.FLAT,
           model: BillingModel.RECURRING,
           interval: RecurringInterval.YEAR,
-          trialDays: 14,
+          trialDays: PREMIUM_TRIAL_DAYS[RecurringInterval.YEAR],
           hidden: true,
         },
         {
@@ -96,14 +105,19 @@ export const config = billingConfigSchema.parse({
 
 /** A Premium web offer: checkout with its price id, or "Contact us" if unset. */
 function webVariant(
-  interval: RecurringInterval,
+  interval: keyof typeof PREMIUM_TRIAL_DAYS,
   id: string | undefined,
   cost: number,
-  trialDays: number,
 ) {
   const base = { model: BillingModel.RECURRING, interval };
   return id
-    ? { ...base, id, cost, trialDays, type: BillingType.FLAT }
+    ? {
+        ...base,
+        id,
+        cost,
+        trialDays: PREMIUM_TRIAL_DAYS[interval],
+        type: BillingType.FLAT,
+      }
     : {
         // No trialDays: an unpriced offer must not start a checkout.
         ...base,
