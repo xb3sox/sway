@@ -41,7 +41,7 @@
         "empty": "Aún no hay citas confirmadas en las últimas {{weeks}} semanas.",
         "week": "{{start}} – {{end}}: {{value}} confirmadas",
         "latest": "Esta semana: {{value}}",
-        "premium": "Mira tus citas confirmadas semana a semana con YOVLO Premium.",
+        "premium": "Mira tus citas confirmadas semana a semana con YOVLO Plus.",
         "upgrade": "Mejorar plan"
       },
       "syncedAt": "Última sincronización {{date}}"

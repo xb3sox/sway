@@ -1,4 +1,4 @@
-import { CollectionType, getContentItems } from "@workspace/cms";
+import { CollectionType, ContentStatus, getContentItems } from "@workspace/cms";
 import { getPathname, config } from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
@@ -58,7 +58,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.7,
     },
-    // No blog: its posts are the starter's samples, not YOVLO content.
+    {
+      ...getEntry(pathsConfig.marketing.blog.index),
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    ...getContentItems({
+      collection: CollectionType.BLOG,
+      status: ContentStatus.PUBLISHED,
+      locale: appConfig.locale,
+    }).items.map<MetadataRoute.Sitemap[number]>((post) =>
+      Object.assign({}, getEntry(pathsConfig.marketing.blog.post(post.slug)), {
+        lastModified: new Date(post.lastModifiedAt),
+        changeFrequency: "monthly" as const,
+        priority: 0.6,
+      }),
+    ),
     ...getContentItems({
       collection: CollectionType.LEGAL,
       locale: appConfig.locale,

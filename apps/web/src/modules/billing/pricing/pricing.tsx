@@ -7,6 +7,7 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { Section, SectionHeader } from "~/modules/marketing/layout/section";
 
+import { BillingFaq } from "./faq/faq";
 import { PricingHeader } from "./layout/header";
 import { Plans, PlansSkeleton } from "./plans/plans";
 
@@ -28,6 +29,8 @@ export const Pricing = () => {
       <p className="text-muted-foreground max-w-md text-center text-sm">
         <Trans t={t} i18nKey="pricing.disclaimer" ns="billing" />
       </p>
+
+      <BillingFaq />
     </Section>
   );
 };

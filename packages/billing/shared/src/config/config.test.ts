@@ -45,6 +45,24 @@ describe("YOVLO billing config", () => {
     expect(ids).toEqual(expect.arrayContaining(["price_m", "price_y"]));
   });
 
+  it("uses one trial length: 7 days monthly, 14 yearly", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "price_m");
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");
+    const { config, PREMIUM_TRIAL_DAYS } = await import(".");
+    expect(PREMIUM_TRIAL_DAYS).toEqual({ month: 7, year: 14 });
+    const trials = (config.plans[1]?.variants ?? []).flatMap((variant) =>
+      "trialDays" in variant && variant.trialDays && "interval" in variant
+        ? [[variant.interval, variant.trialDays]]
+        : [],
+    );
+    expect(trials).toEqual([
+      ["month", 7],
+      ["year", 14],
+      ["month", 7],
+      ["year", 14],
+    ]);
+  });
+
   it("shows Contact us, not a checkout, when a price id is unset", async () => {
     vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "");
     vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");

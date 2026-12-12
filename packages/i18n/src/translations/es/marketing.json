@@ -146,8 +146,8 @@
   },
   "blog": {
     "label": "Blog",
-    "title": "Noticias y actualizaciones sobre la plataforma",
-    "description": "Mantente al día con las últimas noticias, ideas y actualizaciones de nuestra plataforma. Descubre nuevas funciones, buenas prácticas y tendencias del sector.",
+    "title": "Guías para tus citas con YOVLO",
+    "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copiloto y Piloto automático, y cómo elegir la IA que escribe tus borradores.",
     "timeToRead": "{{time}} min de lectura",
     "tag": {
       "learning": "aprendizaje",
