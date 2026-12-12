@@ -2,7 +2,8 @@ import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { getTranslation } from "~/lib/i18n";
+import { getLocale, getTranslation } from "~/lib/i18n";
+import { StoreAnchor } from "~/modules/marketing/install/store-anchor";
 
 import type { StoreLink } from "~/modules/marketing/install/stores";
 
@@ -14,12 +15,15 @@ export const StoreButtons = async ({
   className?: string;
 }) => {
   const { t } = await getTranslation({ ns: "marketing" });
+  const locale = await getLocale();
 
   return (
     <div className={cn("flex flex-col gap-2 sm:flex-row sm:gap-3", className)}>
       {links.map(({ store, href }, index) => (
-        <a
+        <StoreAnchor
           key={store}
+          store={store}
+          locale={locale}
           href={href}
           target="_blank"
           rel="noopener noreferrer"
@@ -29,7 +33,7 @@ export const StoreButtons = async ({
         >
           <Icons.Download className="size-4" aria-hidden />
           {t(`getExtension.${store}`)}
-        </a>
+        </StoreAnchor>
       ))}
     </div>
   );

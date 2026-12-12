@@ -26,8 +26,12 @@ the API can go live ahead of its schema.
 
 1. Bump `version` in `apps/extension/package.json` (stores reject a repeated version).
 2. Actions → **CI / Publish / Extension** (`publish-extension.yml`) → Run workflow on `main`; approve `Production`.
-3. It builds both zips, keeps them 7 days as artifact `extension-<sha>`, and submits them with `wxt submit`.
-4. Store review takes hours to days; installed copies update on their own afterwards.
+3. **Version guard** runs first and fails the run if the version is not above the last `ext-v*` tag (`tooling/scripts/src/extension-version.mjs`). Fix: bump and rerun.
+4. It builds both zips, keeps them 7 days as artifact `extension-<sha>`, and submits them with `wxt submit`.
+5. After the submit it creates tag `ext-v<version>` and a GitHub Release with notes generated since the previous `ext-v*` tag and both zips attached. Releases are the changelog.
+6. Store review takes hours to days; installed copies update on their own afterwards.
+
+If the submit succeeded but the Release step failed, don't rerun the workflow (the store would reject the same version); create the tag and Release by hand from that commit.
 
 ## Rollback
 

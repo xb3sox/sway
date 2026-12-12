@@ -2,6 +2,7 @@ import { defineExtensionMessaging } from "@webext-core/messaging";
 
 import type { AiChatRequest } from "~/modules/sway/lib/llm";
 import type { OutboxOp } from "~/modules/sway/lib/outbox";
+import type { Settings } from "~/modules/sway/lib/storage";
 
 export const Message = {
   /** Content script → background: network AI call (tinder's CSP blocks it). */
@@ -14,6 +15,8 @@ export const Message = {
   FILL_IMPRESSION: "sway:fillImpression",
   /** Panel or tinder tab → background: one outbox change, run in order. */
   OUTBOX: "sway:outbox",
+  /** Tinder tab → background: a settings change (never actions or AI). */
+  SETTINGS: "sway:settings",
 } as const;
 
 export type Message = (typeof Message)[keyof typeof Message];
@@ -24,6 +27,7 @@ interface Messages {
   [Message.CARD_INFO]: () => CardInfoReply | null;
   [Message.FILL_IMPRESSION]: (text: string) => boolean;
   [Message.OUTBOX]: (op: OutboxOp) => boolean;
+  [Message.SETTINGS]: (patch: Partial<Settings>) => boolean;
 }
 
 /** The card on Tinder's swipe stack, as the panel needs it. */

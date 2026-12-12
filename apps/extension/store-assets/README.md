@@ -2,12 +2,12 @@
 
 Everything here is rendered from code, so it stays consistent and can be redone after a UI change.
 
-| Source (`src/`)                         | Output                                                                                  |
-| --------------------------------------- | --------------------------------------------------------------------------------------- |
-| `mark.svg` (48px and up)                | `icon-1024.png`, `../public/icons/48.png`, `128.png`, web `apple-icon.png`              |
-| `mark-small.svg` (heavier, for 16-32px) | `../public/icons/16.png`, `32.png`                                                      |
-| `art.html` + `ui/*.png`                 | `promo-small-440x280.png`, `promo-marquee-1400x560.png`, `screenshot-1..4-1280x800.png` |
-| `art.html#og`                           | web `opengraph-image.png` (1200x630)                                                    |
+| Source (`src/`)                         | Output                                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `mark.svg` (48px and up)                | `icon-1024.png`, `../public/icons/48.png`, `128.png`, web `apple-icon.png`                                                        |
+| `mark-small.svg` (heavier, for 16-32px) | `../public/icons/16.png`, `32.png`                                                                                                |
+| `art.html` + `ui/*.png`                 | `promo-small-440x280.png`, `promo-marquee-1400x560.png`, `screenshot-1..4-1280x800.png`, Arabic `screenshot-ar-1..3-1280x800.png` |
+| `art.html#og`                           | web `opengraph-image.png` (1200x630)                                                                                              |
 
 The web app's `src/app/icon.svg` is a copy of `mark-small.svg`; its `favicon.ico` holds that mark at 16, 32 and 48px.
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
@@ -32,17 +32,11 @@ import {
 } from "~/modules/sway/lib/hooks";
 import { PLATFORM } from "~/modules/sway/lib/i18n";
 import { storage } from "~/modules/sway/lib/storage";
-import { SwayEvent, trackEvent } from "~/modules/sway/lib/telemetry";
-
-const STEPS = [
-  "welcome",
-  "disclosure",
-  "connect",
-  "prefs",
-  "style",
-  "privacy",
-  "mode",
-] as const;
+import {
+  ONBOARDING_STEPS as STEPS,
+  SwayEvent,
+  trackEvent,
+} from "~/modules/sway/lib/telemetry";
 
 /** First run: 7 short steps, taps only. Every choice can change later in Settings. */
 export const FirstRun = () => {
@@ -54,6 +48,11 @@ export const FirstRun = () => {
   const last = step === STEPS.length - 1;
   // 18+ only: the first step can't be passed without saying so.
   const blocked = step === 0 && !saved && !adult;
+
+  // Funnel: each step shown (a fixed label only; sent with usage stats on).
+  useEffect(() => {
+    trackEvent(SwayEvent.ONBOARDING_STEP, { step: name });
+  }, [name]);
 
   const next = () => {
     if (step === 0 && !saved) void storage.setSettings({ adult: true });
