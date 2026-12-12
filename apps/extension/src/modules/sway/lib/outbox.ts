@@ -58,7 +58,12 @@ export type OutboxOp =
    * The holder only: let go. Untyped, the text is free again (a later tick
    * may try it); typed, it stays tried for good.
    */
-  | { kind: "autoRelease"; claim: AutoClaim; typed: boolean };
+  | { kind: "autoRelease"; claim: AutoClaim; typed: boolean }
+  /**
+   * Tester survey answered or dismissed: one queue for every panel, so only
+   * the first close (in any window) is recorded and sent.
+   */
+  | { kind: "surveyClose"; at: number };
 
 /** Autopilot's text in one chat, and the tab (per page load) that wants it. */
 export interface AutoClaim {
@@ -130,7 +135,8 @@ export const applyOutbox = (
     op.kind === "wipe" ||
     op.kind === "keep" ||
     op.kind === "autoClaim" ||
-    op.kind === "autoRelease"
+    op.kind === "autoRelease" ||
+    op.kind === "surveyClose"
   )
     return { next: current, ok: false };
   if (op.kind === "enqueue") {
@@ -197,6 +203,12 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
         ...x,
         autoTried: withoutTried(x.autoTried, op.claim.text),
       }));
+      return true;
+    }
+    if (op.kind === "surveyClose") {
+      const survey = await storage.getSurvey();
+      if (survey.doneAt !== undefined) return false;
+      await storage.setSurvey({ ...survey, doneAt: op.at });
       return true;
     }
     if (op.kind === "keep") {
