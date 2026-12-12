@@ -24,7 +24,7 @@ const VARS: Record<string, string> = {
   Danger: "destructive",
 };
 
-// The panel is built with VITE_THEME_COLOR=orange (see DESIGN.md), so read that
+// The panel's VITE_THEME_COLOR defaults to orange (see DESIGN.md), so read that
 // theme's block: light variables first, then its nested `@variant dark`.
 const orange =
   css
@@ -80,6 +80,16 @@ const rows = design
   .map(([, token = "", light, dark]) => ({ token, light, dark }));
 
 describe("DESIGN.md tokens", () => {
+  it("is the extension's default theme", () => {
+    const ext = resolve(root, "apps/extension");
+    expect(readFileSync(resolve(ext, "env.config.ts"), "utf8")).toMatch(
+      /VITE_THEME_COLOR: z\.enum\(ThemeColor\)\.optional\(\)\.default\(ThemeColor\.ORANGE\)/,
+    );
+    expect(readFileSync(resolve(ext, ".env.example"), "utf8")).toMatch(
+      /^VITE_THEME_COLOR="orange"$/m,
+    );
+  });
+
   it("lists every checked token", () => {
     expect(rows.map((row) => row.token)).toEqual(Object.keys(VARS));
   });

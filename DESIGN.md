@@ -49,7 +49,7 @@ disagree, the code wins and this file gets fixed.
 Hex values above are the sRGB equivalents (clipped to sRGB) of the `orange` theme's `oklch`
 tokens in `packages/ui/shared/src/styles/themes/variables.css` (generated from
 `packages/ui/shared/src/styles/themes/colors/orange.ts`); `#RRGGBBAA` carries alpha. The
-panel must be built with `VITE_THEME_COLOR=orange`; the code default is still violet. The
+panel's `VITE_THEME_COLOR` defaults to `orange` (`apps/extension/env.config.ts`). The
 light primary is darker than the brand orange (`#F2490C` in `marketing/BRAND.md`) so white
 text on it passes AA. `apps/extension/src/modules/sway/design-md.test.ts` fails when a hex
 cell here drifts from the theme; tint rows are not checked.
