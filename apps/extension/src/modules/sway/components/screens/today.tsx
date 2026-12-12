@@ -20,6 +20,7 @@ import {
   useNav,
 } from "~/modules/sway/components/panel/kit";
 import { openChat } from "~/modules/sway/components/panel/shared";
+import { TesterSurvey } from "~/modules/sway/components/panel/survey";
 import { withTriage } from "~/modules/sway/lib/analyze";
 import {
   useActivity,
@@ -88,6 +89,7 @@ export const Today = () => {
       </h1>
 
       <StatusCard />
+      <TesterSurvey />
       <ModePicker compact />
       <BoostTip />
       <FirstImpression />
