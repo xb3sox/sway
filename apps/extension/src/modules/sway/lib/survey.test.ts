@@ -19,6 +19,11 @@ vi.mock("@workspace/analytics-extension", () => ({
   track,
   hasUsageConsent: consent,
 }));
+// Closing goes through the background's queue: run it in place.
+vi.mock("./outbox", async (original) => {
+  const actual = await original<typeof import("./outbox")>();
+  return { ...actual, outboxOp: actual.runOutboxOp };
+});
 // The panel hooks (and their i18n JSX) are not needed here.
 vi.mock("./hooks", () => ({
   useActivity: () => [],

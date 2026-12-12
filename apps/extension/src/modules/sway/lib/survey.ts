@@ -1,5 +1,6 @@
 import { hasUsageConsent } from "@workspace/analytics-extension";
 
+import { outboxOp } from "./outbox";
 import { storage } from "./storage";
 import { QUIT_REASONS, SwayEvent, trackEvent } from "./telemetry";
 
@@ -41,24 +42,12 @@ const isScore = (score: number) =>
 const isReason = (reason: string): reason is QuitReason =>
   (QUIT_REASONS as readonly string[]).includes(reason);
 
-let closing: Promise<boolean> = Promise.resolve(true);
-
 /**
  * Closes the survey for good; false if it was already closed (a double tap
- * or another panel), so only the first answer or dismiss is ever sent.
+ * or another window). Through the background queue, shared by every panel,
+ * so only the first answer or dismiss is ever recorded and sent.
  */
-const close = (now: number) => {
-  // One at a time; a failed write rejects its own caller, not the next one.
-  closing = closing
-    .catch(() => false)
-    .then(async () => {
-      const state = await storage.getSurvey();
-      if (state.doneAt !== undefined) return false;
-      await storage.setSurvey({ ...state, doneAt: now });
-      return true;
-    });
-  return closing;
-};
+const close = (now: number) => outboxOp({ kind: "surveyClose", at: now });
 
 /**
  * Sends the answer (a score and a fixed label, only with usage stats on) and
