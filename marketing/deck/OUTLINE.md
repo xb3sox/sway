@@ -12,6 +12,6 @@ One idea per slide. Real numbers only; anything unknown is "TBD" and needs the o
 8. **Traction:** TBD. Plan from the PRD: 30 to 50 testers, measured on confirmed dates and trust.
 9. **Competition:** TBD. Needs a named, checked list. Our difference: local-first, bring your own AI, Arabic and English, you stay in control.
 10. **Risks, said plainly:** Tinder may restrict automation; store review of automation features; AI drafts that sound wrong. Mitigations in the product: Autopilot is opt-in, one Pause, a draft guard, scam flags, kill switches.
-11. **Go-to-market:** Chrome Web Store and Edge Add-ons listings, then testers. Channels and budget: TBD.
+11. **Go-to-market:** Chrome Web Store and Edge Add-ons listings, then testers. Channels, CAC hypotheses and the creator pilot: `marketing/CHANNELS.md`; launch timeline: `marketing/LAUNCH.md`. Budget: TBD.
 12. **Team:** TBD.
 13. **Ask:** TBD.
