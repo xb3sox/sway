@@ -29,7 +29,7 @@ export const Layout = ({
   locale,
 }: PropsWithChildren<{ origin?: string | null; locale?: string }>) => {
   return (
-    <Html lang={locale}>
+    <Html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <Head>
         <Font
           fontFamily="Geist"

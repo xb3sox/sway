@@ -1,0 +1,49 @@
+{
+  "lifecycle": {
+    "welcome": {
+      "subject": "Welcome to YOVLO",
+      "preview": "Sort your chats, reply in your voice, plan real dates.",
+      "heading": "Welcome to YOVLO",
+      "body": "YOVLO helps you sort your chats, reply in your own voice and move good conversations toward a real date.",
+      "detail": "Your chats stay in your browser. You choose the AI, and you decide what gets sent.",
+      "cta": "Open your dashboard"
+    },
+    "activation": {
+      "subject": "Set up YOVLO in two minutes",
+      "preview": "Add the extension, open Tinder on the web and open the side panel.",
+      "heading": "Two minutes to your first suggestion",
+      "body": "Add the YOVLO extension to your browser, open Tinder on the web, then open the YOVLO side panel.",
+      "detail": "Start in Copilot: YOVLO suggests a reply and you choose whether to send it.",
+      "cta": "Finish setup"
+    },
+    "trialEnding": {
+      "subject": "Your YOVLO trial ends in 3 days",
+      "preview": "Pick a plan to keep the premium features.",
+      "heading": "Your trial ends in 3 days",
+      "body": "Pick a plan before your trial ends to keep the premium features without a break.",
+      "detail": "You can cancel any time from your billing settings.",
+      "cta": "Choose a plan"
+    },
+    "trialEnded": {
+      "subject": "Your YOVLO trial has ended",
+      "preview": "Your chats are still in your browser.",
+      "heading": "Your trial has ended",
+      "body": "The premium features are off for now. Your chats and notes are still in your browser.",
+      "detail": "Pick a plan whenever you are ready to turn them back on.",
+      "cta": "Choose a plan"
+    },
+    "winBack": {
+      "subject": "Still dating?",
+      "preview": "YOVLO is ready when you are.",
+      "heading": "Still dating?",
+      "body": "It has been a while. Your settings and notes are where you left them.",
+      "detail": "Open YOVLO to see which chats are waiting for a reply.",
+      "cta": "Back to YOVLO"
+    },
+    "footer": {
+      "reason": "You get this email because you have a YOVLO account.",
+      "unsubscribe": "Unsubscribe",
+      "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group."
+    }
+  }
+}

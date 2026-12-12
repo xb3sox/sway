@@ -9,6 +9,13 @@ import { OrganizationInvitation } from "./auth/organization-invitation";
 import { ResetPassword } from "./auth/reset-password";
 import { SignInOtp } from "./auth/sign-in-otp";
 import { ContactForm } from "./contact-form";
+import {
+  Activation,
+  TrialEnded,
+  TrialEnding,
+  Welcome,
+  WinBack,
+} from "./lifecycle";
 
 import type { CommonEmailProps, EmailVariables } from "../types";
 
@@ -30,6 +37,11 @@ export const templates: {
   [EmailTemplate.CHANGE_EMAIL]: ChangeEmail,
   [EmailTemplate.ORGANIZATION_INVITATION]: OrganizationInvitation,
   [EmailTemplate.CONTACT_FORM]: ContactForm,
+  [EmailTemplate.WELCOME]: Welcome,
+  [EmailTemplate.ACTIVATION]: Activation,
+  [EmailTemplate.TRIAL_ENDING]: TrialEnding,
+  [EmailTemplate.TRIAL_ENDED]: TrialEnded,
+  [EmailTemplate.WIN_BACK]: WinBack,
 } as const;
 
 export const getTemplate = async <T extends EmailTemplate>({

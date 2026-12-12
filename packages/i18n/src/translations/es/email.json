@@ -1,0 +1,49 @@
+{
+  "lifecycle": {
+    "welcome": {
+      "subject": "Te damos la bienvenida a YOVLO",
+      "preview": "Ordena tus chats, responde con tu voz y planea citas reales.",
+      "heading": "Te damos la bienvenida a YOVLO",
+      "body": "YOVLO te ayuda a ordenar tus chats, responder con tu propia voz y llevar las buenas conversaciones hacia una cita real.",
+      "detail": "Tus chats se quedan en tu navegador. Tú eliges la IA y tú decides qué se envía.",
+      "cta": "Abrir tu panel"
+    },
+    "activation": {
+      "subject": "Configura YOVLO en dos minutos",
+      "preview": "Añade la extensión, abre Tinder en la web y abre el panel lateral.",
+      "heading": "Dos minutos para tu primera sugerencia",
+      "body": "Añade la extensión de YOVLO a tu navegador, abre Tinder en la web y luego abre el panel lateral de YOVLO.",
+      "detail": "Empieza en Copilot: YOVLO sugiere una respuesta y tú eliges si la envías.",
+      "cta": "Terminar la configuración"
+    },
+    "trialEnding": {
+      "subject": "Tu prueba de YOVLO termina en 3 días",
+      "preview": "Elige un plan para conservar las funciones premium.",
+      "heading": "Tu prueba termina en 3 días",
+      "body": "Elige un plan antes de que termine tu prueba para conservar las funciones premium sin interrupciones.",
+      "detail": "Puedes cancelar cuando quieras desde la configuración de facturación.",
+      "cta": "Elegir un plan"
+    },
+    "trialEnded": {
+      "subject": "Tu prueba de YOVLO ha terminado",
+      "preview": "Tus chats siguen en tu navegador.",
+      "heading": "Tu prueba ha terminado",
+      "body": "Las funciones premium están desactivadas por ahora. Tus chats y notas siguen en tu navegador.",
+      "detail": "Elige un plan cuando quieras volver a activarlas.",
+      "cta": "Elegir un plan"
+    },
+    "winBack": {
+      "subject": "¿Sigues buscando cita?",
+      "preview": "YOVLO te espera cuando quieras.",
+      "heading": "¿Sigues buscando cita?",
+      "body": "Ha pasado un tiempo. Tu configuración y tus notas están donde las dejaste.",
+      "detail": "Abre YOVLO para ver qué chats esperan una respuesta.",
+      "cta": "Volver a YOVLO"
+    },
+    "footer": {
+      "reason": "Recibes este correo porque tienes una cuenta de YOVLO.",
+      "unsubscribe": "Darse de baja",
+      "disclaimer": "YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo."
+    }
+  }
+}

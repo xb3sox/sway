@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import arAuth from "./ar/auth.json";
+import arEmail from "./ar/email.json";
 import arOrganization from "./ar/organization.json";
 import enAuth from "./en/auth.json";
+import enEmail from "./en/email.json";
 import enOrganization from "./en/organization.json";
 
 /** Values allowed to equal English: brand and product names. */
@@ -10,6 +12,7 @@ const ALLOWLIST = new Set(["YOVLO"]);
 
 const NAMESPACES = {
   auth: { en: enAuth, ar: arAuth },
+  email: { en: enEmail, ar: arEmail },
   organization: { en: enOrganization, ar: arOrganization },
 };
 
