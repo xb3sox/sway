@@ -2,6 +2,8 @@
 
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { Message as RuntimeMessage, sendMessage } from "~/lib/messaging";
+
 import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import {
@@ -12,9 +14,11 @@ import {
 } from "./providers";
 import {
   clearKeys,
+  getGuarded,
   getKeys,
   getUrls,
   isTrusted,
+  setGuarded,
   setKeys,
   setUrls,
 } from "./secrets";
@@ -116,6 +120,14 @@ export const modeOf = (actions: Actions): Mode | "custom" =>
       (k) => MODES[m][k] === actions[k],
     ),
   ) ?? "custom";
+
+/** Settings only extension pages may set (see setSettings). */
+export type Guarded = Partial<
+  Pick<
+    Settings,
+    "actions" | "aiOrder" | "aiProvider" | "ollamaUrl" | "providers"
+  >
+>;
 
 export interface Settings {
   /** "auto" tries `aiOrder` (set-up providers only); or one pinned provider. */
@@ -519,7 +531,16 @@ export const KEYS = {
    * switch on every settings read. Cleared once Tinder reads fine again.
    */
   tinderChanged: "tinderChanged",
+  /** Tester survey: first panel use, and when it was answered or dismissed. */
+  survey: "survey",
 } as const;
+
+/** Tester survey clock: shown once, about 7 days after the first panel use. */
+export interface SurveyState {
+  firstUsedAt?: number;
+  /** Answered or dismissed: never shown again. */
+  doneAt?: number;
+}
 
 export interface Outbox {
   /** Unique per Send: two Sends at the same millisecond stay apart. */
@@ -568,30 +589,33 @@ export const storage = {
     const stored = await getMerged(KEYS.settings, DEFAULT_SETTINGS);
     // 0.4 kept one OpenAI-compatible key: give it its own provider slot.
     const moved = migrateLegacyKey(stored, stored.providers);
-    if (!moved) return withKeys(normalizeSettings(stored));
-    const settings: Settings = { ...stored, ...moved };
-    await set(
-      KEYS.settings,
-      Object.fromEntries(
-        Object.entries(settings).filter(([k]) => !LEGACY_KEYS.has(k)),
-      ),
-    );
+    if (moved) {
+      await set(
+        KEYS.settings,
+        Object.fromEntries(
+          Object.entries({ ...stored, ...moved }).filter(
+            ([k]) => !LEGACY_KEYS.has(k),
+          ),
+        ),
+      );
+    }
+    // After the migration, so an upgrade adopts the migrated settings.
+    const settings = await withGuarded({ ...stored, ...moved });
     return withKeys(normalizeSettings(settings));
   },
   /** Provider keys go to the secret store; chrome.storage keeps only `keySet`. */
   setSettings: async (patch: Partial<Settings>) => {
-    // The Tinder tab can't pick where keys go, which AI runs, or what runs on
-    // its own: those come from extension pages only.
-    if (!isTrusted())
-      return merge(
-        KEYS.settings,
-        Object.fromEntries(
-          Object.entries(patch).filter(([k]) => !PANEL_ONLY.has(k)),
-        ),
-        DEFAULT_SETTINGS,
-      );
+    // The Tinder tab never writes settings itself: the background does, minus
+    // where keys go, which AI runs and what runs on its own.
+    if (!isTrusted()) {
+      await sendMessage(RuntimeMessage.SETTINGS, contentPatch(patch));
+      return;
+    }
     const { providers } = patch;
-    if (!providers) return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
+    if (!providers) {
+      await saveGuarded(patch);
+      return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
+    }
     // A blank key keeps the saved one unless the user cleared it (keySet:
     // false). Removed providers lose theirs.
     const saved = await getKeys();
@@ -603,6 +627,8 @@ export const storage = {
     );
     await setKeys(keys);
     await setUrls(urlsOf(providers));
+    // After the keys: a heal running in between sees this save's keySet.
+    await saveGuarded(patch);
     return merge(
       KEYS.settings,
       { ...patch, providers: withoutKeys(providers, keys) },
@@ -725,6 +751,8 @@ export const storage = {
   /** Wipes everything SWAY stored; the panel returns to first run. */
   clearAll: async () => {
     await clearKeys();
+    // Defaults, not gone: a missing copy means "adopt chrome.storage's".
+    await setGuarded(guardedOf(DEFAULT_SETTINGS));
     await browserStorage.removeItems(
       [...Object.values(KEYS), CONSENT_KEY].map((key) => local(key)),
     );
@@ -845,6 +873,8 @@ export const storage = {
   setTrackedAt: (at: number) => set(KEYS.trackedAt, at),
   getOptedInAt: () => get<number>(KEYS.optedInAt, 0),
   setOptedInAt: (at: number) => set(KEYS.optedInAt, at),
+  getSurvey: () => getMerged<SurveyState>(KEYS.survey, {}),
+  setSurvey: (state: SurveyState) => set(KEYS.survey, state),
   getKillSwitches: () => getMerged(KEYS.killSwitches, DEFAULT_KILL_SWITCHES),
   /** Writes only on a change, so a check every minute costs no storage event. */
   setKillSwitches: async (flags: KillSwitches) => {
@@ -980,6 +1010,80 @@ const PANEL_ONLY = new Set([
   "aiProvider",
   "ollamaUrl",
 ]);
+
+/** A Tinder-tab settings change without the panel-only fields. */
+export const contentPatch = (patch: Partial<Settings>): Partial<Settings> =>
+  Object.fromEntries(Object.entries(patch).filter(([k]) => !PANEL_ONLY.has(k)));
+
+/** The panel-only settings a patch sets; providers keep only their model. */
+export const guardedOf = (settings: Partial<Settings>): Guarded => ({
+  ...(settings.actions && { actions: settings.actions }),
+  ...(settings.aiOrder && { aiOrder: settings.aiOrder }),
+  ...(settings.aiProvider && { aiProvider: settings.aiProvider }),
+  ...(settings.ollamaUrl !== undefined && { ollamaUrl: settings.ollamaUrl }),
+  ...(settings.providers && {
+    providers: Object.fromEntries(
+      Object.entries(settings.providers).map(([id, c]) => [
+        id,
+        c && { key: "", model: c.model },
+      ]),
+    ),
+  }),
+});
+
+/** Records a trusted patch's panel-only settings in the extension's store. */
+const saveGuarded = async (patch: Partial<Settings>) => {
+  const guarded = guardedOf(patch);
+  if (!Object.keys(guarded).length) return;
+  // Serial: overlapping saves (aiProvider + aiOrder) must not both read the
+  // old copy and drop each other's change.
+  await serial(async () => {
+    const saved =
+      (await getGuarded()) ??
+      guardedOf(await getMerged(KEYS.settings, DEFAULT_SETTINGS));
+    await setGuarded({ ...saved, ...guarded });
+  });
+};
+
+/**
+ * Trusted contexts take the panel-only settings from the extension's own
+ * store, not chrome.storage (which the Tinder tab can write), and put a
+ * tampered chrome.storage copy back so the tab's automation obeys them too.
+ * Before that store exists (upgrade), chrome.storage's copy is adopted once.
+ */
+const withGuarded = async (stored: Settings): Promise<Settings> => {
+  if (!isTrusted()) return stored;
+  const saved = await getGuarded();
+  if (!saved) {
+    await setGuarded(guardedOf(stored));
+    return stored;
+  }
+  if (same(guardedOf(stored), guardedOf({ ...stored, ...saved })))
+    return stored;
+  // Only the guarded parts come back; keySet and baseUrl stay as stored (a
+  // provider the tab removed gets them from the secret store).
+  const [keys, urls] = await Promise.all([getKeys(), getUrls()]);
+  const providers = saved.providers && {
+    providers: Object.fromEntries(
+      Object.entries(saved.providers).map(([id, c]) => {
+        const was = stored.providers[id as PresetId];
+        const baseUrl = was?.baseUrl ?? urls?.[id];
+        return [
+          id,
+          c && {
+            ...c,
+            key: "",
+            keySet: was?.keySet ?? Boolean(keys[id]),
+            ...(baseUrl && { baseUrl }),
+          },
+        ];
+      }),
+    ),
+  };
+  const healed = { ...saved, ...providers };
+  await merge(KEYS.settings, healed, DEFAULT_SETTINGS);
+  return { ...stored, ...healed };
+};
 
 const urlsOf = (providers: Providers): Record<string, string> =>
   Object.fromEntries(

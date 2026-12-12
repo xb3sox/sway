@@ -146,8 +146,8 @@
   },
   "blog": {
     "label": "Blog",
-    "title": "News and updates about the platform",
-    "description": "Stay up to date with the latest news, insights, and updates from our platform. Discover new features, best practices, and industry trends.",
+    "title": "Guides to dating with YOVLO",
+    "description": "Plain guides to YOVLO: how it keeps your chats on your device, how Copilot and Autopilot work, and how to pick the AI that writes your drafts.",
     "timeToRead": "{{time}} min read",
     "tag": {
       "learning": "learning",

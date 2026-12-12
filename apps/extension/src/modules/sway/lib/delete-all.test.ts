@@ -12,6 +12,8 @@ const { remove } = vi.hoisted(() => ({
 vi.mock("~/lib/api", () => ({ api: { sway: { sync: { $delete: remove } } } }));
 vi.mock("./account", () => ({ useAccount: () => ({}) }));
 vi.mock("./hooks", () => ({}));
+// The panel runs Delete all: an extension page, not the Tinder tab.
+vi.mock("./secrets", () => import("./secrets.fake"));
 // Wipe goes through the background's queue: run it in place.
 vi.mock("./outbox", async (original) => {
   const actual = await original<typeof import("./outbox")>();

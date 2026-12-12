@@ -30,6 +30,9 @@ const ART = [
   ["shot-2", 1280, 800, "screenshot-2-1280x800.png"],
   ["shot-3", 1280, 800, "screenshot-3-1280x800.png"],
   ["shot-4", 1280, 800, "screenshot-4-1280x800.png"],
+  ["shot-ar-1", 1280, 800, "screenshot-ar-1-1280x800.png"],
+  ["shot-ar-2", 1280, 800, "screenshot-ar-2-1280x800.png"],
+  ["shot-ar-3", 1280, 800, "screenshot-ar-3-1280x800.png"],
   ["og", 1200, 630, "../../web/src/app/opengraph-image.png"],
 ];
 

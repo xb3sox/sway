@@ -29,7 +29,11 @@ export const webhookHandler = async (
   const body = await req.text();
   const authorization = req.headers.get("Authorization");
 
-  if (authorization !== env.REVENUECAT_WEBHOOK_SECRET) {
+  if (
+    !env.REVENUECAT_API_KEY ||
+    !env.REVENUECAT_WEBHOOK_SECRET ||
+    authorization !== env.REVENUECAT_WEBHOOK_SECRET
+  ) {
     throw new HttpException(HttpStatusCode.UNAUTHORIZED, {
       code: "billing:error.webhook.unauthorized",
     });
