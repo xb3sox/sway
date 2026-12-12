@@ -24,4 +24,4 @@ Sources: `apps/extension/STORE.md`, `apps/extension/PRD.md`, `apps/extension/sto
 | Pitch deck                 | `marketing/deck/OUTLINE.md`                  | Outline with the facts we have |
 | Landing page copy          | `marketing/copy/landing.md`                  | Not started                    |
 | Email sequence             | `marketing/copy/emails.md`                   | Not started                    |
-| Social posts (drafts only) | `marketing/copy/social.md`                   | Not started                    |
+| Social posts (drafts only) | `marketing/copy/social.md`                   | Drafts, en and ar              |
