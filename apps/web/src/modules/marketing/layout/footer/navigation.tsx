@@ -36,6 +36,10 @@ const links = [
         href: pathsConfig.marketing.legal("terms-and-conditions"),
       },
       {
+        title: "legal.refund",
+        href: pathsConfig.marketing.legal("refund-policy"),
+      },
+      {
         title: "legal.cookies",
         component: ConsentDialogLink,
       },

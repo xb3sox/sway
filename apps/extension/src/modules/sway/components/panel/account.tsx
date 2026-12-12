@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
+import { PREMIUM_TRIAL_DAYS } from "@workspace/billing";
 import { cn } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -127,7 +128,10 @@ const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
   return (
     <>
       <span className="text-muted-foreground text-xs">
-        {t("account.plusPerks")}
+        {t("account.plusPerks", {
+          monthDays: PREMIUM_TRIAL_DAYS.month,
+          yearDays: PREMIUM_TRIAL_DAYS.year,
+        })}
       </span>
       <a
         href={`${appConfig.url}/pricing`}

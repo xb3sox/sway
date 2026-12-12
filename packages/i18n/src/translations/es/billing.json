@@ -3,7 +3,24 @@
     "label": "Precios",
     "title": "Precios simples y claros",
     "description": "Empieza gratis. Mejora tu plan cuando YOVLO te sea útil, sin cargos sorpresa.",
-    "disclaimer": "Empieza con el plan Gratis y mejóralo cuando quieras. Los límites de uso se muestran en la app antes de cualquier cargo."
+    "disclaimer": "Empieza con el plan Gratis y mejóralo cuando quieras. Los límites de uso se muestran en la app antes de cualquier cargo.",
+    "note": "Cancela cuando quieras. No se te cobra hasta que termine la prueba gratis.",
+    "refundLink": "Política de reembolso",
+    "faq": {
+      "title": "Preguntas sobre pagos",
+      "trial": {
+        "question": "¿Cómo funciona la prueba gratis?",
+        "answer": "YOVLO Plus empieza con una prueba gratis: {{monthDays}} días en el plan mensual, {{yearDays}} días en el plan anual. No se te cobra hasta que termine la prueba, y puedes cancelar antes sin coste."
+      },
+      "cancel": {
+        "question": "¿Cómo cancelo?",
+        "answer": "Cuando quieras, desde Facturación en tu panel o Gestionar suscripción en el panel de la extensión. YOVLO Plus sigue activo hasta el final del periodo que pagaste y luego vuelves a Gratis. Tus datos siguen en tu dispositivo en cualquier caso."
+      },
+      "refund": {
+        "question": "¿Puedo pedir un reembolso?",
+        "answer": "Sí, en los casos que indica nuestra política de reembolso: por ejemplo, un cargo que no esperabas o un primer pago que consultes en un plazo de 14 días. Las compras hechas en App Store o Google Play las reembolsa la tienda."
+      }
+    }
   },
   "settings": {
     "subscriptions": {
@@ -46,12 +63,12 @@
       "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Tus datos se guardan en tu dispositivo; los borradores van solo a la IA que elijas."
     },
     "premium": {
-      "name": "Premium",
+      "name": "YOVLO Plus",
       "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO.",
       "badge": "Más popular"
     },
     "enterprise": {
-      "name": "Premium",
+      "name": "YOVLO Plus",
       "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO."
     }
   },
