@@ -95,3 +95,16 @@ describe("DESIGN.md tokens", () => {
     },
   );
 });
+
+describe("extension default theme", () => {
+  const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+
+  it("is the orange theme DESIGN.md checks", () => {
+    expect(read("apps/extension/env.config.ts")).toMatch(
+      /VITE_THEME_COLOR: z\.enum\(ThemeColor\)\.optional\(\)\.default\(ThemeColor\.ORANGE\)/,
+    );
+    expect(read("apps/extension/.env.example")).toMatch(
+      /^VITE_THEME_COLOR="orange"$/m,
+    );
+  });
+});
