@@ -25,3 +25,4 @@ Sources: `apps/extension/STORE.md`, `apps/extension/PRD.md`, `apps/extension/sto
 | Landing page copy          | `marketing/copy/landing.md`                  | Not started                    |
 | Email sequence             | `marketing/copy/emails.md`                   | Not started                    |
 | Social posts (drafts only) | `marketing/copy/social.md`                   | Not started                    |
+| Press kit                  | `marketing/PRESS.md`                         | Done                           |
