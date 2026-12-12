@@ -8,6 +8,7 @@ import {
   getContentItemBySlug,
   getContentItems,
 } from "@workspace/cms";
+import { getPathname } from "@workspace/i18n";
 import { badgeVariants } from "@workspace/ui-web/badge";
 
 import { appConfig } from "~/config/app";
@@ -43,7 +44,7 @@ export default async function Page({
 
   const { t } = await getTranslation({ ns: "marketing", locale });
   const pageUrl = new URL(
-    pathsConfig.marketing.blog.post(item.slug),
+    getPostPath(item.slug, locale),
     appConfig.url,
   ).toString();
   const publisher = {
@@ -159,7 +160,7 @@ export async function generateMetadata({
     title: item.title,
     description: item.description,
     type: "article",
-    canonical: pathsConfig.marketing.blog.post(item.slug),
+    canonical: getPostPath(item.slug, locale),
     images: [
       {
         url: item.thumbnail,
@@ -170,3 +171,11 @@ export async function generateMetadata({
     ],
   })({ params });
 }
+
+/** The post's path in its own locale ("/es/blog/x"), as the sitemap lists it. */
+const getPostPath = (slug: string, locale: string) =>
+  getPathname({
+    path: pathsConfig.marketing.blog.post(slug),
+    locale,
+    defaultLocale: appConfig.locale,
+  });
