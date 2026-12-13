@@ -23,3 +23,15 @@ export const hasTechnicalAndInteractionConsent = async () => {
     false
   );
 };
+
+/**
+ * Calls `listener` whenever consent may have changed: the usage-stats switch,
+ * or (Firefox) the data-collection permission.
+ */
+export const onConsentChange = (listener: () => void) => {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && TELEMETRY_CONSENT_KEY in changes) listener();
+  });
+  chrome.permissions.onAdded.addListener(listener);
+  chrome.permissions.onRemoved.addListener(listener);
+};
