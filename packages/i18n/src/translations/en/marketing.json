@@ -255,11 +255,6 @@
     "operational": "All systems operational",
     "degraded": "Systems degraded"
   },
-  "featureFlags": {
-    "demo": {
-      "banner": "Feature flag \"{{flag}}\" is enabled"
-    }
-  },
   "welcome": {
     "label": "Welcome",
     "title": "YOVLO is installed",

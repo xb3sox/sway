@@ -255,11 +255,6 @@
     "operational": "جميع الأنظمة تعمل بشكل طبيعي",
     "degraded": "تدهور أداء الأنظمة"
   },
-  "featureFlags": {
-    "demo": {
-      "banner": "خاصية \"{{flag}}\" مفعّلة"
-    }
-  },
   "welcome": {
     "label": "أهلاً بك",
     "title": "تم تثبيت YOVLO",
