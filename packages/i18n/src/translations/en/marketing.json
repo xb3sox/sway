@@ -251,17 +251,6 @@
       "description": "Something went wrong. Please try again in a few minutes."
     }
   },
-  "newsletter": {
-    "label": "Newsletter",
-    "title": "Never miss an update",
-    "subtitle": "Product updates, launch tips, and practical advice - straight to your inbox",
-    "submit": "Subscribe",
-    "success": {
-      "title": "You're subscribed!",
-      "description": "Thanks for joining. We'll keep you posted.",
-      "cta": "You're in!"
-    }
-  },
   "status": {
     "operational": "All systems operational",
     "degraded": "Systems degraded"

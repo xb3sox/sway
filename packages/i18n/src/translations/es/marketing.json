@@ -251,17 +251,6 @@
       "description": "Algo salió mal. Inténtalo de nuevo en unos minutos."
     }
   },
-  "newsletter": {
-    "label": "Newsletter",
-    "title": "Mantente al día",
-    "subtitle": "Actualizaciones del producto, consejos de lanzamiento y consejos prácticos — directo a tu bandeja de entrada",
-    "submit": "Suscribirse",
-    "success": {
-      "title": "¡Estás suscrito!",
-      "description": "Gracias por unirte. Te mantendremos informado.",
-      "cta": "¡Listo!"
-    }
-  },
   "status": {
     "operational": "Todos los sistemas en funcionamiento",
     "degraded": "Sistemas degradados"

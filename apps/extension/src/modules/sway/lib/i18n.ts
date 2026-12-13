@@ -7,11 +7,6 @@ export const NAMESPACE = "extension";
 
 export type TranslationKey = ParseKeys<typeof NAMESPACE>;
 
-export type Translate = (
-  key: TranslationKey,
-  vars?: Record<string, string | number>,
-) => string;
-
 /** Locales SWAY drafts and reads in. */
 export type Locale = "en" | "ar" | "es";
 
