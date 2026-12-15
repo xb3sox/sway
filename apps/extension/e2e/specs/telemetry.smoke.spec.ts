@@ -61,6 +61,7 @@ test.describe("usage stats off (no opt-in yet)", () => {
       settings: { locale: "en" },
     });
     await page.reload();
+    await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByRole("button", { name: "I understand, accept" }).click();
     for (let step = 2; step < 5; step += 1)
