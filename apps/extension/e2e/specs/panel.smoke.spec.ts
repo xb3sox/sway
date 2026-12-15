@@ -140,8 +140,9 @@ for (const [locale, l] of Object.entries(LOCALES))
         page.getByRole("radiogroup", { name: l.mode }),
       ).toBeVisible();
       await expectHealthy(page, errors, "today");
-      // A primary button while hovered (its hover color must pass too).
-      await page.getByRole("button", { name: l.openTinder }).hover();
+      // A primary button while hovered (its hover color must pass too): the
+      // status card's. At peak hours the Boost tip adds a second one below.
+      await page.getByRole("button", { name: l.openTinder }).first().hover();
       await expectNoA11yViolations(page, "today (hover)");
 
       const tab = (name: string) =>
