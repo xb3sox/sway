@@ -84,14 +84,16 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
     .click();
   await turnOn.click();
 
-  const { settings } = await page.evaluate(() =>
-    chrome.storage.local.get("settings"),
-  );
-  expect(settings).toMatchObject({
-    riskAccepted: true,
-    actions: { swipe: "auto" },
-  });
   await expect(page.getByRole("checkbox")).toHaveCount(0);
+  // The save is async (settings go through the trusted store): wait for it.
+  await expect
+    .poll(async () => {
+      const { settings } = await page.evaluate(() =>
+        chrome.storage.local.get("settings"),
+      );
+      return settings as Record<string, unknown>;
+    })
+    .toMatchObject({ riskAccepted: true, actions: { swipe: "auto" } });
   expect(errors).toEqual([]);
 
   await page.close();
