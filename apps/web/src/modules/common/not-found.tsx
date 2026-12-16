@@ -14,10 +14,10 @@ export async function NotFound({ locale }: { locale?: string } = {}) {
 
       <div className="flex flex-col items-center justify-center gap-4">
         <h1 className="text-center text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-          {t("error.notFound")}
+          {t("notFoundPage.title")}
         </h1>
         <p className="text-muted-foreground max-w-md text-center text-balance">
-          {t("error.resourceDoesNotExist")}
+          {t("notFoundPage.description")}
         </p>
       </div>
 
@@ -26,13 +26,13 @@ export async function NotFound({ locale }: { locale?: string } = {}) {
           href={pathsConfig.index}
           className={buttonVariants({ variant: "default" })}
         >
-          {t("goBackHome")}
+          {t("notFoundPage.home")}
         </TurboLink>
         <TurboLink
           href={pathsConfig.marketing.safety}
           className={buttonVariants({ variant: "ghost" })}
         >
-          {t("error.safetyLink")}
+          {t("notFoundPage.safetyLink")}
         </TurboLink>
       </div>
     </main>

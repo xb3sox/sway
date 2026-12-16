@@ -45,7 +45,6 @@ export default async function AuthLayout({
             width={760}
             height={1520}
             sizes="320px"
-            priority
             className="relative h-auto w-full rounded-xl border"
           />
         </div>

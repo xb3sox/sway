@@ -23,6 +23,29 @@ describe("waitlist page", () => {
     expect(marketing).not.toMatch(templateWords);
   });
 
+  it.each([
+    ["es", "Recopila emails antes del lanzamiento oficial", "Juan Pérez"],
+    ["ar", "اجمع عناوين البريد قبل الإطلاق الرسمي", "محمد أحمد"],
+  ])(
+    "%s waitlist description and contact name are not template values",
+    (locale, description, name) => {
+      const marketing = JSON.parse(
+        readFileSync(
+          resolve(
+            root,
+            `packages/i18n/src/translations/${locale}/marketing.json`,
+          ),
+          "utf8",
+        ),
+      ) as {
+        waitlist: { description: string };
+        contact: { form: { name: { placeholder: string } } };
+      };
+      expect(marketing.waitlist.description).not.toBe(description);
+      expect(marketing.contact.form.name.placeholder).not.toBe(name);
+    },
+  );
+
   it("auth layout no longer uses the stock background photo", () => {
     const layout = readFileSync(
       new URL("../auth/layout.tsx", import.meta.url),
