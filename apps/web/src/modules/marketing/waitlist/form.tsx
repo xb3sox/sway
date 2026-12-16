@@ -71,7 +71,7 @@ export function WaitlistForm() {
               spellCheck={false}
               required
               aria-invalid={fieldState.invalid}
-              placeholder="elon@tesla.com"
+              placeholder="you@example.com"
               disabled={
                 form.formState.isSubmitting || form.formState.isSubmitSuccessful
               }

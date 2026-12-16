@@ -2,11 +2,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const seedEmail = process.env.SEED_EMAIL ?? "me@turbostarter.dev";
+const seedEmail = process.env.SEED_EMAIL ?? "me@example.com";
 const [localPart, domain] = seedEmail.split("@");
 const email =
-  process.env.E2E_USER_EMAIL ??
-  `${localPart}+user@${domain ?? "turbostarter.dev"}`;
+  process.env.E2E_USER_EMAIL ?? `${localPart}+user@${domain ?? "example.com"}`;
 
 export const e2eUser = {
   email,
