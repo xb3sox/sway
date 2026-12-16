@@ -49,3 +49,7 @@ export const aiOptions = ["browser", "ollama", "lmstudio", "key"] as const;
 export const staysItems = ["chats", "style", "keys", "places"] as const;
 export const leavesItems = ["draft", "sync", "stats"] as const;
 export const guards = ["copilot", "cancel", "pause"] as const;
+
+/** The animated feature demos: the same sample chat the captures show. */
+export const demoMatch = "Lina";
+export const demoDrafts = ["draft1", "draft2", "draft3"] as const;

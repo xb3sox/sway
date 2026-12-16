@@ -98,6 +98,19 @@
       "title": "English, Spanish and Arabic",
       "body": "Drafts follow the language of each chat. The panel reads right to left in Arabic, in light or dark.",
       "alt": "The YOVLO panel in Arabic, right to left, in dark mode"
+    },
+    "demo": {
+      "them": "Coffee, always. What about you?",
+      "draft1": "Coffee too. Do you have a favorite spot in town?",
+      "draft2": "Same! Flat white or something fancier?",
+      "draft3": "Coffee people get along. Best café you know?",
+      "suggested": "Suggested reply",
+      "send": "Send",
+      "sent": "Sent",
+      "cancel": "Cancel",
+      "auto": "Auto tries what you set up, in your order",
+      "play": "Play the demo",
+      "pause": "Pause the demo"
     }
   },
   "dataFlow": {

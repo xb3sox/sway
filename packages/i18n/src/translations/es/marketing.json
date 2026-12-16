@@ -98,6 +98,19 @@
       "title": "Inglés, español y árabe",
       "body": "Los borradores siguen el idioma de cada chat. En árabe el panel se lee de derecha a izquierda, en claro u oscuro.",
       "alt": "El panel de YOVLO en árabe, de derecha a izquierda, en modo oscuro"
+    },
+    "demo": {
+      "them": "Café, siempre. ¿Y tú?",
+      "draft1": "Yo también. ¿Tienes un sitio favorito en la ciudad?",
+      "draft2": "¡Igual! ¿Flat white o algo más elaborado?",
+      "draft3": "Los del café nos entendemos. ¿Tu mejor cafetería?",
+      "suggested": "Respuesta sugerida",
+      "send": "Enviar",
+      "sent": "Enviado",
+      "cancel": "Cancelar",
+      "auto": "Auto prueba lo que configuraste, en tu orden",
+      "play": "Reproducir la demo",
+      "pause": "Pausar la demo"
     }
   },
   "dataFlow": {
