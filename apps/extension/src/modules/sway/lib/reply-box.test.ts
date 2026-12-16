@@ -42,6 +42,42 @@ describe("onNewDraft", () => {
     ).toEqual({ text: "Tea, actually.", base: "Tea, actually." });
   });
 
+  it("clears an edited reply once it was sent and its draft is gone", () => {
+    expect(
+      onNewDraft({
+        text: "Coffee too, my treat ",
+        base: "Coffee too.",
+        next: undefined,
+        asked: false,
+        sent: "Coffee too, my treat",
+      }),
+    ).toEqual({ text: "", base: undefined });
+  });
+
+  it("shows the next draft after a sent edit, not the sent words", () => {
+    expect(
+      onNewDraft({
+        text: "Coffee too, my treat",
+        base: "Coffee too.",
+        next: "Saturday works!",
+        asked: false,
+        sent: "Coffee too, my treat",
+      }),
+    ).toEqual({ text: "Saturday works!", base: "Saturday works!" });
+  });
+
+  it("keeps an unsent edit when the draft is removed", () => {
+    expect(
+      onNewDraft({
+        text: "Coffee too, my treat",
+        base: "Coffee too.",
+        next: undefined,
+        asked: false,
+        sent: "an older message",
+      }),
+    ).toEqual({ text: "Coffee too, my treat", base: "Coffee too." });
+  });
+
   it("clears the box when the draft is removed and nothing was typed", () => {
     expect(
       onNewDraft({ text: " ", base: undefined, next: undefined, asked: false }),

@@ -21,6 +21,13 @@ const arg = (name) =>
 const out = arg("out") ? path.resolve(arg("out")) : path.join(__dirname, "ui");
 const width = Number(arg("width") ?? 380);
 const height = Number(arg("height") ?? 760);
+// The sample date: next Saturday at 19:00 local, stored the way the panel stores it.
+const nextSaturday = (() => {
+  const d = new Date();
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  d.setHours(19, 0, 0, 0);
+  return d.toISOString();
+})();
 const isMatrix = process.argv.includes("--matrix");
 // `--axe` also runs the WCAG 2.2 AA axe scan on every shot and prints what fails.
 const isAxe = process.argv.includes("--axe");
@@ -77,7 +84,7 @@ const DATA = {
         date: {
           stage: "confirmed",
           at: now - 25 * h,
-          when: "Sat 7 pm",
+          when: nextSaturday,
           place: "Little Owl Café",
         },
       },
@@ -113,7 +120,7 @@ const DATA = {
       date: {
         stage: "confirmed",
         at: now - 25 * h,
-        when: "السبت ٧ م",
+        when: nextSaturday,
         place: "مقهى",
       },
     }),
@@ -218,12 +225,20 @@ const matrix = async () => {
       ]);
     }
   console.log("ok", fs.readdirSync(out).length, "files");
-  if (isAxe)
-    console.log(failures.length ? failures.join("\n") : "axe: 0 violations");
+};
+
+/** With `--axe`: print what failed and exit non-zero, in every mode. */
+const report = () => {
+  if (!isAxe) return;
+  console.log(failures.length ? failures.join("\n") : "axe: 0 violations");
+  if (failures.length) process.exitCode = 1;
 };
 
 void (async () => {
-  if (isMatrix) return matrix();
+  if (isMatrix) {
+    await matrix();
+    return report();
+  }
   await shoot("light", "en", [
     ["today-en", async () => {}],
     ["chats-en", (p) => p.locator("nav button").nth(2).click()],
@@ -235,4 +250,5 @@ void (async () => {
     ["chat-ar", (p) => p.getByText("لينا").first().click()],
   ]);
   console.log("ok", fs.readdirSync(out));
+  report();
 })();

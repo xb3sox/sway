@@ -28,20 +28,20 @@ disagree, the code wins and this file gets fixed.
 
 ## Tokens
 
-| Token            | Light       | Dark        | Use                                                                       |
-| ---------------- | ----------- | ----------- | ------------------------------------------------------------------------- |
-| Primary          | `#BC3209`   | `#FF7043`   | One main action per card, active tab, links                               |
-| On primary       | `#FFF8F2`   | `#101012`   | Text on primary                                                           |
-| Primary tint     | primary 10% | primary 10% | Avatar and pill fill. 15% and above fail AA for primary text on porcelain |
-| Ring             | `#FA5425`   | `#FA5425`   | Focus ring; the brand persimmon                                           |
-| Background       | `#FAF8F5`   | `#101012`   | Page: porcelain / obsidian                                                |
-| Card             | `#FFFFFF`   | `#19191D`   | Cards                                                                     |
-| Foreground       | `#251B19`   | `#F8F5F0`   | Titles and body text: espresso / warm white                               |
-| Muted            | `#F3EEE8`   | `#232328`   | Secondary buttons, segmented track                                        |
-| Muted foreground | `#6B5F5A`   | `#A9A29C`   | Meta lines: time, place, hints                                            |
-| Border           | `#E9E2DA`   | `#FFFFFF1A` | Card outline, dividers                                                    |
-| Success          | `#236B46`   | `#80ED99`   | Confirmed state text and icon, on success 15% fill                        |
-| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                  |
+| Token            | Light       | Dark        | Use                                                                                                                                |
+| ---------------- | ----------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Primary          | `#BC3209`   | `#FF7043`   | One main action per card, active tab, links                                                                                        |
+| On primary       | `#FFF8F2`   | `#101012`   | Text on primary                                                                                                                    |
+| Primary tint     | primary 10% | primary 10% | Selected card and active tab fill. Never stack two tints under primary text: avatars and pills use the opaque `peach` fill instead |
+| Ring             | `#FA5425`   | `#FA5425`   | Focus ring; the brand persimmon                                                                                                    |
+| Background       | `#FAF8F5`   | `#101012`   | Page: porcelain / obsidian                                                                                                         |
+| Card             | `#FFFFFF`   | `#19191D`   | Cards                                                                                                                              |
+| Foreground       | `#251B19`   | `#F8F5F0`   | Titles and body text: espresso / warm white                                                                                        |
+| Muted            | `#F3EEE8`   | `#232328`   | Secondary buttons, segmented track                                                                                                 |
+| Muted foreground | `#6B5F5A`   | `#A9A29C`   | Meta lines: time, place, hints                                                                                                     |
+| Border           | `#E9E2DA`   | `#FFFFFF1A` | Card outline, dividers                                                                                                             |
+| Success          | `#236B46`   | `#80ED99`   | Confirmed state text and icon, on success 15% fill                                                                                 |
+| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                                                                           |
 
 - **Type:** Plus Jakarta Sans (variable), fallback system sans; IBM Plex Sans Arabic for
   Arabic, with no letter spacing. Card title 14 px / 600. Meta line 12 px / 400 in muted

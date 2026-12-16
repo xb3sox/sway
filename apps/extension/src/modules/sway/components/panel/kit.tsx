@@ -98,7 +98,7 @@ export const Avatar = ({
         "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
           ? "bg-destructive/15 text-destructive"
-          : "bg-primary/10 text-primary",
+          : "bg-peach text-primary",
         className,
       )}
     >
@@ -292,8 +292,8 @@ export const Pill = ({
       "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3",
       {
         muted: "bg-muted text-muted-foreground",
-        // A light tint: still 4.5:1 when the pill sits on a tinted card.
-        primary: "bg-primary/10 text-primary",
+        // Opaque, so it keeps 4.5:1 on a tinted card (tints would stack).
+        primary: "bg-peach text-primary",
         success: "bg-success/15 text-success",
         danger: "bg-destructive/15 text-destructive",
       }[tone],

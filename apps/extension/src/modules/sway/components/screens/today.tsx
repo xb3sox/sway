@@ -35,7 +35,12 @@ import {
   useTinderLoggedOut,
   useTinderOpen,
 } from "~/modules/sway/lib/hooks";
-import { chatsOf, datesOf, matchesOf } from "~/modules/sway/lib/journey";
+import {
+  chatsOf,
+  datesOf,
+  matchesOf,
+  whenOf,
+} from "~/modules/sway/lib/journey";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { hasAuto, modeOf } from "~/modules/sway/lib/storage";
 import { setPaused } from "~/modules/sway/lib/telemetry";
@@ -45,7 +50,7 @@ import type { ActivityKind } from "~/modules/sway/lib/storage";
 
 /** Today: what SWAY is doing, what needs you, what just happened. */
 export const Today = () => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const nav = useNav();
   const profile = useProfile();
   const aiOk = useAiOk();
@@ -56,6 +61,15 @@ export const Today = () => {
   // One recommendation leads; the rest wait below it.
   const [next, ...later] = moves;
   const upcoming = datesOf(conversations).upcoming[0];
+  // Stored as an instant: shown in the user's own time, like the Dates screen.
+  const upcomingAt = whenOf(upcoming?.date?.when);
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
   const hour = new Date().getHours();
   const greeting =
     hour < 12
@@ -155,7 +169,12 @@ export const Today = () => {
             name={upcoming.name}
             photo={upcoming.photo}
             title={t("dates.with", { name: upcoming.name })}
-            subtitle={[upcoming.date?.when, upcoming.date?.place]
+            subtitle={[
+              upcomingAt === null
+                ? t("dates.noDay")
+                : dateFormat.format(upcomingAt),
+              upcoming.date?.place,
+            ]
               .filter(Boolean)
               .join(" · ")}
             onClick={() => nav.go("dates")}

@@ -59,8 +59,7 @@ export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
                 height={panelCapture.height}
                 sizes="(max-width: 640px) 420px, 360px"
                 className="absolute inset-x-0 top-0 h-auto w-full"
-                loading={index === 0 ? "eager" : "lazy"}
-                fetchPriority={index === 0 ? "high" : "auto"}
+                loading="lazy"
               />
             </Layer>
           ))}
