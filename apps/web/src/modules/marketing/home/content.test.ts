@@ -97,6 +97,13 @@ const homeKeys = [
 
 const publicFile = (src: string) => resolve(root, "apps/web/public", `.${src}`);
 
+const flatten = (tree: unknown): string[] =>
+  typeof tree === "string"
+    ? [tree]
+    : tree && typeof tree === "object"
+      ? Object.values(tree).flatMap(flatten)
+      : [];
+
 describe("home page content", () => {
   it.each(locales)("has every home string in %s, branded YOVLO", (locale) => {
     const tree = marketing(locale);
@@ -152,11 +159,23 @@ describe("home page content", () => {
     expect(draft).toMatch(/recent chat/);
     expect(draft).toMatch(/notes/);
     expect(draft).toMatch(/writing style/);
+    expect(draft).toMatch(/goal, interests/);
+    expect(draft).toMatch(/main photo/);
     expect(lookup(en, "dataFlow.leaves.items.sync")).toMatch(
       /log of actions with their time/,
     );
     // Sync uploads activity entries, so the log is never listed as device-only.
     expect(staysItems).not.toContain("log");
+  });
+
+  it("never says chats stay in the browser without saying what a draft sends", () => {
+    const absolute =
+      /stay in your browser|se quedan en tu navegador|تبقى في متصفحك/;
+    expect(
+      locales.flatMap((locale) =>
+        flatten(marketing(locale)).filter((text) => absolute.test(text)),
+      ),
+    ).toEqual([]);
   });
 
   it("shows the Arabic panel on the Arabic page", () => {

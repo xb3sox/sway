@@ -76,7 +76,7 @@ export const Hero = async () => {
         <div className="bg-card overflow-hidden rounded-2xl border">
           <div
             aria-hidden="true"
-            className="flex items-center gap-3 border-b px-4 py-2.5"
+            className="hidden items-center gap-3 border-b px-4 py-2.5 sm:flex"
           >
             <span className="flex gap-1.5">
               <span className="bg-muted size-2.5 rounded-full" />
