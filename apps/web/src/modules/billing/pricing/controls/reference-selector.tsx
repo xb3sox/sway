@@ -24,7 +24,10 @@ export const ReferenceSelector = () => {
   const session = authClient.useSession();
   const { data: organizations } = authClient.useListOrganizations();
 
-  const organizationsItems = organizations?.map((organization) => ({
+  // A personal product: the account choice only matters inside an organization.
+  if (!organizations || organizations.length === 0) return null;
+
+  const organizationsItems = organizations.map((organization) => ({
     label: (
       <div className="flex min-w-0 items-center gap-2">
         <Avatar size="sm">
@@ -42,21 +45,7 @@ export const ReferenceSelector = () => {
       </div>
     ),
     value: organization.id,
-  })) ?? [
-    {
-      label: (
-        <div className="flex min-w-0 items-center gap-2">
-          <Avatar size="sm">
-            <AvatarFallback>
-              <Icons.Building className="size-3.5" />
-            </AvatarFallback>
-          </Avatar>
-          <span className="truncate">{t("organization")}</span>
-        </div>
-      ),
-      value: BillingReference.ORGANIZATION,
-    },
-  ];
+  }));
 
   const personalAccount = {
     value: session.data?.user.id ?? BillingReference.USER,
@@ -82,7 +71,7 @@ export const ReferenceSelector = () => {
       <Label htmlFor="reference-selector">{t("onBehalfOf")}</Label>
       <Select
         id="reference-selector"
-        items={[personalAccount, ...(organizationsItems ?? [])]}
+        items={[personalAccount, ...organizationsItems]}
         value={controls.referenceId ?? controls.referenceType}
         onValueChange={(value) => {
           if (!value) return;
@@ -114,20 +103,16 @@ export const ReferenceSelector = () => {
           >
             {personalAccount.label}
           </SelectItem>
-          {organizationsItems && organizationsItems.length > 0 && (
-            <>
-              <SelectSeparator />
-              {organizationsItems.map((item) => (
-                <SelectItem
-                  key={item.value}
-                  value={item.value}
-                  className="*:min-w-0"
-                >
-                  {item.label}
-                </SelectItem>
-              ))}
-            </>
-          )}
+          <SelectSeparator />
+          {organizationsItems.map((item) => (
+            <SelectItem
+              key={item.value}
+              value={item.value}
+              className="*:min-w-0"
+            >
+              {item.label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </div>
