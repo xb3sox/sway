@@ -103,21 +103,21 @@
   "dataFlow": {
     "label": "Privacy",
     "title": "What stays, and what leaves",
-    "description": "Your matches, chats and notes stay in your browser. Nothing is sold, used for ads or used to train AI.",
+    "description": "Your matches, chats and notes are stored in your browser, not on our servers. We never sell your data, use it for ads or train AI on it.",
     "stays": {
-      "title": "Stays on your device",
+      "title": "Stored on your device",
       "items": {
         "chats": "Match list, chats, drafts and notes",
         "style": "Your goal, preferences and writing style",
         "keys": "Your AI settings and keys",
-        "log": "Your swipe and send log"
+        "places": "Where you plan to meet"
       }
     },
     "leaves": {
       "title": "Leaves only when you choose",
       "items": {
-        "draft": "Chat text for a draft goes to the AI you picked. With a local AI, nothing leaves your computer.",
-        "sync": "Sync, off by default: your goal, date stages and activity counts. Never names, chats or places.",
+        "draft": "To write a draft, the AI you picked gets the match's name, the recent chat, your notes on them and your writing style. With a local AI, none of it leaves your computer.",
+        "sync": "Sync, off by default: your goal, date stages and times, and a log of actions with their time. Never names, chats or places.",
         "stats": "Usage stats, off by default: anonymous counts and error reports."
       }
     },

@@ -26,7 +26,7 @@ export const IntervalSelector = () => {
         <ToggleGroupItem
           key={interval}
           value={interval}
-          className="min-w-24 capitalize"
+          className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-foreground text-muted-foreground min-w-24 capitalize"
         >
           {t(interval)}
         </ToggleGroupItem>

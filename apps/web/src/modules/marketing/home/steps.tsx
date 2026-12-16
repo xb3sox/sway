@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { cn } from "@workspace/ui";
+
 import { getTranslation } from "~/lib/i18n";
 import { panelCapture, steps } from "~/modules/marketing/home/content";
 import {
@@ -22,7 +24,7 @@ export const Steps = async () => {
       </SectionHeader>
 
       <ol className="grid w-full grid-cols-1 gap-10 md:grid-cols-3 md:gap-6 lg:gap-8">
-        {steps.map(({ key, image }, index) => (
+        {steps.map(({ key, image, anchor }, index) => (
           <li key={key} className="flex flex-col gap-5">
             <div className="bg-card relative aspect-[4/5] w-full overflow-hidden rounded-xl border">
               <Image
@@ -31,7 +33,10 @@ export const Steps = async () => {
                 width={panelCapture.width}
                 height={panelCapture.height}
                 sizes="(max-width: 768px) 90vw, 360px"
-                className="absolute inset-x-0 top-0 h-auto w-full"
+                className={cn(
+                  "absolute inset-x-0 h-auto w-full",
+                  anchor === "bottom" ? "bottom-0" : "top-0",
+                )}
               />
             </div>
             <div className="flex gap-4">

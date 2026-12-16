@@ -145,6 +145,20 @@ describe("home page content", () => {
     );
   });
 
+  it("names everything a hosted AI receives and what sync uploads", () => {
+    const en = marketing("en");
+    const draft = String(lookup(en, "dataFlow.leaves.items.draft"));
+    expect(draft).toMatch(/name/);
+    expect(draft).toMatch(/recent chat/);
+    expect(draft).toMatch(/notes/);
+    expect(draft).toMatch(/writing style/);
+    expect(lookup(en, "dataFlow.leaves.items.sync")).toMatch(
+      /log of actions with their time/,
+    );
+    // Sync uploads activity entries, so the log is never listed as device-only.
+    expect(staysItems).not.toContain("log");
+  });
+
   it("shows the Arabic panel on the Arabic page", () => {
     expect(heroImage("ar").src).toMatch(/-ar\./);
     expect(heroImage("en").src).not.toMatch(/-ar\./);

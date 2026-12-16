@@ -103,21 +103,21 @@
   "dataFlow": {
     "label": "Privacidad",
     "title": "Qué se queda y qué sale",
-    "description": "Tus matches, chats y notas se quedan en tu navegador. Nada se vende, ni se usa para anuncios, ni para entrenar IA.",
+    "description": "Tus matches, chats y notas se guardan en tu navegador, no en nuestros servidores. Nunca vendemos tus datos, ni los usamos para anuncios, ni para entrenar IA.",
     "stays": {
-      "title": "Se queda en tu dispositivo",
+      "title": "Se guarda en tu dispositivo",
       "items": {
         "chats": "Lista de matches, chats, borradores y notas",
         "style": "Tu objetivo, preferencias y estilo al escribir",
         "keys": "Tus ajustes y claves de IA",
-        "log": "Tu registro de swipes y envíos"
+        "places": "El lugar donde planeas quedar"
       }
     },
     "leaves": {
       "title": "Sale solo cuando tú lo eliges",
       "items": {
-        "draft": "El texto del chat para un borrador va a la IA que elegiste. Con una IA local, nada sale de tu ordenador.",
-        "sync": "Sincronización, desactivada por defecto: tu objetivo, las etapas de tus citas y recuentos de actividad. Nunca nombres, chats ni lugares.",
+        "draft": "Para escribir un borrador, la IA que elegiste recibe el nombre de tu match, el chat reciente, tus notas sobre esa persona y tu estilo al escribir. Con una IA local, nada de eso sale de tu ordenador.",
+        "sync": "Sincronización, desactivada por defecto: tu objetivo, las etapas y horas de tus citas y un registro de acciones con su hora. Nunca nombres, chats ni lugares.",
         "stats": "Estadísticas de uso, desactivadas por defecto: recuentos anónimos e informes de errores."
       }
     },

@@ -39,12 +39,13 @@ export const heroPanel = (locale: string) =>
   }) as const;
 
 export const steps = [
-  { key: "open", image: "/images/panel/today-en.png" },
-  { key: "sort", image: "/images/panel/chats-en.png" },
-  { key: "send", image: "/images/panel/chat-en.png" },
+  { key: "open", image: "/images/panel/today-en.png", anchor: "top" },
+  { key: "sort", image: "/images/panel/chats-en.png", anchor: "top" },
+  // The draft and its Send button sit at the foot of the capture.
+  { key: "send", image: "/images/panel/chat-en.png", anchor: "bottom" },
 ] as const;
 
 export const aiOptions = ["browser", "ollama", "lmstudio", "key"] as const;
-export const staysItems = ["chats", "style", "keys", "log"] as const;
+export const staysItems = ["chats", "style", "keys", "places"] as const;
 export const leavesItems = ["draft", "sync", "stats"] as const;
 export const guards = ["copilot", "cancel", "pause"] as const;

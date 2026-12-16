@@ -67,7 +67,7 @@ export const Features = async () => {
         </Cell>
 
         <Cell title={t("inside.ai.title")} body={t("inside.ai.body")}>
-          <ul aria-hidden="true" className="flex flex-wrap gap-2">
+          <ul className="flex flex-wrap gap-2">
             {aiOptions.map((option) => (
               <Chip key={option}>{t(`inside.ai.options.${option}`)}</Chip>
             ))}

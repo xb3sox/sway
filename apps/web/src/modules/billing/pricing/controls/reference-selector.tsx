@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BillingReference } from "@workspace/billing";
@@ -23,6 +24,22 @@ export const ReferenceSelector = () => {
 
   const session = authClient.useSession();
   const { data: organizations } = authClient.useListOrganizations();
+
+  const userId = session.data?.user.id;
+  const hasStaleOrganization =
+    !!organizations &&
+    controls.referenceType === BillingReference.ORGANIZATION &&
+    !organizations.some(({ id }) => id === controls.referenceId);
+
+  // The picker is hidden without an organization, so a selection left over
+  // from a lost membership would have no way back to the personal account.
+  useEffect(() => {
+    if (!hasStaleOrganization) return;
+    setControls({
+      referenceType: BillingReference.USER,
+      referenceId: userId ?? null,
+    });
+  }, [hasStaleOrganization, userId, setControls]);
 
   // A personal product: the account choice only matters inside an organization.
   if (!organizations || organizations.length === 0) return null;
