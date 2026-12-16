@@ -51,7 +51,11 @@ export const StepsTour = () => {
                   {index + 1}
                 </span>
                 <span className="flex flex-col gap-1.5">
-                  <span className="text-lg leading-tight font-semibold">
+                  <span
+                    role="heading"
+                    aria-level={3}
+                    className="text-lg leading-tight font-semibold"
+                  >
                     {t(`steps.step.${key}.title`)}
                   </span>
                   <span className="text-muted-foreground text-pretty">

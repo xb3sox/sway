@@ -134,7 +134,7 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 - One exception: a single soft primary glow behind the hero capture. No other gradients.
 - Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
   per element) or a product demo. No parallax, no scroll-linked animation, no auto-playing
-  carousel, no marquee, no cursor effects.
+  carousel other than the product demos below, no marquee, no cursor effects.
 - Product demos: a feature card may loop a short coded mini-UI of the panel (drafts, the
   10-second window, the AI order). It shows real behaviour and the sample chat from the
   captures, runs only while on screen, has a pause button, and rests on a complete frame.
