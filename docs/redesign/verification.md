@@ -9,7 +9,7 @@ Only what was actually run. Anything not listed was not checked.
 | `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`                                                             | Pass (see the pull request for the last run)                                                                                                                                                                                     |
 | `pnpm audit:deps`                                                                                                     | **Fails**: one critical Vite advisory (8.2.0 to 8.2.5), reached through the auth package's test tooling. This work does not touch Vite in the lockfile. Tracked in its own issue                                                 |
 | DESIGN.md token table matches the theme (`design-md.test.ts`)                                                         | Pass                                                                                                                                                                                                                             |
-| Reply box rule (`reply-box.test.ts`, 8 cases)                                                                         | A draft that arrives by itself never replaces typed or changed text; a sent edit is cleared; an asked draft replaces                                                                                                             |
+| Reply box rules (`reply-box.test.ts`, 11 cases)                                                                       | A draft that arrives by itself never replaces typed or changed text; each request replaces once; a sent edit is cleared                                                                                                          |
 | axe, WCAG 2.2 AA, panel: 6 screens × light, dark × English, Arabic at 320, 380, 480 px (`capture.cjs --matrix --axe`) | 0 violations in 72 views                                                                                                                                                                                                         |
 | Panel captures: Today, Matches, Chats, Chat, Dates, Insights × light, dark × English, Arabic × 320, 380, 480 px       | 72 images in `screens/after/panel/`; fictional demo data                                                                                                                                                                         |
 | Panel at 320 px                                                                                                       | No sideways scroll; Send stays inside its card; every chat name visible                                                                                                                                                          |
@@ -25,7 +25,9 @@ predates this work.
 ## Not run
 
 - Panel end-to-end smoke tests: the local run needs a database that this checkout does not
-  have. They run in CI and have not been seen green for this branch yet.
+  have, and CI has not run them either. Workflows match base branches with `*`, which does
+  not match a name with a slash, so nothing but the Vercel preview runs on this stacked pull
+  request until it targets `main`.
 - Spanish, beyond the home hero at 1920 px. Keys exist and are covered by the copy test.
 - Panel at short heights (below 600 px) and at 360 and 400 px exactly.
 - Website sections below the hero at 768, 1024 and 1920 px; 200% zoom; forced colours; a
@@ -39,8 +41,9 @@ predates this work.
 ## Known limits
 
 - The line motif is drawn for the hero only; no reusable variants yet.
-- Reply edits: a new draft the user asks for (Regenerate, a mood, an ask) replaces the box,
-  and text typed in the box is not kept when the user leaves the chat and comes back.
+- Reply edits: a new draft the user asks for (Regenerate, a mood, an ask) replaces the box.
+  Text typed in the box is not kept when the user leaves the chat and comes back. A send
+  that is cancelled or fails leaves that text unprotected until the user types again.
 - axe ran on the six tab and chat screens only. Onboarding and Settings, where a selected
   card holds a pill, were fixed by calculation (opaque pill fill) and not scanned locally.
 - Existing components still use literal durations instead of the motion tokens.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { onNewDraft } from "./reply-box";
+import { onNewDraft, syncDraft } from "./reply-box";
 
 describe("onNewDraft", () => {
   it("keeps the user's edit when a draft arrives by itself", () => {
@@ -82,5 +82,47 @@ describe("onNewDraft", () => {
     expect(
       onNewDraft({ text: " ", base: undefined, next: undefined, asked: false }),
     ).toEqual({ text: "", base: undefined });
+  });
+});
+
+describe("syncDraft", () => {
+  it("counts a request once: a later auto-draft keeps the edit", () => {
+    const request = { way: "auto" };
+    // Tap Draft with an empty box: the asked draft fills it.
+    let box = syncDraft(
+      { text: "", base: undefined, spent: null },
+      { next: "Coffee too.", request },
+    );
+    expect(box).toEqual({
+      text: "Coffee too.",
+      base: "Coffee too.",
+      spent: request,
+    });
+    // The user edits; a new message removes the stored draft.
+    box = syncDraft(
+      { ...box, text: "Coffee too, my treat" },
+      { next: undefined, request },
+    );
+    expect(box.text).toBe("Coffee too, my treat");
+    // An auto-draft arrives while the old request is still the latest one.
+    box = syncDraft(box, { next: "Tea, actually.", request });
+    expect(box.text).toBe("Coffee too, my treat");
+  });
+
+  it("lets a new request replace the edit", () => {
+    const first = { way: "auto" };
+    const box = syncDraft(
+      { text: "my own words", base: "Coffee too.", spent: first },
+      { next: "Tea, actually.", request: { way: "auto" } },
+    );
+    expect(box.text).toBe("Tea, actually.");
+  });
+
+  it("treats a change with no request as unasked", () => {
+    const box = syncDraft(
+      { text: "my own words", base: "Coffee too.", spent: null },
+      { next: "Tea, actually.", request: null },
+    );
+    expect(box.text).toBe("my own words");
   });
 });

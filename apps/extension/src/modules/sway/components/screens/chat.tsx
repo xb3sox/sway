@@ -49,7 +49,7 @@ import {
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
 import { draftErrorKey } from "~/modules/sway/lib/llm";
 import { outboxOp } from "~/modules/sway/lib/outbox";
-import { onNewDraft } from "~/modules/sway/lib/reply-box";
+import { syncDraft } from "~/modules/sway/lib/reply-box";
 import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
 import {
   SwayEvent,
@@ -61,6 +61,7 @@ import {
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
 import type { DraftErrorKey } from "~/modules/sway/lib/llm";
+import type { DraftRequest } from "~/modules/sway/lib/reply-box";
 import type { Conversation, Flavor, SentAs } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
@@ -207,7 +208,7 @@ const Thread = ({ c }: { c: Conversation }) => {
   const confirmable = looksConfirmed(c) || c.date?.stage === "proposed";
   const readiness = dateReadiness(c);
   // The user asked for the next draft, from the reply box or an ask below it.
-  const [asked, setAsked] = useState<Asked | null>(null);
+  const [asked, setAsked] = useState<DraftRequest | null>(null);
 
   return (
     <>
@@ -371,11 +372,6 @@ const SendState = ({ c }: { c: Conversation }) => {
   );
 };
 
-/** A draft the user asked for, and the draft that was showing when they did. */
-interface Asked {
-  from?: string;
-}
-
 const Suggestion = ({
   c,
   asked,
@@ -383,8 +379,8 @@ const Suggestion = ({
 }: {
   c: Conversation;
   /** The user asked for the next draft (here or under Take it further). */
-  asked: Asked | null;
-  onAsked: (asked: Asked | null) => void;
+  asked: DraftRequest | null;
+  onAsked: (asked: DraftRequest | null) => void;
 }) => {
   const { t } = useT();
   const justSent = sentRecently(useActivity(), c.name);
@@ -399,30 +395,28 @@ const Suggestion = ({
   const [synced, setSynced] = useState(c.draft?.text);
   // What was last sent from this box: not an edit to keep once it is gone.
   const [sent, setSent] = useState<string>();
+  // The request this box has already answered: each one replaces once.
+  const [spent, setSpent] = useState<DraftRequest | null>(null);
   const [showsOthers, setShowsOthers] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   // A new draft replaces what's in the box, unless it arrived by itself
   // (auto-drafted) while the user was editing: their words stay.
   if (synced !== c.draft?.text) {
-    const next = onNewDraft({
-      text,
-      base,
-      next: c.draft?.text,
-      // Asked while the draft now being replaced was showing: an older
-      // request is spent, so a later draft arrives unasked.
-      asked: asked !== null && asked.from === synced,
-      sent,
-    });
+    const next = syncDraft(
+      { text, base, spent },
+      { next: c.draft?.text, request: asked, sent },
+    );
     setSynced(c.draft?.text);
     setText(next.text);
     setBase(next.base);
+    setSpent(next.spent);
   }
   // The box already shows one option; list only the others.
   const others = (c.draft?.options ?? []).filter((option) => option !== text);
 
   const draft = async (mood: Flavor = flavor) => {
     setBusy(true);
-    onAsked({ from: c.draft?.text });
+    onAsked({ way: "auto" });
     setFailed(null);
     try {
       const result = await draftFor(c, "auto", undefined, true, mood);
@@ -488,7 +482,10 @@ const Suggestion = ({
         ref={box}
         dir="auto"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          setSent(undefined);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
             e.preventDefault();
@@ -755,7 +752,7 @@ const TakeItFurther = ({
   c: Conversation;
   readiness: DateReadiness;
   /** Tells the reply box the next draft was asked for, so it replaces an edit. */
-  onAsked: (asked: Asked | null) => void;
+  onAsked: (asked: DraftRequest | null) => void;
 }) => {
   const { t } = useT();
   const nav = useNav();
@@ -771,7 +768,7 @@ const TakeItFurther = ({
       return;
     }
     setBusy(way);
-    onAsked({ from: c.draft?.text });
+    onAsked({ way });
     setFailed(null);
     try {
       const result = await draftFor(c, way, undefined, true);
