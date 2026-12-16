@@ -8,7 +8,7 @@
   "product": {
     "title": "Del match a una cita real",
     "description": "YOVLO vive en un panel lateral junto a Tinder en la web. Ordena tus chats, responde con tu estilo y planea citas reales. Tus chats se guardan en tu navegador, no en nuestros servidores.",
-    "screenshot": "El panel lateral de YOVLO: Hoy con Copilot y Autopilot, el mejor momento para Boost y First Impression",
+    "screenshot": "El panel lateral de YOVLO: Hoy con tu próximo paso, una respuesta lista para revisar y los chats que te necesitan",
     "mobile": {
       "ios": {
         "title": "App para iOS",
@@ -42,7 +42,7 @@
       "ai": "Funciona con tu propia IA",
       "languages": "Inglés, español y árabe"
     },
-    "panel": "El panel lateral de YOVLO en Hoy: Copilot y Autopilot, hora de Boost y First Impression",
+    "panel": "El panel lateral de YOVLO: Hoy con tu próximo paso, una respuesta lista para revisar y los chats que te necesitan",
     "headline": {
       "lead": "De un match a una",
       "accent": "cita."

@@ -440,6 +440,11 @@ const Suggestion = ({
   };
 
   const canSend = Boolean(text.trim()) && !justSent && !busy;
+  // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
+  const send = () => {
+    setSent(text.trim());
+    void sendNow(c, text.trim(), base);
+  };
 
   if (!c.draft) {
     return (
@@ -489,7 +494,7 @@ const Suggestion = ({
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
             e.preventDefault();
-            void sendNow(c, text.trim(), base);
+            send();
           }
         }}
         rows={2}
@@ -603,10 +608,7 @@ const Suggestion = ({
         <Button
           className="h-10 min-w-28 flex-1"
           disabled={!canSend}
-          onClick={() => {
-            setSent(text.trim());
-            void sendNow(c, text.trim(), base);
-          }}
+          onClick={send}
         >
           <Icons.SendHorizontal className="rtl:rotate-180" />
           {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}

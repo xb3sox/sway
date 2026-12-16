@@ -8,7 +8,7 @@
   "product": {
     "title": "From match to a real date",
     "description": "YOVLO sits in a side panel next to Tinder on the web. Sort your chats, reply in your voice, plan real dates. Your chats are stored in your browser, not on our servers.",
-    "screenshot": "The YOVLO side panel: Today with Copilot and Autopilot, Boost timing and First Impression",
+    "screenshot": "The YOVLO side panel: Today with your next move, a reply ready to review, and the chats that need you",
     "mobile": {
       "ios": {
         "title": "iOS App",
@@ -42,7 +42,7 @@
       "ai": "Works with your own AI",
       "languages": "English, Spanish and Arabic"
     },
-    "panel": "The YOVLO side panel on Today: Copilot and Autopilot, Boost timing and First Impression",
+    "panel": "The YOVLO side panel: Today with your next move, a reply ready to review, and the chats that need you",
     "headline": {
       "lead": "From a match to a",
       "accent": "date."

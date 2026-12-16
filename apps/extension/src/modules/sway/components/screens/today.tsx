@@ -60,7 +60,10 @@ export const Today = () => {
   const moves = useMemo(() => nextMoves(conversations), [conversations]);
   // One recommendation leads; the rest wait below it.
   const [next, ...later] = moves;
-  const upcoming = datesOf(conversations).upcoming[0];
+  // Confirmed only: a proposal that is unanswered or unsent is not a date yet.
+  const upcoming = datesOf(conversations).upcoming.find(
+    (c) => c.date?.stage === "confirmed",
+  );
   // Stored as an instant: shown in the user's own time, like the Dates screen.
   const upcomingAt = whenOf(upcoming?.date?.when);
   const dateFormat = new Intl.DateTimeFormat(locale, {
@@ -123,7 +126,7 @@ export const Today = () => {
       ) : null}
 
       {next ? (
-        <NextMove move={next} />
+        <NextMove key={next.conversation.matchId} move={next} />
       ) : conversations.length ? (
         <EmptyState icon={<Icons.PartyPopper />} text={t("today.caughtUp")} />
       ) : (
