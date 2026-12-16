@@ -23,6 +23,9 @@ export const heroImage = (locale: string) =>
     height: 800,
   }) as const;
 
+/** Shown in the hero browser frame: the site YOVLO works beside. */
+export const tinderHost = "tinder.com";
+
 export const heroFacts = ["local", "ai", "languages"] as const;
 
 /** The bare Today capture, shown beside the hero copy. */
