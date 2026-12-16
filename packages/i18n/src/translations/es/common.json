@@ -250,15 +250,16 @@
     "general": "Algo salió mal, por favor intenta de nuevo.",
     "apologies": "Lo sentimos, ocurrió un error al procesar tu solicitud. Por favor, contáctanos si el problema persiste.",
     "invalid": "¡Datos inválidos!",
-    "notFound": "¡No encontrado!",
-    "resourceDoesNotExist": "El recurso que estás buscando no existe.",
+    "notFound": "No encontramos esa página",
+    "resourceDoesNotExist": "Puede que el enlace sea antiguo o tenga un error. Vuelve al inicio o lee cómo YOVLO te deja el control.",
     "unauthorized": "¡Necesitas iniciar sesión para acceder a esta función!",
     "forbidden": "¡No tienes permiso para acceder a esta función!",
     "file": {
       "image": "Por favor selecciona un archivo de imagen.",
       "size": "El tamaño del archivo debe ser menor a {{size}}.",
       "type": "Solo se aceptan archivos {{types}}."
-    }
+    },
+    "safetyLink": "Cómo trata YOVLO la seguridad"
   },
   "goBackHome": "Volver al inicio",
   "today": "Hoy",
