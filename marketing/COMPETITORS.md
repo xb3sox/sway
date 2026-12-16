@@ -2,7 +2,7 @@
 
 Research for #185. Prices in USD from each product's own page or its US App Store listing, checked **2026-12-16**. Prices change often and app stores run several price tests at once; re-check before quoting. **(unverified)** marks data the product's own page did not show.
 
-Pricing decision: proposed ADR "YOVLO Plus pricing" in `DECISIONS.md` (not decided).
+Pricing decision: ADR "YOVLO Plus pricing" in `DECISIONS.md` (accepted 2026-12-16: $9.99/mo, $59.99/yr, PPP $4.99/mo, $29.99/yr).
 
 ## Price table
 
@@ -59,5 +59,5 @@ Languages: app-store language lists or site `hreflang` alternates; "No" means ne
 
 ## Follow-ups
 
-- Owner picks the price (ADR in `DECISIONS.md`), then: prices in `packages/billing/shared/src/config/index.ts` and store/web price ids, `marketing/deck/OUTLINE.md` "Prices: TBD", `marketing/CHANNELS.md` CAC ceiling, `apps/extension/STORE.md`.
+- Apply the accepted price: prices in `packages/billing/shared/src/config/index.ts` and store/web price ids, `marketing/deck/OUTLINE.md` "Prices: TBD", `marketing/CHANNELS.md` CAC ceiling, `apps/extension/STORE.md`.
 - Fill (unverified) cells by signing up or installing (Winggg, Charmlet, FlirtEasy, free limits of RIZZ, WingAI, YourMove).
