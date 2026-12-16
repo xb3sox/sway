@@ -1,11 +1,12 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { motion, useInView } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
+import { useMediaQuery } from "@workspace/ui-web/hooks/use-media-query";
 import { Icons } from "@workspace/ui-web/icons";
 
 import {
@@ -93,7 +94,7 @@ const RING = 2 * Math.PI * 16;
 /** Autopilot's ten-second window: a ring counts down beside Cancel. */
 export const ModesVisual = () => {
   const { t } = useTranslation("marketing");
-  const [ref, loop] = useLoop({ steps: COUNTDOWN + 3, ms: 700, rest: 3 });
+  const [ref, loop] = useLoop({ steps: COUNTDOWN + 3, ms: 1000, rest: 3 });
   const { step } = loop;
   const elapsed = Math.min(step, COUNTDOWN);
   const isSent = step >= COUNTDOWN;
@@ -136,7 +137,7 @@ export const ModesVisual = () => {
                 initial={false}
                 animate={{ strokeDashoffset: (RING * elapsed) / COUNTDOWN }}
                 transition={{
-                  duration: step === 0 ? 0 : 0.7,
+                  duration: step === 0 ? 0 : 1,
                   ease: "linear",
                 }}
                 className={isSent ? "stroke-success" : "stroke-primary"}
@@ -206,7 +207,12 @@ export const AiVisual = () => {
                     <Icons.Check className="text-success size-3.5" />
                   ) : (
                     isActive && (
-                      <Icons.Loader2 className="text-primary size-3.5 motion-safe:animate-spin" />
+                      <Icons.Loader2
+                        className={cn(
+                          "text-primary size-3.5",
+                          loop.isPlaying && "motion-safe:animate-spin",
+                        )}
+                      />
                     )
                   )}
                 </span>
@@ -328,7 +334,8 @@ const useLoop = ({
 }): [RefObject<HTMLDivElement | null>, Loop] => {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { amount: 0.4 });
-  const isReduced = useReducedMotion();
+  // Stable on the server and through hydration, unlike Motion's hook.
+  const isReduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [choice, setChoice] = useState<boolean | null>(null);
   const [step, setStep] = useState(rest);
   const isPlaying = choice ?? !isReduced;
