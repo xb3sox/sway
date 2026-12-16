@@ -2,6 +2,30 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-16 - YOVLO Plus pricing (Proposed, not decided)
+
+- **Status:** Proposed for #185. The owner decides; nothing in code, checkout or the deck changes until then.
+- **Decision (recommended):** YOVLO Plus at **$9.99/month or $59.99/year** (yearly = 6 months' price, ~$5/month, "save 50%"). Keep the 7-day trial on monthly and 14-day on yearly (`PREMIUM_TRIAL_DAYS`), plus a no-card Cloud taste (below).
+- **Why:** `marketing/COMPETITORS.md` (checked 2026-12-16): web monthly plans cluster at $5 to $13 (TextGlow $4.99, Auto Swiper $6/$9, Swiperino $9.99, YourMove $12.99); yearly at $36 to $80 (Auto Swiper Pro $59, YourMove $44.99, RIZZ $69.99, WingAI $79.99). Today's $19/$89 sits at the top of both, where only app-store weekly-plan anchors and Auto Swiper's top tier live. Plus is a convenience (no key, no setup) because Free is the full product with the user's own AI, so it should not price above tools that sell features. $9.99 matches the closest extension (Swiperino) and Auto Swiper Pro, which also auto-swipe and message; the yearly at $59.99 equals Auto Swiper Pro yearly and undercuts RIZZ and WingAI.
+- **Free vs Plus per feature:**
+
+  | Feature                                                 | Free (own AI)                        | Plus                                                                                                |
+  | ------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+  | Chats, drafts, Copilot, Today, Matches, Dates, Insights | Yes                                  | Yes                                                                                                 |
+  | Autopilot (10 s cancel, Pause, ask-out waits for OK)    | Yes                                  | Yes                                                                                                 |
+  | Auto-swipe, daily cap 25/50/100                         | Yes, same caps                       | Yes, same caps                                                                                      |
+  | AI                                                      | Built-in, Ollama, LM Studio, own key | **YOVLO Cloud AI**, no key; fair use 1,500 drafts/month (set from real provider cost before launch) |
+  | Sync, account, dashboard                                | Yes (opt-in)                         | Yes (opt-in)                                                                                        |
+
+  Autopilot and auto-swipe stay free: caps and the `actions` gate are safety limits, not upsell levers, and charging for automation would make Plus look like paying for Tinder risk. The only paid value stays hosted AI, as `STORE.md` already says.
+
+- **Free Cloud trial:** every signed-in account gets **20 Cloud drafts once, no card**, so people without a key see Cloud quality before checkout (Sparks gives 5, competitors mostly need a card). After that, the paywall offers the 7-day (monthly) or 14-day (yearly) card trial. Cloud stays off by default and per account (PRD).
+- **Regional/PPP pricing:** **Yes, one lower tier at launch.** en/es/ar target Spanish- and Arabic-speaking markets where $9.99 is a large share of income (e.g. Mexico, Colombia, Egypt, Morocco). Offer **$4.99/month, $29.99/year** in a short country list set by the owner; Gulf states, US, EU and UK pay the full price. Use the billing provider's per-country prices if it has them; if not, start without PPP and add it before marketing in those countries rather than use public coupon codes (they leak).
+- **Alternative:** **$12.99/month, $79.99/year**, single global price, no PPP. Matches YourMove monthly and WingAI yearly, earns more per user and keeps billing simple; costs conversion in es/ar markets and sits above the extension competitors.
+- **Alternatives rejected:** keep $19/$89 (top of both clusters for a convenience add-on); weekly plans (impulse pricing, off-brand for "plain, warm, honest"); lifetime one-time like Botly (hosted AI has an ongoing cost).
+- **Follow-ups once decided (not done here):** prices in `packages/billing/shared/src/config/index.ts` and the provider price ids (`PREMIUM_PRICE_IDS`, mobile store products), the Cloud draft cap and free-draft counter on the server (`/api/sway`), `marketing/deck/OUTLINE.md` "Prices: TBD", `marketing/CHANNELS.md` CAC ceiling, `apps/extension/STORE.md`, pricing copy in `packages/i18n`.
+- **Revisit when:** 100 paying users or 30 days after launch (trial-to-paid and Cloud cost per user known), or a competitor in the table changes price by 30% or more.
+
 ## 2026-11-30 - Web app runs its own unit tests
 
 - **Decision:** `apps/web` adds `vitest` (workspace catalog version) as a dev dependency and a `test` script, using the shared `@workspace/vitest-config`.
