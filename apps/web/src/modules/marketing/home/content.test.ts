@@ -156,13 +156,21 @@ describe("home page content", () => {
     const en = marketing("en");
     const ai = String(lookup(en, "dataFlow.leaves.items.draft"));
     for (const kind of [
+      // Every path out: `draftFor`, `generateInsight`, `describePhoto` (ai.ts).
+      /drafts/,
+      /chat summaries/,
+      /photo notes/,
+      /profile checks/,
+      // Auto mode can fall back to a hosted AI, so only a local-only setup is promised.
+      /With only a local AI set up/,
+      // What those prompts carry.
       /names/,
+      /profile text/,
       /chat messages/,
       /notes/,
       /date plans/,
-      /profile and writing style/,
-      /chat summaries/,
-      /photo notes/,
+      /main photo/,
+      /profile, handles and writing style/,
     ]) {
       expect(ai).toMatch(kind);
     }
