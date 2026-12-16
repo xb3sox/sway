@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { getSecurityHeaders } from "./headers";
 
-const toMap = (isProduction: boolean) =>
+const toMap = (forceHttps: boolean) =>
   new Map(
-    getSecurityHeaders({ isProduction }).map(({ key, value }) => [key, value]),
+    getSecurityHeaders({ forceHttps }).map(({ key, value }) => [key, value]),
   );
 
 describe("getSecurityHeaders", () => {
   it("sends the baseline headers in every environment", () => {
-    for (const isProduction of [true, false]) {
-      const headers = toMap(isProduction);
+    for (const forceHttps of [true, false]) {
+      const headers = toMap(forceHttps);
 
       expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
       expect(headers.get("X-Frame-Options")).toBe("DENY");
@@ -26,26 +26,24 @@ describe("getSecurityHeaders", () => {
     }
   });
 
-  it("forces HTTPS in production only", () => {
-    const production = toMap(true);
-    expect(production.get("Strict-Transport-Security")).toBe(
+  it("forces HTTPS only when asked", () => {
+    const secure = toMap(true);
+    expect(secure.get("Strict-Transport-Security")).toBe(
       "max-age=63072000; includeSubDomains; preload",
     );
-    expect(production.get("Content-Security-Policy")).toContain(
+    expect(secure.get("Content-Security-Policy")).toContain(
       "upgrade-insecure-requests",
     );
 
-    const development = toMap(false);
-    expect(development.has("Strict-Transport-Security")).toBe(false);
-    expect(development.get("Content-Security-Policy")).not.toContain(
+    const local = toMap(false);
+    expect(local.has("Strict-Transport-Security")).toBe(false);
+    expect(local.get("Content-Security-Policy")).not.toContain(
       "upgrade-insecure-requests",
     );
   });
 
   it("never sends a header twice", () => {
-    const keys = getSecurityHeaders({ isProduction: true }).map(
-      ({ key }) => key,
-    );
+    const keys = getSecurityHeaders({ forceHttps: true }).map(({ key }) => key);
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

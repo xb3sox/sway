@@ -4,7 +4,7 @@ interface SecurityHeader {
 }
 
 interface SecurityHeadersOptions {
-  isProduction: boolean;
+  forceHttps: boolean;
 }
 
 const HSTS = "max-age=63072000; includeSubDomains; preload";
@@ -22,13 +22,13 @@ const PERMISSIONS_POLICY = [
  * dynamic rendering on every page.
  */
 export const getSecurityHeaders = ({
-  isProduction,
+  forceHttps,
 }: SecurityHeadersOptions): SecurityHeader[] => {
   const csp = [
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",
-    ...(isProduction ? ["upgrade-insecure-requests"] : []),
+    ...(forceHttps ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 
   return [
@@ -37,8 +37,6 @@ export const getSecurityHeaders = ({
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
     { key: "Content-Security-Policy", value: csp },
-    ...(isProduction
-      ? [{ key: "Strict-Transport-Security", value: HSTS }]
-      : []),
+    ...(forceHttps ? [{ key: "Strict-Transport-Security", value: HSTS }] : []),
   ];
 };

@@ -42,7 +42,10 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: getSecurityHeaders({
-          isProduction: process.env.NODE_ENV === "production",
+          // Local production builds (e2e) run on plain HTTP.
+          forceHttps:
+            process.env.NODE_ENV === "production" &&
+            (process.env.NEXT_PUBLIC_URL ?? "").startsWith("https://"),
         }),
       },
     ]),
