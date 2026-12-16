@@ -381,15 +381,25 @@ const Suggestion = ({ c }: { c: Conversation }) => {
   // The option the user started from, so edits are learned against it.
   const [base, setBase] = useState(c.draft?.text);
   const [synced, setSynced] = useState(c.draft?.text);
-  // A new draft (regenerated / auto-drafted) replaces what's in the box.
+  const [asked, setAsked] = useState(false);
+  const [showsOthers, setShowsOthers] = useState(false);
+  // A new draft replaces what's in the box, unless it arrived by itself
+  // (auto-drafted) while the user was editing: their words stay.
   if (synced !== c.draft?.text) {
+    const isEditing = Boolean(text.trim()) && text !== base;
     setSynced(c.draft?.text);
-    setText(c.draft?.text ?? "");
-    setBase(c.draft?.text);
+    if (asked || !isEditing) {
+      setText(c.draft?.text ?? "");
+      setBase(c.draft?.text);
+    }
+    setAsked(false);
   }
+  // The box already shows one option; list only the others.
+  const others = (c.draft?.options ?? []).filter((option) => option !== text);
 
   const draft = async (mood: Flavor = flavor) => {
     setBusy(true);
+    setAsked(true);
     setFailed(null);
     try {
       const result = await draftFor(c, "auto", undefined, true, mood);
@@ -446,42 +456,6 @@ const Suggestion = ({ c }: { c: Conversation }) => {
             ? t("ask.suggested")
             : t("chat.suggested")}
       </span>
-      {c.draft.options && c.draft.options.length > 1 ? (
-        <RadioGroup label={t("chat.options")} className="flex flex-col gap-1.5">
-          {c.draft.options.map((option, i) => (
-            <button
-              key={option}
-              type="button"
-              dir="auto"
-              role="radio"
-              aria-checked={text === option}
-              onClick={() => {
-                setText(option);
-                setBase(option);
-              }}
-              className={cn(
-                "flex items-start gap-2 rounded-lg border px-3 py-2 text-start text-sm transition-colors",
-                text === option
-                  ? "border-primary bg-primary/10"
-                  : "hover:border-primary/60",
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  text === option
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {i + 1}
-              </span>
-              <span className="line-clamp-2">{option}</span>
-            </button>
-          ))}
-        </RadioGroup>
-      ) : null}
       <textarea
         dir="auto"
         value={text}
@@ -501,7 +475,48 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           busy && "opacity-50",
         )}
       />
-      <div className="flex items-center gap-1">
+      {others.length ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={showsOthers}
+            onClick={() => setShowsOthers(!showsOthers)}
+            className="text-muted-foreground hover:text-foreground flex min-h-8 items-center gap-1 self-start text-xs font-medium transition-colors"
+          >
+            <Icons.ChevronDown
+              className={cn(
+                "size-3.5 transition-transform duration-150",
+                showsOthers && "rotate-180",
+              )}
+            />
+            {t("chat.otherOptions", { count: others.length })}
+          </button>
+          {showsOthers ? (
+            <RadioGroup
+              label={t("chat.options")}
+              className="flex flex-col gap-1.5"
+            >
+              {others.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  dir="auto"
+                  role="radio"
+                  aria-checked={false}
+                  onClick={() => {
+                    setText(option);
+                    setBase(option);
+                  }}
+                  className="hover:border-primary/60 rounded-lg border px-3 py-2 text-start text-sm transition-colors"
+                >
+                  <span className="line-clamp-2">{option}</span>
+                </button>
+              ))}
+            </RadioGroup>
+          ) : null}
+        </>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-1">
         <Select
           value={flavor}
           items={FLAVORS.map((f) => ({
@@ -559,7 +574,7 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           <Icons.ThumbsDown />
         </Button>
         <Button
-          className="h-10 flex-1"
+          className="h-10 min-w-28 flex-1"
           disabled={!canSend}
           onClick={() => void sendNow(c, text.trim(), base)}
         >

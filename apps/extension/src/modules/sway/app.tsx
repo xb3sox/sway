@@ -97,7 +97,7 @@ export const App = () => {
           {detail ? null : (
             <header className="flex items-center gap-2 px-4 pt-4 pb-3">
               <Logo />
-              <span className="text-base font-semibold tracking-tight">
+              <span className="text-base font-semibold tracking-tight max-[359px]:sr-only">
                 {BRAND}
               </span>
               <span className="bg-primary/15 text-primary flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs whitespace-nowrap">

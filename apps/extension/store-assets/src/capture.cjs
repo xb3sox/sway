@@ -11,7 +11,17 @@ const root = path.resolve(__dirname, "../..");
 const { chromium } = createRequire(path.join(root, "package.json"))(
   "@playwright/test",
 );
-const out = path.join(__dirname, "ui");
+// Review runs: `--out=<dir> --width=320 --matrix` shoots every theme and
+// language at that width instead of the store set.
+const arg = (name) =>
+  process.argv
+    .find((a) => a.startsWith(`--${name}`))
+    ?.split("=")
+    .at(1);
+const out = arg("out") ? path.resolve(arg("out")) : path.join(__dirname, "ui");
+const width = Number(arg("width") ?? 380);
+const height = Number(arg("height") ?? 760);
+const isMatrix = process.argv.includes("--matrix");
 fs.mkdirSync(out, { recursive: true });
 
 const now = Date.now();
@@ -166,7 +176,7 @@ const shoot = async (scheme, locale, shots) => {
         .then((s) => s && console.error("stack", s))
         .catch(() => {});
   });
-  await page.setViewportSize({ width: 380, height: 760 });
+  await page.setViewportSize({ width, height });
   await page.goto(`chrome-extension://${id}/sidepanel.html`);
   await page.waitForTimeout(1800);
   // Headless keeps a blank scrollbar gutter; the real side panel overlays it.
@@ -179,7 +189,25 @@ const shoot = async (scheme, locale, shots) => {
   await ctx.close();
 };
 
+const matrix = async () => {
+  const lina = { en: "Lina", ar: "لينا" };
+  for (const scheme of ["light", "dark"])
+    for (const locale of ["en", "ar"]) {
+      const tag = `${locale}-${scheme}-${width}`;
+      await shoot(scheme, locale, [
+        [`today-${tag}`, async () => {}],
+        [`matches-${tag}`, (p) => p.locator("nav button").nth(1).click()],
+        [`dates-${tag}`, (p) => p.locator("nav button").nth(3).click()],
+        [`insights-${tag}`, (p) => p.locator("nav button").nth(4).click()],
+        [`chats-${tag}`, (p) => p.locator("nav button").nth(2).click()],
+        [`chat-${tag}`, (p) => p.getByText(lina[locale]).first().click()],
+      ]);
+    }
+  console.log("ok", fs.readdirSync(out).length, "files");
+};
+
 void (async () => {
+  if (isMatrix) return matrix();
   await shoot("light", "en", [
     ["today-en", async () => {}],
     ["chats-en", (p) => p.locator("nav button").nth(2).click()],

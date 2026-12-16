@@ -204,7 +204,12 @@
     "needsYou": "Te necesita",
     "caughtUp": "Todo al día",
     "empty": "Abre Tinder: YOVLO lee tus matches y chats.",
-    "activity": "Actividad reciente"
+    "activity": "Actividad reciente",
+    "nextMove": "Tu siguiente paso",
+    "review": "Revisar respuesta",
+    "openChat": "Abrir chat",
+    "alsoNeedsYou": "También te esperan",
+    "comingUp": "Próximamente"
   },
   "status": {
     "on": "{{mode}} activado",
@@ -312,7 +317,9 @@
       "label": "El piloto automático está a punto de enviar un mensaje",
       "title": "El piloto automático envía a {{name}} en {{seconds}} s",
       "cancel": "Cancelar, dejar como borrador"
-    }
+    },
+    "otherOptions_one": "{{count}} opción más",
+    "otherOptions_other": "{{count}} opciones más"
   },
   "memory": {
     "none": "YOVLO aún no ha leído a {{name}}.",

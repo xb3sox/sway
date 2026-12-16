@@ -140,9 +140,7 @@ export const Section = ({
   <section className={cn("flex flex-col gap-2", className)}>
     {title ? (
       <div className="flex items-center justify-between">
-        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {title}
-        </h2>
+        <h2 className="text-muted-foreground text-xs font-medium">{title}</h2>
         {action}
       </div>
     ) : null}

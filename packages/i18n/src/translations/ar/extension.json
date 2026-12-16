@@ -204,7 +204,12 @@
     "needsYou": "يحتاجك",
     "caughtUp": "ما فيه شيء ينتظرك",
     "empty": "افتح تيندر — YOVLO يقرأ مطابقاتك ومحادثاتك.",
-    "activity": "آخر النشاط"
+    "activity": "آخر النشاط",
+    "nextMove": "خطوتك التالية",
+    "review": "راجع الرد",
+    "openChat": "افتح المحادثة",
+    "alsoNeedsYou": "بانتظارك أيضًا",
+    "comingUp": "قريبًا"
   },
   "status": {
     "on": "{{mode}} يعمل",
@@ -312,7 +317,13 @@
       "label": "التلقائي على وشك يرسل رسالة",
       "title": "التلقائي يرسل لـ {{name}} خلال {{seconds}} ث",
       "cancel": "إلغاء، خلّها مسودة"
-    }
+    },
+    "otherOptions_zero": "لا خيارات أخرى",
+    "otherOptions_one": "خيار آخر",
+    "otherOptions_two": "خياران آخران",
+    "otherOptions_few": "{{count}} خيارات أخرى",
+    "otherOptions_many": "{{count}} خيارًا آخر",
+    "otherOptions_other": "{{count}} خيار آخر"
   },
   "memory": {
     "none": "YOVLO لم يقرأ {{name}} بعد.",

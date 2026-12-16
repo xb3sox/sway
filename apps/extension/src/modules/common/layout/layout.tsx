@@ -59,7 +59,7 @@ export const Shell = ({
       >
         <div
           id="main"
-          className="bg-background text-foreground flex min-h-screen w-full min-w-92 flex-col font-sans text-base"
+          className="bg-background text-foreground flex min-h-screen w-full min-w-80 flex-col font-sans text-base"
           data-theme={theme.color}
           style={
             {

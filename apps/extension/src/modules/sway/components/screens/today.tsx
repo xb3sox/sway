@@ -8,6 +8,7 @@ import { BoostTip } from "~/modules/sway/components/panel/boost";
 import { FirstImpression } from "~/modules/sway/components/panel/first-impression";
 import { HubSuggestions } from "~/modules/sway/components/panel/hubs";
 import {
+  Avatar,
   Card,
   EmptyState,
   MODE_ICONS,
@@ -52,6 +53,9 @@ export const Today = () => {
   // Re-triage at render: ages move on even without a sync.
   const conversations = useMemo(() => raw.map((c) => withTriage(c)), [raw]);
   const moves = useMemo(() => nextMoves(conversations), [conversations]);
+  // One recommendation leads; the rest wait below it.
+  const [next, ...later] = moves;
+  const upcoming = datesOf(conversations).upcoming[0];
   const hour = new Date().getHours();
   const greeting =
     hour < 12
@@ -90,26 +94,6 @@ export const Today = () => {
 
       <StatusCard />
       <TesterSurvey />
-      <ModePicker compact />
-      <BoostTip />
-      <FirstImpression />
-      <HubSuggestions />
-
-      <div className="grid grid-cols-3 gap-2">
-        {stats.map(([tab, Icon, n, label]) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => nav.go(tab)}
-            className="bg-card hover:bg-accent/60 flex flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors"
-          >
-            <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
-              <Icon className="text-primary size-4" /> {n}
-            </span>
-            <span className="text-muted-foreground text-xs">{label}</span>
-          </button>
-        ))}
-      </div>
 
       {aiOk === false ? (
         <button
@@ -124,9 +108,25 @@ export const Today = () => {
         </button>
       ) : null}
 
-      <Section title={t("today.needsYou")}>
-        {moves.length ? (
-          moves.map((m) => (
+      {next ? (
+        <NextMove move={next} />
+      ) : conversations.length ? (
+        <EmptyState icon={<Icons.PartyPopper />} text={t("today.caughtUp")} />
+      ) : (
+        <EmptyState
+          icon={<Icons.MessageCircle />}
+          text={t("today.empty")}
+          action={
+            <Button size="sm" onClick={() => openChat()}>
+              <Icons.ExternalLink /> {t("common.openTinder")}
+            </Button>
+          }
+        />
+      )}
+
+      {later.length ? (
+        <Section title={t("today.alsoNeedsYou")}>
+          {later.map((m) => (
             <Row
               key={m.conversation.matchId}
               name={m.conversation.name}
@@ -138,35 +138,96 @@ export const Today = () => {
               }
               right={
                 m.conversation.draft ? (
-                  <Pill tone="primary">
-                    <Icons.Sparkles /> {t("chat.ready")}
-                  </Pill>
+                  <Pill tone="primary">{t("chat.ready")}</Pill>
                 ) : null
               }
               onClick={() =>
                 nav.open({ screen: "chat", matchId: m.conversation.matchId })
               }
             />
-          ))
-        ) : conversations.length ? (
-          <EmptyState icon={<Icons.PartyPopper />} text={t("today.caughtUp")} />
-        ) : (
-          <EmptyState
-            icon={<Icons.MessageCircle />}
-            text={t("today.empty")}
-            action={
-              <Button size="sm" onClick={() => openChat()}>
-                <Icons.ExternalLink /> {t("common.openTinder")}
-              </Button>
-            }
+          ))}
+        </Section>
+      ) : null}
+
+      {upcoming ? (
+        <Section title={t("today.comingUp")}>
+          <Row
+            name={upcoming.name}
+            photo={upcoming.photo}
+            title={t("dates.with", { name: upcoming.name })}
+            subtitle={[upcoming.date?.when, upcoming.date?.place]
+              .filter(Boolean)
+              .join(" · ")}
+            onClick={() => nav.go("dates")}
           />
-        )}
-      </Section>
+        </Section>
+      ) : null}
+
+      <ModePicker compact />
+
+      <div className="grid grid-cols-3 gap-2">
+        {stats.map(([tab, Icon, n, label]) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => nav.go(tab)}
+            className="bg-card hover:bg-accent/60 flex min-w-0 flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors"
+          >
+            <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
+              <Icon className="text-primary size-4" /> {n}
+            </span>
+            <span className="text-muted-foreground w-full truncate text-xs">
+              {label}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Tools for finding new people: useful, never urgent. */}
+      <BoostTip />
+      <FirstImpression />
+      <HubSuggestions />
 
       <RecentActivity />
     </div>
   );
 };
+
+/** The one thing worth doing now, with its own primary button. */
+const NextMove = ({ move }: { move: Move }) => {
+  const { t } = useT();
+  const nav = useNav();
+  const c = move.conversation;
+  const open = () => nav.open({ screen: "chat", matchId: c.matchId });
+
+  return (
+    <Card className="border-primary/30 bg-primary/5 flex flex-col gap-3">
+      <span className="text-primary text-xs font-semibold">
+        {t("today.nextMove")}
+      </span>
+      <div className="flex items-center gap-3">
+        <Avatar name={c.name} photo={c.photo} className="size-12" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-base font-semibold">
+            {t(`move.${move.kind}`, { name: c.name })}
+          </span>
+          <span
+            dir="auto"
+            className="text-muted-foreground line-clamp-2 text-sm"
+          >
+            {c.draft?.text ?? lastLine(c, t("common.you"))}
+          </span>
+        </span>
+      </div>
+      <Button className="h-11 w-full" onClick={open}>
+        <Icons.MessageCircle />
+        {c.draft ? t("today.review") : t("today.openChat")}
+      </Button>
+    </Card>
+  );
+};
+
+type Move = ReturnType<typeof nextMoves>[number];
 
 /** Mode + running/paused + one big Pause. Without a tinder tab: coaching only. */
 const StatusCard = () => {
