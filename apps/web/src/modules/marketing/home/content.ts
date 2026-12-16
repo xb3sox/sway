@@ -41,8 +41,8 @@ export const heroPanel = (locale: string) =>
 export const steps = [
   { key: "open", image: "/images/panel/today-en.png", anchor: "top" },
   { key: "sort", image: "/images/panel/chats-en.png", anchor: "top" },
-  // The draft and its Send button sit at the foot of the capture.
-  { key: "send", image: "/images/panel/chat-en.png", anchor: "bottom" },
+  // The three drafts and the Send button sit in the middle of the capture.
+  { key: "send", image: "/images/panel/chat-en.png", anchor: "draft" },
 ] as const;
 
 export const aiOptions = ["browser", "ollama", "lmstudio", "key"] as const;

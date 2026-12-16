@@ -35,7 +35,8 @@ export const Steps = async () => {
                 sizes="(max-width: 768px) 90vw, 360px"
                 className={cn(
                   "absolute inset-x-0 h-auto w-full",
-                  anchor === "bottom" ? "bottom-0" : "top-0",
+                  "top-0",
+                  anchor === "draft" && "-translate-y-[23%]",
                 )}
               />
             </div>

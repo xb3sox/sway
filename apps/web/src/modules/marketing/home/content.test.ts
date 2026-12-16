@@ -152,18 +152,25 @@ describe("home page content", () => {
     );
   });
 
-  it("names everything a hosted AI receives and what sync uploads", () => {
+  it("names the kinds of data a hosted AI receives and what sync uploads", () => {
     const en = marketing("en");
-    const draft = String(lookup(en, "dataFlow.leaves.items.draft"));
-    expect(draft).toMatch(/name/);
-    expect(draft).toMatch(/recent chat/);
-    expect(draft).toMatch(/notes/);
-    expect(draft).toMatch(/writing style/);
-    expect(draft).toMatch(/goal, interests/);
-    expect(draft).toMatch(/main photo/);
+    const ai = String(lookup(en, "dataFlow.leaves.items.draft"));
+    for (const kind of [
+      /names/,
+      /chat messages/,
+      /notes/,
+      /date plans/,
+      /profile and writing style/,
+      /chat summaries/,
+      /photo notes/,
+    ]) {
+      expect(ai).toMatch(kind);
+    }
     expect(lookup(en, "dataFlow.leaves.items.sync")).toMatch(
       /log of actions with their time/,
     );
+    // Signed-in usage stats carry the account id, so they are not anonymous.
+    expect(lookup(en, "dataFlow.leaves.items.stats")).not.toMatch(/anonymous/);
     // Sync uploads activity entries, so the log is never listed as device-only.
     expect(staysItems).not.toContain("log");
   });

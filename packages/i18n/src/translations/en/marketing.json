@@ -116,9 +116,9 @@
     "leaves": {
       "title": "Leaves only when you choose",
       "items": {
-        "draft": "To write a draft, the AI you picked gets what the draft needs: the match's name, the recent chat, YOVLO's notes on them, and your goal, interests and writing style. With photo openers on, also their main photo. With a local AI, none of it leaves your computer.",
+        "draft": "When YOVLO asks the AI you picked for help (drafts, chat summaries, and photo notes if you turn those on), it sends what that needs: names, chat messages, your notes, date plans, and your own profile and writing style. With a local AI, none of it leaves your computer.",
         "sync": "Sync, off by default: your goal, date stages and times, and a log of actions with their time. Never names, chats or places.",
-        "stats": "Usage stats, off by default: anonymous counts and error reports."
+        "stats": "Usage stats, off by default: counts and error reports, never names or chats. Linked to your account if you are signed in."
       }
     },
     "link": "Read the privacy policy"
@@ -188,7 +188,7 @@
       },
       "whereDoesDataGo": {
         "question": "Where does my data go?",
-        "answer": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the AI you chose what the draft needs: the match's name, the recent chat, its notes on them, and your goal, interests and writing style. With a local AI, none of it leaves your computer. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+        "answer": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the AI you chose what the draft needs: names, chat messages, your notes, date plans, and your own profile and writing style. With a local AI, none of it leaves your computer. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
       },
       "whichAi": {
         "question": "Which AI does it use?",
@@ -396,7 +396,7 @@
     },
     "device": {
       "title": "What stays on your device",
-      "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the match's name, the recent chat, its notes on them, and your goal, interests and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on in a paid plan. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+      "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends names, chat messages, your notes, date plans, and your own profile and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on in a paid plan. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
     },
     "risk": {
       "title": "The real risk",
