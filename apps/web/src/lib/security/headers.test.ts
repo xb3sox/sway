@@ -29,7 +29,7 @@ describe("getSecurityHeaders", () => {
   it("forces HTTPS only when asked", () => {
     const secure = toMap(true);
     expect(secure.get("Strict-Transport-Security")).toBe(
-      "max-age=63072000; includeSubDomains; preload",
+      "max-age=63072000; includeSubDomains",
     );
     expect(secure.get("Content-Security-Policy")).toContain(
       "upgrade-insecure-requests",

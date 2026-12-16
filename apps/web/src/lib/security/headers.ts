@@ -7,7 +7,7 @@ interface SecurityHeadersOptions {
   forceHttps: boolean;
 }
 
-const HSTS = "max-age=63072000; includeSubDomains; preload";
+const HSTS = "max-age=63072000; includeSubDomains";
 
 const PERMISSIONS_POLICY = [
   "camera=()",
