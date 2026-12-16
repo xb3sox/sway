@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -8,11 +6,8 @@ import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getLocale, getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
-import {
-  heroFacts,
-  heroPanel,
-  tinderHost,
-} from "~/modules/marketing/home/content";
+import { heroFacts, heroScenes } from "~/modules/marketing/home/content";
+import { HeroFrame } from "~/modules/marketing/home/hero-frame";
 import { StoreButtons } from "~/modules/marketing/install/store-buttons";
 import { CtaButton } from "~/modules/marketing/layout/cta-button";
 import { Section, SectionBadge } from "~/modules/marketing/layout/section";
@@ -20,7 +15,7 @@ import { Section, SectionBadge } from "~/modules/marketing/layout/section";
 export const Hero = async () => {
   const { t } = await getTranslation();
   const session = await getSession();
-  const panel = heroPanel(await getLocale());
+  const locale = await getLocale();
 
   return (
     <Section
@@ -73,52 +68,7 @@ export const Hero = async () => {
           aria-hidden="true"
           className="bg-primary/25 absolute inset-x-10 inset-y-16 -z-10 rounded-full blur-3xl"
         />
-        <div className="bg-card overflow-hidden rounded-2xl border">
-          <div
-            aria-hidden="true"
-            className="hidden items-center gap-3 border-b px-4 py-2.5 sm:flex"
-          >
-            <span className="flex gap-1.5">
-              <span className="bg-muted size-2.5 rounded-full" />
-              <span className="bg-muted size-2.5 rounded-full" />
-              <span className="bg-muted size-2.5 rounded-full" />
-            </span>
-            <span
-              dir="ltr"
-              className="bg-muted text-muted-foreground mx-auto flex h-6 w-1/2 items-center justify-center rounded-md text-xs"
-            >
-              {tinderHost}
-            </span>
-            <span className="w-10" />
-          </div>
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div
-              aria-hidden="true"
-              className="hidden flex-col gap-3 p-4 sm:flex"
-            >
-              <span className="bg-muted aspect-[3/4] w-full rounded-xl" />
-              <span className="bg-muted h-3 w-2/3 rounded-full" />
-              <span className="bg-muted h-3 w-1/2 rounded-full" />
-              <span className="mt-auto flex justify-center gap-3">
-                <span className="bg-muted size-9 rounded-full" />
-                <span className="bg-muted size-9 rounded-full" />
-                <span className="bg-muted size-9 rounded-full" />
-              </span>
-            </div>
-            <div className="relative col-span-2 aspect-[4/5] overflow-hidden sm:col-span-1 sm:border-s">
-              <Image
-                src={panel.src}
-                alt={t("hero.panel")}
-                width={panel.width}
-                height={panel.height}
-                sizes="(max-width: 640px) 420px, 360px"
-                className="absolute inset-x-0 top-0 h-auto w-full"
-                loading="eager"
-                fetchPriority="high"
-              />
-            </div>
-          </div>
-        </div>
+        <HeroFrame scenes={heroScenes(locale)} />
       </div>
 
       <p className="text-muted-foreground max-w-2xl text-center text-sm text-balance lg:col-span-2 lg:mx-auto">

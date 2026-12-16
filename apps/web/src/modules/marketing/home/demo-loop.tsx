@@ -1,0 +1,92 @@
+"use client";
+
+import { useInView } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+
+import { useTranslation } from "@workspace/i18n";
+import { cn } from "@workspace/ui";
+import { useMediaQuery } from "@workspace/ui-web/hooks/use-media-query";
+import { Icons } from "@workspace/ui-web/icons";
+
+import type { RefObject } from "react";
+
+export const PlayButton = ({
+  loop,
+  className,
+}: {
+  loop: Loop;
+  className?: string;
+}) => {
+  const { t } = useTranslation("marketing");
+  const Icon = loop.isPlaying ? Icons.Pause : Icons.Play;
+
+  return (
+    <button
+      type="button"
+      onClick={loop.toggle}
+      aria-label={t(loop.isPlaying ? "inside.demo.pause" : "inside.demo.play")}
+      className={cn(
+        "text-muted-foreground hover:text-foreground bg-card focus-visible:ring-ring absolute end-2 bottom-2 flex size-7 items-center justify-center rounded-md border transition-colors outline-none focus-visible:ring-2",
+        className,
+      )}
+    >
+      <Icon className="size-3.5" />
+    </button>
+  );
+};
+
+/**
+ * Steps through a short demo while it is on screen. Starts and rests on
+ * `rest`, a complete frame, so the server render shows a finished picture.
+ * Under reduced motion it stays there until the visitor presses play.
+ */
+export const useLoop = ({
+  steps,
+  ms,
+  rest,
+}: {
+  steps: number;
+  ms: number;
+  rest: number;
+}): [RefObject<HTMLDivElement | null>, Loop] => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { amount: 0.4 });
+  // Stable on the server and through hydration, unlike Motion's hook.
+  const isReduced = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [step, setStep] = useState(rest);
+  const isPlaying = choice ?? !isReduced;
+
+  useEffect(() => {
+    if (!isInView || !isPlaying) return;
+    const id = setInterval(() => {
+      setStep((current) => (current + 1) % steps);
+    }, ms);
+    return () => {
+      clearInterval(id);
+    };
+  }, [isInView, isPlaying, steps, ms]);
+
+  return [
+    ref,
+    {
+      step,
+      isPlaying,
+      toggle: () => {
+        setChoice(!isPlaying);
+      },
+      // Picking a frame by hand stops the loop there.
+      select: (index: number) => {
+        setStep(index);
+        setChoice(false);
+      },
+    },
+  ];
+};
+
+export interface Loop {
+  step: number;
+  isPlaying: boolean;
+  toggle: () => void;
+  select: (index: number) => void;
+}

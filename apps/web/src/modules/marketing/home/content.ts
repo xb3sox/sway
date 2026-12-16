@@ -53,3 +53,30 @@ export const guards = ["copilot", "cancel", "pause"] as const;
 /** The animated feature demos: the same sample chat the captures show. */
 export const demoMatch = "Lina";
 export const demoDrafts = ["draft1", "draft2", "draft3"] as const;
+
+export interface HeroScene {
+  src: string;
+  alt: "hero.panel" | "steps.step.sort.alt" | "steps.step.send.alt";
+  page: "profile" | "list" | "chat";
+}
+
+/**
+ * What the hero plays: the panel following the page from a profile to the
+ * match list to one chat. Arabic has one capture so far, so it stays still.
+ */
+export const heroScenes = (locale: string): readonly HeroScene[] =>
+  locale === "ar"
+    ? [{ src: heroPanel(locale).src, alt: "hero.panel", page: "profile" }]
+    : [
+        { src: heroPanel(locale).src, alt: "hero.panel", page: "profile" },
+        {
+          src: "/images/panel/chats-en.png",
+          alt: "steps.step.sort.alt",
+          page: "list",
+        },
+        {
+          src: "/images/panel/chat-en.png",
+          alt: "steps.step.send.alt",
+          page: "chat",
+        },
+      ];

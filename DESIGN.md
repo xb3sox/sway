@@ -139,6 +139,8 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
   10-second window, the AI order). It shows real behaviour and the sample chat from the
   captures, runs only while on screen, has a pause button, and rests on a complete frame.
   Its stage may carry a 1 px dot grid.
+  The hero and How it works play real captures in turn the same way; picking a step stops
+  the loop on it.
 - Under reduced motion every element renders in its end state and demos start paused.
 - Hover: border or background step, 150 ms. Nothing moves on hover except a 1 px lift on
   primary buttons.
