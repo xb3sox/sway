@@ -6,6 +6,17 @@
     {
       "enabled": false,
       "matchPackageNames": ["/^@workspace//"]
+    },
+    {
+      "description": "Sensitive paths (auth, db, billing, CI/deploy workflows): owner reviews, no automerge (AGENTS.md)",
+      "matchFileNames": [
+        "packages/auth/**",
+        "packages/db/**",
+        "packages/billing/**",
+        ".github/**"
+      ],
+      "addLabels": ["human"],
+      "automerge": false
     }
   ],
   "updateInternalDeps": true,
@@ -14,6 +25,11 @@
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
   "schedule": ["on the first day of the month"],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "labels": ["security"]
+  },
   "npm": {
     "managerFilePatterns": [
       "/(^|/)package\\.json$/",
