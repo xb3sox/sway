@@ -9,7 +9,14 @@
       "description": "Your dating goal, dates and last 7 days, synced from the YOVLO extension.",
       "empty": {
         "title": "Nothing synced yet",
-        "description": "In the YOVLO extension, sign in and turn on Settings → Privacy → Sync to my account. Chats and names never sync."
+        "description": "Once sync is on, your dates goal and your last 7 days will show up here.",
+        "steps": {
+          "install": "Install YOVLO and open Tinder on the web",
+          "signIn": "Sign in inside the extension",
+          "sync": "Turn on Settings → Privacy → Sync to my account"
+        },
+        "privacy": "Chats and names never sync.",
+        "cta": "Get YOVLO"
       },
       "stats": {
         "goal": {

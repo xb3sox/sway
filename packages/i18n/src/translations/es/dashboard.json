@@ -9,7 +9,14 @@
       "description": "Tu objetivo de citas, tus citas y los últimos 7 días, sincronizados desde la extensión YOVLO.",
       "empty": {
         "title": "Aún no hay nada sincronizado",
-        "description": "En la extensión YOVLO, inicia sesión y activa Ajustes → Privacidad → Sincronizar con mi cuenta. Los chats y los nombres nunca se sincronizan."
+        "description": "Cuando actives la sincronización, aquí verás tu objetivo de citas y tus últimos 7 días.",
+        "steps": {
+          "install": "Instala YOVLO y abre Tinder en la web",
+          "signIn": "Inicia sesión dentro de la extensión",
+          "sync": "Activa Ajustes → Privacidad → Sincronizar con mi cuenta"
+        },
+        "privacy": "Los chats y los nombres nunca se sincronizan.",
+        "cta": "Obtener YOVLO"
       },
       "stats": {
         "goal": {

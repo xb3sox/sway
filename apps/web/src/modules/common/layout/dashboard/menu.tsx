@@ -13,11 +13,6 @@ export const dashboardMenu: Menu = [
         href: pathsConfig.dashboard.user.index,
         icon: <Icons.Home />,
       },
-      {
-        title: "sway",
-        href: pathsConfig.dashboard.user.sway,
-        icon: <Icons.Heart />,
-      },
     ],
   },
   {
