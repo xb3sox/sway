@@ -58,7 +58,7 @@ export const StepsTour = () => {
                     {t(`steps.step.${key}.body`)}
                   </span>
                 </span>
-                {isActive && loop.isPlaying && (
+                {isActive && loop.isRunning && (
                   <motion.span
                     key={key}
                     aria-hidden="true"
@@ -80,7 +80,7 @@ export const StepsTour = () => {
             key={key}
             initial={false}
             animate={{ opacity: loop.step === index ? 1 : 0 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
+            transition={{ duration: loop.fade, ease: "easeOut" }}
             aria-hidden={loop.step !== index}
             className="absolute inset-0"
           >

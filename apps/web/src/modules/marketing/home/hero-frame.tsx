@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Image from "next/image";
 
 import { useTranslation } from "@workspace/i18n";
+import { cn } from "@workspace/ui";
 
 import { panelCapture, tinderHost } from "~/modules/marketing/home/content";
 import { PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
@@ -44,21 +45,24 @@ export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div aria-hidden="true" className="relative hidden sm:block">
           {scenes.map(({ page }, index) => (
-            <Layer key={page} isActive={loop.step === index}>
+            <Layer key={page} isActive={loop.step === index} fade={loop.fade}>
               {sketches[page]}
             </Layer>
           ))}
         </div>
         <div className="relative col-span-2 aspect-[4/5] overflow-hidden sm:col-span-1 sm:border-s">
-          {scenes.map(({ src, alt }, index) => (
-            <Layer key={src} isActive={loop.step === index}>
+          {scenes.map(({ src, alt, page }, index) => (
+            <Layer key={src} isActive={loop.step === index} fade={loop.fade}>
               <Image
                 src={src}
                 alt={t(alt)}
                 width={panelCapture.width}
                 height={panelCapture.height}
                 sizes="(max-width: 640px) 420px, 360px"
-                className="absolute inset-x-0 top-0 h-auto w-full"
+                className={cn(
+                  "absolute inset-x-0 top-0 h-auto w-full",
+                  page === "chat" && "-translate-y-[23%]",
+                )}
                 loading={index === 0 ? "eager" : "lazy"}
                 fetchPriority={index === 0 ? "high" : "auto"}
               />
@@ -73,15 +77,17 @@ export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
 
 const Layer = ({
   isActive,
+  fade,
   children,
 }: {
   isActive: boolean;
+  fade: number;
   children: ReactNode;
 }) => (
   <motion.div
     initial={false}
     animate={{ opacity: isActive ? 1 : 0 }}
-    transition={{ duration: 0.45, ease: "easeOut" }}
+    transition={{ duration: fade, ease: "easeOut" }}
     aria-hidden={!isActive}
     className="absolute inset-0"
   >

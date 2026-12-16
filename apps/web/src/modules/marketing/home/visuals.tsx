@@ -241,7 +241,7 @@ export const LanguageVisual = () => {
           key={src}
           initial={false}
           animate={{ opacity: step === index ? 1 : 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
+          transition={{ duration: loop.fade, ease: "easeOut" }}
           className="absolute inset-0"
           aria-hidden={step !== index}
         >

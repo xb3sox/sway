@@ -72,6 +72,8 @@ export const useLoop = ({
     {
       step,
       isPlaying,
+      isRunning: isInView && isPlaying,
+      fade: isReduced ? 0 : 0.45,
       toggle: () => {
         setChoice(!isPlaying);
       },
@@ -87,6 +89,10 @@ export const useLoop = ({
 export interface Loop {
   step: number;
   isPlaying: boolean;
+  /** Playing and on screen: the interval is ticking. */
+  isRunning: boolean;
+  /** Crossfade seconds; none under reduced motion. */
+  fade: number;
   toggle: () => void;
   select: (index: number) => void;
 }
