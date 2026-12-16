@@ -58,32 +58,6 @@ export const enforceAdmin = createMiddleware<{
 });
 
 /**
- * Reusable middleware that enforces that the authenticated user
- * has the specified permissions in the user scope
- */
-export const enforceUserPermission = ({
-  permissions,
-}: {
-  permissions: Permissions;
-}) =>
-  createMiddleware<{ Variables: { user: User } }>(async (c, next) => {
-    const hasPermission = await auth.api.hasPermission({
-      body: {
-        permissions,
-      },
-      headers: c.req.raw.headers,
-    });
-
-    if (!hasPermission.success) {
-      throw new HttpException(HttpStatusCode.FORBIDDEN, {
-        code: "error.forbidden",
-      });
-    }
-
-    await next();
-  });
-
-/**
  * Middleware to enforce that the authenticated user has the required permissions
  * for a given organization before allowing access to the route handler.
  */

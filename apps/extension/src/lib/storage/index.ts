@@ -21,10 +21,6 @@ const storage = {
 type Value<T extends StorageKey> =
   (typeof storage)[T] extends WxtStorageItem<infer V, infer _> ? V : never;
 
-export const getStorage = <K extends StorageKey>(key: K) => {
-  return storage[key];
-};
-
 export const useStorage = <K extends StorageKey>(key: K) => {
   const item = storage[key] as WxtStorageItem<
     Value<K>,

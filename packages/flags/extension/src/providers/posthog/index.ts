@@ -7,12 +7,12 @@ import { PostHogWebProvider } from "@posthog/openfeature-web-provider";
 import { posthog } from "posthog-js";
 import * as z from "zod";
 
-import { logger } from "@workspace/shared/logger";
-
 import {
   hasTechnicalAndInteractionConsent,
   onConsentChange,
-} from "../data-collection";
+} from "@workspace/analytics-extension/data-collection";
+import { logger } from "@workspace/shared/logger";
+
 import { env } from "./env";
 
 import type {

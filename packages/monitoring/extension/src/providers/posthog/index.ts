@@ -1,10 +1,11 @@
 import { PostHog } from "posthog-js/dist/module.no-external";
-import { v7 as uuidv7 } from "uuid";
 
 import {
   hasTechnicalAndInteractionConsent,
   onConsentChange,
-} from "../data-collection";
+} from "@workspace/analytics-extension/data-collection";
+import { getSharedDistinctId } from "@workspace/analytics-extension/distinct-id";
+
 import { env } from "./env";
 
 import type { MonitoringProviderStrategy } from "@workspace/monitoring";
@@ -37,17 +38,6 @@ const watchConsent = () => {
     })();
   });
 };
-
-export async function getSharedDistinctId() {
-  const stored = await chrome.storage.local.get(["posthog_distinct_id"]);
-  if (stored.posthog_distinct_id) {
-    return stored.posthog_distinct_id as string;
-  }
-
-  const distinctId = uuidv7();
-  await chrome.storage.local.set({ posthog_distinct_id: distinctId });
-  return distinctId;
-}
 
 const init = async () => {
   if (posthog.__loaded) {

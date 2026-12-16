@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "@sentry/browser": "10.75.2",
+    "@workspace/analytics-extension": "workspace:*",
     "@workspace/monitoring": "workspace:*",
     "@workspace/shared": "workspace:*",
     "envin": "catalog:",
-    "posthog-js": "1.414.0",
-    "uuid": "14.0.0"
+    "posthog-js": "1.414.0"
   },
   "devDependencies": {
     "@types/chrome": "0.1.40",

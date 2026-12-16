@@ -18,6 +18,7 @@
     "@openfeature/react-sdk": "1.4.1",
     "@openfeature/web-sdk": "1.9.0",
     "@posthog/openfeature-web-provider": "0.1.0",
+    "@workspace/analytics-extension": "workspace:*",
     "@workspace/flags": "workspace:*",
     "@workspace/shared": "workspace:*",
     "envin": "catalog:",
