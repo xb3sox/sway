@@ -15,8 +15,7 @@
           "signIn": "Inicia sesión dentro de la extensión",
           "sync": "Activa Ajustes → Privacidad → Sincronizar con mi cuenta"
         },
-        "privacy": "Los chats y los nombres nunca se sincronizan.",
-        "cta": "Obtener YOVLO"
+        "privacy": "Los chats y los nombres nunca se sincronizan."
       },
       "stats": {
         "goal": {

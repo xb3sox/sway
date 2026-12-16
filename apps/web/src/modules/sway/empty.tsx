@@ -16,14 +16,18 @@ import {
   ItemTitle,
 } from "@workspace/ui-web/item";
 
-import { pathsConfig } from "~/config/paths";
+import { appConfig } from "~/config/app";
 import { getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
+
+import { getInstallAction } from "./install-action";
 
 const steps = ["install", "signIn", "sync"] as const;
 
 export const SwayEmpty = async () => {
   const { t, i18n } = await getTranslation({ ns: "dashboard" });
+  const { t: tMarketing } = await getTranslation({ ns: "marketing" });
+  const install = getInstallAction(appConfig.stores);
   const number = new Intl.NumberFormat(i18n.language);
 
   return (
@@ -51,12 +55,23 @@ export const SwayEmpty = async () => {
         <p className="text-muted-foreground text-xs">
           {t("user.sway.empty.privacy")}
         </p>
-        <TurboLink
-          href={pathsConfig.index}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          {t("user.sway.empty.cta")}
-        </TurboLink>
+        {install.external ? (
+          <a
+            href={install.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {tMarketing(install.label)}
+          </a>
+        ) : (
+          <TurboLink
+            href={install.href}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {tMarketing(install.label)}
+          </TurboLink>
+        )}
       </EmptyContent>
     </Empty>
   );

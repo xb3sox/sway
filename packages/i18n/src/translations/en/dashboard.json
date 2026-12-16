@@ -15,8 +15,7 @@
           "signIn": "Sign in inside the extension",
           "sync": "Turn on Settings → Privacy → Sync to my account"
         },
-        "privacy": "Chats and names never sync.",
-        "cta": "Get YOVLO"
+        "privacy": "Chats and names never sync."
       },
       "stats": {
         "goal": {

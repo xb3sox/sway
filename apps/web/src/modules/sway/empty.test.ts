@@ -11,7 +11,6 @@ const emptyKeys = [
   "steps.signIn",
   "steps.sync",
   "privacy",
-  "cta",
 ];
 
 const read = (locale: string) =>

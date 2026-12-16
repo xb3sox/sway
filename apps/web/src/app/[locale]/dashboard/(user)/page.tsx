@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 import { handle } from "@workspace/api/utils";
 import {
   Card,
@@ -8,7 +10,9 @@ import {
 } from "@workspace/ui-web/card";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { pathsConfig } from "~/config/paths";
 import { api } from "~/lib/api/server";
+import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import {
@@ -29,11 +33,14 @@ export const generateMetadata = getMetadata({
 const currentTime = () => Date.now();
 
 export default async function UserPage() {
+  const session = await getSession();
+
+  if (!session?.user) {
+    return redirect(pathsConfig.auth.login);
+  }
+
   const { t, i18n } = await getTranslation({ ns: ["dashboard", "common"] });
-  const [snapshot, cloud] = await Promise.all([
-    handle(api.sway.sync.$get)(),
-    handle(api.sway.cloud.$get)(),
-  ]);
+  const snapshot = await handle(api.sway.sync.$get)();
   const number = new Intl.NumberFormat(i18n.language);
 
   const header = (
@@ -57,6 +64,7 @@ export default async function UserPage() {
     );
   }
 
+  const cloud = await handle(api.sway.cloud.$get)();
   const now = currentTime();
   const summary = summarize(snapshot, now);
   const dateTime = new Intl.DateTimeFormat(i18n.language, {
