@@ -42,7 +42,13 @@
       "ai": "Funciona con tu propia IA",
       "languages": "Inglés, español y árabe"
     },
-    "panel": "El panel lateral de YOVLO en Hoy: Copilot y Autopilot, hora de Boost y First Impression"
+    "panel": "El panel lateral de YOVLO en Hoy: Copilot y Autopilot, hora de Boost y First Impression",
+    "headline": {
+      "lead": "De un match a una",
+      "accent": "cita."
+    },
+    "lede": "Ordena tus chats. Encuentra tus palabras. Haz planes. YOVLO vive en un panel lateral junto a Tinder en la web.",
+    "photo": "Dos personas riendo con un café en una mesa. Ilustración, no usuarios de YOVLO."
   },
   "steps": {
     "label": "Cómo funciona",
@@ -424,5 +430,9 @@
       "body": "Si ves que YOVLO se usa para enviar spam, acosar o engañar a alguien, o si envió algo que no debía, cuéntanos qué pasó y cuándo. Denuncia también a la persona en Tinder desde su perfil.",
       "cta": "Denunciarlo"
     }
+  },
+  "band": {
+    "title": "Justo al lado de tus chats",
+    "description": "YOVLO se abre junto a la pestaña de Tinder que ya usas. Te sigue de un perfil a tus matches y a un chat."
   }
 }

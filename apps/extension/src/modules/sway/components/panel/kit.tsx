@@ -98,7 +98,7 @@ export const Avatar = ({
         "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
           ? "bg-destructive/15 text-destructive"
-          : "bg-primary/20 text-primary",
+          : "bg-primary/10 text-primary",
         className,
       )}
     >

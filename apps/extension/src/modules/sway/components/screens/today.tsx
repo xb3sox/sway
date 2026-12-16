@@ -99,7 +99,7 @@ export const Today = () => {
         <button
           type="button"
           onClick={() => nav.open({ screen: "settings" })}
-          className="bg-primary/15 text-primary flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
+          className="bg-primary/10 text-primary flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
         >
           <span className="flex items-center gap-2">
             <Icons.Zap className="size-4" /> {t("ai.banner")}

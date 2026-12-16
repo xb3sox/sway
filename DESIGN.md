@@ -28,20 +28,20 @@ disagree, the code wins and this file gets fixed.
 
 ## Tokens
 
-| Token            | Light       | Dark        | Use                                                  |
-| ---------------- | ----------- | ----------- | ---------------------------------------------------- |
-| Primary          | `#BC3209`   | `#FF7043`   | One main action per card, active tab, links          |
-| On primary       | `#FFF8F2`   | `#101012`   | Text on primary                                      |
-| Primary tint     | primary 20% | primary 20% | Avatar fill (`bg-primary/20`); pills use primary 10% |
-| Ring             | `#FA5425`   | `#FA5425`   | Focus ring; the brand persimmon                      |
-| Background       | `#FAF8F5`   | `#101012`   | Page: porcelain / obsidian                           |
-| Card             | `#FFFFFF`   | `#19191D`   | Cards                                                |
-| Foreground       | `#251B19`   | `#F8F5F0`   | Titles and body text: espresso / warm white          |
-| Muted            | `#F3EEE8`   | `#232328`   | Secondary buttons, segmented track                   |
-| Muted foreground | `#6B5F5A`   | `#A9A29C`   | Meta lines: time, place, hints                       |
-| Border           | `#E9E2DA`   | `#FFFFFF1A` | Card outline, dividers                               |
-| Success          | `#29744D`   | `#80ED99`   | Confirmed state text and icon, on success 15% fill   |
-| Danger           | `#C4261D`   | `#FF6467`   | Destructive actions only                             |
+| Token            | Light       | Dark        | Use                                                                       |
+| ---------------- | ----------- | ----------- | ------------------------------------------------------------------------- |
+| Primary          | `#BC3209`   | `#FF7043`   | One main action per card, active tab, links                               |
+| On primary       | `#FFF8F2`   | `#101012`   | Text on primary                                                           |
+| Primary tint     | primary 10% | primary 10% | Avatar and pill fill. 15% and above fail AA for primary text on porcelain |
+| Ring             | `#FA5425`   | `#FA5425`   | Focus ring; the brand persimmon                                           |
+| Background       | `#FAF8F5`   | `#101012`   | Page: porcelain / obsidian                                                |
+| Card             | `#FFFFFF`   | `#19191D`   | Cards                                                                     |
+| Foreground       | `#251B19`   | `#F8F5F0`   | Titles and body text: espresso / warm white                               |
+| Muted            | `#F3EEE8`   | `#232328`   | Secondary buttons, segmented track                                        |
+| Muted foreground | `#6B5F5A`   | `#A9A29C`   | Meta lines: time, place, hints                                            |
+| Border           | `#E9E2DA`   | `#FFFFFF1A` | Card outline, dividers                                                    |
+| Success          | `#236B46`   | `#80ED99`   | Confirmed state text and icon, on success 15% fill                        |
+| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                  |
 
 - **Type:** Plus Jakarta Sans (variable), fallback system sans; IBM Plex Sans Arabic for
   Arabic, with no letter spacing. Card title 14 px / 600. Meta line 12 px / 400 in muted
@@ -97,7 +97,10 @@ list. Sentence case, short lines, no promises of matches or dates.
 - Orange means action or "you are here". It is never a warning colour.
 - Every state is told by words and an icon, never by colour alone.
 - Titles truncate before the pill does; meta lines truncate with an ellipsis.
-- No fake data, no stock photos of people. Avatars are initials.
+- No fake data. Avatars are initials. No photographs inside the panel.
+- Website only: editorial photographs of adults may set a mood (hero, date planning). They are
+  generated illustrations, say so in their alt text, and never stand for users, results or
+  testimonials. One connecting line (`--brand`) may run through them; it stays out of the panel.
 
 ## Web
 

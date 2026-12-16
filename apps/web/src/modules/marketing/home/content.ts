@@ -39,10 +39,10 @@ export const heroPanel = (locale: string) =>
   }) as const;
 
 export const steps = [
-  { key: "open", image: "/images/panel/today-en.png", anchor: "top" },
-  { key: "sort", image: "/images/panel/chats-en.png", anchor: "top" },
+  { key: "open", image: "/images/panel/today-en.png" },
+  { key: "sort", image: "/images/panel/chats-en.png" },
   // The three drafts and the Send button sit in the middle of the capture.
-  { key: "send", image: "/images/panel/chat-en.png", anchor: "draft" },
+  { key: "send", image: "/images/panel/chat-en.png" },
 ] as const;
 
 export const aiOptions = ["browser", "ollama", "lmstudio", "key"] as const;
@@ -80,3 +80,13 @@ export const heroScenes = (locale: string): readonly HeroScene[] =>
           page: "chat",
         },
       ];
+
+/**
+ * Editorial photographs are generated illustrations of adults, not users or
+ * customers. They set a mood; they never stand in for a testimonial.
+ */
+export const heroPhoto = {
+  src: "/images/editorial/cafe.jpg",
+  width: 1536,
+  height: 1024,
+} as const;

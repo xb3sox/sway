@@ -4,7 +4,6 @@ import { motion } from "motion/react";
 import Image from "next/image";
 
 import { useTranslation } from "@workspace/i18n";
-import { cn } from "@workspace/ui";
 
 import { panelCapture, tinderHost } from "~/modules/marketing/home/content";
 import { PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
@@ -51,7 +50,7 @@ export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
           ))}
         </div>
         <div className="relative col-span-2 aspect-[4/5] overflow-hidden sm:col-span-1 sm:border-s">
-          {scenes.map(({ src, alt, page }, index) => (
+          {scenes.map(({ src, alt }, index) => (
             <Layer key={src} isActive={loop.step === index} fade={loop.fade}>
               <Image
                 src={src}
@@ -59,10 +58,7 @@ export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
                 width={panelCapture.width}
                 height={panelCapture.height}
                 sizes="(max-width: 640px) 420px, 360px"
-                className={cn(
-                  "absolute inset-x-0 top-0 h-auto w-full",
-                  page === "chat" && "-translate-y-[23%]",
-                )}
+                className="absolute inset-x-0 top-0 h-auto w-full"
                 loading={index === 0 ? "eager" : "lazy"}
                 fetchPriority={index === 0 ? "high" : "auto"}
               />
