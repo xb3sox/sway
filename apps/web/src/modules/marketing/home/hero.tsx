@@ -33,7 +33,7 @@ export const Hero = async () => {
         </TurboLink>
         <h1 className="text-[2.75rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.5rem] rtl:leading-tight rtl:tracking-normal">
           {t("hero.headline.lead")}{" "}
-          <span className="font-accent text-primary font-normal tracking-normal italic rtl:font-bold rtl:not-italic">
+          <span className="font-accent text-primary font-normal tracking-normal italic rtl:[font-family:inherit] rtl:font-extrabold rtl:not-italic">
             {t("hero.headline.accent")}
           </span>
         </h1>
@@ -67,7 +67,7 @@ export const Hero = async () => {
         </ul>
       </div>
 
-      <div className="relative mx-auto w-full max-w-[460px] sm:max-w-xl lg:max-w-none">
+      <div className="relative mx-auto mb-12 w-full max-w-[460px] sm:mb-0 sm:max-w-xl lg:max-w-none">
         <div className="relative aspect-[3/2] overflow-hidden rounded-[2rem] rounded-ss-[5rem] rounded-ee-[5rem]">
           <Image
             src={heroPhoto.src}
@@ -83,7 +83,7 @@ export const Hero = async () => {
         <ConnectingLine className="absolute inset-0 size-full rtl:-scale-x-100" />
         <div
           aria-hidden="true"
-          className="bg-card absolute -bottom-6 flex w-60 flex-col gap-2 rounded-2xl border p-3 shadow-[0_12px_40px_-16px_rgb(37_27_25/0.35)] sm:w-64 ltr:-left-3 lg:ltr:-left-10 rtl:-right-3 lg:rtl:-right-10"
+          className="bg-card absolute -bottom-16 flex w-56 flex-col gap-2 rounded-2xl border p-3 shadow-[0_12px_40px_-16px_rgb(37_27_25/0.35)] sm:-bottom-6 sm:w-64 ltr:-left-3 lg:ltr:-left-10 rtl:-right-3 lg:rtl:-right-10"
         >
           <span className="text-primary flex items-center gap-1.5 text-xs font-semibold">
             <Icons.Sparkles className="size-3.5" />

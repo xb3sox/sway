@@ -34,6 +34,6 @@ Baseline screenshots: `screens/before/`. Inventory: [`coverage.md`](coverage.md)
 
 ## Reference products
 
-Read for principles only (one dominant action, calm density, product shown in context):
-Hinge, Superhuman, Raycast, Linear, Grammarly. No layout, asset or wording was copied.
-The other sites named in the brief were not reviewed in this pass.
+No reference product was reviewed in this pass. Earlier landing work looked at three sites for
+animated product demos only. The products named in the brief are still to be studied, for
+principles and never for layout, assets or wording.

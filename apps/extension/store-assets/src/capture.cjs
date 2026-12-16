@@ -22,6 +22,9 @@ const out = arg("out") ? path.resolve(arg("out")) : path.join(__dirname, "ui");
 const width = Number(arg("width") ?? 380);
 const height = Number(arg("height") ?? 760);
 const isMatrix = process.argv.includes("--matrix");
+// `--axe` also runs the WCAG 2.2 AA axe scan on every shot and prints what fails.
+const isAxe = process.argv.includes("--axe");
+const failures = [];
 fs.mkdirSync(out, { recursive: true });
 
 const now = Date.now();
@@ -185,6 +188,17 @@ const shoot = async (scheme, locale, shots) => {
     await go(page);
     await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(out, `${name}.png`) });
+    if (isAxe) {
+      const { AxeBuilder } = require("@axe-core/playwright");
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      for (const v of violations)
+        for (const n of v.nodes)
+          failures.push(
+            `${name}: ${v.id} ${n.target.join(" ")} ${JSON.stringify(n.any[0]?.data ?? "")}`,
+          );
+    }
   }
   await ctx.close();
 };
@@ -204,6 +218,8 @@ const matrix = async () => {
       ]);
     }
   console.log("ok", fs.readdirSync(out).length, "files");
+  if (isAxe)
+    console.log(failures.length ? failures.join("\n") : "axe: 0 violations");
 };
 
 void (async () => {

@@ -5,22 +5,22 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 
 ## Side panel (`apps/extension`)
 
-| Surface                           | File                                     | Status | Notes                                                |
-| --------------------------------- | ---------------------------------------- | ------ | ---------------------------------------------------- |
-| Shell, header, tab bar            | `modules/sway/app.tsx`                   | done   | Fits 320 px; five tabs kept                          |
-| Today                             | `screens/today.tsx`                      | done   | One next move, then the rest, next date, mode, tools |
-| Chat and suggested reply          | `screens/chat.tsx`                       | done   | One editable reply, others on demand, edits kept     |
-| Chats list                        | `screens/chats.tsx`                      | token  | Captured; search and filters not started             |
-| Matches                           | `screens/matches.tsx`                    | token  | Captured                                             |
-| Dates                             | `screens/dates.tsx`                      | token  | Captured                                             |
-| Plan a date                       | `screens/plan-date.tsx`                  | token  | Not captured                                         |
-| Insights                          | `screens/insights.tsx`                   | token  | Captured                                             |
-| Settings (goal, me, safety, app)  | `screens/settings.tsx`                   | token  | Not captured                                         |
-| First run, disclosure, consent    | `screens/first-run.tsx`, `panel/*`       | token  | Not captured                                         |
-| Autopilot hold and paused banners | `panel/auto-hold.tsx`, `auto-paused.tsx` | token  | Not captured                                         |
-| Options page                      | `app/options`                            | token  | Not captured                                         |
-| Popup                             | none exists                              | n/a    |                                                      |
-| Store art                         | `store-assets/`                          | token  | Font path updated; PNGs not re-rendered              |
+| Surface                           | File                                     | Status | Notes                                                                         |
+| --------------------------------- | ---------------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| Shell, header, tab bar            | `modules/sway/app.tsx`                   | done   | Fits 320 px; five tabs kept                                                   |
+| Today                             | `screens/today.tsx`                      | done   | One next move, then the rest, next date, mode, tools                          |
+| Chat and suggested reply          | `screens/chat.tsx`                       | done   | One editable reply, others on demand; an auto-draft never replaces typed text |
+| Chats list                        | `screens/chats.tsx`                      | token  | Captured; search and filters not started                                      |
+| Matches                           | `screens/matches.tsx`                    | token  | Captured                                                                      |
+| Dates                             | `screens/dates.tsx`                      | token  | Captured                                                                      |
+| Plan a date                       | `screens/plan-date.tsx`                  | token  | Not captured                                                                  |
+| Insights                          | `screens/insights.tsx`                   | token  | Captured                                                                      |
+| Settings (goal, me, safety, app)  | `screens/settings.tsx`                   | token  | Not captured                                                                  |
+| First run, disclosure, consent    | `screens/first-run.tsx`, `panel/*`       | token  | Not captured                                                                  |
+| Autopilot hold and paused banners | `panel/auto-hold.tsx`, `auto-paused.tsx` | token  | Not captured                                                                  |
+| Options page                      | `app/options`                            | token  | Not captured                                                                  |
+| Popup                             | none exists                              | n/a    |                                                                               |
+| Store art                         | `store-assets/`                          | token  | Font path updated; PNGs not re-rendered                                       |
 
 ## Website (`apps/web`, marketing)
 

@@ -50,6 +50,7 @@ import {
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
 import { draftErrorKey } from "~/modules/sway/lib/llm";
 import { outboxOp } from "~/modules/sway/lib/outbox";
+import { onNewDraft } from "~/modules/sway/lib/reply-box";
 import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
 import {
   SwayEvent,
@@ -386,12 +387,10 @@ const Suggestion = ({ c }: { c: Conversation }) => {
   // A new draft replaces what's in the box, unless it arrived by itself
   // (auto-drafted) while the user was editing: their words stay.
   if (synced !== c.draft?.text) {
-    const isEditing = Boolean(text.trim()) && text !== base;
+    const box = onNewDraft({ text, base, next: c.draft?.text, asked });
     setSynced(c.draft?.text);
-    if (asked || !isEditing) {
-      setText(c.draft?.text ?? "");
-      setBase(c.draft?.text);
-    }
+    setText(box.text);
+    setBase(box.base);
     setAsked(false);
   }
   // The box already shows one option; list only the others.

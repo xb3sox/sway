@@ -4,28 +4,32 @@ Only what was actually run. Anything not listed was not checked.
 
 ## Run on 2026-12-16 and 2026-12-17
 
-| Check                                                                                                           | Result                                                                                                                                                                                       |
-| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`                                                       | Pass (see the pull request for the last run)                                                                                                                                                 |
-| DESIGN.md token table matches the theme (`design-md.test.ts`)                                                   | Pass                                                                                                                                                                                         |
-| Panel captures: Today, Matches, Chats, Chat, Dates, Insights × light, dark × English, Arabic × 320, 380, 480 px | 72 images in `screens/after/panel/`; fictional demo data                                                                                                                                     |
-| Panel at 320 px                                                                                                 | No sideways scroll; Send stays inside its card; every chat name visible                                                                                                                      |
-| Website captures (8)                                                                                            | `screens/after/web-*.jpg`: home light, dark, Arabic, 390 px; pricing; safety; login; waitlist                                                                                                |
-| Lighthouse accessibility, home, desktop light                                                                   | 100                                                                                                                                                                                          |
-| Lighthouse accessibility, home, snapshot dark                                                                   | 100                                                                                                                                                                                          |
-| Contrast, computed from token values                                                                            | Action text on white 5.8:1, on porcelain 5.5:1; primary on its 10% tint 4.7:1 or better; success and danger on their 15% tints 4.7:1 or better; dark primary on its 20% tint 4.7:1 or better |
-| Reduced motion (previous landing pass, same loop code)                                                          | Demos start paused, swaps are instant                                                                                                                                                        |
+| Check                                                                                                           | Result                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`                                                       | Pass (see the pull request for the last run)                                                                                                                                     |
+| `pnpm audit:deps`                                                                                               | **Fails**: one critical Vite advisory (8.2.0 to 8.2.5), reached through the auth package's test tooling. This work does not touch Vite in the lockfile. Tracked in its own issue |
+| DESIGN.md token table matches the theme (`design-md.test.ts`)                                                   | Pass                                                                                                                                                                             |
+| Reply box rule (`reply-box.test.ts`)                                                                            | A draft that arrives by itself never replaces typed or changed text                                                                                                              |
+| axe, WCAG 2.2 AA, panel: 6 screens × light, dark × English, Arabic at 380 px (`capture.cjs --matrix --axe`)     | 0 violations in 24 views                                                                                                                                                         |
+| Panel captures: Today, Matches, Chats, Chat, Dates, Insights × light, dark × English, Arabic × 320, 380, 480 px | 72 images in `screens/after/panel/`; fictional demo data                                                                                                                         |
+| Panel at 320 px                                                                                                 | No sideways scroll; Send stays inside its card; every chat name visible                                                                                                          |
+| Sideways overflow, home page at 360, 390, 768, 1024, 1920 px × English, Arabic, Spanish                         | None in 15 loads                                                                                                                                                                 |
+| Website captures (8)                                                                                            | `screens/after/web-*.jpg`: home light, dark, Arabic, 390 px; pricing; safety; login; waitlist                                                                                    |
+| Lighthouse accessibility, home, desktop light and dark snapshot (run before the tint and heading changes)       | 100 and 100                                                                                                                                                                      |
+| Contrast, computed from token values                                                                            | Action text on white 5.8:1, on porcelain 5.5:1; primary on its 10% tint 4.7:1 or better in light, 5.6:1 or better in dark; success and danger on their 15% tints 4.7:1 or better |
+| Reduced motion (previous landing pass, same loop code)                                                          | Demos start paused, swaps are instant                                                                                                                                            |
 
 Lighthouse reports one console error for signed-out visitors (a 401 on the session call). It
 predates this work.
 
 ## Not run
 
-- Panel end-to-end and axe smoke tests: the local run needs a database that this checkout
-  does not have. They run in CI.
-- Spanish, visually. Keys exist and are covered by the copy test.
+- Panel end-to-end smoke tests: the local run needs a database that this checkout does not
+  have. They run in CI and have not been seen green for this branch yet.
+- Spanish, beyond the home hero at 1920 px. Keys exist and are covered by the copy test.
 - Panel at short heights (below 600 px) and at 360 and 400 px exactly.
-- Website at 768, 1024, 1920 px; 200% zoom; forced colours; a screen reader pass.
+- Website sections below the hero at 768, 1024 and 1920 px; 200% zoom; forced colours; a
+  screen reader pass.
 - Core Web Vitals on a production build. The numbers above come from a development server.
 - Keyboard walk-through of the new Today card and the options disclosure (both are native
   buttons).
@@ -35,6 +39,9 @@ predates this work.
 ## Known limits
 
 - The line motif is drawn for the hero only; no reusable variants yet.
+- Reply edits: a new draft the user asks for (Regenerate, a mood) replaces the box, and text
+  typed in the box is not kept when the user leaves the chat and comes back.
+- axe ran at 380 px only, and on the six tab and chat screens only.
 - Existing components still use literal durations instead of the motion tokens.
 - Store screenshots and promotional art are not re-rendered in the new palette.
 - `table.jpg` (date planning photograph) is in the repository but not yet used on a page.
