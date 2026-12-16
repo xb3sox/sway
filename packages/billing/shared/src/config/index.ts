@@ -59,13 +59,13 @@ export const config = billingConfigSchema.parse({
       features: Object.values(FEATURES[BillingPlan.PREMIUM]),
       variants: [
         /* WEB: price ids from env (see prices.ts) */
-        webVariant(RecurringInterval.MONTH, PREMIUM_PRICE_IDS.month, 1_900),
-        webVariant(RecurringInterval.YEAR, PREMIUM_PRICE_IDS.year, 8_900),
+        webVariant(RecurringInterval.MONTH, PREMIUM_PRICE_IDS.month, 999),
+        webVariant(RecurringInterval.YEAR, PREMIUM_PRICE_IDS.year, 5_999),
 
         /* MOBILE: store product ids */
         {
           id: "core_premium_recurring_month_flat",
-          cost: 1_900,
+          cost: 999,
           type: BillingType.FLAT,
           model: BillingModel.RECURRING,
           interval: RecurringInterval.MONTH,
@@ -74,7 +74,7 @@ export const config = billingConfigSchema.parse({
         },
         {
           id: "core_premium_recurring_year_flat",
-          cost: 8_900,
+          cost: 5_999,
           type: BillingType.FLAT,
           model: BillingModel.RECURRING,
           interval: RecurringInterval.YEAR,
