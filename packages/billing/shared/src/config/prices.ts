@@ -10,6 +10,19 @@ export const PREMIUM_PRICE_IDS = {
 } as const;
 
 /**
+ * Web price ids for the regional Premium price (REGIONAL_PRICE_COUNTRIES).
+ * Unset → no regional offer: every country pays PREMIUM_PRICE_IDS.
+ */
+export const REGIONAL_PREMIUM_PRICE_IDS = {
+  month: priceId(
+    process.env.NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_MONTHLY_PRICE_ID,
+  ),
+  year: priceId(
+    process.env.NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_YEARLY_PRICE_ID,
+  ),
+} as const;
+
+/**
  * Web price ids YOVLO sold before a price change (comma-separated). Kept
  * hidden so subscribers paying on an old price keep Premium.
  */

@@ -1,9 +1,12 @@
 "use client";
 
-import { getFilteredPlans } from "@workspace/billing";
+import { useQuery } from "@tanstack/react-query";
+
+import { getFilteredPlans, toRegionalPlans } from "@workspace/billing";
 import { Trans, useTranslation } from "@workspace/i18n";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
+import { billing } from "~/modules/billing/lib/api";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { Section, SectionHeader } from "~/modules/marketing/layout/section";
 
@@ -19,7 +22,9 @@ export const Pricing = () => {
     ...controls,
     hidden: false,
   };
-  const filteredPlans = getFilteredPlans(filters);
+  const region = useQuery(billing.queries.region.get());
+  const plans = getFilteredPlans(filters);
+  const filteredPlans = region.data?.regional ? toRegionalPlans(plans) : plans;
 
   return (
     <Section id="pricing" className="gap-10 sm:gap-12 md:gap-16 lg:gap-20">

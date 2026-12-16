@@ -10,6 +10,14 @@ import type { InferRequestType } from "hono/client";
 const KEY = "billing";
 
 const queries = {
+  region: {
+    get: () =>
+      queryOptions({
+        queryKey: [KEY, "region"],
+        queryFn: () => handle(api.billing.region.$get)(),
+        staleTime: Infinity,
+      }),
+  },
   summary: {
     get: (id: string) =>
       queryOptions({
