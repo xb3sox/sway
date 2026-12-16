@@ -8,7 +8,7 @@ import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getLocale, getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
-import { heroImage } from "~/modules/marketing/home/content";
+import { heroFacts, heroPanel } from "~/modules/marketing/home/content";
 import { StoreButtons } from "~/modules/marketing/install/store-buttons";
 import { CtaButton } from "~/modules/marketing/layout/cta-button";
 import { Section, SectionBadge } from "~/modules/marketing/layout/section";
@@ -16,51 +16,74 @@ import { Section, SectionBadge } from "~/modules/marketing/layout/section";
 export const Hero = async () => {
   const { t } = await getTranslation();
   const session = await getSession();
-  const image = heroImage(await getLocale());
+  const panel = heroPanel(await getLocale());
 
   return (
-    <Section id="hero" className="gap-6 sm:gap-6 md:gap-6 lg:gap-6">
-      <TurboLink
-        href="/pricing"
-        className="animate-fade-in -translate-y-4 opacity-[0.001]"
-      >
-        <SectionBadge>
-          {t("announcement")}
+    <Section
+      id="hero"
+      className="gap-10 sm:gap-10 md:gap-12 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-16"
+    >
+      <div className="flex flex-col items-center gap-6 text-center lg:items-start lg:text-start">
+        <TurboLink href="/pricing">
+          <SectionBadge>
+            {t("announcement")}
 
-          <Icons.ChevronRight className="text-foreground ml-1.5 size-3 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
-        </SectionBadge>
-      </TurboLink>
-      <h1 className="animate-fade-in mt-4 -translate-y-4 text-center text-5xl leading-[0.95] font-semibold tracking-tighter text-balance opacity-[0.001] [--animation-delay:200ms] sm:text-6xl md:text-7xl lg:text-[5.5rem]">
-        {t("product.title")}
-      </h1>
-      <p className="animate-fade-in text-muted-foreground mx-auto mb-3 max-w-[560px] -translate-y-4 text-center text-lg leading-[26px] text-balance opacity-[0.001] [--animation-delay:400ms] sm:text-xl">
-        {t("product.description")}
-      </p>
-      <div className="animate-fade-in mx-auto flex w-full -translate-y-4 flex-col gap-2 opacity-[0.001] ease-in-out [--animation-delay:600ms] sm:w-auto sm:flex-row sm:gap-3">
-        {appConfig.stores.length > 0 ? (
-          <StoreButtons links={appConfig.stores} />
-        ) : (
-          <CtaButton initialSession={session} guest="waitlist" />
-        )}
-
-        <TurboLink
-          href={pathsConfig.marketing.contact}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          {t("contact.cta")}
+            <Icons.ChevronRight className="text-foreground ms-1.5 size-3 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+          </SectionBadge>
         </TurboLink>
+        <h1 className="text-[2.5rem] leading-none font-bold tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4rem]">
+          {t("product.title")}
+        </h1>
+        <p className="text-muted-foreground max-w-[560px] text-base leading-relaxed text-pretty sm:text-lg">
+          {t("product.description")}
+        </p>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:gap-3">
+          {appConfig.stores.length > 0 ? (
+            <StoreButtons links={appConfig.stores} />
+          ) : (
+            <CtaButton initialSession={session} guest="waitlist" />
+          )}
+
+          <TurboLink
+            href={pathsConfig.marketing.contact}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {t("contact.cta")}
+          </TurboLink>
+        </div>
+        <ul className="text-muted-foreground flex flex-col gap-x-6 gap-y-2 text-sm sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start">
+          {heroFacts.map((fact) => (
+            <li key={fact} className="flex items-center gap-2">
+              <Icons.Check
+                aria-hidden="true"
+                className="text-primary size-4 shrink-0"
+              />
+              {t(`hero.facts.${fact}`)}
+            </li>
+          ))}
+        </ul>
       </div>
-      <Image
-        src={image.src}
-        alt={t("product.screenshot")}
-        width={image.width}
-        height={image.height}
-        sizes="(max-width: 1024px) 100vw, 1024px"
-        className="mt-4 h-auto w-full max-w-5xl rounded-md border sm:mt-8 md:mt-12 md:rounded-lg lg:rounded-xl"
-        loading="eager"
-        fetchPriority="high"
-      />
-      <p className="text-muted-foreground max-w-2xl text-center text-sm text-balance">
+
+      <div className="relative mx-auto w-full max-w-[340px] lg:max-w-[380px]">
+        <div
+          aria-hidden="true"
+          className="bg-primary/25 absolute inset-x-6 inset-y-16 -z-10 rounded-full blur-3xl"
+        />
+        <div className="bg-card relative aspect-[4/5] overflow-hidden rounded-2xl border">
+          <Image
+            src={panel.src}
+            alt={t("hero.panel")}
+            width={panel.width}
+            height={panel.height}
+            sizes="(max-width: 1024px) 340px, 380px"
+            className="absolute inset-x-0 top-0 h-auto w-full"
+            loading="eager"
+            fetchPriority="high"
+          />
+        </div>
+      </div>
+
+      <p className="text-muted-foreground max-w-2xl text-center text-sm text-balance lg:col-span-2 lg:mx-auto">
         {t("disclaimer")}
       </p>
     </Section>

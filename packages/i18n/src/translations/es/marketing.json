@@ -36,6 +36,14 @@
   },
   "announcement": "Gratis con tu propia IA",
   "disclaimer": "YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización.",
+  "hero": {
+    "facts": {
+      "local": "Tus chats se quedan en tu navegador",
+      "ai": "Funciona con tu propia IA",
+      "languages": "Inglés y árabe"
+    },
+    "panel": "El panel lateral de YOVLO en Hoy: Copilot y Autopilot, hora de Boost y First Impression"
+  },
   "cta": {
     "question": "¿Listo para empezar?",
     "button": "Empieza gratis",

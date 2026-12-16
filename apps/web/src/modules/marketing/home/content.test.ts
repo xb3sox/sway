@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { faqQuestions, features, heroImage } from "./content";
+import {
+  faqQuestions,
+  features,
+  heroFacts,
+  heroImage,
+  heroPanel,
+} from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../..");
 const locales = ["en", "ar", "es"] as const;
@@ -34,6 +40,8 @@ const homeKeys = [
   "product.screenshot",
   "announcement",
   "disclaimer",
+  "hero.panel",
+  ...heroFacts.map((key) => `hero.facts.${key}`),
   "features.label",
   "features.title",
   "features.description",
@@ -83,6 +91,7 @@ describe("home page content", () => {
     const images = [
       ...features.map(({ image }) => image),
       ...locales.map((locale) => heroImage(locale).src),
+      ...locales.map((locale) => heroPanel(locale).src),
     ];
     expect(images.filter((src) => !existsSync(publicFile(src)))).toEqual([]);
   });
@@ -90,5 +99,7 @@ describe("home page content", () => {
   it("shows the Arabic panel on the Arabic page", () => {
     expect(heroImage("ar").src).toMatch(/-ar\./);
     expect(heroImage("en").src).not.toMatch(/-ar\./);
+    expect(heroPanel("ar").src).toMatch(/-ar\./);
+    expect(heroPanel("es").src).not.toMatch(/-ar\./);
   });
 });

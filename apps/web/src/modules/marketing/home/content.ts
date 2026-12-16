@@ -29,3 +29,15 @@ export const heroImage = (locale: string) =>
     width: 1280,
     height: 800,
   }) as const;
+
+export const heroFacts = ["local", "ai", "languages"] as const;
+
+/** The bare Today capture, shown beside the hero copy. */
+export const heroPanel = (locale: string) =>
+  ({
+    src:
+      locale === "ar"
+        ? "/images/panel/today-ar.png"
+        : "/images/panel/today-en.png",
+    ...panelCapture,
+  }) as const;

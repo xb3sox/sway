@@ -36,6 +36,14 @@
   },
   "announcement": "مجاني مع ذكائك الاصطناعي الخاص",
   "disclaimer": "‏YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما. قد يقيّد تيندر الأتمتة.",
+  "hero": {
+    "facts": {
+      "local": "محادثاتك تبقى في متصفحك",
+      "ai": "يعمل مع ذكائك الاصطناعي الخاص",
+      "languages": "بالإنجليزية والعربية"
+    },
+    "panel": "لوحة YOVLO الجانبية في صفحة اليوم: Copilot و Autopilot وتوقيت Boost و First Impression"
+  },
   "cta": {
     "question": "هل أنت مستعد للبدء؟",
     "button": "ابدأ مجانًا",
