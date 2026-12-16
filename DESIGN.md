@@ -89,8 +89,9 @@ list. Sentence case, short lines, no promises of matches or dates.
 ## Web
 
 Covers the marketing site (`apps/web/src/modules/marketing`) and the dashboard
-(`apps/web/src/app/[locale]/dashboard`). Tokens, voice and the rules above apply unchanged;
-this section adds only what a wide page needs. Where the two disagree, the rules above win.
+(`apps/web/src/app/[locale]/dashboard`). Tokens, voice and the rules above apply unchanged,
+except where this section names an exception for wide pages. There are two: the type scale
+below replaces the panel sizes, and the hero may carry one glow (see Depth and motion).
 
 ### Canvas
 
