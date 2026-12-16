@@ -3,11 +3,15 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  aiOptions,
   faqQuestions,
-  features,
+  guards,
   heroFacts,
   heroImage,
   heroPanel,
+  leavesItems,
+  staysItems,
+  steps,
 } from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../..");
@@ -42,6 +46,40 @@ const homeKeys = [
   "disclaimer",
   "hero.panel",
   ...heroFacts.map((key) => `hero.facts.${key}`),
+  "steps.label",
+  "steps.title",
+  "steps.description",
+  ...steps.flatMap(({ key }) => [
+    `steps.step.${key}.title`,
+    `steps.step.${key}.body`,
+    `steps.step.${key}.alt`,
+  ]),
+  "inside.voice.title",
+  "inside.voice.body",
+  "inside.modes.title",
+  "inside.modes.body",
+  "inside.ai.title",
+  "inside.ai.body",
+  ...aiOptions.map((key) => `inside.ai.options.${key}`),
+  "inside.language.title",
+  "inside.language.body",
+  "inside.language.alt",
+  "dataFlow.title",
+  "dataFlow.description",
+  "dataFlow.stays.title",
+  "dataFlow.leaves.title",
+  "dataFlow.link",
+  ...staysItems.map((key) => `dataFlow.stays.items.${key}`),
+  ...leavesItems.map((key) => `dataFlow.leaves.items.${key}`),
+  "limits.title",
+  "limits.body",
+  "limits.link",
+  ...guards.flatMap((key) => [
+    `limits.guard.${key}.title`,
+    `limits.guard.${key}.body`,
+  ]),
+  "cta.question",
+  "cta.description",
   "features.label",
   "features.title",
   "features.description",
@@ -51,11 +89,6 @@ const homeKeys = [
   "getExtension.chrome",
   "getExtension.edge",
   "getExtension.waitlist",
-  ...features.flatMap((feature) => [
-    `features.feature.${feature.key}.title`,
-    `features.feature.${feature.key}.description`,
-    `features.feature.${feature.key}.alt`,
-  ]),
   ...faqQuestions.flatMap((key) => [
     `faq.question.${key}.question`,
     `faq.question.${key}.answer`,
@@ -89,11 +122,27 @@ describe("home page content", () => {
 
   it("uses real panel captures that exist", () => {
     const images = [
-      ...features.map(({ image }) => image),
+      "/images/panel/today-ar.png",
       ...locales.map((locale) => heroImage(locale).src),
       ...locales.map((locale) => heroPanel(locale).src),
+      ...steps.map(({ image }) => image),
     ];
     expect(images.filter((src) => !existsSync(publicFile(src)))).toEqual([]);
+  });
+
+  it("never uses a word the brand bans", () => {
+    const banned =
+      /guarantee|undetectable|safe automation|hack|unlock|effortless/i;
+    const offVoice = homeKeys.filter((key) =>
+      banned.test(String(lookup(marketing("en"), key))),
+    );
+    expect(offVoice).toEqual([]);
+  });
+
+  it("says plainly that Tinder may act against automation", () => {
+    expect(lookup(marketing("en"), "limits.body")).toMatch(
+      /Tinder may warn, limit or ban/,
+    );
   });
 
   it("shows the Arabic panel on the Arabic page", () => {

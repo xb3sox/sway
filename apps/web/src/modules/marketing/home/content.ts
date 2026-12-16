@@ -2,13 +2,6 @@
  * Home page content map. Images are real panel captures with fictional demo
  * data, copied from `apps/extension/store-assets/` (re-copy after a re-render).
  */
-export const features = [
-  { key: "chats", image: "/images/panel/chats-en.png" },
-  { key: "drafts", image: "/images/panel/chat-en.png" },
-  { key: "modes", image: "/images/panel/today-en.png" },
-  { key: "private", image: "/images/panel/today-ar.png" },
-] as const;
-
 export const faqQuestions = [
   "isYovloADatingApp",
   "willItMessageForMe",
@@ -41,3 +34,14 @@ export const heroPanel = (locale: string) =>
         : "/images/panel/today-en.png",
     ...panelCapture,
   }) as const;
+
+export const steps = [
+  { key: "open", image: "/images/panel/today-en.png" },
+  { key: "sort", image: "/images/panel/chats-en.png" },
+  { key: "send", image: "/images/panel/chat-en.png" },
+] as const;
+
+export const aiOptions = ["browser", "ollama", "lmstudio", "key"] as const;
+export const staysItems = ["chats", "style", "keys", "log"] as const;
+export const leavesItems = ["draft", "sync", "stats"] as const;
+export const guards = ["copilot", "cancel", "pause"] as const;
