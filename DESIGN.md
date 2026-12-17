@@ -1,6 +1,7 @@
 # Design
 
-Single source for UI decisions in the YOVLO side panel (browser extension); synced to a
+Single source for UI decisions in the YOVLO side panel (browser extension) and, in the
+`Web` section, the website and dashboard. The panel part is synced to a
 Stitch design system. Values come from the code: `packages/ui/shared/src/styles/` and
 `apps/extension/src/modules/sway/components/panel/kit.tsx`. If this file and the code
 disagree, the code wins and this file gets fixed.
@@ -84,3 +85,93 @@ list. Sentence case, short lines, no promises of matches or dates.
 - Every state is told by words and an icon, never by colour alone.
 - Titles truncate before the pill does; meta lines truncate with an ellipsis.
 - No fake data, no stock photos of people. Avatars are initials.
+
+## Web
+
+Covers the marketing site (`apps/web/src/modules/marketing`) and the dashboard
+(`apps/web/src/app/[locale]/dashboard`). Tokens, voice and the rules above apply unchanged,
+except where this section names an exception for wide pages. There are two: the type scale
+below replaces the panel sizes, and the hero may carry one glow (see Depth and motion).
+
+### Canvas
+
+- Content width 1152 px max (`max-w-6xl`), 24 px side padding, 16 px under 640 px.
+- Section rhythm: 96 px between sections on desktop, 64 px on mobile. One idea per section.
+- Body text 16 to 18 px, 65 characters per line at most. Headings use `text-balance`.
+- Light and dark, English, Spanish and Arabic. Arabic mirrors the layout: logical classes
+  only (`ms-`, `ps-`, `start-`, `text-start`), directional icons flip.
+
+### Type
+
+| Role            | Size (desktop / mobile) | Weight | Tracking |
+| --------------- | ----------------------- | ------ | -------- |
+| Display (hero)  | 64 / 40 px              | 700    | -3%      |
+| Section heading | 40 / 28 px              | 600    | -2%      |
+| Card title      | 18 px                   | 600    | 0        |
+| Body            | 18 / 16 px              | 400    | 0        |
+| Meta, captions  | 14 px                   | 400    | 0        |
+
+Geist throughout. Sentence case, also on badges and buttons. One display heading per page.
+
+### Landing page order
+
+1. **Hero:** what it is in one line, one sentence of how, one primary button (install), one
+   quiet link. A real panel capture beside or under it.
+2. **How it works:** three steps, each with a real capture of that step.
+3. **Features:** a bento grid, four to six cells, two sizes at most. Each cell shows the
+   feature working (a capture or a live component), not an icon with a paragraph.
+4. **Privacy:** what stays on the device and what is sent, as a plain two-column list.
+5. **Safety:** the Tinder risk said plainly, with a link to `/safety`.
+6. **Pricing:** the two plans; details on `/pricing`.
+7. **FAQ**, then one closing call to action that repeats the hero button.
+
+No testimonials, logo walls, user counts or star ratings until real ones exist
+(`marketing/BRAND.md`, proof points). The non-affiliation line stays in the hero and footer.
+
+### Depth and motion
+
+- Flat, as in the panel: 1 px borders, no glass, no card shadows.
+- One exception: a single soft primary glow behind the hero capture. No other gradients.
+- Motion is an entrance only: opacity and up to 16 px of translate, 200 to 400 ms, ease-out,
+  once per element. No parallax, no scroll-linked animation, no auto-playing carousel, no
+  marquee, no cursor effects. Under reduced motion every element renders in its end state.
+- Hover: border or background step, 150 ms. Nothing moves on hover except a 1 px lift on
+  primary buttons.
+
+### Pricing
+
+- One primary button on the page, on the plan we recommend. The other plan is secondary.
+- A badge needs a fact behind it. No "most popular" before there is sales data.
+- Price, period, trial length and refund link sit together above the feature list.
+- The account selector shows only when the signed-in user belongs to an organisation.
+
+### Dashboard
+
+- Sidebar plus one content column, 1152 px max. Page title, then at most one primary action.
+- Every list, table and chart has empty, loading (skeleton, same layout), error (what
+  failed, retry) and success states. Empty states follow the panel's `EmptyState` spec.
+- Charts use the theme tokens, label axes with words and units, and never rely on colour
+  alone. Numbers are real or absent; no sample data.
+
+### Component sources
+
+- First `packages/ui/web` (shadcn/ui, style `base-vega` on Base UI).
+- Then registries that ship a Base UI version or use no primitive library. Each new source
+  needs a line in `DECISIONS.md`, installs as source into `packages/ui/web`, and is checked
+  for: no `@radix-ui/*` import, logical (RTL-safe) classes, reduced-motion handling, an MIT
+  or equally permissive licence. Paid tiers need the owner's yes.
+- Not allowed: effects that exist to impress (beams, meteors, spotlight cursors, 3D tilt,
+  animated gradients). They break "calm" and the motion rule.
+
+### References
+
+Patterns to study, not to copy: `vibrant.design` section pages (hero, bento, pricing, CTA),
+Mobbin (dashboard and onboarding flows), `saasui.design` (empty states, settings, pricing).
+The product itself stays the main reference: `apps/extension/store-assets/`.
+
+### Review checklist
+
+A change to a web page passes when each line is true: one display heading; one primary
+button per view; real captures only; sentence case; logical classes only; states covered;
+motion is entrance-only and off under reduced motion; 0 axe violations; LCP, INP and CLS
+within `CONSTRAINTS.md`; en, es and ar checked, ar in RTL.
