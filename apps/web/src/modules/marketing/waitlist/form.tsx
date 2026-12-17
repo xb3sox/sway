@@ -53,7 +53,7 @@ export function WaitlistForm() {
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
-      className="animate-fade-in flex w-full max-w-md flex-col gap-2 opacity-0 [--animation-delay:200ms] sm:max-w-lg sm:gap-3 md:flex-row md:items-start"
+      className="flex w-full max-w-md flex-col gap-2 sm:max-w-lg sm:gap-3 md:flex-row md:items-start"
     >
       <Controller
         name="email"

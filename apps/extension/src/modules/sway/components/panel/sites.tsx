@@ -39,7 +39,7 @@ export const SiteSwitcher = () => {
   return (
     <label
       title={`${t("site.label")}: ${current}`}
-      className="bg-primary/15 text-primary focus-within:ring-ring relative flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium focus-within:ring-2"
+      className="bg-peach text-primary focus-within:ring-ring relative flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium focus-within:ring-2"
     >
       <Icons.Globe2 className="size-3 shrink-0" aria-hidden />
       {view === "all" ? null : (

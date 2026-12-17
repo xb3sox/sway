@@ -148,7 +148,7 @@ const Traits = ({
             {label(trait)}
             <button
               type="button"
-              className="hover:text-destructive rounded-full"
+              className="hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full"
               aria-label={t("taste.forget", { trait: label(trait) })}
               onClick={() => void storage.forgetTrait(trait)}
             >
