@@ -7,84 +7,145 @@
   },
   "product": {
     "title": "From match to a real date",
-    "description": "YOVLO sits in a side panel next to Tinder on the web. Sort your chats, reply in your voice, plan real dates. Your chats stay in your browser.",
-    "screenshot": "The YOVLO side panel: Today with Copilot and Autopilot, Boost timing and First Impression",
-    "mobile": {
-      "ios": {
-        "title": "iOS App",
-        "description": "Native experience on iPhone and iPad"
-      },
-      "android": {
-        "title": "Android App",
-        "description": "Optimized for Android phones"
-      }
-    },
-    "extension": {
-      "chrome": {
-        "title": "Chrome Extension",
-        "description": "Integration with Chrome browser"
-      },
-      "firefox": {
-        "title": "Firefox Add-on",
-        "description": "Enhanced browsing for Firefox users"
-      },
-      "edge": {
-        "title": "Edge Add-on",
-        "description": "Powerful tools for Microsoft Edge"
-      }
-    }
+    "description": "YOVLO sits in a side panel next to Tinder on the web. Sort your chats, reply in your voice, plan real dates. Your chats are stored in your browser, not on our servers.",
+    "screenshot": "The YOVLO side panel: Today with Copilot and Autopilot, Boost timing and First Impression"
   },
   "announcement": "Free with your own AI",
   "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.",
+  "hero": {
+    "facts": {
+      "local": "Chats are stored in your browser",
+      "ai": "Works with your own AI",
+      "languages": "English, Spanish and Arabic"
+    },
+    "panel": "The YOVLO side panel on Today: Copilot and Autopilot, Boost timing and First Impression"
+  },
+  "steps": {
+    "label": "How it works",
+    "title": "Three steps, and you press send",
+    "description": "No Tinder password and no new inbox. YOVLO works in the tab you already have open.",
+    "step": {
+      "open": {
+        "title": "Open Tinder on the web",
+        "body": "YOVLO opens in a side panel next to it, in Chrome or Edge. It reads the chats in that tab and never asks for your password.",
+        "alt": "The YOVLO panel on Today, next to Tinder"
+      },
+      "sort": {
+        "title": "See who needs a reply",
+        "body": "Chats are sorted into your turn, waiting and ready to ask out. Today shows the few that need you now.",
+        "alt": "The Chats list sorted into Your turn and Waiting"
+      },
+      "send": {
+        "title": "Pick a draft and send it",
+        "body": "Three drafts in your voice, in the language of the chat. Edit one, then tap Send yourself.",
+        "alt": "A chat with three suggested replies and a Send button"
+      }
+    }
+  },
+  "inside": {
+    "voice": {
+      "title": "Replies that sound like you",
+      "body": "Mark a draft \"Not like me\" and the next ones learn. A check drops drafts that sound like AI.",
+      "chips": {
+        "edit": "Edit",
+        "regenerate": "Regenerate",
+        "notLikeMe": "Not like me"
+      }
+    },
+    "modes": {
+      "title": "Copilot by default",
+      "body": "You tap Send. Autopilot is opt-in, waits 10 seconds before each message, and one Pause stops everything.",
+      "copilot": "Copilot",
+      "autopilot": "Autopilot",
+      "cancel": "10 s to cancel",
+      "pause": "Pause"
+    },
+    "ai": {
+      "title": "Your own AI",
+      "body": "With only a local AI set up, every chat stays on your computer. Or add a key from a provider you trust.",
+      "options": {
+        "browser": "Built-in browser AI",
+        "ollama": "Ollama",
+        "lmstudio": "LM Studio",
+        "key": "Your own key"
+      }
+    },
+    "language": {
+      "title": "English, Spanish and Arabic",
+      "body": "Drafts follow the language of each chat. The panel reads right to left in Arabic, in light or dark.",
+      "alt": "The YOVLO panel in Arabic, right to left, in dark mode"
+    },
+    "demo": {
+      "them": "Coffee, always. What about you?",
+      "draft1": "Coffee too. Do you have a favorite spot in town?",
+      "draft2": "Same! Flat white or something fancier?",
+      "draft3": "Coffee people get along. Best café you know?",
+      "suggested": "Suggested reply",
+      "send": "Send",
+      "sent": "Sent",
+      "cancel": "Cancel",
+      "auto": "Auto tries what you set up, in your order",
+      "play": "Play the demo",
+      "pause": "Pause the demo"
+    }
+  },
+  "dataFlow": {
+    "label": "Privacy",
+    "title": "What stays, and what leaves",
+    "description": "Your matches, chats and notes are stored in your browser, not on our servers. We never sell your data, use it for ads or train AI on it.",
+    "stays": {
+      "title": "Stored on your device",
+      "items": {
+        "chats": "Match list, chats, drafts and notes",
+        "style": "Your goal, preferences and writing style",
+        "keys": "Your AI settings and keys",
+        "places": "Where you plan to meet"
+      }
+    },
+    "leaves": {
+      "title": "Leaves only when you choose",
+      "items": {
+        "draft": "Whenever YOVLO uses the AI you picked (drafts, chat summaries, profile checks, and photo notes if you turn those on), it sends what that needs: names, profile text, chat messages, notes, date plans, a match's main photo for a photo note, and your own profile, handles and writing style. With only a local AI set up, none of it leaves your computer.",
+        "sync": "Sync, off by default: your goal, date stages and times, and a log of actions with their time. Never names, chats or places.",
+        "stats": "Usage stats, off by default: counts, events such as a send and whether you edited the draft, and error reports. Never names or chats. Linked to your account if you are signed in."
+      }
+    },
+    "link": "Read the privacy policy"
+  },
+  "limits": {
+    "label": "Safety",
+    "title": "The honest part",
+    "body": "YOVLO is not part of Tinder. Tinder may warn, limit or ban an account that uses automation, most of all Autopilot and auto-swipe. We cannot promise that will not happen.",
+    "guard": {
+      "copilot": {
+        "title": "Copilot by default",
+        "body": "You read each draft and tap Send yourself."
+      },
+      "cancel": {
+        "title": "10 seconds to cancel",
+        "body": "Before each Autopilot message."
+      },
+      "pause": {
+        "title": "One Pause",
+        "body": "Stops everything at once."
+      }
+    },
+    "link": "Read the full safety page"
+  },
   "cta": {
     "question": "Ready to start?",
     "button": "Start for free",
-    "buy": {
-      "question": "Ready to start?",
-      "description": "Purchase to unlock full access to the codebase and start shipping your product today. On all platforms.",
-      "button": "Get access",
-      "join": {
-        "description": "Join other founders customizing YOVLO, share launch tactics, and stay close to new drops.",
-        "button": "Join the community"
-      }
-    }
+    "description": "Free with your own AI. No account needed."
   },
   "getExtension": {
     "chrome": "Add to Chrome",
     "edge": "Get it for Edge",
     "waitlist": "Join the waitlist"
   },
-  "editToReload": "Edit <code>{{file}}</code> and save to reload.",
-  "workInProgress": {
-    "title": "We're working on it!",
-    "description": "{{feature}} is currently not available. We're working on it and it will be available soon."
-  },
   "features": {
     "label": "Why YOVLO",
     "title": "Everything between match and date",
-    "description": "One side panel next to Tinder on the web, in Chrome or Edge.",
-    "feature": {
-      "chats": {
-        "title": "Know who needs a reply",
-        "description": "Every chat sorted: your turn, waiting, or ready to ask out. Today shows the few chats that need you next.",
-        "alt": "The Chats list sorted into Your turn and Waiting, with a ready draft and a confirmed date"
-      },
-      "drafts": {
-        "title": "Replies in your voice",
-        "description": "Three drafts for each reply, in the language of the chat. Edit, regenerate, or mark one \"Not like me\" and the next ones learn.",
-        "alt": "A chat with three suggested replies, a Send button and ask-out options"
-      },
-      "modes": {
-        "title": "Copilot or Autopilot",
-        "description": "In Copilot you tap Send. Autopilot is opt-in and sends only short drafts that pass its checks, in an open Tinder tab. One Pause stops everything.",
-        "alt": "Today with the Copilot and Autopilot switch, Boost timing and First Impression"
-      },
-      "private": {
-        "title": "Private, in your language",
-        "description": "Your chats stay in your browser. Use your own AI: built-in browser AI, Ollama or LM Studio, or your own key. In English, Spanish and Arabic, right to left included.",
-        "alt": "The YOVLO panel in Arabic, right to left, in dark mode"
-      }
-    }
+    "description": "One side panel next to Tinder on the web, in Chrome or Edge."
   },
   "faq": {
     "title": "Questions, answered",
@@ -102,7 +163,7 @@
       },
       "whereDoesDataGo": {
         "question": "Where does my data go?",
-        "answer": "Your matches, chats and settings stay in your browser, and no account is needed. To write a draft, YOVLO sends the recent chat to the AI you chose. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+        "answer": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the AI you chose what the draft needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. With only a local AI set up, none of it leaves your computer. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
       },
       "whichAi": {
         "question": "Which AI does it use?",
@@ -120,15 +181,15 @@
   },
   "contact": {
     "label": "Contact",
-    "title": "Get in touch with us today for support",
+    "title": "How can we help?",
     "cta": "Contact us",
-    "description": "Reach us for assistance or feedback",
+    "description": "Questions, bugs or feedback. A person reads every message.",
     "form": {
       "name": {
-        "placeholder": "John Doe"
+        "placeholder": "Your name"
       },
       "email": {
-        "placeholder": "your@email.com"
+        "placeholder": "you@example.com"
       },
       "message": {
         "placeholder": "How can we help you?"
@@ -158,26 +219,6 @@
       "prototype": "prototype",
       "launch": "launch"
     }
-  },
-  "api": {
-    "title": "API Reference",
-    "description": "Build integrations with our API"
-  },
-  "mcp": {
-    "title": "MCP Server",
-    "description": "Connect to your favorite LLM"
-  },
-  "roadmap": {
-    "title": "Roadmap",
-    "description": "See what's coming next"
-  },
-  "docs": {
-    "title": "Docs",
-    "description": "Learn how to use YOVLO"
-  },
-  "sourceCode": {
-    "title": "Source code",
-    "description": "Customize and ship your product"
   },
   "ai": {
     "description": "Unlock productivity and innovation with YOVLO's AI assistant. Get instant answers, automate tasks, and boost your workflow using advanced artificial intelligence—secure, reliable, and designed for modern teams.",
@@ -237,9 +278,9 @@
   },
   "waitlist": {
     "label": "Waitlist",
-    "description": "Collect emails before official launch",
-    "title": "Get notified when we're launching",
-    "subtitle": "Drive interest, collect emails, and build momentum ahead of your launch",
+    "description": "Join the YOVLO beta waitlist",
+    "title": "Get notified when YOVLO opens",
+    "subtitle": "YOVLO is in a small beta. Leave your email and we will write once when you can install it.",
     "submit": "Notify me",
     "success": {
       "title": "You're on the list!",
@@ -310,7 +351,7 @@
     },
     "device": {
       "title": "What stays on your device",
-      "body": "Your matches, chats and settings stay in your browser, and no account is needed. To write a draft, YOVLO sends the match's name and the recent chat to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on in a paid plan. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+      "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on in a paid plan. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
     },
     "risk": {
       "title": "The real risk",
