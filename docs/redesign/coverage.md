@@ -37,13 +37,13 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 
 ## Auth, dashboard, admin
 
-| Routes                                                            | Status | Notes                                                            |
-| ----------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
-| `/auth/login`                                                     | done   | Flat panel, 44 px links (#289)                                   |
-| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | done   | Register captured; the rest not captured (#289)                  |
-| `/dashboard`, `/dashboard/sway`, `/dashboard/settings/*`          | done   | One h1 per page; not captured (needs a signed-in session) (#289) |
-| `/dashboard/[organization]/*`                                     | done   | Template charts replaced by an empty state; not captured (#289)  |
-| `/admin/*`                                                        | done   | Page headers, Arabic headings; not captured (#289)               |
+| Routes                                                            | Status               | Notes                                                                              |
+| ----------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `/auth/login`                                                     | done                 | Flat panel, 44 px links (#289)                                                     |
+| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | done                 | Register captured; the rest not captured (#289)                                    |
+| `/dashboard`, `/dashboard/sway`, `/dashboard/settings/*`          | restyled, not viewed | One h1 per page; not captured (needs a signed-in session) (#289)                   |
+| `/dashboard/[organization]/*`                                     | restyled, not viewed | Template charts replaced by an empty state (a content change); not captured (#289) |
+| `/admin/*`                                                        | restyled, not viewed | Page headers, Arabic headings; not captured (#289)                                 |
 
 ## Email (`packages/email`)
 

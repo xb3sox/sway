@@ -84,7 +84,12 @@ predates this work.
   main thread (#290).
 
 - Codex on the combined wave 4 work: no P1; five P2 and two P3, all fixed. No second pass.
-- Still not done: Spanish by eye, a keyboard walkthrough, a screen reader pass, recordings and motion
+- Spanish: `/es` at 1280 and 390 px has no horizontal overflow and no clipped headings or buttons
+  (measured); the copy was not read.
+- One recording: a scroll through `/en` at 1280 px with motion on. No panel recording.
+- Mobile end-to-end (iOS, Android) fails at the app build step on pull requests; it was not run on
+  `main`, so whether it is new is unknown.
+- Still not done: Spanish copy review, a keyboard walkthrough, a screen reader pass, recordings and motion
   demos, real mail clients.
 
 ## Known limits
