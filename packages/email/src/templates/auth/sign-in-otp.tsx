@@ -22,13 +22,13 @@ export const SignInOtp = async ({ url, otp, locale }: Props) => {
   return (
     <Layout locale={locale} origin={origin}>
       <Preview>{t("login.emailOtp.email.preview")}</Preview>
-      <Heading className="leading-tight tracking-tight">
+      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
         {t("login.emailOtp.email.subject")}
       </Heading>
 
       <Text>{t("login.emailOtp.email.body")}</Text>
 
-      <code className="border-border bg-muted my-6 block rounded-md border border-solid px-5 py-10 text-center font-mono text-3xl font-bold tracking-widest">
+      <code className="border-border bg-muted my-6 block rounded-lg border border-solid px-5 py-10 text-center font-mono text-3xl font-bold tracking-widest">
         {otp}
       </code>
 
