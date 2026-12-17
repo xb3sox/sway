@@ -8,31 +8,7 @@
   "product": {
     "title": "Del match a una cita real",
     "description": "YOVLO vive en un panel lateral junto a Tinder en la web. Ordena tus chats, responde con tu estilo y planea citas reales. Tus chats se guardan en tu navegador, no en nuestros servidores.",
-    "screenshot": "El panel lateral de YOVLO: Hoy con tu próximo paso, una respuesta lista para revisar y los chats que te necesitan",
-    "mobile": {
-      "ios": {
-        "title": "App para iOS",
-        "description": "Experiencia nativa en iPhone y iPad"
-      },
-      "android": {
-        "title": "App para Android",
-        "description": "Optimizada para teléfonos Android"
-      }
-    },
-    "extension": {
-      "chrome": {
-        "title": "Extensión de Chrome",
-        "description": "Integración con el navegador Chrome"
-      },
-      "firefox": {
-        "title": "Complemento de Firefox",
-        "description": "Navegación mejorada para usuarios de Firefox"
-      },
-      "edge": {
-        "title": "Complemento de Edge",
-        "description": "Herramientas potentes para Microsoft Edge"
-      }
-    }
+    "screenshot": "El panel lateral de YOVLO: Hoy con tu próximo paso, una respuesta lista para revisar y los chats que te necesitan"
   },
   "announcement": "Gratis con tu propia IA",
   "disclaimer": "YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización.",
@@ -165,26 +141,12 @@
   "cta": {
     "question": "¿Listo para empezar?",
     "button": "Empieza gratis",
-    "buy": {
-      "question": "¿Listo para empezar?",
-      "description": "Compra para desbloquear el acceso completo a la base de código y empieza a lanzar tu producto hoy mismo. En todas las plataformas.",
-      "button": "Obtén acceso",
-      "join": {
-        "description": "Únete a otros fundadores que personalizan YOVLO, comparte tácticas de lanzamiento y mantente al tanto de las novedades.",
-        "button": "Únete a la comunidad"
-      }
-    },
     "description": "Gratis con tu propia IA. Sin cuenta."
   },
   "getExtension": {
     "chrome": "Añadir a Chrome",
     "edge": "Obtener para Edge",
     "waitlist": "Únete a la lista de espera"
-  },
-  "editToReload": "Edita <code>{{file}}</code> y guarda para recargar.",
-  "workInProgress": {
-    "title": "¡Estamos trabajando en ello!",
-    "description": "Actualmente {{feature}} no está disponible. Estamos trabajando en ello y estará disponible pronto."
   },
   "features": {
     "label": "Por qué YOVLO",
@@ -225,15 +187,15 @@
   },
   "contact": {
     "label": "Contacto",
-    "title": "Ponte en contacto con nosotros hoy para soporte",
+    "title": "¿Cómo podemos ayudarte?",
     "cta": "Contáctanos",
-    "description": "Contáctanos para recibir ayuda o compartir comentarios",
+    "description": "Preguntas, errores o comentarios. Una persona lee cada mensaje.",
     "form": {
       "name": {
-        "placeholder": "Juan Pérez"
+        "placeholder": "Tu nombre"
       },
       "email": {
-        "placeholder": "tu@correo.com"
+        "placeholder": "tu@ejemplo.com"
       },
       "message": {
         "placeholder": "¿Cómo podemos ayudarte?"
@@ -263,26 +225,6 @@
       "prototype": "prototipo",
       "launch": "lanzamiento"
     }
-  },
-  "api": {
-    "title": "Referencia de API",
-    "description": "Crea integraciones con nuestra API"
-  },
-  "mcp": {
-    "title": "Servidor MCP",
-    "description": "Conecta a tu LLM favorito"
-  },
-  "roadmap": {
-    "title": "Hoja de ruta",
-    "description": "Descubre lo que viene después"
-  },
-  "docs": {
-    "title": "Documentación",
-    "description": "Aprende a usar YOVLO"
-  },
-  "sourceCode": {
-    "title": "Código fuente",
-    "description": "Personaliza y lanza tu producto"
   },
   "ai": {
     "description": "Libera productividad e innovación con el asistente de IA de YOVLO. Obtén respuestas al instante, automatiza tareas y potencia tu flujo de trabajo con inteligencia artificial avanzada, segura, confiable y diseñada para equipos modernos.",
@@ -342,9 +284,9 @@
   },
   "waitlist": {
     "label": "Lista de espera",
-    "description": "Recopila emails antes del lanzamiento oficial",
-    "title": "Recibe una notificación cuando lancemos",
-    "subtitle": "Conduce interés, recopila emails y construye impulso antes de tu lanzamiento",
+    "description": "Únete a la lista de espera de la beta de YOVLO",
+    "title": "Recibe un aviso cuando YOVLO abra",
+    "subtitle": "YOVLO está en una beta pequeña. Deja tu correo y te escribiremos una sola vez cuando puedas instalarlo.",
     "submit": "Avísame",
     "success": {
       "title": "¡Estás en la lista!",

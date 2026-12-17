@@ -8,31 +8,7 @@
   "product": {
     "title": "From match to a real date",
     "description": "YOVLO sits in a side panel next to Tinder on the web. Sort your chats, reply in your voice, plan real dates. Your chats are stored in your browser, not on our servers.",
-    "screenshot": "The YOVLO side panel: Today with your next move, a reply ready to review, and the chats that need you",
-    "mobile": {
-      "ios": {
-        "title": "iOS App",
-        "description": "Native experience on iPhone and iPad"
-      },
-      "android": {
-        "title": "Android App",
-        "description": "Optimized for Android phones"
-      }
-    },
-    "extension": {
-      "chrome": {
-        "title": "Chrome Extension",
-        "description": "Integration with Chrome browser"
-      },
-      "firefox": {
-        "title": "Firefox Add-on",
-        "description": "Enhanced browsing for Firefox users"
-      },
-      "edge": {
-        "title": "Edge Add-on",
-        "description": "Powerful tools for Microsoft Edge"
-      }
-    }
+    "screenshot": "The YOVLO side panel: Today with your next move, a reply ready to review, and the chats that need you"
   },
   "announcement": "Free with your own AI",
   "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.",
@@ -165,26 +141,12 @@
   "cta": {
     "question": "Ready to start?",
     "button": "Start for free",
-    "buy": {
-      "question": "Ready to start?",
-      "description": "Purchase to unlock full access to the codebase and start shipping your product today. On all platforms.",
-      "button": "Get access",
-      "join": {
-        "description": "Join other founders customizing YOVLO, share launch tactics, and stay close to new drops.",
-        "button": "Join the community"
-      }
-    },
     "description": "Free with your own AI. No account needed."
   },
   "getExtension": {
     "chrome": "Add to Chrome",
     "edge": "Get it for Edge",
     "waitlist": "Join the waitlist"
-  },
-  "editToReload": "Edit <code>{{file}}</code> and save to reload.",
-  "workInProgress": {
-    "title": "We're working on it!",
-    "description": "{{feature}} is currently not available. We're working on it and it will be available soon."
   },
   "features": {
     "label": "Why YOVLO",
@@ -225,15 +187,15 @@
   },
   "contact": {
     "label": "Contact",
-    "title": "Get in touch with us today for support",
+    "title": "How can we help?",
     "cta": "Contact us",
-    "description": "Reach us for assistance or feedback",
+    "description": "Questions, bugs or feedback. A person reads every message.",
     "form": {
       "name": {
-        "placeholder": "John Doe"
+        "placeholder": "Your name"
       },
       "email": {
-        "placeholder": "your@email.com"
+        "placeholder": "you@example.com"
       },
       "message": {
         "placeholder": "How can we help you?"
@@ -263,26 +225,6 @@
       "prototype": "prototype",
       "launch": "launch"
     }
-  },
-  "api": {
-    "title": "API Reference",
-    "description": "Build integrations with our API"
-  },
-  "mcp": {
-    "title": "MCP Server",
-    "description": "Connect to your favorite LLM"
-  },
-  "roadmap": {
-    "title": "Roadmap",
-    "description": "See what's coming next"
-  },
-  "docs": {
-    "title": "Docs",
-    "description": "Learn how to use YOVLO"
-  },
-  "sourceCode": {
-    "title": "Source code",
-    "description": "Customize and ship your product"
   },
   "ai": {
     "description": "Unlock productivity and innovation with YOVLO's AI assistant. Get instant answers, automate tasks, and boost your workflow using advanced artificial intelligence—secure, reliable, and designed for modern teams.",
@@ -342,9 +284,9 @@
   },
   "waitlist": {
     "label": "Waitlist",
-    "description": "Collect emails before official launch",
-    "title": "Get notified when we're launching",
-    "subtitle": "Drive interest, collect emails, and build momentum ahead of your launch",
+    "description": "Join the YOVLO beta waitlist",
+    "title": "Get notified when YOVLO opens",
+    "subtitle": "YOVLO is in a small beta. Leave your email and we will write once when you can install it.",
     "submit": "Notify me",
     "success": {
       "title": "You're on the list!",
