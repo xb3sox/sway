@@ -20,9 +20,9 @@ export const FeaturesList = ({ planId }: { planId: BillingPlan }) => {
           .toLowerCase()
           .replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())}`;
         return (
-          <div key={feature} className="flex items-center justify-start gap-2">
+          <div key={feature} className="flex items-start justify-start gap-2">
             <Icons.Check className="size-4.5 shrink-0" />
-            <span className="truncate text-sm">
+            <span className="text-sm">
               {isKey(featureKey, i18n, "billing") ? t(featureKey) : featureKey}
             </span>
           </div>
