@@ -41,10 +41,14 @@ test.describe("marketing navigation", () => {
   test("mobile menu shows Contact once", async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openHome(page, baseURL);
-    await page.getByRole("button", { name: /open menu/i }).click();
-
     const menu = page.getByRole("dialog");
-    await expect(menu).toBeVisible();
+    // A click that lands before the header hydrates does nothing, so try
+    // again until the menu is open.
+    await expect(async () => {
+      if (!(await menu.isVisible()))
+        await page.getByRole("button", { name: /open menu/i }).click();
+      await expect(menu).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
     const links = await hrefs(menu);
     expect(links.filter((href) => href === "/contact")).toHaveLength(1);
     expect(links.filter((href) => DEMO_ROUTE.test(href))).toEqual([]);
