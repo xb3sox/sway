@@ -55,6 +55,38 @@ predates this work.
   `dates.smoke`). They were not run.
 - Walkthrough recordings and motion demos: none made.
 
+## Run on 2026-12-17, wave 4 (#285 to #289, #291, #293)
+
+- Production build of `web` (`next build`): passes on `main` after the nine merges and again with
+  all wave 4 work. Before this, no build had run on those changes: CI's required check runs no
+  build and the Vercel build fails on a missing `STRIPE_WEBHOOK_SECRET`.
+- End-to-end in CI, started by hand on `main`: extension (Chrome) passed; web passed in Firefox and
+  Safari, and in Chrome with one flaky test (mobile menu, passed on retry). On the wave 4 pull
+  requests that test failed three times in a row in Chrome; #291 makes it wait for hydration.
+- Panel: axe 0 violations in 100 views at 320 px (25 states, now with the filled and empty Memory tab
+  and the options page, x light, dark x English, Arabic) and in 96 views at 480 px before the last
+  fixes. Viewed at 320 px: chat and both Memory states in English light and Arabic dark; options in
+  Arabic dark.
+- Website: `/en` at 1280 and 390 px and `/ar` at 390 px dark: one h1, no horizontal overflow. Login
+  and register viewed. Dashboard and admin pages not viewed (they need a signed-in user).
+- Emails: magic-link and welcome rendered to HTML in English and Arabic and viewed at 700 and
+  390 px. No real mail client was used and nothing was sent.
+- Lighthouse, local lab data on the production build (not field data; INP not measured):
+
+  | Page                   | Performance | LCP   | CLS   | TBT    | Accessibility |
+  | ---------------------- | ----------- | ----- | ----- | ------ | ------------- |
+  | `/en` desktop          | 98          | 1.0 s | 0     | 20 ms  | 100           |
+  | `/en` phone            | 67          | 5.1 s | 0     | 510 ms | 100           |
+  | `/ar` phone            | 65          | 5.6 s | 0.042 | 520 ms | 100           |
+  | `/en/auth/login` phone | 59          | 7.4 s | 0     | 450 ms | 100           |
+
+  Phone LCP misses the 2.5 s target. The hero photo loads early; the delay is script work on the
+  main thread (#290).
+
+- Codex on the combined wave 4 work: no P1; five P2 and two P3, all fixed. No second pass.
+- Still not done: Spanish by eye, a keyboard walkthrough, a screen reader pass, recordings and motion
+  demos, real mail clients.
+
 ## Known limits
 
 - The line motif is drawn for the hero only; no reusable variants yet.

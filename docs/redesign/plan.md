@@ -46,10 +46,9 @@ headlines.
 
 ## Next, in order
 
-1. Chats list: keyboard movement between rows.
-2. Panel motion: shared-element list-to-chat continuity.
-3. Dates and plan-date screens; Matches; Insights (drop vanity counts).
-4. Settings and first run: shorter steps, clearer automation state.
-5. Marketing: date-planning section with the second photograph, comparison, install section.
-6. Emails and store art in the new palette; re-render store screenshots.
-7. Dashboard, auth and admin review at 360 to 1920 px.
+1. Phone performance on the landing page (#290).
+2. Chats list: keyboard movement between rows; shared-element list-to-chat motion.
+3. Shared kit controls under 44 px (back button, tab switch, reply-box icons).
+4. Remaining marketing routes (`/pricing`, `/safety`, `/contact`, legal, blog) and the header and footer.
+5. Arabic for the dashboard and admin strings that are still English.
+6. Spanish review, keyboard and screen reader walkthroughs, recordings and motion demos.
