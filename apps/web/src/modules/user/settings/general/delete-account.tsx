@@ -110,9 +110,12 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
             </TurboLink>
           )}
 
-          {organizations.data && organizations.data.length > 0 && (
+          {organizations.data?.[0] && (
             <TurboLink
-              href={pathsConfig.dashboard.user.index}
+              href={
+                pathsConfig.dashboard.organization(organizations.data[0].slug)
+                  .settings.index
+              }
               className="group"
             >
               <Alert

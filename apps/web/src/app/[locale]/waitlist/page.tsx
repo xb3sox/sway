@@ -29,10 +29,10 @@ export default async function WaitlistPage() {
 
       <div className="relative z-10 flex w-full max-w-3xl flex-col items-center gap-10 text-center">
         <div className="flex flex-col items-center gap-4">
-          <h1 className="text-foreground animate-fade-in -translate-y-4 text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl lg:text-7xl">
+          <h1 className="text-foreground text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl lg:text-7xl">
             {t("waitlist.title")}
           </h1>
-          <p className="text-muted-foreground animate-fade-in max-w-xl -translate-y-4 text-base text-balance opacity-0 [--animation-delay:100ms] sm:text-lg lg:text-xl">
+          <p className="text-muted-foreground max-w-xl text-base text-balance sm:text-lg lg:text-xl">
             {t("waitlist.subtitle")}
           </p>
         </div>

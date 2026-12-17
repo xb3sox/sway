@@ -60,6 +60,7 @@ overrides:
   "ws@>=8 <8.23.0": ^8.23.1
   "cross-spawn@>=7 <7.1.2": 7.1.2
   "dompurify@>=3 <3.5.0": ^3.5.1
+  "vite@>=8 <8.2.6": 8.2.6
 
 # Mobile build-tool / navigation only: the fixes need a major bump that breaks
 # metro and react-navigation. Re-check when those parents ship the fix (#110).
