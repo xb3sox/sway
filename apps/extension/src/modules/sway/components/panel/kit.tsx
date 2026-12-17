@@ -256,7 +256,7 @@ export const Row = ({
     type="button"
     onClick={onClick}
     className={cn(
-      "bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors",
+      "sway-press bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start",
       flagged && "border-destructive/40",
     )}
   >

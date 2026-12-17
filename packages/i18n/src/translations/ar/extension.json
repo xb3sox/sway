@@ -268,7 +268,19 @@
     "waiting": "بانتظارهم",
     "quiet": "هادئة",
     "scam": "احتيال؟",
-    "empty": "لا محادثات بعد. افتح الرسائل في تيندر — YOVLO يقرأها."
+    "empty": "لا محادثات بعد. افتح الرسائل في تيندر — YOVLO يقرأها.",
+    "search": "ابحث بالاسم",
+    "searchPlaceholder": "ابحث بالاسم",
+    "clearSearch": "مسح البحث",
+    "noMatch": "لا محادثات تطابق \"{{query}}\"",
+    "noMatchFilter": "لا محادثات في هذا العرض",
+    "resetSearch": "عرض كل المحادثات",
+    "results_zero": "لا محادثات",
+    "results_one": "محادثة واحدة",
+    "results_two": "محادثتان",
+    "results_few": "{{count}} محادثات",
+    "results_many": "{{count}} محادثة",
+    "results_other": "{{count}} محادثة"
   },
   "date": {
     "proposed": "بانتظار الرد",

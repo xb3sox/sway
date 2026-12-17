@@ -22,14 +22,18 @@ Tokens live in `packages/ui/shared/src/styles/globals.css`.
 
 ## Built
 
-| Piece             | Where                                                        | Behaviour                                                            |
-| ----------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Connecting line   | `apps/web/.../home/connecting-line.tsx`                      | Draws once when on screen; static under reduced motion               |
-| Product demo loop | `apps/web/.../home/demo-loop.tsx`                            | Shared hook and pause button for hero frame, steps and feature demos |
-| Live edge         | `apps/extension/src/assets/styles/globals.css` (`sway-live`) | Existing; marks running automation                                   |
+| Piece             | Where                                                        | Behaviour                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connecting line   | `apps/web/.../home/connecting-line.tsx`                      | Draws once when on screen; static under reduced motion                                                                                            |
+| Product demo loop | `apps/web/.../home/demo-loop.tsx`                            | Shared hook and pause button for hero frame, steps and feature demos                                                                              |
+| Live edge         | `apps/extension/src/assets/styles/globals.css` (`sway-live`) | Existing; marks running automation                                                                                                                |
+| Screen enter      | `apps/extension/src/modules/sway/app.tsx` (`sway-screen`)    | Tab: fade + 4 px rise, 150 ms. Detail: from inline-end 12 px, 220 ms. Back: from inline-start. Enter only, RTL mirrored, no transform left behind |
+| Scroll restore    | `app.tsx` (`scrolls`, `restore`)                             | Back returns to the scroll offset the detail was opened from                                                                                      |
+| Draft replacement | `chat.tsx` `Suggestion` (`sway-swap-a/b`)                    | Box text fades 0.4 to 1 in 220 ms when a draft or option replaces it; never on typing                                                             |
+| Send confirmation | `chat.tsx` `SendState` (`sway-pop`)                          | The sent check scales 0.8 to 1 once                                                                                                               |
+| Press feedback    | extension `globals.css` (`sway-press`)                       | `scale(0.985)` on `:active`, 100 ms; apply per control                                                                                            |
 
 ## Not built yet
 
-Panel screen transitions, list-to-chat continuity, draft replacement, send confirmation,
-scroll-linked website story. Existing components still use literal durations; moving them
-to the tokens is part of each screen's pass.
+List-to-chat continuity, scroll-linked website story. Existing components still use literal
+durations; moving them to the tokens is part of each screen's pass.
