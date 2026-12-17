@@ -261,7 +261,7 @@ export const Plan = memo<PlanProps>(({ plan }) => {
           )}
         >
           {plan.badge && (
-            <Badge className="hover:bg-primary absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-1.5 uppercase">
+            <Badge className="hover:bg-primary absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-1.5">
               {isKey(plan.badge, i18n, "billing") ? t(plan.badge) : plan.badge}
             </Badge>
           )}

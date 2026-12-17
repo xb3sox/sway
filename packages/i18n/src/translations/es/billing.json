@@ -65,7 +65,7 @@
     "premium": {
       "name": "YOVLO Plus",
       "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO.",
-      "badge": "Más popular"
+      "badge": "Sin configuración"
     },
     "enterprise": {
       "name": "YOVLO Plus",

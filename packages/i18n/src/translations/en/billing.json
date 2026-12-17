@@ -65,7 +65,7 @@
     "premium": {
       "name": "YOVLO Plus",
       "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI.",
-      "badge": "Most popular"
+      "badge": "No setup needed"
     },
     "enterprise": {
       "name": "YOVLO Plus",
