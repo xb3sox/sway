@@ -7,7 +7,7 @@
   },
   "product": {
     "title": "Del match a una cita real",
-    "description": "YOVLO vive en un panel lateral junto a Tinder en la web. Ordena tus chats, responde con tu estilo y planea citas reales. Tus chats se quedan en tu navegador.",
+    "description": "YOVLO vive en un panel lateral junto a Tinder en la web. Ordena tus chats, responde con tu estilo y planea citas reales. Tus chats se guardan en tu navegador, no en nuestros servidores.",
     "screenshot": "El panel lateral de YOVLO: Hoy con Copilot y Autopilot, el mejor momento para Boost y First Impression",
     "mobile": {
       "ios": {
@@ -36,6 +36,126 @@
   },
   "announcement": "Gratis con tu propia IA",
   "disclaimer": "YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización.",
+  "hero": {
+    "facts": {
+      "local": "Tus chats se guardan en tu navegador",
+      "ai": "Funciona con tu propia IA",
+      "languages": "Inglés, español y árabe"
+    },
+    "panel": "El panel lateral de YOVLO en Hoy: Copilot y Autopilot, hora de Boost y First Impression"
+  },
+  "steps": {
+    "label": "Cómo funciona",
+    "title": "Tres pasos, y tú pulsas enviar",
+    "description": "Sin contraseña de Tinder y sin otra bandeja de entrada. YOVLO funciona en la pestaña que ya tienes abierta.",
+    "step": {
+      "open": {
+        "title": "Abre Tinder en la web",
+        "body": "YOVLO se abre en un panel lateral junto a Tinder, en Chrome o Edge. Lee los chats de esa pestaña y nunca te pide la contraseña.",
+        "alt": "El panel de YOVLO en Hoy, junto a Tinder"
+      },
+      "sort": {
+        "title": "Mira quién espera respuesta",
+        "body": "Los chats se ordenan en tu turno, en espera y listos para proponer una cita. Hoy muestra los pocos que te necesitan ahora.",
+        "alt": "La lista de chats ordenada en Tu turno y En espera"
+      },
+      "send": {
+        "title": "Elige un borrador y envíalo",
+        "body": "Tres borradores con tu voz, en el idioma del chat. Edita uno y pulsa Enviar tú mismo.",
+        "alt": "Un chat con tres respuestas sugeridas y un botón Enviar"
+      }
+    }
+  },
+  "inside": {
+    "voice": {
+      "title": "Respuestas que suenan a ti",
+      "body": "Marca un borrador con \"No es mi estilo\" y los siguientes aprenden. Un filtro descarta los que suenan a IA.",
+      "chips": {
+        "edit": "Editar",
+        "regenerate": "Regenerar",
+        "notLikeMe": "No es mi estilo"
+      }
+    },
+    "modes": {
+      "title": "Copilot por defecto",
+      "body": "Tú pulsas Enviar. Autopilot es opcional, espera 10 segundos antes de cada mensaje y una Pausa lo detiene todo.",
+      "copilot": "Copilot",
+      "autopilot": "Autopilot",
+      "cancel": "10 s para cancelar",
+      "pause": "Pausa"
+    },
+    "ai": {
+      "title": "Tu propia IA",
+      "body": "Si solo tienes configurada una IA local, cada chat se queda en tu ordenador. O añade una clave de un proveedor en el que confíes.",
+      "options": {
+        "browser": "IA integrada del navegador",
+        "ollama": "Ollama",
+        "lmstudio": "LM Studio",
+        "key": "Tu propia clave"
+      }
+    },
+    "language": {
+      "title": "Inglés, español y árabe",
+      "body": "Los borradores siguen el idioma de cada chat. En árabe el panel se lee de derecha a izquierda, en claro u oscuro.",
+      "alt": "El panel de YOVLO en árabe, de derecha a izquierda, en modo oscuro"
+    },
+    "demo": {
+      "them": "Café, siempre. ¿Y tú?",
+      "draft1": "Yo también. ¿Tienes un sitio favorito en la ciudad?",
+      "draft2": "¡Igual! ¿Flat white o algo más elaborado?",
+      "draft3": "Los del café nos entendemos. ¿Tu mejor cafetería?",
+      "suggested": "Respuesta sugerida",
+      "send": "Enviar",
+      "sent": "Enviado",
+      "cancel": "Cancelar",
+      "auto": "Auto prueba lo que configuraste, en tu orden",
+      "play": "Reproducir la demo",
+      "pause": "Pausar la demo"
+    }
+  },
+  "dataFlow": {
+    "label": "Privacidad",
+    "title": "Qué se queda y qué sale",
+    "description": "Tus matches, chats y notas se guardan en tu navegador, no en nuestros servidores. Nunca vendemos tus datos, ni los usamos para anuncios, ni para entrenar IA.",
+    "stays": {
+      "title": "Se guarda en tu dispositivo",
+      "items": {
+        "chats": "Lista de matches, chats, borradores y notas",
+        "style": "Tu objetivo, preferencias y estilo al escribir",
+        "keys": "Tus ajustes y claves de IA",
+        "places": "El lugar donde planeas quedar"
+      }
+    },
+    "leaves": {
+      "title": "Sale solo cuando tú lo eliges",
+      "items": {
+        "draft": "Siempre que YOVLO usa la IA que elegiste (borradores, resúmenes de chats, revisiones de perfiles y notas de fotos si las activas), envía lo que hace falta: nombres, texto de perfiles, mensajes de chat, notas, planes de citas, la foto principal de un match para una nota de foto, y tu propio perfil, tus usuarios de contacto y tu estilo al escribir. Si solo tienes configurada una IA local, nada de eso sale de tu ordenador.",
+        "sync": "Sincronización, desactivada por defecto: tu objetivo, las etapas y horas de tus citas y un registro de acciones con su hora. Nunca nombres, chats ni lugares.",
+        "stats": "Estadísticas de uso, desactivadas por defecto: recuentos, eventos como un envío y si editaste el borrador, e informes de errores. Nunca nombres ni chats. Vinculadas a tu cuenta si has iniciado sesión."
+      }
+    },
+    "link": "Leer la política de privacidad"
+  },
+  "limits": {
+    "label": "Seguridad",
+    "title": "La parte honesta",
+    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot y el swipe automático. No podemos prometer que no ocurra.",
+    "guard": {
+      "copilot": {
+        "title": "Copilot por defecto",
+        "body": "Lees cada borrador y pulsas Enviar tú mismo."
+      },
+      "cancel": {
+        "title": "10 segundos para cancelar",
+        "body": "Antes de cada mensaje de Autopilot."
+      },
+      "pause": {
+        "title": "Una Pausa",
+        "body": "Lo detiene todo de una vez."
+      }
+    },
+    "link": "Leer la página de seguridad completa"
+  },
   "cta": {
     "question": "¿Listo para empezar?",
     "button": "Empieza gratis",
@@ -47,7 +167,8 @@
         "description": "Únete a otros fundadores que personalizan YOVLO, comparte tácticas de lanzamiento y mantente al tanto de las novedades.",
         "button": "Únete a la comunidad"
       }
-    }
+    },
+    "description": "Gratis con tu propia IA. Sin cuenta."
   },
   "getExtension": {
     "chrome": "Añadir a Chrome",
@@ -62,29 +183,7 @@
   "features": {
     "label": "Por qué YOVLO",
     "title": "Todo lo que hay entre el match y la cita",
-    "description": "Un panel lateral junto a Tinder en la web, en Chrome o Edge.",
-    "feature": {
-      "chats": {
-        "title": "Sabe quién espera tu respuesta",
-        "description": "Cada chat ordenado: tu turno, esperando o listo para pedir una cita. Hoy muestra los pocos chats que te necesitan ahora.",
-        "alt": "La lista de chats ordenada en Tu turno y Esperando, con un borrador listo y una cita confirmada"
-      },
-      "drafts": {
-        "title": "Respuestas con tu estilo",
-        "description": "Tres borradores para cada respuesta, en el idioma del chat. Edítalos, genera otros o marca uno como \"No soy yo\" y los siguientes aprenden.",
-        "alt": "Un chat con tres respuestas sugeridas, un botón Enviar y opciones para pedir una cita"
-      },
-      "modes": {
-        "title": "Copilot o Autopilot",
-        "description": "En Copilot tú pulsas Enviar. Autopilot es opcional y solo envía borradores cortos que pasan sus controles, en una pestaña de Tinder abierta. Una sola Pausa lo detiene todo.",
-        "alt": "Hoy con el selector Copilot y Autopilot, el mejor momento para Boost y First Impression"
-      },
-      "private": {
-        "title": "Privado, en tu idioma",
-        "description": "Tus chats se quedan en tu navegador. Usa tu propia IA: la IA integrada del navegador, Ollama o LM Studio, o tu propia clave. En español, inglés y árabe, de derecha a izquierda incluido.",
-        "alt": "El panel de YOVLO en árabe, de derecha a izquierda, en modo oscuro"
-      }
-    }
+    "description": "Un panel lateral junto a Tinder en la web, en Chrome o Edge."
   },
   "faq": {
     "title": "Preguntas y respuestas",
@@ -102,7 +201,7 @@
       },
       "whereDoesDataGo": {
         "question": "¿Adónde van mis datos?",
-        "answer": "Tus matches, chats y ajustes se quedan en tu navegador, y no necesitas cuenta. Para escribir un borrador, YOVLO envía el chat reciente a la IA que elegiste. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
+        "answer": "Tus matches, chats y ajustes se guardan en tu navegador, y no necesitas cuenta. Para escribir un borrador, YOVLO envía a la IA que elegiste lo que el borrador necesita: nombres, texto de perfiles, mensajes de chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir. Si solo tienes configurada una IA local, nada de eso sale de tu ordenador. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
       },
       "whichAi": {
         "question": "¿Qué IA usa?",
@@ -310,7 +409,7 @@
     },
     "device": {
       "title": "Lo que se queda en tu dispositivo",
-      "body": "Tus matches, chats y ajustes se quedan en tu navegador, sin necesidad de cuenta. Para escribir un borrador, YOVLO envía el nombre del match y el chat reciente a la IA que elegiste: en tu ordenador (IA integrada del navegador, Ollama, LM Studio), un proveedor que elegiste con tu propia clave, o YOVLO Cloud AI si lo activas en un plan de pago. Las claves de IA se guardan donde la pestaña de Tinder no puede leerlas. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
+      "body": "Tus matches, chats y ajustes se guardan en tu navegador, sin necesidad de cuenta. Para escribir un borrador, YOVLO envía nombres, texto de perfiles, mensajes de chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir a la IA que elegiste: en tu ordenador (IA integrada del navegador, Ollama, LM Studio), un proveedor que elegiste con tu propia clave, o YOVLO Cloud AI si lo activas en un plan de pago. Las claves de IA se guardan donde la pestaña de Tinder no puede leerlas. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
     },
     "risk": {
       "title": "El riesgo real",
