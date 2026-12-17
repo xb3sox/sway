@@ -125,7 +125,48 @@ const DATA = {
       },
     }),
   ],
+  // Review runs only (the store set is en and ar).
+  es: [
+    thread(
+      "m1",
+      "Lina",
+      [
+        ["me", "¡Hola Lina! ¿Café o té?", 5 * h],
+        ["them", "Café, siempre. ¿Y tú?", 2 * h],
+      ],
+      {
+        draft: {
+          text: "Café también. ¿Tienes un sitio favorito en la ciudad?",
+          at: now,
+          options: ["Café también. ¿Tienes un sitio favorito en la ciudad?"],
+        },
+      },
+    ),
+    thread("m2", "Sara", [["them", "¿Dónde fue esa ruta? Qué bonita", 3 * h]]),
+    thread(
+      "m3",
+      "Maya",
+      [
+        ["me", "¿Sigue en pie el sábado a las 7?", 26 * h],
+        ["them", "¡Sí! Nos vemos allí", 25 * h],
+      ],
+      {
+        date: {
+          stage: "confirmed",
+          at: now - 25 * h,
+          when: nextSaturday,
+          place: "Café La Lechuza",
+        },
+      },
+    ),
+    thread("m4", "Noor", [], {
+      preview: { role: "them", content: "Nuevo match" },
+    }),
+  ],
 };
+
+// Store art shows no activity; the review matrix fills a week for Insights.
+let ACTIVITY = [];
 
 const shoot = async (scheme, locale, shots) => {
   const ext = path.join(root, "build/chrome-mv3");
@@ -147,7 +188,7 @@ const shoot = async (scheme, locale, shots) => {
   if (!sw) sw = await ctx.waitForEvent("serviceworker");
   const id = sw.url().split("/")[2];
   await sw.evaluate(
-    ({ l, c }) =>
+    ({ l, c, a }) =>
       chrome.storage.local.set({
         uiLocale: l,
         settings: {
@@ -165,6 +206,7 @@ const shoot = async (scheme, locale, shots) => {
           locale: l,
         },
         automation: { paused: false },
+        activity: a,
         goal: {
           text: "",
           targetDates: 2,
@@ -176,7 +218,7 @@ const shoot = async (scheme, locale, shots) => {
         },
         conversations: c,
       }),
-    { l: locale, c: DATA[locale] },
+    { l: locale, c: DATA[locale], a: ACTIVITY },
   );
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.error("pageerror", String(e)));
@@ -214,8 +256,48 @@ const shoot = async (scheme, locale, shots) => {
   await ctx.close();
 };
 
+// Saturday + 3 days, 20:00: a second, still pending date.
+const later = new Date(new Date(nextSaturday).getTime() + 3 * 24 * h + h);
+// A pending date with a day (confirm) and one without (set day), plus a
+// new match with a draft ready, for the Dates and Matches screens.
+const extra = (names, draftText, place, lines) => [
+  thread("m9", names[0], [["them", lines[0], 20 * h]], {
+    ago: 20 * h,
+    date: {
+      stage: "proposed",
+      at: now - 20 * h,
+      when: later.toISOString(),
+      place,
+    },
+  }),
+  thread("m10", names[1], [["me", lines[1], 28 * h]], {
+    ago: 28 * h,
+    date: { stage: "proposed", at: now - 28 * h, when: "Sat 7 pm" },
+  }),
+  thread("m11", names[2], [], {
+    ago: 4 * h,
+    draft: { text: draftText, at: now, options: [draftText] },
+  }),
+  thread("m12", names[3], [], { ago: 9 * h }),
+];
+
 // The matrix needs six or more chats, so the search box shows.
 const MORE = {
+  es: [
+    thread("m6", "José", [["them", "¿Tapas el viernes?", 30 * h]], {
+      ago: 30 * h,
+    }),
+    thread("m7", "Zoë", [["me", "¿Qué tal el concierto?", 40 * h]], {
+      ago: 40 * h,
+    }),
+    thread("m8", "Omar", [["them", "Ja, buena esa", 60 * h]], { ago: 60 * h }),
+    ...extra(
+      ["Ana", "Lucía", "Inés", "Carla"],
+      "¡Hola Inés! Esa foto en la playa, ¿dónde es?",
+      "Mercado de San Miguel",
+      ["Me parece bien, ¿cuándo?", "¿Cenamos algún día?"],
+    ),
+  ],
   en: [
     thread("m6", "José", [["them", "Tapas on Friday?", 30 * h]], {
       ago: 30 * h,
@@ -224,11 +306,23 @@ const MORE = {
       ago: 40 * h,
     }),
     thread("m8", "Omar", [["them", "Ha, good one", 60 * h]], { ago: 60 * h }),
+    ...extra(
+      ["Ana", "Lucy", "Ines", "Carla"],
+      "Hi Ines! That beach photo, where is it?",
+      "Riverside Market",
+      ["Sounds good, when?", "Dinner sometime?"],
+    ),
   ],
   ar: [
     thread("m6", "أمل", [["them", "كيف كان يومك؟", 30 * h]], { ago: 30 * h }),
     thread("m7", "دانة", [["me", "شو رأيك بالفيلم؟", 40 * h]], { ago: 40 * h }),
     thread("m8", "نور", [["them", "ههه حلوة", 60 * h]], { ago: 60 * h }),
+    ...extra(
+      ["ريم", "هالة", "سلمى", "جود"],
+      "هلا سلمى! صورة البحر وين كانت؟",
+      "سوق المدينة",
+      ["حلو، متى؟", "نتعشى مرة؟"],
+    ),
   ],
 };
 
@@ -241,14 +335,34 @@ const running = (p) =>
   );
 
 const matrix = async () => {
-  DATA.en.push(...MORE.en);
-  DATA.ar.push(...MORE.ar);
-  const lina = { en: "Lina", ar: "لينا" };
-  const last = { en: "Omar", ar: "نور" };
+  for (const l of ["en", "es", "ar"]) DATA[l].push(...MORE[l]);
+  // A week of activity with quiet days, for the Insights chart.
+  ACTIVITY = [
+    [0, "like", 6],
+    [0, "sent", 2],
+    [1, "like", 9],
+    [1, "date", 1],
+    [3, "pass", 4],
+    [3, "sent", 3],
+    [5, "like", 5],
+  ].flatMap(([day, kind, n]) =>
+    Array.from({ length: n }, (_, i) => ({
+      kind,
+      name: "Lina",
+      at: now - day * 24 * h - (i + 1) * 60e3,
+    })),
+  );
+  const lina = { en: "Lina", es: "Lina", ar: "لينا" };
+  const last = { en: "Omar", es: "Omar", ar: "نور" };
+  const settings = { en: "Settings", es: "Ajustes", ar: "الإعدادات" };
   // Typed without accent or hamza: the search still finds the name.
-  const find = { en: ["jose", "José"], ar: ["امل", "أمل"] };
+  const find = {
+    en: ["jose", "José"],
+    es: ["jose", "José"],
+    ar: ["امل", "أمل"],
+  };
   for (const scheme of ["light", "dark"])
-    for (const locale of ["en", "ar"]) {
+    for (const locale of ["en", "es", "ar"]) {
       const tag = `${locale}-${scheme}-${width}`;
       await shoot(scheme, locale, [
         [`today-${tag}`, async () => {}],
@@ -298,6 +412,43 @@ const matrix = async () => {
         [
           `nomatch-${tag}`,
           (p) => p.locator('input[type="search"]').fill("qqq"),
+        ],
+        [
+          // Scrolled down: the pending dates below the next one.
+          `dates-rest-${tag}`,
+          async (p) => {
+            await p.locator("nav button").nth(3).click();
+            await p.waitForTimeout(300);
+            await p.evaluate(() =>
+              window.scrollTo(0, document.body.scrollHeight),
+            );
+          },
+        ],
+        [
+          `insights-chart-${tag}`,
+          async (p) => {
+            await p.locator("nav button").nth(4).click();
+            await p.waitForTimeout(300);
+            await p.getByRole("img").first().scrollIntoViewIfNeeded();
+          },
+        ],
+        [
+          `settings-${tag}`,
+          (p) =>
+            p
+              .getByRole("button", { name: settings[locale], exact: true })
+              .click(),
+        ],
+        [
+          // The App tab, at the bottom: the danger zone, set apart.
+          `settings-app-${tag}`,
+          async (p) => {
+            await p.getByRole("tab").nth(3).click();
+            await p.waitForTimeout(300);
+            await p.evaluate(() =>
+              window.scrollTo(0, document.body.scrollHeight),
+            );
+          },
         ],
       ]);
     }

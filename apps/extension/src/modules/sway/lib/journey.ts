@@ -50,6 +50,14 @@ export const datesOf = (conversations: Conversation[], now = Date.now()) => {
   };
 };
 
+/** Local midnight `offset` calendar days from `now` (DST-safe: steps by date, not by 24 h). */
+export const dayStart = (now: number, offset = 0) => {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d.getTime();
+};
+
 /** Real numbers for the last 7 days (activity log) + what's working (threads). */
 export const insightsOf = (
   activity: Activity[],
@@ -60,10 +68,12 @@ export const insightsOf = (
   const count = (...kinds: Activity["kind"][]) =>
     recent.filter((a) => kinds.includes(a.kind)).length;
   const openers = learnOpeners(conversations);
-  // Oldest → newest, one bucket per day.
+  // Oldest → newest, one bucket per local calendar day, today last.
   const perDay = Array.from({ length: 7 }, (_, i) => {
-    const end = now - (6 - i) * DAY;
-    return recent.filter((a) => a.at > end - DAY && a.at <= end).length;
+    const start = dayStart(now, i - 6);
+    const end = dayStart(now, i - 5);
+    return activity.filter((a) => a.at >= start && a.at < end && a.at <= now)
+      .length;
   });
 
   return {

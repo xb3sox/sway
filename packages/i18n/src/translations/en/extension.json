@@ -260,7 +260,11 @@
   "matches": {
     "count": "{{n}} new matches waiting for a first message",
     "empty": "No new matches. Open Tinder's Matches — YOVLO reads them.",
-    "sayHi": "Matched {{when}} ago · say hi"
+    "drafts": "Drafts ready ({{n}})",
+    "others": "Waiting for a first message",
+    "review": "Review",
+    "write": "Say hi",
+    "matched": "Matched {{when}}"
   },
   "chats": {
     "all": "All",
@@ -372,7 +376,10 @@
     "openChat": "Open chat",
     "empty": "No dates yet. When a chat is warm, YOVLO suggests asking out.",
     "emptyPast": "No past dates yet.",
-    "goChats": "See chats"
+    "goChats": "See chats",
+    "next": "Next date",
+    "later": "Also planned",
+    "openChatWith": "Open chat with {{name}}"
   },
   "insights": {
     "empty": "Insights appear once YOVLO has swiped or sent something.",
@@ -380,7 +387,9 @@
     "swiped": "Swiped",
     "liked": "{{n}} liked",
     "sent": "Messages sent",
+    "sent_one": "Message sent",
     "dates": "Dates confirmed",
+    "dates_one": "Date confirmed",
     "replyRate": "Openers answered",
     "ofOpeners": "{{replied}} of {{sent}}",
     "daily": "Activity per day",
@@ -395,7 +404,9 @@
     "langMix": "Arabic + English",
     "langMixEs": "Arabic + Spanish",
     "langEn": "English",
-    "langEs": "Spanish"
+    "langEs": "Spanish",
+    "more": "Also this week",
+    "chartAlt": "Activity per day, last 7 days: {{list}}"
   },
   "settings": {
     "title": "Settings",
@@ -459,7 +470,9 @@
     "usageDesc": "Share anonymous usage counts and crash reports. Never names, chats or photos.",
     "autoTo": "Autopilot messages",
     "autoToDesc": "When you leave Tinder alone, Autopilot opens these chats and sends ready replies.",
-    "notAffiliated": "Not affiliated with Tinder or Match Group."
+    "notAffiliated": "Not affiliated with Tinder or Match Group.",
+    "danger": "Danger zone",
+    "dangerDesc": "Can't be undone."
   },
   "account": {
     "title": "Account",

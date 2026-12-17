@@ -348,24 +348,6 @@ export const SettingsScreen = () => {
                 </Button>
               </SettingRow>
             </Card>
-            {wipe ? (
-              <ConfirmInline
-                text={t(
-                  user ? "settings.wipeWarnCloud" : "settings.wipeWarnLocal",
-                )}
-                confirm={t("settings.wipe")}
-                onCancel={() => setWipe(false)}
-                onConfirm={() => void deleteAllData(user?.id ?? null)}
-              />
-            ) : (
-              <Button
-                variant="outline"
-                className="text-destructive"
-                onClick={() => setWipe(true)}
-              >
-                <Icons.Trash2 /> {t("settings.wipe")}
-              </Button>
-            )}
           </Section>
 
           <Section
@@ -383,6 +365,32 @@ export const SettingsScreen = () => {
             >
               <Icons.LifeBuoy /> {t("settings.help")}
             </a>
+          </Section>
+
+          {/* Set apart, last: nothing else sits next to an action that can't be undone. */}
+          <Section
+            title={t("settings.danger")}
+            description={t("settings.dangerDesc")}
+            className="border-t pt-6"
+          >
+            {wipe ? (
+              <ConfirmInline
+                text={t(
+                  user ? "settings.wipeWarnCloud" : "settings.wipeWarnLocal",
+                )}
+                confirm={t("settings.wipe")}
+                onCancel={() => setWipe(false)}
+                onConfirm={() => void deleteAllData(user?.id ?? null)}
+              />
+            ) : (
+              <Button
+                variant="outline"
+                className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => setWipe(true)}
+              >
+                <Icons.Trash2 /> {t("settings.wipe")}
+              </Button>
+            )}
           </Section>
 
           <p className="text-muted-foreground text-xs">

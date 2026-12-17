@@ -260,7 +260,11 @@
   "matches": {
     "count": "{{n}} matches nuevos esperan un primer mensaje",
     "empty": "No hay matches nuevos. Abre los Matches de Tinder: YOVLO los lee.",
-    "sayHi": "Match hace {{when}} · saluda"
+    "drafts": "Borradores listos ({{n}})",
+    "others": "Esperan un primer mensaje",
+    "review": "Revisar",
+    "write": "Saludar",
+    "matched": "Match {{when}}"
   },
   "chats": {
     "all": "Todos",
@@ -372,7 +376,10 @@
     "openChat": "Abrir chat",
     "empty": "Aún no hay citas. Cuando un chat esté animado, YOVLO te sugerirá proponer una.",
     "emptyPast": "Aún no hay citas pasadas.",
-    "goChats": "Ver chats"
+    "goChats": "Ver chats",
+    "next": "Próxima cita",
+    "later": "También planeadas",
+    "openChatWith": "Abrir chat con {{name}}"
   },
   "insights": {
     "empty": "Los resultados aparecen cuando YOVLO haya hecho swipes o enviado algo.",
@@ -380,7 +387,9 @@
     "swiped": "Swipes",
     "liked": "{{n}} likes",
     "sent": "Mensajes enviados",
+    "sent_one": "Mensaje enviado",
     "dates": "Citas confirmadas",
+    "dates_one": "Cita confirmada",
     "replyRate": "Primeros mensajes respondidos",
     "ofOpeners": "{{replied}} de {{sent}}",
     "daily": "Actividad por día",
@@ -395,7 +404,9 @@
     "langMix": "Árabe + inglés",
     "langMixEs": "Árabe + español",
     "langEn": "Inglés",
-    "langEs": "Español"
+    "langEs": "Español",
+    "more": "También esta semana",
+    "chartAlt": "Actividad por día, últimos 7 días: {{list}}"
   },
   "settings": {
     "title": "Ajustes",
@@ -459,7 +470,9 @@
     "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos.",
     "autoTo": "Mensajes del piloto automático",
     "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas.",
-    "notAffiliated": "Sin afiliación con Tinder ni Match Group."
+    "notAffiliated": "Sin afiliación con Tinder ni Match Group.",
+    "danger": "Zona de peligro",
+    "dangerDesc": "No se puede deshacer."
   },
   "account": {
     "title": "Cuenta",
