@@ -366,7 +366,11 @@
     "placeHint": "Place (optional)",
     "when": "When",
     "write": "Write invitation",
-    "invitation": "Invitation — edit if you like"
+    "invitation": "Invitation — edit if you like",
+    "who": "With",
+    "day": "Day",
+    "time": "Time",
+    "summary": "Summary"
   },
   "dates": {
     "upcoming": "Upcoming",
@@ -374,6 +378,7 @@
     "with": "Date with {{name}}",
     "noDay": "Day not set",
     "setDay": "Set day",
+    "pickDay": "Pick a day",
     "openChat": "Open chat",
     "empty": "No dates yet. When a chat is warm, YOVLO suggests asking out.",
     "emptyPast": "No past dates yet.",

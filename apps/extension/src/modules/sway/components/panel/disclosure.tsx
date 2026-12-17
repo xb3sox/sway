@@ -25,9 +25,9 @@ export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
   return (
     <section
       aria-labelledby="disclosure-title"
-      className="flex flex-1 flex-col gap-4"
+      className="flex min-w-0 flex-1 flex-col gap-4"
     >
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-1">
         <h1
           id="disclosure-title"
           className="text-xl font-semibold tracking-tight"
@@ -41,8 +41,11 @@ export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
         <ul className="flex flex-col gap-1.5">
           {reads.map((key) => (
             <li key={key} className="flex items-start gap-2 text-sm">
-              <Icons.Eye className="text-primary mt-0.5 size-4 shrink-0" />
-              {t(key)}
+              <Icons.Eye
+                aria-hidden
+                className="text-primary mt-0.5 size-4 shrink-0"
+              />
+              <span className="min-w-0">{t(key)}</span>
             </li>
           ))}
         </ul>
@@ -52,8 +55,11 @@ export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
         <ul className="flex flex-col gap-1.5">
           {shares.map((key) => (
             <li key={key} className="flex items-start gap-2 text-sm">
-              <Icons.Send className="text-primary mt-0.5 size-4 shrink-0 rtl:-scale-x-100" />
-              {t(key)}
+              <Icons.Send
+                aria-hidden
+                className="text-primary mt-0.5 size-4 shrink-0 rtl:-scale-x-100"
+              />
+              <span className="min-w-0">{t(key)}</span>
             </li>
           ))}
         </ul>
@@ -63,13 +69,14 @@ export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
         href={PRIVACY_URL}
         target="_blank"
         rel="noreferrer"
-        className="text-primary text-sm underline underline-offset-4"
+        className="text-primary inline-flex min-h-8 items-center text-sm underline underline-offset-4"
       >
         {t("disclosure.policy")}
       </a>
       <div className="mt-auto flex flex-col gap-2">
         <Button
           size="lg"
+          className="h-auto min-h-11 whitespace-normal"
           onClick={() => void acceptDisclosure().then(() => onAccept?.())}
         >
           <Icons.Check /> {t("disclosure.accept")}

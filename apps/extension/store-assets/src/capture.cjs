@@ -128,7 +128,7 @@ const DATA = {
   ],
 };
 
-const shoot = async (scheme, locale, shots) => {
+const shoot = async (scheme, locale, shots, fresh = false) => {
   const ext = path.join(root, "build/chrome-mv3");
   const ctx = await chromium.launchPersistentContext(
     fs.mkdtempSync(path.join(os.tmpdir(), "yovlo-")),
@@ -148,37 +148,41 @@ const shoot = async (scheme, locale, shots) => {
   if (!sw) sw = await ctx.waitForEvent("serviceworker");
   const id = sw.url().split("/")[2];
   await sw.evaluate(
-    ({ l, c, a }) =>
-      chrome.storage.local.set({
-        uiLocale: l,
-        settings: {
-          onboarded: true,
-          adult: true,
-          riskAccepted: true,
-          disclosureAccepted: 1,
-          intent: "serious",
-          actions: {
-            swipe: "auto",
-            chat: "auto",
-            followUp: "auto",
-            askOut: "ask",
-          },
-          locale: l,
-        },
-        automation: { paused: false },
-        goal: {
-          text: "",
-          targetDates: 2,
-          datesDone: 1,
-          deadline: new Date(Date.now() + 14 * 864e5)
-            .toISOString()
-            .slice(0, 10),
-          createdAt: Date.now(),
-        },
-        conversations: c,
-        activity: a,
-      }),
-    { l: locale, c: DATA[locale], a: ACTIVITY },
+    ({ l, c, a, f }) =>
+      chrome.storage.local.set(
+        f
+          ? { uiLocale: l }
+          : {
+              uiLocale: l,
+              settings: {
+                onboarded: true,
+                adult: true,
+                riskAccepted: true,
+                disclosureAccepted: 1,
+                intent: "serious",
+                actions: {
+                  swipe: "auto",
+                  chat: "auto",
+                  followUp: "auto",
+                  askOut: "ask",
+                },
+                locale: l,
+              },
+              automation: { paused: false },
+              goal: {
+                text: "",
+                targetDates: 2,
+                datesDone: 1,
+                deadline: new Date(Date.now() + 14 * 864e5)
+                  .toISOString()
+                  .slice(0, 10),
+                createdAt: Date.now(),
+              },
+              conversations: c,
+              activity: a,
+            },
+      ),
+    { l: locale, c: DATA[locale], a: ACTIVITY, f: fresh },
   );
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.error("pageerror", String(e)));
@@ -279,6 +283,10 @@ const MORE = {
         place: "ممشى النهر",
       },
     }),
+    thread("m10", "ألكسندرا", [["them", "السبت ٧ مساءً؟", 9 * h]], {
+      ago: 9 * h,
+      date: { stage: "confirmed", at: now - 9 * h, when: "السبت ٧ مساءً" },
+    }),
     thread("n1", "هبة", [], {
       ago: 2 * h,
       draft: {
@@ -299,12 +307,24 @@ const running = (p) =>
       .join(","),
   );
 
+/** Onboarding: the step's main button is the last one on the page. */
+const forward = (p) => p.locator("button").last().click();
+
 const matrix = async () => {
   fillActivity();
   DATA.en.push(...MORE.en);
   DATA.ar.push(...MORE.ar);
   const lina = { en: "Lina", ar: "لينا" };
   const last = { en: "Omar", ar: "نور" };
+  // Button text read from the translations, so a copy change does not break the run.
+  const words = (l) =>
+    require(
+      path.join(
+        __dirname,
+        `../../../../packages/i18n/src/translations/${l}/extension.json`,
+      ),
+    );
+  const setDay = { en: words("en").dates.setDay, ar: words("ar").dates.setDay };
   // Typed without accent or hamza: the search still finds the name.
   const find = { en: ["jose", "José"], ar: ["امل", "أمل"] };
   for (const scheme of ["light", "dark"])
@@ -314,6 +334,16 @@ const matrix = async () => {
         [`today-${tag}`, async () => {}],
         [`matches-${tag}`, (p) => p.locator("nav button").nth(1).click()],
         [`dates-${tag}`, (p) => p.locator("nav button").nth(3).click()],
+        [
+          // From Dates, "Set day" on the undated date opens the plan screen.
+          `plan-${tag}`,
+          (p) =>
+            p
+              .locator("main .sway-screen button:has(svg)")
+              .filter({ hasText: setDay[locale] })
+              .first()
+              .click(),
+        ],
         [`insights-${tag}`, (p) => p.locator("nav button").nth(4).click()],
         [
           `chats-${tag}`,
@@ -371,6 +401,35 @@ const matrix = async () => {
           },
         ]),
       ]);
+    }
+  // First run, on empty storage: every onboarding step.
+  for (const scheme of ["light", "dark"])
+    for (const locale of ["en", "ar"]) {
+      const tag = `${locale}-${scheme}-${width}`;
+      await shoot(
+        scheme,
+        locale,
+        [
+          [`onb0-${tag}`, async () => {}],
+          [
+            `onb1-${tag}`,
+            async (p) => {
+              await p.getByRole("checkbox").first().click();
+              await forward(p);
+            },
+          ],
+          [
+            `onb2-${tag}`,
+            (p) =>
+              p
+                .locator("section[aria-labelledby=disclosure-title] button")
+                .last()
+                .click(),
+          ],
+          ...[3, 4, 5, 6].map((n) => [`onb${n}-${tag}`, forward]),
+        ],
+        true,
+      );
     }
   console.log("ok", fs.readdirSync(out).length, "files");
 };

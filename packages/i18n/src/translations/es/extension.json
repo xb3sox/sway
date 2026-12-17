@@ -366,7 +366,11 @@
     "placeHint": "Lugar (opcional)",
     "when": "Cuándo",
     "write": "Escribir invitación",
-    "invitation": "Invitación: edítala si quieres"
+    "invitation": "Invitación: edítala si quieres",
+    "who": "Con",
+    "day": "Día",
+    "time": "Hora",
+    "summary": "Resumen"
   },
   "dates": {
     "upcoming": "Próximas",
@@ -374,6 +378,7 @@
     "with": "Cita con {{name}}",
     "noDay": "Día sin fijar",
     "setDay": "Fijar día",
+    "pickDay": "Elige un día",
     "openChat": "Abrir chat",
     "empty": "Aún no hay citas. Cuando un chat esté animado, YOVLO te sugerirá proponer una.",
     "emptyPast": "Aún no hay citas pasadas.",
