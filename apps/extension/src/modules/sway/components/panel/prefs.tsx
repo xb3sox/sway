@@ -97,12 +97,12 @@ export const WhoPicker = () => {
 
   return (
     <div className="flex flex-col gap-3">
-      <Card className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-col">
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <span className="flex min-w-40 flex-1 flex-col">
           <span className="text-muted-foreground text-xs">
             {t("who.tinder")}
           </span>
-          <span className="truncate text-sm font-medium">
+          <span className="text-sm font-medium [overflow-wrap:anywhere]">
             {tinder
               ? [
                   tinder.showMe,
@@ -114,7 +114,12 @@ export const WhoPicker = () => {
               : t("who.tinderNone")}
           </span>
         </span>
-        <Button size="sm" variant="ghost" onClick={openTinderSettings}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="shrink-0"
+          onClick={openTinderSettings}
+        >
           <Icons.RefreshCw />{" "}
           {tinder ? t("settings.reimport") : t("who.import")}
         </Button>
@@ -373,6 +378,7 @@ export const AskPicker = () => {
             defaultValue={handles[app]}
             maxLength={40}
             placeholder="@"
+            dir="ltr"
             autoComplete="off"
             onBlur={(e) => {
               const next = e.target.value.trim();
@@ -410,7 +416,7 @@ export const Boundaries = () => {
               {b}
               <button
                 type="button"
-                className="hover:text-destructive flex size-6 items-center justify-center rounded-full"
+                className="hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full"
                 aria-label={t("common.remove", { item: b })}
                 onClick={() =>
                   patch({ boundaries: value.filter((x) => x !== b) })
@@ -427,7 +433,7 @@ export const Boundaries = () => {
           <button
             key={b}
             type="button"
-            className="text-muted-foreground hover:text-foreground hover:border-primary rounded-full border border-dashed px-2.5 py-0.5 text-xs"
+            className="text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs"
             onClick={() => patch({ boundaries: [...value, b] })}
           >
             + {b}

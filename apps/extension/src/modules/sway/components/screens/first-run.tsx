@@ -62,25 +62,29 @@ export const FirstRun = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col gap-5 px-5 pt-5 pb-5">
+    <div className="flex min-h-screen min-w-0 flex-col gap-5 px-5 pt-5 pb-5">
       <div className="flex items-center gap-3">
-        <div className="flex flex-1 gap-1.5" aria-hidden>
+        <div className="flex min-w-0 flex-1 gap-1.5" aria-hidden>
           {STEPS.map((s, i) => (
             <span
               key={s}
               className={cn(
-                "h-1 flex-1 rounded-full transition-colors",
-                i <= step ? "bg-primary" : "bg-muted",
+                "h-1.5 flex-1 rounded-full transition-colors",
+                i < step
+                  ? "bg-primary/60"
+                  : i === step
+                    ? "bg-primary"
+                    : "bg-muted",
               )}
             />
           ))}
         </div>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
           {t("onb.step", { n: step + 1, total: STEPS.length })}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         {name === "welcome" ? (
           <Welcome adult={saved || adult} onAdult={setAdult} />
         ) : null}
@@ -119,7 +123,12 @@ export const FirstRun = () => {
 
       <div className="flex gap-2">
         {step > 0 ? (
-          <Button variant="ghost" size="lg" onClick={() => setStep(step - 1)}>
+          <Button
+            variant="ghost"
+            size="lg"
+            className="h-auto min-h-11 shrink-0 whitespace-normal"
+            onClick={() => setStep(step - 1)}
+          >
             {t("common.back")}
           </Button>
         ) : null}
@@ -127,7 +136,7 @@ export const FirstRun = () => {
         {name === "disclosure" ? null : (
           <Button
             size="lg"
-            className="flex-1"
+            className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal"
             disabled={blocked}
             onClick={next}
           >
@@ -149,7 +158,7 @@ export const FirstRun = () => {
 };
 
 const Title = ({ title, sub }: { title: string; sub: string }) => (
-  <div className="flex flex-col gap-1">
+  <div className="flex min-w-0 flex-col gap-1">
     <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
     <p className="text-muted-foreground text-sm">{sub}</p>
   </div>
@@ -182,10 +191,13 @@ const Welcome = ({
       <ul className="flex flex-col gap-3">
         {promises.map(([Icon, title, desc]) => (
           <li key={title} className="flex items-start gap-3">
-            <span className="bg-primary/15 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+            <span
+              aria-hidden
+              className="bg-peach text-primary flex size-9 shrink-0 items-center justify-center rounded-full"
+            >
               <Icon className="size-4" />
             </span>
-            <span className="flex flex-col">
+            <span className="flex min-w-0 flex-col">
               <span className="text-sm font-medium">{t(title)}</span>
               <span className="text-muted-foreground text-xs">{t(desc)}</span>
             </span>
@@ -204,14 +216,15 @@ const Welcome = ({
       />
       <label
         htmlFor="onb-adult"
-        className="flex cursor-pointer items-center gap-2 text-sm"
+        className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
       >
         <Checkbox
           id="onb-adult"
+          className="shrink-0"
           checked={adult}
           onCheckedChange={(v) => onAdult(v)}
         />
-        {t("onb.adult")}
+        <span className="min-w-0 text-start">{t("onb.adult")}</span>
       </label>
     </div>
   );
@@ -230,7 +243,7 @@ const Connect = () => {
       <Title title={t("onb.connect.title")} sub={t("onb.connect.sub")} />
       <Card className="flex items-center gap-3">
         <Icons.Flame className="text-primary size-5 shrink-0" />
-        <span className="flex flex-1 flex-col">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-medium">{PLATFORM}</span>
           <span className="text-muted-foreground text-xs">
             {tinder ? t("onb.connect.open") : t("onb.connect.closed")}
@@ -238,11 +251,16 @@ const Connect = () => {
         </span>
         {tinder ? (
           <Icons.Check
-            className="text-success size-5"
+            className="text-success size-5 shrink-0"
             aria-label={t("onb.connect.open")}
           />
         ) : (
-          <Button size="sm" variant="outline" onClick={() => openChat()}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-auto min-h-8 shrink-0 whitespace-normal"
+            onClick={() => openChat()}
+          >
             <Icons.ExternalLink /> {t("common.openTinder")}
           </Button>
         )}
@@ -254,8 +272,9 @@ const Connect = () => {
         </span>
         {profile ? (
           <div className="flex flex-col gap-2">
-            <p className="flex items-center gap-1.5 text-sm">
-              <Icons.Check className="text-success size-4" /> {profile.name}
+            <p className="flex items-center gap-1.5 text-sm break-words">
+              <Icons.Check className="text-success size-4 shrink-0" />{" "}
+              {profile.name}
               {profile.lookingFor ? ` · ${profile.lookingFor}` : ""}
             </p>
             <div className="flex flex-wrap gap-1">
@@ -269,6 +288,7 @@ const Connect = () => {
         ) : (
           <Button
             variant="secondary"
+            className="h-auto min-h-9 whitespace-normal"
             onClick={() => {
               openTinderProfile();
               setWaiting(true);

@@ -32,6 +32,14 @@ describe("dashboard nav", () => {
       expect(href).not.toMatch(/\/dashboard\/ai\b/);
   });
 
+  it("lists Home and Settings only, without a duplicate YOVLO item", () => {
+    const titles = dashboardMenu.flatMap((group) =>
+      group.items.map((item) => item.title),
+    );
+    expect(titles).toEqual(["home", "settings"]);
+    expect(hrefs(dashboardMenu)).not.toContain("/dashboard/sway");
+  });
+
   it("renders a header without the starter discord.gg link", () => {
     const html = renderToStaticMarkup(
       <SidebarProvider>

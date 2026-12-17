@@ -26,7 +26,7 @@ export class LoginPage {
       },
     );
     await expect(
-      this.page.getByRole("heading", { name: "Welcome back! 👋" }),
+      this.page.getByRole("heading", { name: "Welcome back" }),
     ).toBeVisible();
     // Until React hydrates the form, a submit is a plain GET that never signs
     // in: wait until the form carries React's fiber (set on hydration).

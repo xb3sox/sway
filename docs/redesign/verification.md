@@ -1,0 +1,68 @@
+# Verification
+
+Only what was actually run. Anything not listed was not checked.
+
+## Run on 2026-12-16 and 2026-12-17
+
+| Check                                                                                                                 | Result                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`                                                             | Pass (see the pull request for the last run)                                                                                                                                                                                     |
+| `pnpm audit:deps`                                                                                                     | **Fails**: one critical Vite advisory (8.2.0 to 8.2.5), reached through the auth package's test tooling. This work does not touch Vite in the lockfile. Tracked in its own issue                                                 |
+| DESIGN.md token table matches the theme (`design-md.test.ts`)                                                         | Pass                                                                                                                                                                                                                             |
+| Reply box rules (`reply-box.test.ts`, 11 cases)                                                                       | A draft that arrives by itself never replaces typed or changed text; each request replaces once; a sent edit is cleared                                                                                                          |
+| axe, WCAG 2.2 AA, panel: 6 screens × light, dark × English, Arabic at 320, 380, 480 px (`capture.cjs --matrix --axe`) | 0 violations in 72 views                                                                                                                                                                                                         |
+| Panel captures: Today, Matches, Chats, Chat, Dates, Insights × light, dark × English, Arabic × 320, 380, 480 px       | 72 images in `screens/after/panel/`; fictional demo data                                                                                                                                                                         |
+| Panel at 320 px                                                                                                       | No sideways scroll; Send stays inside its card; every chat name visible                                                                                                                                                          |
+| Sideways overflow, home page at 360, 390, 768, 1024, 1920 px × English, Arabic, Spanish                               | None in 15 loads                                                                                                                                                                                                                 |
+| Website captures (8)                                                                                                  | `screens/after/web-*.jpg`: home light, dark, Arabic, 390 px; pricing; safety; login; waitlist                                                                                                                                    |
+| Lighthouse accessibility, home, desktop light and dark snapshot (run before the tint and heading changes)             | 100 and 100                                                                                                                                                                                                                      |
+| Contrast, computed from token values                                                                                  | Action text on white 5.8:1, on porcelain 5.5:1; primary on its 10% tint 4.7:1 or better in light, 5.6:1 or better in dark; primary on the opaque peach fill 4.7:1 in both; success and danger on their 15% tints 4.7:1 or better |
+| Reduced motion (previous landing pass, same loop code)                                                                | Demos start paused, swaps are instant                                                                                                                                                                                            |
+
+Lighthouse reports one console error for signed-out visitors (a 401 on the session call). It
+predates this work.
+
+## Not run
+
+- Panel end-to-end smoke tests: the local run needs a database that this checkout does not
+  have, and CI has not run them either. Workflows match base branches with `*`, which does
+  not match a name with a slash, so nothing but the Vercel preview runs on this stacked pull
+  request until it targets `main`.
+- Spanish, beyond the home hero at 1920 px. Keys exist and are covered by the copy test.
+- Panel at short heights (below 600 px) and at 360 and 400 px exactly.
+- Website sections below the hero at 768, 1024 and 1920 px; 200% zoom; forced colours; a
+  screen reader pass.
+- Core Web Vitals on a production build. The numbers above come from a development server.
+- Keyboard walk-through of the new Today card and the options disclosure (both are native
+  buttons).
+- Settings, first run, plan a date, options page, dashboard, admin, emails: not captured.
+- Slice #273 (Chats search, panel motion): axe 0 violations in 108 views (9 states × light, dark ×
+  English, Arabic × 320, 380, 480 px, reduced motion on so frames are still). With motion on, the
+  screen ran `sway-enter-tab` on a tab change and `sway-enter-forward` on opening a chat in all four
+  theme and language pairs; with reduced motion, none. The back animation, draft fade, send check,
+  and press feedback were not observed in a browser. Scroll restore: list at 150 px, open a chat, back, still 150 px (4 runs, 320 × 480). Shots in `screens/after/chats/`.
+- Slice #275 (Dates, Matches, Insights, Settings): axe 0 violations in 156 views (13 states × light,
+  dark × English, Arabic × 320, 380, 480 px), after fixing two contrast failures the scan found
+  (Settings tab labels 4.25:1, Matches count line 3.73:1). Viewed at 320 px: Dates and Insights in
+  English light, Matches in Arabic dark, Settings app tab in Arabic light. Not viewed: the other
+  theme and language pairs, Spanish, the Settings confirm step. Known: the AI status row in Settings
+  wraps tightly in Arabic at 320 px. Shots in `screens/after/screens/`.
+- Slice #278 (onboarding, plan-date, Settings inner cards): axe 0 violations in 252 views (21 states,
+  now with the seven onboarding steps on empty storage and the plan screen, × light, dark × English,
+  Arabic × 320, 380, 480 px). Viewed at 320 px: plan (en light), onboarding step 1 (ar dark) and
+  step 7 (en light), Settings app tab (ar light). The end-to-end specs were read against the new
+  markup; one clash was found and fixed (a second "Day not set" text would have failed
+  `dates.smoke`). They were not run.
+- Walkthrough recordings and motion demos: none made.
+
+## Known limits
+
+- The line motif is drawn for the hero only; no reusable variants yet.
+- Reply edits: a new draft the user asks for (Regenerate, a mood, an ask) replaces the box.
+  Text typed in the box is not kept when the user leaves the chat and comes back. A send
+  that is cancelled or fails leaves that text unprotected until the user types again.
+- axe ran on the six tab and chat screens only. Onboarding and Settings, where a selected
+  card holds a pill, were fixed by calculation (opaque pill fill) and not scanned locally.
+- Existing components still use literal durations instead of the motion tokens.
+- Store screenshots and promotional art are not re-rendered in the new palette.
+- `table.jpg` (date planning photograph) is in the repository but not yet used on a page.

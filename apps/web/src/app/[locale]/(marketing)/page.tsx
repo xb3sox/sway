@@ -7,6 +7,10 @@ import { Banner } from "~/modules/marketing/home/banner";
 import { Faq } from "~/modules/marketing/home/faq";
 import { Features } from "~/modules/marketing/home/features";
 import { Hero } from "~/modules/marketing/home/hero";
+import { Limits } from "~/modules/marketing/home/limits";
+import { Privacy } from "~/modules/marketing/home/privacy";
+import { ProductBand } from "~/modules/marketing/home/product-band";
+import { Steps } from "~/modules/marketing/home/steps";
 import { ProductJsonLd } from "~/modules/marketing/seo/product-json-ld";
 
 export const generateMetadata = getMetadata({
@@ -21,7 +25,11 @@ export default async function HomePage() {
       <ProductJsonLd />
       <LandingView locale={await getLocale()} />
       <Hero />
+      <ProductBand />
+      <Steps />
       <Features />
+      <Privacy />
+      <Limits />
       <Pricing />
       <Faq />
       <Banner />
