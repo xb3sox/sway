@@ -124,9 +124,13 @@ export const billingRouter = new Hono()
       );
     },
   )
-  .get("/region", (c) =>
-    c.json({ regional: isRegionalCountry(c.req.header(COUNTRY_HEADER)) }),
-  )
+  .get("/region", (c) => {
+    // The answer depends on the visitor's country: no shared cache.
+    c.header("Cache-Control", "no-store");
+    return c.json({
+      regional: isRegionalCountry(c.req.header(COUNTRY_HEADER)),
+    });
+  })
   .get(
     "/portal",
     validate("query", getBillingPortalSchema),

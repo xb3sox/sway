@@ -111,4 +111,32 @@ describe("regional Premium price", () => {
       ],
     );
   });
+
+  it("discounts a regional price against regional prices only", async () => {
+    const { calculateRecurringDiscount, toRegionalPlans, getFilteredPlans } =
+      await load();
+    const [monthly, yearly] =
+      toRegionalPlans(getFilteredPlans({ hidden: false })).find(
+        (plan) => plan.id === "premium",
+      )?.variants ?? [];
+
+    // No strike-through from the full $9.99 on the monthly card.
+    expect(monthly && calculateRecurringDiscount(monthly)).toBeNull();
+
+    // Yearly: against 12 x the regional monthly, not 12 x the full one.
+    const discount = yearly && calculateRecurringDiscount(yearly);
+    expect(discount?.original).toMatchObject({ id: "price_rm", cost: 5988 });
+    expect(discount?.percentage).toBe(49);
+  });
+
+  it("keeps the full-price discount away from regional prices", async () => {
+    const { calculateRecurringDiscount, findVariantById } = await load();
+    const monthly = findVariantById("price_m");
+    const yearly = findVariantById("price_y");
+
+    expect(monthly && calculateRecurringDiscount(monthly)).toBeNull();
+    const discount = yearly && calculateRecurringDiscount(yearly);
+    expect(discount?.original).toMatchObject({ id: "price_m", cost: 11988 });
+    expect(discount?.percentage).toBe(49);
+  });
 });

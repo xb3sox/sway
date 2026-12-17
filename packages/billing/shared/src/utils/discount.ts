@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { REGIONAL_PREMIUM_PRICE_IDS } from "../config/prices";
 import {
   BillingDiscountType,
   RecurringInterval,
@@ -41,15 +42,28 @@ export const getVariantInitialCost = (variant?: BillingConfigVariant) => {
   return 0;
 };
 
-const isRecurringVariant = (
-  variant: BillingConfigVariant,
-): variant is Extract<
+type RecurringVariant = Extract<
   BillingConfigVariant,
   { model: typeof BillingModel.RECURRING; custom: false }
-> =>
-  !variant.custom &&
-  !variant.hidden &&
-  variant.model === BillingModel.RECURRING;
+>;
+
+const REGIONAL_PRICE_IDS: readonly (string | undefined)[] = Object.values(
+  REGIONAL_PREMIUM_PRICE_IDS,
+);
+
+const isRegionalPrice = (variant: BillingConfigVariant) =>
+  REGIONAL_PRICE_IDS.includes(variant.id);
+
+/**
+ * Recurring variants a discount may be measured in: the listed ones, or, for
+ * a regional price (hidden, shown by country), the regional ones only.
+ */
+const isRecurringVariant =
+  (regional = false) =>
+  (variant: BillingConfigVariant): variant is RecurringVariant =>
+    !variant.custom &&
+    variant.model === BillingModel.RECURRING &&
+    (regional ? isRegionalPrice(variant) : !variant.hidden);
 
 export const getVariantWithHighestDiscount = (
   plans = config.plans,
@@ -141,7 +155,10 @@ export const calculateDiscount = (
 };
 
 export const calculateRecurringDiscount = (variant: BillingConfigVariant) => {
-  if (!isRecurringVariant(variant) || variant.type === BillingType.METERED) {
+  // Regional and full prices are never compared with each other.
+  const isInPriceSet = isRecurringVariant(isRegionalPrice(variant));
+
+  if (!isInPriceSet(variant) || variant.type === BillingType.METERED) {
     return null;
   }
 
@@ -152,7 +169,7 @@ export const calculateRecurringDiscount = (variant: BillingConfigVariant) => {
   }
 
   const recurringVariants = plan.variants
-    .filter(isRecurringVariant)
+    .filter(isInPriceSet)
     .filter((v) => v.type === variant.type);
 
   if (!recurringVariants.length) {
