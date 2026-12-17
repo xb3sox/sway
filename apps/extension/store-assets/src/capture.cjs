@@ -451,7 +451,7 @@ void (async () => {
     ["chats-en", (p) => p.locator("nav button").nth(2).click()],
     ["chat-en", (p) => p.getByText("Lina").first().click()],
   ]);
-  await shoot("dark", "ar", [
+  await shoot("light", "ar", [
     ["today-ar", async () => {}],
     ["chats-ar", (p) => p.locator("nav button").nth(2).click()],
     ["chat-ar", (p) => p.getByText("لينا").first().click()],
