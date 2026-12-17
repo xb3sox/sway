@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -10,20 +11,22 @@ import {
   useSiteConversations,
   useT,
 } from "~/modules/sway/lib/hooks";
+import { weekView } from "~/modules/sway/lib/insights-view";
 import { insightsOf } from "~/modules/sway/lib/journey";
 import { learnStyle } from "~/modules/sway/lib/learn";
 
 /** Real numbers only: last 7 days from the activity log + what's working. */
 export const Insights = () => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const activity = useActivity();
   const conversations = useSiteConversations();
+  // The clock is read inside each memo, again whenever the data changes.
   const i = useMemo(
     () => insightsOf(activity, conversations),
     [activity, conversations],
   );
+  const week = useMemo(() => weekView(activity, locale), [activity, locale]);
   const style = useMemo(() => learnStyle(conversations), [conversations]);
-  const peak = Math.max(1, ...i.perDay);
 
   // Synced chats alone are enough: the coach reads them.
   if (
@@ -34,40 +37,55 @@ export const Insights = () => {
     return <EmptyState icon={<Icons.BarChart3 />} text={t("insights.empty")} />;
   }
 
-  const tiles = [
-    [
-      Icons.Heart,
-      i.swiped,
-      t("insights.swiped"),
-      t("insights.liked", { n: i.liked }),
-    ],
-    [Icons.Send, i.sent, t("insights.sent"), ""],
-    [Icons.CalendarCheck, i.dates, t("insights.dates"), ""],
-    [
-      Icons.Undo2,
-      i.replyRate === null ? "–" : `${Math.round(i.replyRate * 100)}%`,
-      t("insights.replyRate"),
-      i.openers.sent
-        ? t("insights.ofOpeners", {
-            replied: i.openers.replied,
-            sent: i.openers.sent,
-          })
-        : "",
-    ],
+  const stats = [
+    [i.swiped, t("insights.swiped"), t("insights.liked", { n: i.liked })],
+    [i.sent, t("insights.sent"), ""],
+    [i.dates, t("insights.dates"), ""],
   ] as const;
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground text-xs">{t("insights.period")}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {tiles.map(([Icon, n, label, sub]) => (
-          <Card key={label} className="flex flex-col gap-0.5">
-            <span className="flex items-center gap-1.5 text-xl font-semibold tabular-nums">
-              <Icon className="text-primary size-4" /> {n}
+
+      <Card className="flex flex-col gap-0.5">
+        {i.replyRate === null ? (
+          <span className="text-muted-foreground text-sm">
+            {t("insights.noRate")}
+          </span>
+        ) : (
+          <span className="text-3xl font-semibold tabular-nums">
+            {Math.round(i.replyRate * 100)}%
+          </span>
+        )}
+        <span className="text-sm font-medium">{t("insights.replyRate")}</span>
+        {i.openers.sent ? (
+          <span className="text-muted-foreground text-xs">
+            {t("insights.ofOpeners", {
+              replied: i.openers.replied,
+              sent: i.openers.sent,
+            })}
+          </span>
+        ) : null}
+      </Card>
+
+      <div className="grid grid-cols-3 gap-2">
+        {stats.map(([n, label, sub]) => (
+          <Card key={label} className="flex flex-col gap-0.5 p-2.5">
+            <span
+              className={cn(
+                "text-xl font-semibold tabular-nums",
+                n === 0 && "text-muted-foreground",
+              )}
+            >
+              {n}
             </span>
-            <span className="text-muted-foreground text-xs">{label}</span>
+            <span className="text-muted-foreground text-xs leading-tight">
+              {label}
+            </span>
             {sub ? (
-              <span className="text-muted-foreground text-xs">{sub}</span>
+              <span className="text-muted-foreground text-xs leading-tight">
+                {sub}
+              </span>
             ) : null}
           </Card>
         ))}
@@ -75,27 +93,44 @@ export const Insights = () => {
 
       <Coach />
 
-      {i.perDay.some(Boolean) ? (
+      {week.counts.some(Boolean) ? (
         <Section title={t("insights.daily")}>
           <Card
-            className="flex h-28 items-end gap-2"
-            aria-label={t("insights.daily")}
+            role="img"
+            aria-label={t("insights.dailyAria", { list: week.list })}
+            className="flex flex-col gap-1"
           >
-            {i.perDay.map((n, d) => (
-              <div
-                key={d}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-              >
+            <div aria-hidden="true" className="flex h-28 items-end gap-2">
+              {week.counts.map((n, d) => (
                 <div
-                  className="bg-primary w-full rounded-sm"
-                  style={{
-                    height: `${(n / peak) * 100}%`,
-                    minHeight: n ? 4 : 1,
-                  }}
-                  title={String(n)}
-                />
-              </div>
-            ))}
+                  key={d}
+                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                >
+                  {n ? (
+                    <span className="text-muted-foreground text-xs tabular-nums">
+                      {n}
+                    </span>
+                  ) : null}
+                  <div
+                    className="bg-primary w-full rounded-sm"
+                    style={{
+                      height: `${(n / week.peak) * 80}%`,
+                      minHeight: n ? 4 : 1,
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="text-muted-foreground flex gap-2 text-xs"
+            >
+              {week.labels.map((d, k) => (
+                <span key={k} className="min-w-0 flex-1 text-center">
+                  {d.narrow}
+                </span>
+              ))}
+            </div>
           </Card>
         </Section>
       ) : null}

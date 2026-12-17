@@ -260,7 +260,12 @@
   "matches": {
     "count": "{{n}} new matches waiting for a first message",
     "empty": "No new matches. Open Tinder's Matches — YOVLO reads them.",
-    "sayHi": "Matched {{when}} ago · say hi"
+    "sayHi": "Matched {{when}} · say hi",
+    "matchedAt": "Matched {{when}}",
+    "readyTitle": "Opener ready ({{n}})",
+    "sayHiTitle": "Say hi ({{n}})",
+    "review": "Review and send",
+    "reviewFor": "Review and send: {{name}}"
   },
   "chats": {
     "all": "All",
@@ -372,7 +377,10 @@
     "openChat": "Open chat",
     "empty": "No dates yet. When a chat is warm, YOVLO suggests asking out.",
     "emptyPast": "No past dates yet.",
-    "goChats": "See chats"
+    "goChats": "See chats",
+    "next": "Next date",
+    "needsStep": "Needs a step",
+    "alsoConfirmed": "Also confirmed"
   },
   "insights": {
     "empty": "Insights appear once YOVLO has swiped or sent something.",
@@ -384,6 +392,8 @@
     "replyRate": "Openers answered",
     "ofOpeners": "{{replied}} of {{sent}}",
     "daily": "Activity per day",
+    "dailyAria": "Activity by day: {{list}}",
+    "noRate": "Send a few openers to see this",
     "working": "What's working",
     "workingDesc": "Your openers that got a reply:",
     "style": "Your style (learned)",
@@ -425,6 +435,8 @@
     "privacyDesc": "Everything is stored only in this browser.",
     "export": "Export my data",
     "exportDesc": "Downloads everything YOVLO saved on this device as a JSON file. AI keys are never included.",
+    "danger": "Danger zone",
+    "dangerDesc": "Permanent actions. They can't be undone.",
     "wipe": "Delete all data",
     "wipeWarnCloud": "Deletes everything YOVLO stored, on this device and your cloud copy. Can't be undone.",
     "wipeWarnLocal": "Deletes everything YOVLO stored on this device. A cloud copy, if any, stays until you sign in and delete again. Can't be undone.",

@@ -36,6 +36,7 @@ fs.mkdirSync(out, { recursive: true });
 
 const now = Date.now();
 const h = 3600e3;
+const inDays = (n) => new Date(now + n * 24 * h).toISOString();
 const at = (ago) => new Date(now - ago).toISOString();
 const thread = (matchId, name, messages, extra = {}) => ({
   matchId,
@@ -147,7 +148,7 @@ const shoot = async (scheme, locale, shots) => {
   if (!sw) sw = await ctx.waitForEvent("serviceworker");
   const id = sw.url().split("/")[2];
   await sw.evaluate(
-    ({ l, c }) =>
+    ({ l, c, a }) =>
       chrome.storage.local.set({
         uiLocale: l,
         settings: {
@@ -175,8 +176,9 @@ const shoot = async (scheme, locale, shots) => {
           createdAt: Date.now(),
         },
         conversations: c,
+        activity: a,
       }),
-    { l: locale, c: DATA[locale] },
+    { l: locale, c: DATA[locale], a: ACTIVITY },
   );
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.error("pageerror", String(e)));
@@ -214,7 +216,23 @@ const shoot = async (scheme, locale, shots) => {
   await ctx.close();
 };
 
-// The matrix needs six or more chats, so the search box shows.
+// A week of made-up activity for Insights (matrix only).
+const ACTIVITY = [];
+const WEEK = [3, 0, 5, 2, 0, 4, 1];
+const fillActivity = () => {
+  WEEK.forEach((n, i) => {
+    for (let k = 0; k < n; k += 1)
+      ACTIVITY.push({
+        kind: ["like", "pass", "sent"][k % 3],
+        name: "Demo",
+        at: now - (6 - i) * 24 * h - (k + 1) * 600e3,
+      });
+  });
+  ACTIVITY.push({ kind: "date", name: "Demo", at: now - 25 * h });
+};
+
+// The matrix needs six or more chats, so the search box shows; new matches
+// (no messages) for Matches; a pending and an undated date for Dates.
 const MORE = {
   en: [
     thread("m6", "José", [["them", "Tapas on Friday?", 30 * h]], {
@@ -224,11 +242,52 @@ const MORE = {
       ago: 40 * h,
     }),
     thread("m8", "Omar", [["them", "Ha, good one", 60 * h]], { ago: 60 * h }),
+    thread("m9", "Priya", [["them", "Thursday works for me", 8 * h]], {
+      ago: 8 * h,
+      date: {
+        stage: "proposed",
+        at: now - 8 * h,
+        when: inDays(5),
+        place: "Riverside walk",
+      },
+    }),
+    thread("m10", "Alexandra-Marie", [["them", "Sat 7 pm?", 9 * h]], {
+      ago: 9 * h,
+      date: { stage: "confirmed", at: now - 9 * h, when: "Sat 7 pm" },
+    }),
+    thread("n1", "Ines", [], {
+      ago: 2 * h,
+      draft: {
+        text: "Your dog looks like trouble in the best way. What's their name?",
+        at: now,
+        options: [],
+      },
+    }),
+    thread("n2", "Tara", [], { ago: 5 * h }),
+    thread("n3", "Bea", [], { ago: 30 * h }),
   ],
   ar: [
     thread("m6", "أمل", [["them", "كيف كان يومك؟", 30 * h]], { ago: 30 * h }),
     thread("m7", "دانة", [["me", "شو رأيك بالفيلم؟", 40 * h]], { ago: 40 * h }),
     thread("m8", "نور", [["them", "ههه حلوة", 60 * h]], { ago: 60 * h }),
+    thread("m9", "ريم", [["them", "الخميس مناسب", 8 * h]], {
+      ago: 8 * h,
+      date: {
+        stage: "proposed",
+        at: now - 8 * h,
+        when: inDays(5),
+        place: "ممشى النهر",
+      },
+    }),
+    thread("n1", "هبة", [], {
+      ago: 2 * h,
+      draft: {
+        text: "كلبك شكله مشاغب بأحلى طريقة. شو اسمه؟",
+        at: now,
+        options: [],
+      },
+    }),
+    thread("n2", "تالا", [], { ago: 5 * h }),
   ],
 };
 
@@ -241,6 +300,7 @@ const running = (p) =>
   );
 
 const matrix = async () => {
+  fillActivity();
   DATA.en.push(...MORE.en);
   DATA.ar.push(...MORE.ar);
   const lina = { en: "Lina", ar: "لينا" };
@@ -299,6 +359,17 @@ const matrix = async () => {
           `nomatch-${tag}`,
           (p) => p.locator('input[type="search"]').fill("qqq"),
         ],
+        ...[0, 1, 2, 3].map((i) => [
+          `settings${i}-${tag}`,
+          async (p) => {
+            if (i === 0) {
+              await p.locator('input[type="search"]').fill("");
+              await p.locator("header button").last().click();
+            }
+            const tab = p.getByRole("tab").nth(i);
+            if (await tab.count()) await tab.click();
+          },
+        ]),
       ]);
     }
   console.log("ok", fs.readdirSync(out).length, "files");
