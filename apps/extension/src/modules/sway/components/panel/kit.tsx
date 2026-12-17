@@ -473,9 +473,9 @@ export const ConfirmInline = ({
   return (
     <div
       role="alert"
-      className="bg-destructive/10 flex items-center justify-between gap-2 rounded-xl px-3 py-2"
+      className="bg-destructive/10 flex flex-wrap items-center justify-end gap-2 rounded-xl px-3 py-2"
     >
-      <span className="text-destructive flex items-center gap-1.5 text-xs">
+      <span className="text-destructive flex min-w-40 flex-1 items-center gap-1.5 text-xs">
         <Icons.TriangleAlert className="size-3.5 shrink-0" /> {text}
       </span>
       <div className="flex shrink-0 gap-1">

@@ -260,7 +260,12 @@
   "matches": {
     "count": "{{n}} matches nuevos esperan un primer mensaje",
     "empty": "No hay matches nuevos. Abre los Matches de Tinder: YOVLO los lee.",
-    "sayHi": "Match hace {{when}} · saluda"
+    "sayHi": "Match {{when}} · saluda",
+    "matchedAt": "Match {{when}}",
+    "readyTitle": "Mensaje listo ({{n}})",
+    "sayHiTitle": "Saluda ({{n}})",
+    "review": "Revisar y enviar",
+    "reviewFor": "Revisar y enviar: {{name}}"
   },
   "chats": {
     "all": "Todos",
@@ -372,7 +377,10 @@
     "openChat": "Abrir chat",
     "empty": "Aún no hay citas. Cuando un chat esté animado, YOVLO te sugerirá proponer una.",
     "emptyPast": "Aún no hay citas pasadas.",
-    "goChats": "Ver chats"
+    "goChats": "Ver chats",
+    "next": "Próxima cita",
+    "needsStep": "Falta un paso",
+    "alsoConfirmed": "También confirmadas"
   },
   "insights": {
     "empty": "Los resultados aparecen cuando YOVLO haya hecho swipes o enviado algo.",
@@ -384,6 +392,8 @@
     "replyRate": "Primeros mensajes respondidos",
     "ofOpeners": "{{replied}} de {{sent}}",
     "daily": "Actividad por día",
+    "dailyAria": "Actividad por día: {{list}}",
+    "noRate": "Envía unos primeros mensajes para verlo",
     "working": "Lo que funciona",
     "workingDesc": "Tus primeros mensajes que recibieron respuesta:",
     "style": "Tu estilo (aprendido)",
@@ -425,6 +435,8 @@
     "privacyDesc": "Todo se guarda solo en este navegador.",
     "export": "Exportar mis datos",
     "exportDesc": "Descarga todo lo que YOVLO guardó en este dispositivo como archivo JSON. Las claves de IA nunca se incluyen.",
+    "danger": "Zona de peligro",
+    "dangerDesc": "Acciones permanentes. No se pueden deshacer.",
     "wipe": "Borrar todos los datos",
     "wipeWarnCloud": "Borra todo lo que YOVLO guardó, en este dispositivo y tu copia en la nube. No se puede deshacer.",
     "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se queda hasta que inicies sesión y borres de nuevo. No se puede deshacer.",

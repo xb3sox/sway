@@ -108,9 +108,14 @@ export const SettingsScreen = () => {
       <ScreenHeader title={t("settings.title")} />
 
       <Tabs value={tab} onValueChange={(v: SettingsTab) => setTab(v)}>
-        <TabsList className="w-full">
+        <TabsList className="w-full [scrollbar-width:none] justify-start overflow-x-auto">
           {TABS.map((v) => (
-            <TabsTrigger key={v} value={v}>
+            <TabsTrigger
+              key={v}
+              value={v}
+              title={t(`settings.tab.${v}`)}
+              className="text-foreground/75 shrink-0"
+            >
               {t(`settings.tab.${v}`)}
             </TabsTrigger>
           ))}
@@ -265,10 +270,6 @@ export const SettingsScreen = () => {
             </Card>
           </Section>
 
-          <Section title={t("hubs.pick")} description={t("hubs.pickDesc")}>
-            <ExploreHubsPicker />
-          </Section>
-
           <Section title={t("settings.safety")}>
             <Card className="flex flex-col gap-3">
               <SwitchRow
@@ -284,6 +285,10 @@ export const SettingsScreen = () => {
               </span>
               <ReportRestriction />
             </Card>
+          </Section>
+
+          <Section title={t("hubs.pick")} description={t("hubs.pickDesc")}>
+            <ExploreHubsPicker />
           </Section>
         </TabsContent>
 
@@ -348,24 +353,6 @@ export const SettingsScreen = () => {
                 </Button>
               </SettingRow>
             </Card>
-            {wipe ? (
-              <ConfirmInline
-                text={t(
-                  user ? "settings.wipeWarnCloud" : "settings.wipeWarnLocal",
-                )}
-                confirm={t("settings.wipe")}
-                onCancel={() => setWipe(false)}
-                onConfirm={() => void deleteAllData(user?.id ?? null)}
-              />
-            ) : (
-              <Button
-                variant="outline"
-                className="text-destructive"
-                onClick={() => setWipe(true)}
-              >
-                <Icons.Trash2 /> {t("settings.wipe")}
-              </Button>
-            )}
           </Section>
 
           <Section
@@ -383,6 +370,32 @@ export const SettingsScreen = () => {
             >
               <Icons.LifeBuoy /> {t("settings.help")}
             </a>
+          </Section>
+
+          <Section
+            title={t("settings.danger")}
+            description={t("settings.dangerDesc")}
+          >
+            <Card className="border-destructive/40">
+              {wipe ? (
+                <ConfirmInline
+                  text={t(
+                    user ? "settings.wipeWarnCloud" : "settings.wipeWarnLocal",
+                  )}
+                  confirm={t("settings.wipe")}
+                  onCancel={() => setWipe(false)}
+                  onConfirm={() => void deleteAllData(user?.id ?? null)}
+                />
+              ) : (
+                <Button
+                  variant="outline"
+                  className="text-destructive w-full"
+                  onClick={() => setWipe(true)}
+                >
+                  <Icons.Trash2 /> {t("settings.wipe")}
+                </Button>
+              )}
+            </Card>
           </Section>
 
           <p className="text-muted-foreground text-xs">

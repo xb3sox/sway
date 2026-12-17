@@ -41,6 +41,12 @@ predates this work.
   screen ran `sway-enter-tab` on a tab change and `sway-enter-forward` on opening a chat in all four
   theme and language pairs; with reduced motion, none. The back animation, draft fade, send check,
   and press feedback were not observed in a browser. Scroll restore: list at 150 px, open a chat, back, still 150 px (4 runs, 320 × 480). Shots in `screens/after/chats/`.
+- Slice #275 (Dates, Matches, Insights, Settings): axe 0 violations in 156 views (13 states × light,
+  dark × English, Arabic × 320, 380, 480 px), after fixing two contrast failures the scan found
+  (Settings tab labels 4.25:1, Matches count line 3.73:1). Viewed at 320 px: Dates and Insights in
+  English light, Matches in Arabic dark, Settings app tab in Arabic light. Not viewed: the other
+  theme and language pairs, Spanish, the Settings confirm step. Known: the AI status row in Settings
+  wraps tightly in Arabic at 320 px. Shots in `screens/after/screens/`.
 - Walkthrough recordings and motion demos: none made.
 
 ## Known limits
