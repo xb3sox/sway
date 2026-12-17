@@ -30,7 +30,7 @@ export const DraftsVisual = () => {
     <Stage stageRef={ref} loop={loop} isDecorative>
       <Panel>
         <div className="flex items-center gap-2">
-          <span className="bg-primary/15 text-primary flex size-6 items-center justify-center rounded-full text-xs font-semibold">
+          <span className="bg-primary/10 text-primary flex size-6 items-center justify-center rounded-full text-xs font-semibold">
             {demoMatch.charAt(0)}
           </span>
           <span className="text-sm font-medium">{demoMatch}</span>

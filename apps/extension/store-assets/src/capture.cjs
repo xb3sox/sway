@@ -11,7 +11,27 @@ const root = path.resolve(__dirname, "../..");
 const { chromium } = createRequire(path.join(root, "package.json"))(
   "@playwright/test",
 );
-const out = path.join(__dirname, "ui");
+// Review runs: `--out=<dir> --width=320 --matrix` shoots every theme and
+// language at that width instead of the store set.
+const arg = (name) =>
+  process.argv
+    .find((a) => a.startsWith(`--${name}`))
+    ?.split("=")
+    .at(1);
+const out = arg("out") ? path.resolve(arg("out")) : path.join(__dirname, "ui");
+const width = Number(arg("width") ?? 380);
+const height = Number(arg("height") ?? 760);
+// The sample date: next Saturday at 19:00 local, stored the way the panel stores it.
+const nextSaturday = (() => {
+  const d = new Date();
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  d.setHours(19, 0, 0, 0);
+  return d.toISOString();
+})();
+const isMatrix = process.argv.includes("--matrix");
+// `--axe` also runs the WCAG 2.2 AA axe scan on every shot and prints what fails.
+const isAxe = process.argv.includes("--axe");
+const failures = [];
 fs.mkdirSync(out, { recursive: true });
 
 const now = Date.now();
@@ -64,7 +84,7 @@ const DATA = {
         date: {
           stage: "confirmed",
           at: now - 25 * h,
-          when: "Sat 7 pm",
+          when: nextSaturday,
           place: "Little Owl Café",
         },
       },
@@ -100,7 +120,7 @@ const DATA = {
       date: {
         stage: "confirmed",
         at: now - 25 * h,
-        when: "السبت ٧ م",
+        when: nextSaturday,
         place: "مقهى",
       },
     }),
@@ -166,7 +186,7 @@ const shoot = async (scheme, locale, shots) => {
         .then((s) => s && console.error("stack", s))
         .catch(() => {});
   });
-  await page.setViewportSize({ width: 380, height: 760 });
+  await page.setViewportSize({ width, height });
   await page.goto(`chrome-extension://${id}/sidepanel.html`);
   await page.waitForTimeout(1800);
   // Headless keeps a blank scrollbar gutter; the real side panel overlays it.
@@ -175,11 +195,50 @@ const shoot = async (scheme, locale, shots) => {
     await go(page);
     await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(out, `${name}.png`) });
+    if (isAxe) {
+      const { AxeBuilder } = require("@axe-core/playwright");
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      for (const v of violations)
+        for (const n of v.nodes)
+          failures.push(
+            `${name}: ${v.id} ${n.target.join(" ")} ${JSON.stringify(n.any[0]?.data ?? "")}`,
+          );
+    }
   }
   await ctx.close();
 };
 
+const matrix = async () => {
+  const lina = { en: "Lina", ar: "لينا" };
+  for (const scheme of ["light", "dark"])
+    for (const locale of ["en", "ar"]) {
+      const tag = `${locale}-${scheme}-${width}`;
+      await shoot(scheme, locale, [
+        [`today-${tag}`, async () => {}],
+        [`matches-${tag}`, (p) => p.locator("nav button").nth(1).click()],
+        [`dates-${tag}`, (p) => p.locator("nav button").nth(3).click()],
+        [`insights-${tag}`, (p) => p.locator("nav button").nth(4).click()],
+        [`chats-${tag}`, (p) => p.locator("nav button").nth(2).click()],
+        [`chat-${tag}`, (p) => p.getByText(lina[locale]).first().click()],
+      ]);
+    }
+  console.log("ok", fs.readdirSync(out).length, "files");
+};
+
+/** With `--axe`: print what failed and exit non-zero, in every mode. */
+const report = () => {
+  if (!isAxe) return;
+  console.log(failures.length ? failures.join("\n") : "axe: 0 violations");
+  if (failures.length) process.exitCode = 1;
+};
+
 void (async () => {
+  if (isMatrix) {
+    await matrix();
+    return report();
+  }
   await shoot("light", "en", [
     ["today-en", async () => {}],
     ["chats-en", (p) => p.locator("nav button").nth(2).click()],
@@ -191,4 +250,5 @@ void (async () => {
     ["chat-ar", (p) => p.getByText("لينا").first().click()],
   ]);
   console.log("ok", fs.readdirSync(out));
+  report();
 })();

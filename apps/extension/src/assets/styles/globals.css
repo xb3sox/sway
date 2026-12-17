@@ -1,5 +1,5 @@
 /* Fonts ship inside the extension: no request to Google on open. */
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
@@ -10,7 +10,7 @@
 @source "../../../../../packages/ui";
 
 @theme {
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", sans-serif;
   --font-serif: serif;
   --font-mono: "Geist Mono Variable", monospace;
 }
@@ -28,7 +28,7 @@
 }
 
 :lang(ar) {
-  --font-sans: "IBM Plex Sans Arabic", "Geist Variable", sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans Variable", sans-serif;
   letter-spacing: 0;
 }
 

@@ -8,7 +8,7 @@
   "product": {
     "title": "From match to a real date",
     "description": "YOVLO sits in a side panel next to Tinder on the web. Sort your chats, reply in your voice, plan real dates. Your chats are stored in your browser, not on our servers.",
-    "screenshot": "The YOVLO side panel: Today with Copilot and Autopilot, Boost timing and First Impression"
+    "screenshot": "The YOVLO side panel: Today with your next move, a reply ready to review, and the chats that need you"
   },
   "announcement": "Free with your own AI",
   "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.",
@@ -18,7 +18,13 @@
       "ai": "Works with your own AI",
       "languages": "English, Spanish and Arabic"
     },
-    "panel": "The YOVLO side panel on Today: Copilot and Autopilot, Boost timing and First Impression"
+    "panel": "The YOVLO side panel: Today with your next move, a reply ready to review, and the chats that need you",
+    "headline": {
+      "lead": "From a match to a",
+      "accent": "date."
+    },
+    "lede": "Sort your chats. Find your words. Make plans. YOVLO sits in a side panel next to Tinder on the web.",
+    "photo": "Two people laughing over coffee at a café table. Illustration, not YOVLO users."
   },
   "steps": {
     "label": "How it works",
@@ -366,5 +372,9 @@
       "body": "If you see YOVLO used to spam, harass or mislead people, or it sent something it should not have, tell us what happened and when. Please also report the person to Tinder from their profile.",
       "cta": "Report it"
     }
+  },
+  "band": {
+    "title": "Right beside your chats",
+    "description": "YOVLO opens next to the Tinder tab you already use. It follows you from a profile to your matches to one chat."
   }
 }

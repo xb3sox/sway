@@ -110,8 +110,8 @@ export const Chats = () => {
             photo={c.photo}
             flagged={Boolean(c.flags?.length)}
             title={
-              <span className="flex items-center gap-1.5">
-                <span className="truncate">{c.name}</span>
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="min-w-[4ch] truncate">{c.name}</span>
                 {handled(c) ? (
                   <span
                     role="img"

@@ -8,7 +8,7 @@
   "product": {
     "title": "Del match a una cita real",
     "description": "YOVLO vive en un panel lateral junto a Tinder en la web. Ordena tus chats, responde con tu estilo y planea citas reales. Tus chats se guardan en tu navegador, no en nuestros servidores.",
-    "screenshot": "El panel lateral de YOVLO: Hoy con Copilot y Autopilot, el mejor momento para Boost y First Impression"
+    "screenshot": "El panel lateral de YOVLO: Hoy con tu próximo paso, una respuesta lista para revisar y los chats que te necesitan"
   },
   "announcement": "Gratis con tu propia IA",
   "disclaimer": "YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización.",
@@ -18,7 +18,13 @@
       "ai": "Funciona con tu propia IA",
       "languages": "Inglés, español y árabe"
     },
-    "panel": "El panel lateral de YOVLO en Hoy: Copilot y Autopilot, hora de Boost y First Impression"
+    "panel": "El panel lateral de YOVLO: Hoy con tu próximo paso, una respuesta lista para revisar y los chats que te necesitan",
+    "headline": {
+      "lead": "De un match a una",
+      "accent": "cita."
+    },
+    "lede": "Ordena tus chats. Encuentra tus palabras. Haz planes. YOVLO vive en un panel lateral junto a Tinder en la web.",
+    "photo": "Dos personas riendo con un café en una mesa. Ilustración, no usuarios de YOVLO."
   },
   "steps": {
     "label": "Cómo funciona",
@@ -366,5 +372,9 @@
       "body": "Si ves que YOVLO se usa para enviar spam, acosar o engañar a alguien, o si envió algo que no debía, cuéntanos qué pasó y cuándo. Denuncia también a la persona en Tinder desde su perfil.",
       "cta": "Denunciarlo"
     }
+  },
+  "band": {
+    "title": "Justo al lado de tus chats",
+    "description": "YOVLO se abre junto a la pestaña de Tinder que ya usas. Te sigue de un perfil a tus matches y a un chat."
   }
 }

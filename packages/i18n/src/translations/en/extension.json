@@ -204,7 +204,12 @@
     "needsYou": "Needs you",
     "caughtUp": "All caught up",
     "empty": "Open Tinder — YOVLO reads your matches and chats.",
-    "activity": "Recent activity"
+    "activity": "Recent activity",
+    "nextMove": "Your next move",
+    "review": "Review reply",
+    "openChat": "Open chat",
+    "alsoNeedsYou": "Also needs you",
+    "comingUp": "Coming up"
   },
   "status": {
     "on": "{{mode}} on",
@@ -312,7 +317,9 @@
       "label": "Autopilot is about to send a message",
       "title": "Autopilot sends to {{name}} in {{seconds}}s",
       "cancel": "Cancel, keep as draft"
-    }
+    },
+    "otherOptions_one": "{{count}} other option",
+    "otherOptions_other": "{{count}} other options"
   },
   "memory": {
     "none": "YOVLO hasn't read {{name}} yet.",

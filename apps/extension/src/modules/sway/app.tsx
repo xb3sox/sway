@@ -97,10 +97,10 @@ export const App = () => {
           {detail ? null : (
             <header className="flex items-center gap-2 px-4 pt-4 pb-3">
               <Logo />
-              <span className="text-base font-semibold tracking-tight">
+              <span className="text-base font-semibold tracking-tight max-[359px]:sr-only">
                 {BRAND}
               </span>
-              <span className="bg-primary/15 text-primary flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs whitespace-nowrap">
+              <span className="bg-primary/10 text-primary flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs whitespace-nowrap">
                 <Icons.Target className="size-3 shrink-0" aria-hidden />
                 <span className="truncate">
                   {t(`intent.${settings.intent}`)}
@@ -169,7 +169,7 @@ export const App = () => {
                   <span
                     className={cn(
                       "rounded-full px-3 py-0.5",
-                      on && "bg-primary/15",
+                      on && "bg-primary/10",
                     )}
                   >
                     <Icon className="size-5" />

@@ -182,7 +182,7 @@ const Welcome = ({
       <ul className="flex flex-col gap-3">
         {promises.map(([Icon, title, desc]) => (
           <li key={title} className="flex items-start gap-3">
-            <span className="bg-primary/15 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
               <Icon className="size-4" />
             </span>
             <span className="flex flex-col">

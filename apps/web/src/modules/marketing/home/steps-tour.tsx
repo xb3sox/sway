@@ -79,7 +79,7 @@ export const StepsTour = () => {
       </ol>
 
       <div className="bg-card relative order-1 mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-xl border lg:order-2">
-        {steps.map(({ key, image, anchor }, index) => (
+        {steps.map(({ key, image }, index) => (
           <motion.div
             key={key}
             initial={false}
@@ -94,10 +94,7 @@ export const StepsTour = () => {
               width={panelCapture.width}
               height={panelCapture.height}
               sizes="(max-width: 768px) 90vw, 384px"
-              className={cn(
-                "absolute inset-x-0 top-0 h-auto w-full",
-                anchor === "draft" && "-translate-y-[23%]",
-              )}
+              className="absolute inset-x-0 top-0 h-auto w-full"
             />
           </motion.div>
         ))}
