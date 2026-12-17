@@ -1,13 +1,13 @@
 {
   "home": {
     "header": {
-      "title": "Super Admin",
-      "description": "Ve tu SaaS de un vistazo y gestiona todos tus recursos en un solo lugar."
+      "title": "Admin",
+      "description": "Consulta usuarios, organizaciones y clientes en un solo lugar."
     },
     "summary": {
       "users": "El número de cuentas personales creadas.",
       "organizations": "El número de organizaciones creadas.",
-      "customers": "El número de clientes de tu SaaS."
+      "customers": "El número de clientes."
     }
   },
   "users": {

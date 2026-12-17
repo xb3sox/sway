@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getMetadata } from "~/lib/metadata";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 import { DeleteAccount } from "~/modules/user/settings/general/delete-account";
 import { EditAvatar } from "~/modules/user/settings/general/edit-avatar";
 import { EditName } from "~/modules/user/settings/general/edit-name";
@@ -24,6 +25,10 @@ export default async function SettingsPage() {
 
   return (
     <>
+      <PageHeader
+        title="auth:account.settings.title"
+        description="auth:account.settings.header.description"
+      />
       <EditAvatar user={user} />
       <EditName user={user} />
       <LanguageSwitcher />

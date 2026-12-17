@@ -144,7 +144,7 @@ export const RegisterCta = () => {
 
   return (
     <div className="flex items-center justify-center pt-2">
-      <div className="text-muted-foreground text-sm">
+      <div className="text-muted-foreground flex flex-wrap items-center justify-center text-sm">
         {t("login.noAccount")}
         <TurboLink
           href={
@@ -152,9 +152,9 @@ export const RegisterCta = () => {
               ? `${pathsConfig.auth.register}?${searchParams.toString()}`
               : pathsConfig.auth.register
           }
-          className="hover:text-primary pl-2 font-medium underline underline-offset-4"
+          className="text-foreground hover:text-primary inline-flex min-h-11 items-center ps-2 font-medium underline underline-offset-4"
         >
-          {t("register.cta")}!
+          {t("register.cta")}
         </TurboLink>
       </div>
     </div>

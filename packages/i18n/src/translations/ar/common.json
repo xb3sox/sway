@@ -194,7 +194,7 @@
   "daysRemaining_other": "{{count}} أيام متبقية",
   "language": {
     "label": "اللغة",
-    "description": "اختر لغة تطبيقك.",
+    "description": "اختر لغتك.",
     "info": "سيؤدي هذا إلى تغيير لغة التطبيق، دون تغيير لغة المتصفح.",
     "change": "تغيير اللغة"
   },
@@ -203,7 +203,7 @@
     "customization": {
       "title": "التخصيص",
       "label": "تخصيص المظهر",
-      "description": "اختر نمطًا ولونًا لتطبيقك."
+      "description": "اختر نمطًا ولونًا."
     },
     "color": {
       "label": "اللون",

@@ -55,8 +55,8 @@
   },
   "organization": {
     "home": {
-      "title": "Organization dashboard",
-      "description": "Overview of your organization's activity and performance across all projects.",
+      "title": "لوحة المنظمة",
+      "description": "أدِر منظمتك وأعضاءها.",
       "mrr": {
         "title": "MRR",
         "description": "Monthly recurring revenue",

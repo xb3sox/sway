@@ -16,6 +16,7 @@ import { api } from "~/lib/api/server";
 import { getMetadata } from "~/lib/metadata";
 import { UsersDataTable } from "~/modules/admin/users/data-table/users-data-table";
 import { getSortingStateParser } from "~/modules/common/hooks/use-data-table/common";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 
 const searchParamsCache = createSearchParamsCache({
   page: parseAsInteger.withDefault(1),
@@ -53,5 +54,13 @@ export default async function UsersPage(props: {
     },
   });
 
-  return <UsersDataTable promise={promise} perPage={perPage} />;
+  return (
+    <>
+      <PageHeader
+        title="admin:users.header.title"
+        description="admin:users.header.description"
+      />
+      <UsersDataTable promise={promise} perPage={perPage} />
+    </>
+  );
 }

@@ -13,6 +13,7 @@ import { api } from "~/lib/api/server";
 import { getMetadata } from "~/lib/metadata";
 import { OrganizationsDataTable } from "~/modules/admin/organizations/data-table/organizations-data-table";
 import { getSortingStateParser } from "~/modules/common/hooks/use-data-table/common";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 
 export const generateMetadata = getMetadata({
   title: "admin:organizations.header.title",
@@ -48,5 +49,13 @@ export default async function OrganizationsPage(props: {
     },
   });
 
-  return <OrganizationsDataTable promise={promise} perPage={perPage} />;
+  return (
+    <>
+      <PageHeader
+        title="admin:organizations.header.title"
+        description="admin:organizations.header.description"
+      />
+      <OrganizationsDataTable promise={promise} perPage={perPage} />
+    </>
+  );
 }

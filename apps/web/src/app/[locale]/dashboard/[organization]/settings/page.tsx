@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getOrganization } from "~/lib/auth/server";
 import { getMetadata } from "~/lib/metadata";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 import { DeleteOrganization } from "~/modules/organization/settings/delete-organization";
 import { EditLogo } from "~/modules/organization/settings/edit-logo";
 import { EditName } from "~/modules/organization/settings/edit-name";
@@ -26,6 +27,10 @@ export default async function SettingsPage({
 
   return (
     <>
+      <PageHeader
+        title="organization:settings.title"
+        description="organization:settings.header.description"
+      />
       <EditLogo organizationId={activeOrganization.id} />
       <EditName organizationId={activeOrganization.id} />
       <LeaveOrganization organizationId={activeOrganization.id} />

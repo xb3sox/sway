@@ -132,7 +132,7 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
             <Field
               orientation="horizontal"
               data-invalid={fieldState.invalid}
-              className="-mt-2 ml-px items-center"
+              className="ms-px -mt-2 items-center"
             >
               <Checkbox
                 id="password-login-remember-me"

@@ -18,7 +18,7 @@ export default async function AuthLayout({
   return (
     <main className="grid w-full flex-1 lg:grid-cols-2">
       <section className="flex h-full flex-col items-center justify-center p-6 lg:p-10">
-        <header className="text-navy -mt-1 mb-auto flex self-start justify-self-start">
+        <header className="-mt-1 mb-auto flex self-start justify-self-start">
           <TurboLink
             href={pathsConfig.index}
             className="flex shrink-0 items-center gap-3"
@@ -33,12 +33,8 @@ export default async function AuthLayout({
         </div>
       </section>
 
-      <aside className="bg-card relative hidden flex-col items-center justify-center gap-10 overflow-hidden border-s p-10 lg:flex">
+      <aside className="bg-peach/60 dark:bg-peach/40 text-on-tint relative hidden flex-col items-center justify-center gap-10 overflow-hidden border-s p-10 lg:flex">
         <div className="relative w-full max-w-xs">
-          <div
-            aria-hidden
-            className="bg-primary/20 absolute inset-0 rounded-full blur-3xl"
-          />
           <Image
             src={`/images/panel/${panel}.png`}
             alt={t("auth:brand.alt")}
@@ -49,12 +45,10 @@ export default async function AuthLayout({
           />
         </div>
         <div className="flex max-w-sm flex-col gap-2 text-center">
-          <p className="text-foreground text-xl font-semibold tracking-tight text-balance">
+          <p className="text-xl font-semibold tracking-tight text-balance">
             {t("auth:brand.tagline")}
           </p>
-          <p className="text-muted-foreground text-sm">
-            {t("auth:brand.privacy")}
-          </p>
+          <p className="text-sm">{t("auth:brand.privacy")}</p>
         </div>
       </aside>
     </main>
