@@ -47,6 +47,12 @@ predates this work.
   English light, Matches in Arabic dark, Settings app tab in Arabic light. Not viewed: the other
   theme and language pairs, Spanish, the Settings confirm step. Known: the AI status row in Settings
   wraps tightly in Arabic at 320 px. Shots in `screens/after/screens/`.
+- Slice #278 (onboarding, plan-date, Settings inner cards): axe 0 violations in 252 views (21 states,
+  now with the seven onboarding steps on empty storage and the plan screen, × light, dark × English,
+  Arabic × 320, 380, 480 px). Viewed at 320 px: plan (en light), onboarding step 1 (ar dark) and
+  step 7 (en light), Settings app tab (ar light). The end-to-end specs were read against the new
+  markup; one clash was found and fixed (a second "Day not set" text would have failed
+  `dates.smoke`). They were not run.
 - Walkthrough recordings and motion demos: none made.
 
 ## Known limits

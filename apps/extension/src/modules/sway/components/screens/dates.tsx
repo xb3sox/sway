@@ -192,7 +192,9 @@ export const Dates = () => {
             </Section>
           ) : null}
           {undated.length ? (
-            <Section title={t("dates.noDay")}>{undated.map(stepCard)}</Section>
+            <Section title={t("dates.pickDay")}>
+              {undated.map(stepCard)}
+            </Section>
           ) : null}
         </>
       ) : (
