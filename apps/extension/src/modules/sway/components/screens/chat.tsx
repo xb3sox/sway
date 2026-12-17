@@ -350,7 +350,7 @@ const SendState = ({ c }: { c: Conversation }) => {
       {status === "sending" ? (
         <Icons.Loader2 className="size-3.5 animate-spin" />
       ) : status === "sent" ? (
-        <Icons.Check className="size-3.5" />
+        <Icons.Check className="sway-pop size-3.5" />
       ) : (
         <Icons.CircleAlert className="size-3.5" />
       )}
@@ -398,6 +398,8 @@ const Suggestion = ({
   // The request this box has already answered: each one replaces once.
   const [spent, setSpent] = useState<DraftRequest | null>(null);
   const [showsOthers, setShowsOthers] = useState(false);
+  // Counts replacements (not typing); its parity picks the fade's keyframe name.
+  const [swaps, setSwaps] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
   // A new draft replaces what's in the box, unless it arrived by itself
   // (auto-drafted) while the user was editing: their words stay.
@@ -407,6 +409,7 @@ const Suggestion = ({
       { next: c.draft?.text, request: asked, sent },
     );
     setSynced(c.draft?.text);
+    if (next.text !== text) setSwaps((n) => n + 1);
     setText(next.text);
     setBase(next.base);
     setSpent(next.spent);
@@ -504,6 +507,7 @@ const Suggestion = ({
         className={cn(
           "border-input focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
           busy && "opacity-50",
+          swaps > 0 && (swaps % 2 ? "sway-swap-a" : "sway-swap-b"),
         )}
       />
       {others.length ? (
@@ -534,6 +538,7 @@ const Suggestion = ({
                     dir="auto"
                     onClick={() => {
                       setText(option);
+                      setSwaps((n) => n + 1);
                       setBase(option);
                       // The picked option leaves this list: focus follows it.
                       box.current?.focus();

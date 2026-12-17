@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ThemeMode, cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -21,6 +21,7 @@ import { PlanDate } from "~/modules/sway/components/screens/plan-date";
 import { SettingsScreen } from "~/modules/sway/components/screens/settings";
 import { Today } from "~/modules/sway/components/screens/today";
 import { useAccount } from "~/modules/sway/lib/account";
+import { chatListStore } from "~/modules/sway/lib/chat-list";
 import { needsDisclosure } from "~/modules/sway/lib/disclosure";
 import { useFlagGuards } from "~/modules/sway/lib/flags";
 import {
@@ -38,6 +39,9 @@ import {
 } from "~/modules/sway/lib/telemetry";
 
 import type { Detail, Nav, Tab } from "~/modules/sway/components/panel/kit";
+
+/** How the screen on show arrived: picks its enter animation. */
+type Arrival = "none" | "tab" | "forward" | "back";
 
 const TABS = [
   ["today", Icons.Home],
@@ -59,25 +63,71 @@ export const App = () => {
   const settings = useSettings();
   const [tab, setTab] = useState<Tab>("today");
   const [stack, setStack] = useState<Detail[]>([]);
+  const [arrival, setArrival] = useState<Arrival>("none");
   const detail = stack.at(-1) ?? null;
+  // Scroll offsets of the screens under the open detail, and the one to restore.
+  const scrolls = useRef<number[]>([]);
+  const restore = useRef<number | null>(null);
+  const retry = useRef(0);
 
   const nav = useMemo<Nav>(
     () => ({
       tab,
       detail,
       go: (next) => {
+        scrolls.current = [];
+        restore.current = null;
+        cancelAnimationFrame(retry.current);
+        setArrival("tab");
         setStack([]);
         setTab(next);
         window.scrollTo(0, 0);
       },
       open: (next) => {
+        cancelAnimationFrame(retry.current);
+        scrolls.current.push(window.scrollY);
+        setArrival("forward");
         setStack((s) => [...s, next]);
         window.scrollTo(0, 0);
       },
-      back: () => setStack((s) => s.slice(0, -1)),
+      back: () => {
+        restore.current = scrolls.current.pop() ?? null;
+        setArrival("back");
+        setStack((s) => s.slice(0, -1));
+      },
     }),
     [tab, detail],
   );
+
+  // After the revealed screen has rendered, put it back where it was.
+  // The list loads a moment after it mounts, so keep trying for a few frames.
+  useLayoutEffect(() => {
+    const target = restore.current;
+    if (target === null) return;
+    restore.current = null;
+    let tries = 30;
+    const step = () => {
+      window.scrollTo(0, target);
+      tries -= 1;
+      retry.current =
+        tries > 0 && Math.abs(window.scrollY - target) > 1
+          ? requestAnimationFrame(step)
+          : 0;
+    };
+    step();
+  });
+
+  // Delete all data returns here without a reload: forget the chat search too.
+  const { onboarded } = settings;
+  useEffect(() => {
+    if (!onboarded) chatListStore.reset();
+  }, [onboarded]);
+
+  const screenKey = `${stack.length}:${
+    detail
+      ? `${detail.screen}${"matchId" in detail ? detail.matchId : ""}`
+      : tab
+  }`;
 
   return (
     <div
@@ -128,23 +178,25 @@ export const App = () => {
             ) : null}
             <AutoPausedBanner />
             <AutoHoldBar />
-            {detail?.screen === "chat" ? (
-              <ChatScreen key={detail.matchId} matchId={detail.matchId} />
-            ) : detail?.screen === "plan" ? (
-              <PlanDate matchId={detail.matchId} />
-            ) : detail?.screen === "settings" ? (
-              <SettingsScreen />
-            ) : tab === "today" ? (
-              <Today />
-            ) : tab === "matches" ? (
-              <Matches />
-            ) : tab === "chats" ? (
-              <Chats />
-            ) : tab === "dates" ? (
-              <Dates />
-            ) : (
-              <Insights />
-            )}
+            <div key={screenKey} data-arrival={arrival} className="sway-screen">
+              {detail?.screen === "chat" ? (
+                <ChatScreen key={detail.matchId} matchId={detail.matchId} />
+              ) : detail?.screen === "plan" ? (
+                <PlanDate matchId={detail.matchId} />
+              ) : detail?.screen === "settings" ? (
+                <SettingsScreen />
+              ) : tab === "today" ? (
+                <Today />
+              ) : tab === "matches" ? (
+                <Matches />
+              ) : tab === "chats" ? (
+                <Chats />
+              ) : tab === "dates" ? (
+                <Dates />
+              ) : (
+                <Insights />
+              )}
+            </div>
           </main>
 
           <nav

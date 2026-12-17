@@ -135,6 +135,10 @@ const shoot = async (scheme, locale, shots) => {
       channel: "chromium",
       headless: true,
       colorScheme: scheme,
+      // Still frames: no half-faded screens in shots or contrast checks.
+      reducedMotion: process.argv.includes("--motion")
+        ? "no-preference"
+        : "reduce",
       deviceScaleFactor: 2,
       args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
     },
@@ -210,8 +214,39 @@ const shoot = async (scheme, locale, shots) => {
   await ctx.close();
 };
 
+// The matrix needs six or more chats, so the search box shows.
+const MORE = {
+  en: [
+    thread("m6", "José", [["them", "Tapas on Friday?", 30 * h]], {
+      ago: 30 * h,
+    }),
+    thread("m7", "Zoë", [["me", "How was the concert?", 40 * h]], {
+      ago: 40 * h,
+    }),
+    thread("m8", "Omar", [["them", "Ha, good one", 60 * h]], { ago: 60 * h }),
+  ],
+  ar: [
+    thread("m6", "أمل", [["them", "كيف كان يومك؟", 30 * h]], { ago: 30 * h }),
+    thread("m7", "دانة", [["me", "شو رأيك بالفيلم؟", 40 * h]], { ago: 40 * h }),
+    thread("m8", "نور", [["them", "ههه حلوة", 60 * h]], { ago: 60 * h }),
+  ],
+};
+
+/** Names of the animations running on the screen right now ("" under reduced motion). */
+const running = (p) =>
+  p.evaluate(() =>
+    (document.querySelector(".sway-screen")?.getAnimations() ?? [])
+      .map((a) => a.animationName)
+      .join(","),
+  );
+
 const matrix = async () => {
+  DATA.en.push(...MORE.en);
+  DATA.ar.push(...MORE.ar);
   const lina = { en: "Lina", ar: "لينا" };
+  const last = { en: "Omar", ar: "نور" };
+  // Typed without accent or hamza: the search still finds the name.
+  const find = { en: ["jose", "José"], ar: ["امل", "أمل"] };
   for (const scheme of ["light", "dark"])
     for (const locale of ["en", "ar"]) {
       const tag = `${locale}-${scheme}-${width}`;
@@ -220,8 +255,50 @@ const matrix = async () => {
         [`matches-${tag}`, (p) => p.locator("nav button").nth(1).click()],
         [`dates-${tag}`, (p) => p.locator("nav button").nth(3).click()],
         [`insights-${tag}`, (p) => p.locator("nav button").nth(4).click()],
-        [`chats-${tag}`, (p) => p.locator("nav button").nth(2).click()],
-        [`chat-${tag}`, (p) => p.getByText(lina[locale]).first().click()],
+        [
+          `chats-${tag}`,
+          async (p) => {
+            await p.locator("nav button").nth(2).click();
+            console.log("motion", tag, "tab", await running(p));
+          },
+        ],
+        [
+          `chat-${tag}`,
+          async (p) => {
+            // Open a chat from lower down and come back: the list is where it was.
+            await p.evaluate(() => window.scrollTo(0, 150));
+            const from = await p.evaluate(() => window.scrollY);
+            await p.getByText(last[locale]).first().click();
+            await p.waitForTimeout(400);
+            await p.locator("main button").first().click();
+            await p.waitForTimeout(600);
+            const to = await p.evaluate(() => window.scrollY);
+            console.log("scroll", tag, from, "->", to);
+            await p.evaluate(() => window.scrollTo(0, 0));
+            await p.getByText(lina[locale]).first().click();
+            console.log("motion", tag, "open", await running(p));
+          },
+        ],
+        [
+          `search-${tag}`,
+          async (p) => {
+            await p.locator("main button").first().click();
+            await p.locator('input[type="search"]').fill(find[locale][0]);
+          },
+        ],
+        [
+          // Open the found chat and come back: the search is still there.
+          `search-back-${tag}`,
+          async (p) => {
+            await p.getByText(find[locale][1]).first().click();
+            await p.waitForTimeout(400);
+            await p.locator("main button").first().click();
+          },
+        ],
+        [
+          `nomatch-${tag}`,
+          (p) => p.locator('input[type="search"]').fill("qqq"),
+        ],
       ]);
     }
   console.log("ok", fs.readdirSync(out).length, "files");

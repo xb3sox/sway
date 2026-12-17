@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
+import { Input } from "@workspace/ui-web/input";
 
 import {
   EmptyState,
@@ -17,23 +18,22 @@ import { openChat } from "~/modules/sway/components/panel/shared";
 import { TRIAGE_ORDER, withTriage } from "~/modules/sway/lib/analyze";
 import { actionFor } from "~/modules/sway/lib/auto-draft";
 import {
+  FILTERS,
+  chatListStore,
+  countByFilter,
+  filterChats,
+} from "~/modules/sway/lib/chat-list";
+import {
   useSiteConversations,
   useSettings,
   useT,
 } from "~/modules/sway/lib/hooks";
 import { chatsOf } from "~/modules/sway/lib/journey";
 
+import type { Filter } from "~/modules/sway/lib/chat-list";
 import type { Conversation } from "~/modules/sway/lib/storage";
 
-const FILTERS = {
-  all: () => true,
-  yourTurn: (c: Conversation) => c.triage?.category === "needs_reply",
-  waiting: (c: Conversation) => c.triage?.category === "awaiting",
-  quiet: (c: Conversation) =>
-    c.triage?.category === "stale" || c.triage?.category === "dead",
-  scam: (c: Conversation) => c.triage?.category === "flagged",
-} as const;
-type Filter = keyof typeof FILTERS;
+const SEARCH_FROM = 6;
 
 /** Every chat, scams first, then whose turn it is. */
 export const Chats = () => {
@@ -41,7 +41,11 @@ export const Chats = () => {
   const nav = useNav();
   const { actions } = useSettings();
   const raw = useSiteConversations();
-  const [filter, setFilter] = useState<Filter>("all");
+  const { filter, query } = useSyncExternalStore(
+    chatListStore.subscribe,
+    chatListStore.get,
+  );
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const chats = useMemo(
     () =>
@@ -70,8 +74,14 @@ export const Chats = () => {
     );
   }
 
-  const count = (f: Filter) => chats.filter(FILTERS[f]).length;
-  const visible = chats.filter(FILTERS[filter]);
+  const counts = countByFilter(chats, query);
+  const visible = filterChats(chats, { filter, query });
+  const trimmed = query.trim();
+  const showSearch = chats.length >= SEARCH_FROM || query !== "";
+  const clear = () => {
+    chatListStore.set({ query: "" });
+    inputRef.current?.focus();
+  };
   // SWAY sends in this chat on its own (the action due here is set to auto).
   const handled = (c: Conversation) => {
     const action = actionFor(c);
@@ -82,12 +92,47 @@ export const Chats = () => {
 
   return (
     <div className="flex flex-col gap-3">
+      {showSearch ? (
+        <div className="relative">
+          <Icons.Search
+            aria-hidden
+            className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
+          />
+          <Input
+            ref={inputRef}
+            type="search"
+            value={query}
+            onChange={(e) => chatListStore.set({ query: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                chatListStore.set({ query: "" });
+              }
+            }}
+            aria-label={t("chats.search")}
+            placeholder={t("chats.searchPlaceholder")}
+            autoComplete="off"
+            enterKeyHint="search"
+            className="h-9 ps-9 pe-9 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={clear}
+              aria-label={t("chats.clearSearch")}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute end-0.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]"
+            >
+              <Icons.X aria-hidden className="size-4" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <FilterChips
         label={t("tab.chats")}
         value={filter}
-        onChange={setFilter}
+        onChange={(f: Filter) => chatListStore.set({ filter: f })}
         options={(Object.keys(FILTERS) as Filter[])
-          .filter((f) => f === "all" || f === filter || count(f) > 0)
+          .filter((f) => f === "all" || f === filter || counts[f] > 0)
           .map((f) => ({
             value: f,
             danger: f === "scam",
@@ -96,12 +141,31 @@ export const Chats = () => {
                 {f === "scam" ? <Icons.ShieldAlert /> : null}
                 {t(`chats.${f}`)}
                 {f !== "all" ? (
-                  <span className="tabular-nums opacity-70">{count(f)}</span>
+                  <span className="tabular-nums opacity-70">{counts[f]}</span>
                 ) : null}
               </>
             ),
           }))}
       />
+      <p role="status" aria-live="polite" className="sr-only">
+        {trimmed ? t("chats.results", { count: visible.length }) : ""}
+      </p>
+      {visible.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-6 text-center">
+          <p className="text-muted-foreground max-w-full text-sm [overflow-wrap:anywhere]">
+            {trimmed
+              ? t("chats.noMatch", { query: trimmed })
+              : t("chats.noMatchFilter")}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => chatListStore.reset()}
+          >
+            {t("chats.resetSearch")}
+          </Button>
+        </div>
+      ) : null}
       <div className="flex flex-col gap-2">
         {visible.map((c) => (
           <Row

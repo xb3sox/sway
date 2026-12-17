@@ -268,7 +268,15 @@
     "waiting": "Waiting",
     "quiet": "Quiet",
     "scam": "Scam?",
-    "empty": "No chats yet. Open Tinder's Messages — YOVLO reads them."
+    "empty": "No chats yet. Open Tinder's Messages — YOVLO reads them.",
+    "search": "Search by name",
+    "searchPlaceholder": "Search by name",
+    "clearSearch": "Clear search",
+    "noMatch": "No chats match \"{{query}}\"",
+    "noMatchFilter": "No chats in this view",
+    "resetSearch": "Show all chats",
+    "results_one": "{{count}} chat",
+    "results_other": "{{count}} chats"
   },
   "date": {
     "proposed": "Pending",

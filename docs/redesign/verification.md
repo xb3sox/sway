@@ -36,6 +36,11 @@ predates this work.
 - Keyboard walk-through of the new Today card and the options disclosure (both are native
   buttons).
 - Settings, first run, plan a date, options page, dashboard, admin, emails: not captured.
+- Slice #273 (Chats search, panel motion): axe 0 violations in 108 views (9 states × light, dark ×
+  English, Arabic × 320, 380, 480 px, reduced motion on so frames are still). With motion on, the
+  screen ran `sway-enter-tab` on a tab change and `sway-enter-forward` on opening a chat in all four
+  theme and language pairs; with reduced motion, none. The back animation, draft fade, send check,
+  and press feedback were not observed in a browser. Scroll restore: list at 150 px, open a chat, back, still 150 px (4 runs, 320 × 480). Shots in `screens/after/chats/`.
 - Walkthrough recordings and motion demos: none made.
 
 ## Known limits

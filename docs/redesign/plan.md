@@ -31,23 +31,23 @@ headlines.
 
 ## Phases
 
-| #   | Phase                            | State                                                                                     |
-| --- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | Audit and baseline               | Done: [`audit.md`](audit.md), `screens/before/`                                           |
-| 2   | Plan                             | This file                                                                                 |
-| 3   | Tokens and shared foundations    | Done                                                                                      |
-| 4   | Motion foundations               | Tokens and rules done ([`motion.md`](motion.md)); panel transitions not started           |
-| 5   | Today, Chats, reply              | Today and reply done; Chats list is token-only                                            |
-| 6   | Rest of the panel                | Token-only                                                                                |
-| 7   | Marketing site                   | Hero and product band done; other sections token-only                                     |
-| 8   | Dashboard, auth, admin, emails   | Token-only; emails not started                                                            |
-| 9   | Localisation and responsive pass | Partial (see verification)                                                                |
-| 10  | Independent review               | Codex review of the branch (result in the pull request); no design review by a person yet |
+| #   | Phase                            | State                                                                                                                       |
+| --- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Audit and baseline               | Done: [`audit.md`](audit.md), `screens/before/`                                                                             |
+| 2   | Plan                             | This file                                                                                                                   |
+| 3   | Tokens and shared foundations    | Done                                                                                                                        |
+| 4   | Motion foundations               | Tokens and rules done ([`motion.md`](motion.md)); panel screen transitions, draft swap, send check and press feedback built |
+| 5   | Today, Chats, reply              | Today, reply and Chats list search done                                                                                     |
+| 6   | Rest of the panel                | Token-only                                                                                                                  |
+| 7   | Marketing site                   | Hero and product band done; other sections token-only                                                                       |
+| 8   | Dashboard, auth, admin, emails   | Token-only; emails not started                                                                                              |
+| 9   | Localisation and responsive pass | Partial (see verification)                                                                                                  |
+| 10  | Independent review               | Codex review of the branch (result in the pull request); no design review by a person yet                                   |
 
 ## Next, in order
 
-1. Chats list: search, "your turn" filter, keyboard movement, kept scroll position.
-2. Panel motion: list-to-chat continuity, draft swap, send confirmation.
+1. Chats list: keyboard movement between rows.
+2. Panel motion: shared-element list-to-chat continuity.
 3. Dates and plan-date screens; Matches; Insights (drop vanity counts).
 4. Settings and first run: shorter steps, clearer automation state.
 5. Marketing: date-planning section with the second photograph, comparison, install section.
