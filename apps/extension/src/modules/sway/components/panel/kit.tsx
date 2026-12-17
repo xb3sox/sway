@@ -98,7 +98,7 @@ export const Avatar = ({
         "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
           ? "bg-destructive/15 text-destructive"
-          : "bg-primary/20 text-primary",
+          : "bg-peach text-primary",
         className,
       )}
     >
@@ -140,9 +140,7 @@ export const Section = ({
   <section className={cn("flex flex-col gap-2", className)}>
     {title ? (
       <div className="flex items-center justify-between">
-        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {title}
-        </h2>
+        <h2 className="text-muted-foreground text-xs font-medium">{title}</h2>
         {action}
       </div>
     ) : null}
@@ -258,7 +256,7 @@ export const Row = ({
     type="button"
     onClick={onClick}
     className={cn(
-      "bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors",
+      "sway-press bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start",
       flagged && "border-destructive/40",
     )}
   >
@@ -294,8 +292,8 @@ export const Pill = ({
       "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3",
       {
         muted: "bg-muted text-muted-foreground",
-        // A light tint: still 4.5:1 when the pill sits on a tinted card.
-        primary: "bg-primary/10 text-primary",
+        // Opaque, so it keeps 4.5:1 on a tinted card (tints would stack).
+        primary: "bg-peach text-primary",
         success: "bg-success/15 text-success",
         danger: "bg-destructive/15 text-destructive",
       }[tone],
@@ -475,9 +473,9 @@ export const ConfirmInline = ({
   return (
     <div
       role="alert"
-      className="bg-destructive/10 flex items-center justify-between gap-2 rounded-xl px-3 py-2"
+      className="bg-destructive/10 flex flex-wrap items-center justify-end gap-2 rounded-xl px-3 py-2"
     >
-      <span className="text-destructive flex items-center gap-1.5 text-xs">
+      <span className="text-destructive flex min-w-40 flex-1 items-center gap-1.5 text-xs">
         <Icons.TriangleAlert className="size-3.5 shrink-0" /> {text}
       </span>
       <div className="flex shrink-0 gap-1">

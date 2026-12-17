@@ -1,5 +1,5 @@
 /* Fonts ship inside the extension: no request to Google on open. */
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
@@ -10,7 +10,7 @@
 @source "../../../../../packages/ui";
 
 @theme {
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", sans-serif;
   --font-serif: serif;
   --font-mono: "Geist Mono Variable", monospace;
 }
@@ -28,7 +28,7 @@
 }
 
 :lang(ar) {
-  --font-sans: "IBM Plex Sans Arabic", "Geist Variable", sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans Variable", sans-serif;
   letter-spacing: 0;
 }
 
@@ -118,10 +118,103 @@
   /* The halo trails the line a little, then catches up. */
   animation-duration: 8.5s;
 }
+/* Panel motion: enter only, transform + opacity. The offset flips in RTL;
+   "backwards" fill leaves no transform behind (it would trap fixed children). */
+.sway-screen {
+  --sway-flip: 1;
+}
+[dir="rtl"] .sway-screen {
+  --sway-flip: -1;
+}
+@keyframes sway-enter-tab {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes sway-enter-forward {
+  from {
+    opacity: 0;
+    transform: translateX(calc(12px * var(--sway-flip)));
+  }
+}
+@keyframes sway-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-12px * var(--sway-flip)));
+  }
+}
+.sway-screen[data-arrival="tab"] {
+  animation: sway-enter-tab var(--duration-micro) var(--motion-ease-out)
+    backwards;
+}
+.sway-screen[data-arrival="forward"] {
+  animation: sway-enter-forward var(--duration-component) var(--motion-ease-out)
+    backwards;
+}
+.sway-screen[data-arrival="back"] {
+  animation: sway-enter-back var(--duration-component) var(--motion-ease-out)
+    backwards;
+}
+
+/* A replaced draft fades in. Two names, so a second replacement restarts it
+   without remounting the box (focus and caret stay). */
+@keyframes sway-swap-a {
+  from {
+    opacity: 0.4;
+  }
+}
+@keyframes sway-swap-b {
+  from {
+    opacity: 0.4;
+  }
+}
+.sway-swap-a {
+  animation: sway-swap-a var(--duration-component) var(--motion-ease-out)
+    backwards;
+}
+.sway-swap-b {
+  animation: sway-swap-b var(--duration-component) var(--motion-ease-out)
+    backwards;
+}
+
+/* The sent check pops in once. */
+@keyframes sway-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+.sway-pop {
+  animation: sway-pop var(--duration-component) var(--motion-ease-out) backwards;
+}
+
+/* Press feedback for tappable surfaces. */
+.sway-press {
+  transition:
+    transform var(--duration-instant) var(--motion-ease-out),
+    background-color var(--duration-micro) var(--motion-ease-out);
+}
+.sway-press:active {
+  transform: scale(0.985);
+}
+
 /* Reduced motion: the light stops travelling; the glow only breathes. */
 @media (prefers-reduced-motion: reduce) {
   .sway-live::before,
   .sway-live::after {
     animation: none;
+  }
+  .sway-screen[data-arrival],
+  .sway-swap-a,
+  .sway-swap-b,
+  .sway-pop {
+    animation: none;
+  }
+  .sway-press {
+    transition: none;
+  }
+  .sway-press:active {
+    transform: none;
   }
 }

@@ -2,7 +2,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { faqQuestions, features, heroImage } from "./content";
+import {
+  aiOptions,
+  faqQuestions,
+  guards,
+  heroFacts,
+  heroImage,
+  heroPanel,
+  leavesItems,
+  staysItems,
+  steps,
+} from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../..");
 const locales = ["en", "ar", "es"] as const;
@@ -30,10 +40,65 @@ const homeKeys = [
   "home.seo.title",
   "home.seo.description",
   "product.title",
+  "hero.headline.lead",
+  "hero.headline.accent",
+  "hero.lede",
+  "hero.photo",
+  "band.title",
+  "band.description",
   "product.description",
   "product.screenshot",
   "announcement",
   "disclaimer",
+  "hero.panel",
+  ...heroFacts.map((key) => `hero.facts.${key}`),
+  "steps.label",
+  "steps.title",
+  "steps.description",
+  ...steps.flatMap(({ key }) => [
+    `steps.step.${key}.title`,
+    `steps.step.${key}.body`,
+    `steps.step.${key}.alt`,
+  ]),
+  "inside.voice.title",
+  "inside.voice.body",
+  "inside.modes.title",
+  "inside.modes.body",
+  "inside.ai.title",
+  "inside.ai.body",
+  ...aiOptions.map((key) => `inside.ai.options.${key}`),
+  "inside.language.title",
+  "inside.language.body",
+  "inside.language.alt",
+  ...[
+    "them",
+    "draft1",
+    "draft2",
+    "draft3",
+    "suggested",
+    "send",
+    "sent",
+    "cancel",
+    "auto",
+    "play",
+    "pause",
+  ].map((key) => `inside.demo.${key}`),
+  "dataFlow.title",
+  "dataFlow.description",
+  "dataFlow.stays.title",
+  "dataFlow.leaves.title",
+  "dataFlow.link",
+  ...staysItems.map((key) => `dataFlow.stays.items.${key}`),
+  ...leavesItems.map((key) => `dataFlow.leaves.items.${key}`),
+  "limits.title",
+  "limits.body",
+  "limits.link",
+  ...guards.flatMap((key) => [
+    `limits.guard.${key}.title`,
+    `limits.guard.${key}.body`,
+  ]),
+  "cta.question",
+  "cta.description",
   "features.label",
   "features.title",
   "features.description",
@@ -43,11 +108,6 @@ const homeKeys = [
   "getExtension.chrome",
   "getExtension.edge",
   "getExtension.waitlist",
-  ...features.flatMap((feature) => [
-    `features.feature.${feature.key}.title`,
-    `features.feature.${feature.key}.description`,
-    `features.feature.${feature.key}.alt`,
-  ]),
   ...faqQuestions.flatMap((key) => [
     `faq.question.${key}.question`,
     `faq.question.${key}.answer`,
@@ -55,6 +115,13 @@ const homeKeys = [
 ];
 
 const publicFile = (src: string) => resolve(root, "apps/web/public", `.${src}`);
+
+const flatten = (tree: unknown): string[] =>
+  typeof tree === "string"
+    ? [tree]
+    : tree && typeof tree === "object"
+      ? Object.values(tree).flatMap(flatten)
+      : [];
 
 describe("home page content", () => {
   it.each(locales)("has every home string in %s, branded YOVLO", (locale) => {
@@ -81,14 +148,74 @@ describe("home page content", () => {
 
   it("uses real panel captures that exist", () => {
     const images = [
-      ...features.map(({ image }) => image),
+      "/images/panel/today-ar.png",
       ...locales.map((locale) => heroImage(locale).src),
+      ...locales.map((locale) => heroPanel(locale).src),
+      ...steps.map(({ image }) => image),
     ];
     expect(images.filter((src) => !existsSync(publicFile(src)))).toEqual([]);
+  });
+
+  it("never uses a word the brand bans", () => {
+    const banned =
+      /guarantee|undetectable|safe automation|hack|unlock|effortless/i;
+    const offVoice = homeKeys.filter((key) =>
+      banned.test(String(lookup(marketing("en"), key))),
+    );
+    expect(offVoice).toEqual([]);
+  });
+
+  it("says plainly that Tinder may act against automation", () => {
+    expect(lookup(marketing("en"), "limits.body")).toMatch(
+      /Tinder may warn, limit or ban/,
+    );
+  });
+
+  it("names the kinds of data a hosted AI receives and what sync uploads", () => {
+    const en = marketing("en");
+    const ai = String(lookup(en, "dataFlow.leaves.items.draft"));
+    for (const kind of [
+      // Every path out: `draftFor`, `generateInsight`, `describePhoto` (ai.ts).
+      /drafts/,
+      /chat summaries/,
+      /photo notes/,
+      /profile checks/,
+      // Auto mode can fall back to a hosted AI, so only a local-only setup is promised.
+      /With only a local AI set up/,
+      // What those prompts carry.
+      /names/,
+      /profile text/,
+      /chat messages/,
+      /notes/,
+      /date plans/,
+      /main photo/,
+      /profile, handles and writing style/,
+    ]) {
+      expect(ai).toMatch(kind);
+    }
+    expect(lookup(en, "dataFlow.leaves.items.sync")).toMatch(
+      /log of actions with their time/,
+    );
+    // Signed-in usage stats carry the account id, so they are not anonymous.
+    expect(lookup(en, "dataFlow.leaves.items.stats")).not.toMatch(/anonymous/);
+    // Sync uploads activity entries, so the log is never listed as device-only.
+    expect(staysItems).not.toContain("log");
+  });
+
+  it("never says chats stay in the browser without saying what a draft sends", () => {
+    const absolute =
+      /stay in your browser|se quedan en tu navegador|تبقى في متصفحك/;
+    expect(
+      locales.flatMap((locale) =>
+        flatten(marketing(locale)).filter((text) => absolute.test(text)),
+      ),
+    ).toEqual([]);
   });
 
   it("shows the Arabic panel on the Arabic page", () => {
     expect(heroImage("ar").src).toMatch(/-ar\./);
     expect(heroImage("en").src).not.toMatch(/-ar\./);
+    expect(heroPanel("ar").src).toMatch(/-ar\./);
+    expect(heroPanel("es").src).not.toMatch(/-ar\./);
   });
 });

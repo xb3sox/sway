@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
@@ -16,7 +16,6 @@ import {
   Avatar,
   Card,
   EmptyState,
-  RadioGroup,
   ScreenHeader,
   Section,
   Segmented,
@@ -50,6 +49,7 @@ import {
 import { dateReadiness, looksConfirmed } from "~/modules/sway/lib/learn";
 import { draftErrorKey } from "~/modules/sway/lib/llm";
 import { outboxOp } from "~/modules/sway/lib/outbox";
+import { syncDraft } from "~/modules/sway/lib/reply-box";
 import { FLAVORS, cancelQueued, storage } from "~/modules/sway/lib/storage";
 import {
   SwayEvent,
@@ -61,6 +61,7 @@ import {
 import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
 import type { DraftErrorKey } from "~/modules/sway/lib/llm";
+import type { DraftRequest } from "~/modules/sway/lib/reply-box";
 import type { Conversation, Flavor, SentAs } from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
@@ -206,6 +207,8 @@ const Thread = ({ c }: { c: Conversation }) => {
   const stub = isStub(c);
   const confirmable = looksConfirmed(c) || c.date?.stage === "proposed";
   const readiness = dateReadiness(c);
+  // The user asked for the next draft, from the reply box or an ask below it.
+  const [asked, setAsked] = useState<DraftRequest | null>(null);
 
   return (
     <>
@@ -275,7 +278,7 @@ const Thread = ({ c }: { c: Conversation }) => {
       ) : flagged ? null : (
         <>
           <SendState c={c} />
-          <Suggestion c={c} />
+          <Suggestion c={c} asked={asked} onAsked={setAsked} />
         </>
       )}
 
@@ -295,7 +298,7 @@ const Thread = ({ c }: { c: Conversation }) => {
       !confirmable &&
       c.date?.stage !== "confirmed" &&
       c.messages.length ? (
-        <TakeItFurther c={c} readiness={readiness} />
+        <TakeItFurther c={c} readiness={readiness} onAsked={setAsked} />
       ) : null}
 
       {Object.values(actions).some((a) => a === "auto") && !flagged ? (
@@ -347,7 +350,7 @@ const SendState = ({ c }: { c: Conversation }) => {
       {status === "sending" ? (
         <Icons.Loader2 className="size-3.5 animate-spin" />
       ) : status === "sent" ? (
-        <Icons.Check className="size-3.5" />
+        <Icons.Check className="sway-pop size-3.5" />
       ) : (
         <Icons.CircleAlert className="size-3.5" />
       )}
@@ -369,7 +372,16 @@ const SendState = ({ c }: { c: Conversation }) => {
   );
 };
 
-const Suggestion = ({ c }: { c: Conversation }) => {
+const Suggestion = ({
+  c,
+  asked,
+  onAsked,
+}: {
+  c: Conversation;
+  /** The user asked for the next draft (here or under Take it further). */
+  asked: DraftRequest | null;
+  onAsked: (asked: DraftRequest | null) => void;
+}) => {
   const { t } = useT();
   const justSent = sentRecently(useActivity(), c.name);
   const { tone } = useSettings();
@@ -381,15 +393,33 @@ const Suggestion = ({ c }: { c: Conversation }) => {
   // The option the user started from, so edits are learned against it.
   const [base, setBase] = useState(c.draft?.text);
   const [synced, setSynced] = useState(c.draft?.text);
-  // A new draft (regenerated / auto-drafted) replaces what's in the box.
+  // What was last sent from this box: not an edit to keep once it is gone.
+  const [sent, setSent] = useState<string>();
+  // The request this box has already answered: each one replaces once.
+  const [spent, setSpent] = useState<DraftRequest | null>(null);
+  const [showsOthers, setShowsOthers] = useState(false);
+  // Counts replacements (not typing); its parity picks the fade's keyframe name.
+  const [swaps, setSwaps] = useState(0);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // A new draft replaces what's in the box, unless it arrived by itself
+  // (auto-drafted) while the user was editing: their words stay.
   if (synced !== c.draft?.text) {
+    const next = syncDraft(
+      { text, base, spent },
+      { next: c.draft?.text, request: asked, sent },
+    );
     setSynced(c.draft?.text);
-    setText(c.draft?.text ?? "");
-    setBase(c.draft?.text);
+    if (next.text !== text) setSwaps((n) => n + 1);
+    setText(next.text);
+    setBase(next.base);
+    setSpent(next.spent);
   }
+  // The box already shows one option; list only the others.
+  const others = (c.draft?.options ?? []).filter((option) => option !== text);
 
   const draft = async (mood: Flavor = flavor) => {
     setBusy(true);
+    onAsked({ way: "auto" });
     setFailed(null);
     try {
       const result = await draftFor(c, "auto", undefined, true, mood);
@@ -402,12 +432,22 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           result.options,
         );
       else setFailed(draftErrorKey(result.error));
+      // Nothing new will show: the request is over.
+      if (!result.text || result.text === c.draft?.text) onAsked(null);
+    } catch (error) {
+      onAsked(null);
+      throw error;
     } finally {
       setBusy(false);
     }
   };
 
   const canSend = Boolean(text.trim()) && !justSent && !busy;
+  // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
+  const send = () => {
+    setSent(text.trim());
+    void sendNow(c, text.trim(), base);
+  };
 
   if (!c.draft) {
     return (
@@ -446,50 +486,18 @@ const Suggestion = ({ c }: { c: Conversation }) => {
             ? t("ask.suggested")
             : t("chat.suggested")}
       </span>
-      {c.draft.options && c.draft.options.length > 1 ? (
-        <RadioGroup label={t("chat.options")} className="flex flex-col gap-1.5">
-          {c.draft.options.map((option, i) => (
-            <button
-              key={option}
-              type="button"
-              dir="auto"
-              role="radio"
-              aria-checked={text === option}
-              onClick={() => {
-                setText(option);
-                setBase(option);
-              }}
-              className={cn(
-                "flex items-start gap-2 rounded-lg border px-3 py-2 text-start text-sm transition-colors",
-                text === option
-                  ? "border-primary bg-primary/10"
-                  : "hover:border-primary/60",
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  text === option
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {i + 1}
-              </span>
-              <span className="line-clamp-2">{option}</span>
-            </button>
-          ))}
-        </RadioGroup>
-      ) : null}
       <textarea
+        ref={box}
         dir="auto"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          setSent(undefined);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
             e.preventDefault();
-            void sendNow(c, text.trim(), base);
+            send();
           }
         }}
         rows={2}
@@ -499,9 +507,53 @@ const Suggestion = ({ c }: { c: Conversation }) => {
         className={cn(
           "border-input focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
           busy && "opacity-50",
+          swaps > 0 && (swaps % 2 ? "sway-swap-a" : "sway-swap-b"),
         )}
       />
-      <div className="flex items-center gap-1">
+      {others.length ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={showsOthers}
+            onClick={() => setShowsOthers(!showsOthers)}
+            className="text-muted-foreground hover:text-foreground flex min-h-8 items-center gap-1 self-start text-xs font-medium transition-colors"
+          >
+            <Icons.ChevronDown
+              className={cn(
+                "size-3.5 transition-transform duration-150",
+                showsOthers && "rotate-180",
+              )}
+            />
+            {t("chat.otherOptions", { count: others.length })}
+          </button>
+          {showsOthers ? (
+            <ul
+              aria-label={t("chat.options")}
+              className="flex flex-col gap-1.5"
+            >
+              {others.map((option) => (
+                <li key={option} className="flex">
+                  <button
+                    type="button"
+                    dir="auto"
+                    onClick={() => {
+                      setText(option);
+                      setSwaps((n) => n + 1);
+                      setBase(option);
+                      // The picked option leaves this list: focus follows it.
+                      box.current?.focus();
+                    }}
+                    className="hover:border-primary/60 flex-1 rounded-lg border px-3 py-2 text-start text-sm transition-colors"
+                  >
+                    <span className="line-clamp-2">{option}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-1">
         <Select
           value={flavor}
           items={FLAVORS.map((f) => ({
@@ -559,9 +611,9 @@ const Suggestion = ({ c }: { c: Conversation }) => {
           <Icons.ThumbsDown />
         </Button>
         <Button
-          className="h-10 flex-1"
+          className="h-10 min-w-28 flex-1"
           disabled={!canSend}
-          onClick={() => void sendNow(c, text.trim(), base)}
+          onClick={send}
         >
           <Icons.SendHorizontal className="rtl:rotate-180" />
           {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}
@@ -702,9 +754,12 @@ const WAY_ICON = {
 const TakeItFurther = ({
   c,
   readiness,
+  onAsked,
 }: {
   c: Conversation;
   readiness: DateReadiness;
+  /** Tells the reply box the next draft was asked for, so it replaces an edit. */
+  onAsked: (asked: DraftRequest | null) => void;
 }) => {
   const { t } = useT();
   const nav = useNav();
@@ -720,6 +775,7 @@ const TakeItFurther = ({
       return;
     }
     setBusy(way);
+    onAsked({ way });
     setFailed(null);
     try {
       const result = await draftFor(c, way, undefined, true);
@@ -732,6 +788,10 @@ const TakeItFurther = ({
           result.options,
         );
       else setFailed(draftErrorKey(result.error));
+      if (!result.text || result.text === c.draft?.text) onAsked(null);
+    } catch (error) {
+      onAsked(null);
+      throw error;
     } finally {
       setBusy(null);
     }

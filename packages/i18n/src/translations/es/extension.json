@@ -204,7 +204,12 @@
     "needsYou": "Te necesita",
     "caughtUp": "Todo al día",
     "empty": "Abre Tinder: YOVLO lee tus matches y chats.",
-    "activity": "Actividad reciente"
+    "activity": "Actividad reciente",
+    "nextMove": "Tu siguiente paso",
+    "review": "Revisar respuesta",
+    "openChat": "Abrir chat",
+    "alsoNeedsYou": "También te esperan",
+    "comingUp": "Próximamente"
   },
   "status": {
     "on": "{{mode}} activado",
@@ -255,7 +260,12 @@
   "matches": {
     "count": "{{n}} matches nuevos esperan un primer mensaje",
     "empty": "No hay matches nuevos. Abre los Matches de Tinder: YOVLO los lee.",
-    "sayHi": "Match hace {{when}} · saluda"
+    "sayHi": "Match {{when}} · saluda",
+    "matchedAt": "Match {{when}}",
+    "readyTitle": "Mensaje listo ({{n}})",
+    "sayHiTitle": "Saluda ({{n}})",
+    "review": "Revisar y enviar",
+    "reviewFor": "Revisar y enviar: {{name}}"
   },
   "chats": {
     "all": "Todos",
@@ -263,7 +273,15 @@
     "waiting": "Esperando",
     "quiet": "Callado",
     "scam": "¿Estafa?",
-    "empty": "Aún no hay chats. Abre los Mensajes de Tinder: YOVLO los lee."
+    "empty": "Aún no hay chats. Abre los Mensajes de Tinder: YOVLO los lee.",
+    "search": "Buscar por nombre",
+    "searchPlaceholder": "Buscar por nombre",
+    "clearSearch": "Borrar búsqueda",
+    "noMatch": "Ningún chat coincide con \"{{query}}\"",
+    "noMatchFilter": "No hay chats en esta vista",
+    "resetSearch": "Ver todos los chats",
+    "results_one": "{{count}} chat",
+    "results_other": "{{count}} chats"
   },
   "date": {
     "proposed": "Pendiente",
@@ -312,7 +330,9 @@
       "label": "El piloto automático está a punto de enviar un mensaje",
       "title": "El piloto automático envía a {{name}} en {{seconds}} s",
       "cancel": "Cancelar, dejar como borrador"
-    }
+    },
+    "otherOptions_one": "{{count}} opción más",
+    "otherOptions_other": "{{count}} opciones más"
   },
   "memory": {
     "none": "YOVLO aún no ha leído a {{name}}.",
@@ -346,7 +366,11 @@
     "placeHint": "Lugar (opcional)",
     "when": "Cuándo",
     "write": "Escribir invitación",
-    "invitation": "Invitación: edítala si quieres"
+    "invitation": "Invitación: edítala si quieres",
+    "who": "Con",
+    "day": "Día",
+    "time": "Hora",
+    "summary": "Resumen"
   },
   "dates": {
     "upcoming": "Próximas",
@@ -354,10 +378,14 @@
     "with": "Cita con {{name}}",
     "noDay": "Día sin fijar",
     "setDay": "Fijar día",
+    "pickDay": "Elige un día",
     "openChat": "Abrir chat",
     "empty": "Aún no hay citas. Cuando un chat esté animado, YOVLO te sugerirá proponer una.",
     "emptyPast": "Aún no hay citas pasadas.",
-    "goChats": "Ver chats"
+    "goChats": "Ver chats",
+    "next": "Próxima cita",
+    "needsStep": "Falta un paso",
+    "alsoConfirmed": "También confirmadas"
   },
   "insights": {
     "empty": "Los resultados aparecen cuando YOVLO haya hecho swipes o enviado algo.",
@@ -369,6 +397,8 @@
     "replyRate": "Primeros mensajes respondidos",
     "ofOpeners": "{{replied}} de {{sent}}",
     "daily": "Actividad por día",
+    "dailyAria": "Actividad por día: {{list}}",
+    "noRate": "Envía unos primeros mensajes para verlo",
     "working": "Lo que funciona",
     "workingDesc": "Tus primeros mensajes que recibieron respuesta:",
     "style": "Tu estilo (aprendido)",
@@ -410,6 +440,8 @@
     "privacyDesc": "Todo se guarda solo en este navegador.",
     "export": "Exportar mis datos",
     "exportDesc": "Descarga todo lo que YOVLO guardó en este dispositivo como archivo JSON. Las claves de IA nunca se incluyen.",
+    "danger": "Zona de peligro",
+    "dangerDesc": "Acciones permanentes. No se pueden deshacer.",
     "wipe": "Borrar todos los datos",
     "wipeWarnCloud": "Borra todo lo que YOVLO guardó, en este dispositivo y tu copia en la nube. No se puede deshacer.",
     "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se queda hasta que inicies sesión y borres de nuevo. No se puede deshacer.",

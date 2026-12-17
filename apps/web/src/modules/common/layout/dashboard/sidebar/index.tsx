@@ -116,7 +116,7 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
                   {currentMenu.map((group, index) => (
                     <SidebarGroup key={index}>
                       {group.label && (
-                        <SidebarGroupLabel className="uppercase">
+                        <SidebarGroupLabel>
                           {isKey(group.label, i18n, "common")
                             ? t(group.label)
                             : group.label}
