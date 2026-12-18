@@ -28,16 +28,21 @@ const accent = Instrument_Serif({
 });
 
 // globals.css swaps --font-sans to this on lang="ar" pages.
+// Not preloaded: the layout is shared, so a preload ships all four weights
+// to every locale. Arabic pages fetch the weights they use from the CSS.
 const arabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   display: "swap",
+  preload: false,
   variable: "--font-arabic",
   weight: ["400", "500", "600", "700"],
 });
 
+// Serif and mono are opt-in (theme font, code blocks): fetched on first use.
 const serif = Source_Serif_4({
   subsets: ["latin"],
   display: "swap",
+  preload: false,
   variable: "--font-serif",
   weight: ["400", "500", "600", "700"],
 });
@@ -45,6 +50,7 @@ const serif = Source_Serif_4({
 const mono = Geist_Mono({
   subsets: ["latin"],
   display: "swap",
+  preload: false,
   variable: "--font-mono",
   weight: ["300", "400", "500"],
 });
