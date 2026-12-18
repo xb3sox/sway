@@ -1,29 +1,24 @@
-import { Img, Link, Text } from "react-email";
-
-import { env } from "../../../env";
+import { Link, Section, Text } from "react-email";
 
 interface FooterProps {
-  readonly origin: string;
+  readonly origin?: string | null;
+  readonly productName: string;
 }
 
-export const Footer = ({ origin }: FooterProps) => {
+export const Footer = ({ origin, productName }: FooterProps) => {
+  if (!origin) return null;
+
   return (
-    <>
-      <Img
-        src={`${origin}/images/logo.png`}
-        alt="YOVLO"
-        height={45}
-        className="mt-12"
-      />
-      <Text className="text-muted-foreground max-w-[250px] leading-normal">
+    <Section className="pt-6">
+      <Text className="text-muted-foreground m-0 text-xs leading-normal">
         <Link
           href={origin}
           className="text-muted-foreground"
           style={{ textDecoration: "underline" }}
         >
-          {env.PRODUCT_NAME}
+          {productName}
         </Link>
       </Text>
-    </>
+    </Section>
   );
 };

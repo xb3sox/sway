@@ -57,7 +57,7 @@ export const MobileNavigation = ({
                       <AccordionTrigger
                         className={cn(
                           navigationMenuTriggerStyle(),
-                          "justify-between text-base font-medium hover:no-underline",
+                          "min-h-11 justify-between text-base font-medium hover:no-underline",
                         )}
                       >
                         {t(link.label)}
@@ -80,7 +80,7 @@ export const MobileNavigation = ({
                     href={link.href}
                     className={cn(
                       navigationMenuTriggerStyle(),
-                      "w-full justify-start text-base font-medium",
+                      "min-h-11 w-full justify-start text-base font-medium",
                     )}
                     onClick={() => setOpen(false)}
                   >

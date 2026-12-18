@@ -48,6 +48,26 @@
       }
     }
   },
+  "datePlan": {
+    "label": "Date planning",
+    "title": "From a good chat to a plan",
+    "description": "When a chat is warm, the planner in the panel helps you suggest something concrete.",
+    "photo": "Two people sharing a table in a cafe. An illustration, not real customers.",
+    "points": {
+      "when": {
+        "title": "Pick a day and a time",
+        "body": "Choose coffee, dinner or an activity, a day in the next week and a time."
+      },
+      "where": {
+        "title": "Suggest a place",
+        "body": "Date ideas from the chat appear as one-tap options. You can type your own."
+      },
+      "invite": {
+        "title": "Edit the invitation, then send it",
+        "body": "YOVLO writes it. You change it and tap Send. Nothing is sent for you."
+      }
+    }
+  },
   "inside": {
     "voice": {
       "title": "Replies that sound like you",
@@ -213,6 +233,7 @@
   },
   "blog": {
     "label": "Blog",
+    "empty": "No posts here yet. Check back soon.",
     "title": "Guides to dating with YOVLO",
     "description": "Plain guides to YOVLO: how it keeps your chats on your device, how Copilot and Autopilot work, and how to pick the AI that writes your drafts.",
     "timeToRead": "{{time}} min read",

@@ -46,6 +46,13 @@ export interface Nav {
   back: () => void;
 }
 
+/**
+ * A 44 px tap area for a control that should keep its smaller look: an
+ * invisible layer, centred on the control, that only grows the short side.
+ */
+export const HIT =
+  "relative after:absolute after:inset-[min(0px,calc((100%_-_2.75rem)/2))]";
+
 export const NavContext = createContext<Nav | null>(null);
 export const useNav = () => useContext(NavContext)!;
 
@@ -64,7 +71,7 @@ export const ScreenHeader = ({
       <Button
         size="icon"
         variant="ghost"
-        className="size-10 shrink-0"
+        className="size-11 shrink-0"
         onClick={back}
         aria-label={t("common.back")}
       >
@@ -164,7 +171,7 @@ export const SettingRow = ({
   desc?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
     <span className="flex min-w-40 flex-1 flex-col">
       <span className="text-sm font-medium">{label}</span>
       {desc ? (
@@ -194,7 +201,7 @@ export const SwitchRow = ({
   <label
     htmlFor={id}
     className={cn(
-      "flex min-h-10 items-center justify-between gap-3",
+      "flex min-h-11 items-center justify-between gap-3",
       disabled ? "opacity-60" : "cursor-pointer",
     )}
   >
@@ -243,6 +250,9 @@ export const Row = ({
   right,
   flagged,
   onClick,
+  tabIndex,
+  onFocus,
+  className,
 }: {
   name: string;
   photo?: string;
@@ -251,13 +261,20 @@ export const Row = ({
   right?: ReactNode;
   flagged?: boolean;
   onClick: () => void;
+  /** For a list with one tab stop (arrow keys move inside it). */
+  tabIndex?: 0 | -1;
+  onFocus?: () => void;
+  className?: string;
 }) => (
   <button
     type="button"
     onClick={onClick}
+    tabIndex={tabIndex}
+    onFocus={onFocus}
     className={cn(
       "sway-press bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start",
       flagged && "border-destructive/40",
+      className,
     )}
   >
     <Avatar name={name} photo={photo} flagged={flagged} />
@@ -319,7 +336,8 @@ export const FilterChips = <V extends string>({
   onChange: (v: V) => void;
   label: string;
 }) => (
-  <RadioGroup label={label} className="flex flex-wrap gap-1.5">
+  // Rows sit 14 px apart, so the 44 px tap areas of two rows never overlap.
+  <RadioGroup label={label} className="flex flex-wrap gap-x-1.5 gap-y-3.5">
     {options.map((o) => {
       const on = value === o.value;
       return (
@@ -330,6 +348,7 @@ export const FilterChips = <V extends string>({
           aria-checked={on}
           onClick={() => onChange(o.value)}
           className={cn(
+            HIT,
             "flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
             on
               ? o.danger
@@ -375,7 +394,9 @@ export const Segmented = <V extends string>({
         aria-checked={value === v}
         onClick={() => onChange(v)}
         className={cn(
-          "flex min-h-8 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
+          // 36 px pill + the track's 4 px padding (covered by the tap area) = 44.
+          HIT,
+          "flex min-h-9 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
           value === v
             ? "bg-primary text-primary-foreground shadow-sm"
             : "text-muted-foreground hover:text-foreground",
@@ -478,17 +499,22 @@ export const ConfirmInline = ({
       <span className="text-destructive flex min-w-40 flex-1 items-center gap-1.5 text-xs">
         <Icons.TriangleAlert className="size-3.5 shrink-0" /> {text}
       </span>
-      <div className="flex shrink-0 gap-1">
+      <div className="flex shrink-0 gap-3">
         <Button
           size="icon"
           variant="ghost"
-          className="size-8"
+          className={cn(HIT, "size-8")}
           onClick={onCancel}
           aria-label={t("common.cancel")}
         >
           <Icons.X />
         </Button>
-        <Button size="sm" variant="destructive" onClick={onConfirm}>
+        <Button
+          size="sm"
+          variant="destructive"
+          className={HIT}
+          onClick={onConfirm}
+        >
           {confirm}
         </Button>
       </div>
@@ -745,7 +771,7 @@ export const AutoConfirm = ({
       {riskAccepted ? null : (
         <label
           htmlFor={id}
-          className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed"
+          className="flex min-h-11 cursor-pointer items-start gap-2 text-xs leading-relaxed"
         >
           <Checkbox
             id={id}
@@ -758,13 +784,13 @@ export const AutoConfirm = ({
       )}
       <div className="flex gap-2">
         <Button
-          className="h-10 flex-1"
+          className="h-11 flex-1"
           disabled={!riskAccepted && !ack}
           onClick={onConfirm}
         >
           {cta}
         </Button>
-        <Button variant="ghost" className="h-10" onClick={onCancel}>
+        <Button variant="ghost" className="h-11" onClick={onCancel}>
           {t("mode.notNow")}
         </Button>
       </div>

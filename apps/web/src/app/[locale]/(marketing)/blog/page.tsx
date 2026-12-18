@@ -79,58 +79,64 @@ export default async function BlogPage({
         <TagsPicker tags={usedTags} />
       </div>
 
-      <div className="grid grid-cols-1 items-start justify-center gap-x-6 gap-y-8 md:grid-cols-2 md:gap-y-12 lg:grid-cols-3 lg:gap-y-16">
-        {items.map((post) => (
-          <TurboLink
-            key={post.slug}
-            href={pathsConfig.marketing.blog.post(post.slug)}
-            className="group h-full basis-136"
-          >
-            <Card className="group-hover:bg-muted/50 h-full border-none shadow-none">
-              <CardHeader className="space-y-2 p-3 pb-2">
-                <div className="bg-muted -mx-3 -mt-3 mb-3 aspect-12/8 overflow-hidden rounded-lg">
-                  <div className="relative h-full w-full transition-transform duration-300 group-hover:scale-105">
-                    <Image
-                      alt=""
-                      fill
-                      src={post.thumbnail}
-                      className="object-cover"
-                    />
+      {items.length === 0 ? (
+        <p className="text-muted-foreground max-w-prose rounded-xl border border-dashed px-6 py-12 text-center text-pretty">
+          {t("blog.empty")}
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 items-start justify-center gap-x-6 gap-y-8 md:grid-cols-2 md:gap-y-12 lg:grid-cols-3 lg:gap-y-16">
+          {items.map((post) => (
+            <TurboLink
+              key={post.slug}
+              href={pathsConfig.marketing.blog.post(post.slug)}
+              className="group h-full basis-136"
+            >
+              <Card className="group-hover:bg-muted/50 h-full border-none shadow-none">
+                <CardHeader className="space-y-2 p-3 pb-2">
+                  <div className="bg-muted -mx-3 -mt-3 mb-3 aspect-12/8 overflow-hidden rounded-lg">
+                    <div className="ease-out-soft relative h-full w-full transition-transform duration-(--duration-layout) motion-safe:group-hover:scale-105">
+                      <Image
+                        alt=""
+                        fill
+                        src={post.thumbnail}
+                        className="object-cover"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap gap-1 pb-1">
-                  {post.tags.map((tag) => (
-                    <Badge key={tag} variant="outline">
-                      {t(`blog.tag.${tag}`)}
-                    </Badge>
-                  ))}
-                </div>
-                <CardTitle className="leading-tight">{post.title}</CardTitle>
-                <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
-                  <time dateTime={post.publishedAt.toISOString()}>
-                    {dayjs(post.publishedAt).format("MMMM D, YYYY")}
-                  </time>
-                  <span>·</span>
-                  <span>
-                    {t("blog.timeToRead", {
-                      time: Math.ceil(
-                        dayjs.duration(post.timeToRead).asMinutes(),
-                      ),
-                    })}
-                  </span>
-                </div>
-              </CardHeader>
+                  <div className="flex flex-wrap gap-1 pb-1">
+                    {post.tags.map((tag) => (
+                      <Badge key={tag} variant="outline">
+                        {t(`blog.tag.${tag}`)}
+                      </Badge>
+                    ))}
+                  </div>
+                  <CardTitle className="leading-tight">{post.title}</CardTitle>
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
+                    <time dateTime={post.publishedAt.toISOString()}>
+                      {dayjs(post.publishedAt).format("MMMM D, YYYY")}
+                    </time>
+                    <span>·</span>
+                    <span>
+                      {t("blog.timeToRead", {
+                        time: Math.ceil(
+                          dayjs.duration(post.timeToRead).asMinutes(),
+                        ),
+                      })}
+                    </span>
+                  </div>
+                </CardHeader>
 
-              <CardContent className="p-3 pt-0">
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  {post.description}
-                </p>
-              </CardContent>
-            </Card>
-          </TurboLink>
-        ))}
-      </div>
+                <CardContent className="p-3 pt-0">
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {post.description}
+                  </p>
+                </CardContent>
+              </Card>
+            </TurboLink>
+          ))}
+        </div>
+      )}
     </Section>
   );
 }

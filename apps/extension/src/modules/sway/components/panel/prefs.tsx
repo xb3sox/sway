@@ -1,6 +1,7 @@
-/** What the user wants and how SWAY writes: shared by first run and Settings. */
 import { useId, useState } from "react";
 
+/** What the user wants and how SWAY writes: shared by first run and Settings. */
+import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -22,6 +23,7 @@ import {
   Card,
   ChoiceCard,
   FilterChips,
+  HIT,
   RadioGroup,
   Segmented,
   SettingRow,
@@ -117,7 +119,7 @@ export const WhoPicker = () => {
         <Button
           size="sm"
           variant="ghost"
-          className="shrink-0"
+          className={cn(HIT, "shrink-0")}
           onClick={openTinderSettings}
         >
           <Icons.RefreshCw />{" "}
@@ -238,6 +240,7 @@ const AgeRange = ({
       </div>
       <Slider
         dir="ltr"
+        className="h-11"
         aria-labelledby={id}
         min={18}
         max={100}
@@ -410,13 +413,16 @@ export const Boundaries = () => {
   return (
     <div className="flex flex-col gap-2">
       {value.length ? (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
           {value.map((b) => (
             <Badge key={b} variant="secondary" className="gap-1 pe-1">
               {b}
               <button
                 type="button"
-                className="hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full"
+                className={cn(
+                  HIT,
+                  "hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full",
+                )}
                 aria-label={t("common.remove", { item: b })}
                 onClick={() =>
                   patch({ boundaries: value.filter((x) => x !== b) })
@@ -428,12 +434,15 @@ export const Boundaries = () => {
           ))}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
         {SUGGESTED.filter((b) => !value.includes(b)).map((b) => (
           <button
             key={b}
             type="button"
-            className="text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs"
+            className={cn(
+              HIT,
+              "text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs",
+            )}
             onClick={() => patch({ boundaries: [...value, b] })}
           >
             + {b}
@@ -454,7 +463,7 @@ export const Boundaries = () => {
           onChange={(e) => setDraft(e.target.value)}
           placeholder={t("prefs.boundaryAdd")}
           aria-label={t("prefs.boundaries")}
-          className="h-8"
+          className="h-11"
         />
       </form>
     </div>

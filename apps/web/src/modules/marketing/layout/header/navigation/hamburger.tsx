@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { memo } from "react";
 
 import { useTranslation } from "@workspace/i18n";
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 
 import type { ForwardRefComponent, SVGMotionProps } from "motion/react";
@@ -28,7 +29,12 @@ interface HamburgerProps extends React.ComponentProps<typeof Button> {
 export const Hamburger = memo<HamburgerProps>(({ open, ...props }) => {
   const { t } = useTranslation("common");
   return (
-    <Button variant="ghost" size="icon" {...props}>
+    <Button
+      variant="ghost"
+      size="icon"
+      {...props}
+      className={cn("size-11", props.className)}
+    >
       <span className="sr-only">
         {open ? t("close") : t("open")} {t("menu")}
       </span>
