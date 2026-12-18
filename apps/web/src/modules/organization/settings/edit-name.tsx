@@ -42,6 +42,8 @@ export const EditName = ({ organizationId }: { organizationId: string }) => {
     values: {
       name: activeOrganization?.name ?? "",
     },
+    // A background refetch must not wipe what the user is typing.
+    resetOptions: { keepDirtyValues: true },
   });
 
   const updateOrganization = useMutation({
