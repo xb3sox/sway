@@ -19,7 +19,7 @@ export const StepsTour = () => {
   return (
     <div
       ref={ref}
-      className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12"
+      className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-16"
     >
       <ol className="order-2 flex flex-col gap-3 lg:order-1">
         {steps.map(({ key }, index) => {
@@ -33,7 +33,7 @@ export const StepsTour = () => {
                   loop.select(index);
                 }}
                 className={cn(
-                  "focus-visible:ring-ring relative flex w-full gap-4 overflow-hidden rounded-xl border p-5 text-start transition-colors duration-200 outline-none focus-visible:ring-2",
+                  "focus-visible:ring-ring relative flex w-full gap-4 overflow-hidden rounded-2xl border p-5 text-start transition-colors duration-200 outline-none focus-visible:ring-2 md:p-6",
                   isActive
                     ? "bg-card border-primary/40"
                     : "hover:bg-card border-transparent",
@@ -45,7 +45,7 @@ export const StepsTour = () => {
                     "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-200",
                     isActive
                       ? "bg-primary text-primary-foreground"
-                      : "bg-primary/10 text-primary",
+                      : "bg-peach text-primary",
                   )}
                 >
                   {index + 1}
@@ -78,7 +78,7 @@ export const StepsTour = () => {
         })}
       </ol>
 
-      <div className="bg-card relative order-1 mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-xl border lg:order-2">
+      <div className="bg-card relative order-1 mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-[2rem] rounded-ss-[3.5rem] border lg:order-2">
         {steps.map(({ key, image }, index) => (
           <motion.div
             key={key}

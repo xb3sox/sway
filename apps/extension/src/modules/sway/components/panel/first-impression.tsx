@@ -8,7 +8,7 @@ import { Message, sendMessage } from "~/lib/messaging";
 import { draftFor } from "~/modules/sway/lib/ai";
 import { useT } from "~/modules/sway/lib/hooks";
 
-import { Card, RadioGroup } from "./kit";
+import { Card, HIT, RadioGroup } from "./kit";
 import { tinderTab } from "./shared";
 
 import type { CardInfoReply } from "~/lib/messaging";
@@ -125,7 +125,7 @@ export const FirstImpression = () => {
           </RadioGroup>
           <div className="flex gap-2">
             <Button
-              className="h-10 flex-1"
+              className={cn(HIT, "h-10 flex-1")}
               onClick={() => void fill(state.picked)}
             >
               <Icons.SendHorizontal className="rtl:rotate-180" />{" "}
@@ -134,7 +134,7 @@ export const FirstImpression = () => {
             <Button
               variant="outline"
               size="icon"
-              className="size-10"
+              className={cn(HIT, "size-10")}
               aria-label={t("impression.copy")}
               title={t("impression.copy")}
               onClick={() => void copy(state.picked)}
@@ -144,7 +144,7 @@ export const FirstImpression = () => {
             <Button
               variant="ghost"
               size="icon"
-              className="size-10"
+              className={cn(HIT, "size-10")}
               aria-label={t("chat.redo")}
               title={t("chat.redo")}
               onClick={() => void write()}
@@ -156,6 +156,7 @@ export const FirstImpression = () => {
       ) : (
         <Button
           variant="secondary"
+          className={HIT}
           disabled={state.step === "busy"}
           onClick={() => void write()}
         >

@@ -1,8 +1,9 @@
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { appConfig } from "~/config/app";
-import { Card } from "~/modules/sway/components/panel/kit";
+import { Card, HIT } from "~/modules/sway/components/panel/kit";
 import { acceptDisclosure } from "~/modules/sway/lib/disclosure";
 import { useT } from "~/modules/sway/lib/hooks";
 
@@ -69,7 +70,10 @@ export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
         href={PRIVACY_URL}
         target="_blank"
         rel="noreferrer"
-        className="text-primary inline-flex min-h-8 items-center text-sm underline underline-offset-4"
+        className={cn(
+          HIT,
+          "text-primary inline-flex min-h-8 items-center text-sm underline underline-offset-4",
+        )}
       >
         {t("disclosure.policy")}
       </a>
