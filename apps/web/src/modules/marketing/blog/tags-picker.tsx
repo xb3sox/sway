@@ -26,7 +26,8 @@ export const TagsPicker = ({ tags }: TagsPickerProps) => {
           key={tag}
           variant={tag === activeTag ? "default" : "outline"}
           size="sm"
-          className={cn("rounded-xl px-4", {
+          aria-pressed={tag === activeTag}
+          className={cn("min-h-11 rounded-xl px-4", {
             "border-primary border": tag === activeTag,
           })}
           onClick={() =>

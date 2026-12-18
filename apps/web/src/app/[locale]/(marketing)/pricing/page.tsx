@@ -1,4 +1,5 @@
 import { pathsConfig } from "~/config/paths";
+import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import { Pricing } from "~/modules/billing/pricing/pricing";
 import { ProductJsonLd } from "~/modules/marketing/seo/product-json-ld";
@@ -9,9 +10,11 @@ export const generateMetadata = getMetadata({
   path: pathsConfig.marketing.pricing,
 });
 
-const PricingPage = () => {
+const PricingPage = async () => {
+  const { t } = await getTranslation({ ns: "billing" });
   return (
     <>
+      <h1 className="sr-only">{t("pricing.label")}</h1>
       <ProductJsonLd />
       <Pricing />
     </>
