@@ -17,7 +17,7 @@ export const ContactForm = async (props: Props) => {
   return (
     <Layout>
       <Preview>{t("contact.email.subject")}</Preview>
-      <Heading className="leading-tight tracking-tight">
+      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
         {t("contact.email.body")}
       </Heading>
 

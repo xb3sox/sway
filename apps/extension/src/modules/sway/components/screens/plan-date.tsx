@@ -8,6 +8,7 @@ import { Input } from "@workspace/ui-web/input";
 import {
   Avatar,
   Card,
+  HIT,
   Pill,
   RadioGroup,
   ScreenHeader,
@@ -163,7 +164,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
           />
         </div>
         {c.insight?.dateIdeas.length ? (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
             {c.insight.dateIdeas.slice(0, 3).map((idea) => (
               <Chip
                 key={idea}
@@ -255,7 +256,7 @@ const Chips = ({
     <span aria-hidden className="text-muted-foreground text-xs">
       {label}
     </span>
-    <RadioGroup label={label} className="flex flex-wrap gap-1.5">
+    <RadioGroup label={label} className="flex flex-wrap gap-x-1.5 gap-y-3.5">
       {children}
     </RadioGroup>
   </div>
@@ -280,6 +281,7 @@ const Chip = ({
     aria-pressed={radio ? undefined : on}
     onClick={onClick}
     className={cn(
+      HIT,
       "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
       on
         ? "bg-peach text-on-tint border-primary"

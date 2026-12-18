@@ -11,6 +11,7 @@ import {
   Avatar,
   Card,
   EmptyState,
+  HIT,
   MODE_ICONS,
   ModePicker,
   Pill,
@@ -134,7 +135,7 @@ export const Today = () => {
           icon={<Icons.MessageCircle />}
           text={t("today.empty")}
           action={
-            <Button size="sm" onClick={() => openChat()}>
+            <Button size="sm" className={HIT} onClick={() => openChat()}>
               <Icons.ExternalLink /> {t("common.openTinder")}
             </Button>
           }
@@ -273,7 +274,7 @@ const StatusCard = () => {
             {t("status.coachingDesc")}
           </span>
         </span>
-        <Button size="sm" onClick={() => openChat()}>
+        <Button size="sm" className={HIT} onClick={() => openChat()}>
           <Icons.ExternalLink /> {t("common.openTinder")}
         </Button>
       </Card>
@@ -290,7 +291,7 @@ const StatusCard = () => {
             {t("status.loggedOutDesc")}
           </span>
         </span>
-        <Button size="sm" onClick={() => openChat()}>
+        <Button size="sm" className={HIT} onClick={() => openChat()}>
           <Icons.ExternalLink /> {t("common.openTinder")}
         </Button>
       </Card>
@@ -350,7 +351,7 @@ const StatusCard = () => {
       {/* Pause lives in the header; paused, Resume is the one next step. */}
       {isPaused ? (
         <Button
-          className="h-10 shrink-0 rounded-full px-4"
+          className="h-11 shrink-0 rounded-full px-4"
           onClick={() => void setPaused(false, "today")}
         >
           <Icons.Play />

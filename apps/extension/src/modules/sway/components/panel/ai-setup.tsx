@@ -14,6 +14,7 @@ import {
 } from "@workspace/ui-web/select";
 
 import { UpgradePrompt } from "~/modules/sway/components/panel/account";
+import { HIT } from "~/modules/sway/components/panel/kit";
 import {
   useCloudAi,
   useCloudConsent,
@@ -182,7 +183,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
         <Button
           size="sm"
           variant="ghost"
-          className="shrink-0"
+          className={cn(HIT, "shrink-0")}
           disabled={busy}
           onClick={() => void testAll()}
         >
@@ -233,7 +234,7 @@ const AddProvider = ({
     <div className="flex flex-col gap-2">
       <Button
         variant="outline"
-        className="border-dashed"
+        className={cn(HIT, "border-dashed")}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -252,12 +253,15 @@ const AddProvider = ({
                 <span className="text-muted-foreground text-xs">
                   {t(`ai.tier.${tier}`)}
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-x-1.5 gap-y-2">
                   {list.map((id) => (
                     <button
                       key={id}
                       type="button"
-                      className="hover:border-primary bg-card min-h-9 rounded-full border px-3 text-xs font-medium"
+                      className={cn(
+                        HIT,
+                        "hover:border-primary bg-card min-h-9 rounded-full border px-3 text-xs font-medium",
+                      )}
                       onClick={() => {
                         setOpen(false);
                         void onAdd(id);
@@ -288,7 +292,12 @@ const Advanced = ({
   const settings = useSettings();
   return (
     <details className="group">
-      <summary className="text-muted-foreground hover:text-foreground flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-xs">
+      <summary
+        className={cn(
+          HIT,
+          "text-muted-foreground hover:text-foreground flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-xs",
+        )}
+      >
         <Icons.ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
         {t("ai.advanced")}
       </summary>
@@ -413,6 +422,7 @@ const ProviderRow = ({
           )}
           <Button
             size="sm"
+            className={HIT}
             variant="outline"
             disabled={result === "busy"}
             onClick={() => {
@@ -495,6 +505,7 @@ const BuiltinBody = ({ onTest }: { onTest: () => void }) => {
       {status === "downloadable" ? (
         <Button
           size="sm"
+          className={HIT}
           onClick={() => {
             setStatus("downloading");
             void (async () => {
@@ -578,7 +589,10 @@ const PresetBody = ({ id }: { id: PresetId }) => {
           href={preset.keyUrl}
           target="_blank"
           rel="noreferrer"
-          className="text-primary flex min-h-8 items-center gap-1 text-xs underline-offset-2 hover:underline"
+          className={cn(
+            HIT,
+            "text-primary flex min-h-8 items-center gap-1 text-xs underline-offset-2 hover:underline",
+          )}
         >
           {t(preset.tier === "free" ? "ai.getFreeKey" : "ai.getKey", {
             name: preset.name,
@@ -594,7 +608,7 @@ const PresetBody = ({ id }: { id: PresetId }) => {
       <Button
         size="sm"
         variant="ghost"
-        className="text-destructive self-start"
+        className={cn(HIT, "text-destructive self-start")}
         onClick={() => void removeProvider(id)}
       >
         <Icons.Trash2 /> {t("ai.remove")}

@@ -23,10 +23,14 @@
         font-weight: 700;
       }
       :root {
-        --brand: #f2490c;
-        --ink: #0b0b0e;
-        --text: #fafafa;
-        --muted: #a1a1aa;
+        --porcelain: #faf8f5;
+        --espresso: #251b19;
+        --muted: #5c4d49;
+        --persimmon: #fa5425;
+        --brand-text: #bc3209;
+        --peach: #ffe1cc;
+        --lavender: #eadcf8;
+        --butter: #fff0be;
       }
       * {
         box-sizing: border-box;
@@ -34,33 +38,57 @@
       }
       html,
       body {
-        background: var(--ink);
+        background: var(--porcelain);
         overflow: hidden;
       }
       body {
         font-family: "Plus Jakarta Sans", sans-serif;
-        color: var(--text);
+        color: var(--espresso);
         -webkit-font-smoothing: antialiased;
       }
       .frame {
         display: none;
         position: relative;
         overflow: hidden;
-        background:
-          radial-gradient(
-            60% 90% at 100% 0%,
-            rgb(242 73 12 / 0.28),
-            transparent 70%
-          ),
-          radial-gradient(
-            50% 70% at 0% 100%,
-            rgb(242 73 12 / 0.12),
-            transparent 70%
-          ),
-          var(--ink);
+        background: var(--porcelain);
       }
       .frame:target {
         display: flex;
+      }
+      .frame > * {
+        position: relative;
+        z-index: 1;
+      }
+      /* Soft colour disc behind the panels, and the one connecting line. */
+      .blob {
+        position: absolute;
+        z-index: 0;
+        border-radius: 50%;
+        background: var(--peach);
+      }
+      .lavender .blob {
+        background: var(--lavender);
+      }
+      .butter .blob {
+        background: var(--butter);
+      }
+      .line {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke: var(--persimmon);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+      }
+      .line circle {
+        fill: var(--persimmon);
+        stroke: none;
+      }
+      [dir="rtl"] .line {
+        transform: scaleX(-1);
       }
       .brand {
         display: flex;
@@ -79,94 +107,149 @@
       .panel {
         border-radius: 28px;
         overflow: hidden;
+        background: var(--porcelain);
         box-shadow:
-          0 0 0 1px rgb(255 255 255 / 0.08),
-          0 30px 80px -20px rgb(0 0 0 / 0.7),
-          0 0 120px -30px rgb(242 73 12 / 0.45);
+          0 0 0 1px rgb(37 27 25 / 0.08),
+          0 40px 80px -24px rgb(37 27 25 / 0.35);
       }
       .panel img {
         display: block;
         width: 100%;
+      }
+      .panel.crop {
+        height: 420px;
       }
 
       /* 440 x 280 small promo tile */
       #small {
         width: 440px;
         height: 280px;
-        padding: 0 40px;
+        padding: 0 0 0 36px;
         align-items: center;
+        justify-content: space-between;
       }
       #small .brand {
-        gap: 18px;
+        gap: 12px;
       }
       #small .brand img {
-        width: 76px;
+        width: 52px;
       }
       #small .word {
-        font-size: 56px;
+        font-size: 36px;
       }
       #small .tag {
-        font-size: 19px;
-        margin-top: 10px;
+        font-size: 20px;
+        line-height: 1.25;
+        margin-top: 16px;
+        color: var(--espresso);
+      }
+      #small .panel {
+        width: 150px;
+        align-self: flex-end;
+        margin: 0 22px -80px 0;
+        border-radius: 20px;
+      }
+      #small .blob {
+        width: 300px;
+        height: 300px;
+        right: -70px;
+        top: -10px;
       }
 
       /* 1200 x 630 web link preview (apps/web opengraph-image.png) */
       #og {
         width: 1200px;
         height: 630px;
-        padding: 0 96px;
+        padding: 0 0 0 96px;
         align-items: center;
+        justify-content: space-between;
       }
       #og .brand {
-        gap: 32px;
+        gap: 24px;
       }
       #og .brand img {
-        width: 140px;
+        width: 104px;
       }
       #og .word {
-        font-size: 128px;
+        font-size: 96px;
       }
       #og .tag {
-        font-size: 40px;
-        margin-top: 28px;
+        font-size: 36px;
+        margin-top: 32px;
         line-height: 1.25;
+        max-width: 560px;
+        color: var(--espresso);
+      }
+      #og .panel {
+        width: 320px;
+        align-self: flex-end;
+        margin: 0 120px -120px 0;
+      }
+      #og .blob {
+        width: 720px;
+        height: 720px;
+        right: -130px;
+        top: -40px;
       }
 
       /* 1400 x 560 marquee */
       #marquee {
         width: 1400px;
         height: 560px;
-        padding: 0 96px;
+        padding: 0 0 0 96px;
         align-items: center;
         justify-content: space-between;
       }
       #marquee .brand {
-        gap: 28px;
+        gap: 26px;
       }
       #marquee .brand img {
-        width: 120px;
+        width: 112px;
       }
       #marquee .word {
-        font-size: 104px;
+        font-size: 100px;
       }
       #marquee .tag {
-        font-size: 32px;
-        margin-top: 22px;
-        max-width: 640px;
+        font-size: 34px;
+        margin-top: 28px;
+        max-width: 600px;
         line-height: 1.25;
+        color: var(--espresso);
+      }
+      #marquee .panels {
+        display: flex;
+        gap: 28px;
+        align-self: flex-end;
+        margin: 0 96px -150px 0;
       }
       #marquee .panel {
-        width: 300px;
-        align-self: flex-end;
-        margin-bottom: -150px;
-        transform: rotate(-4deg);
+        width: 290px;
+      }
+      #marquee .panel:first-child {
+        margin-top: 48px;
+        margin-top: 0;
+        align-self: flex-start;
+      }
+      #marquee .panels {
+        align-items: flex-start;
+        margin-top: 70px;
+        height: 100%;
+      }
+      #marquee .panel + .panel {
+        margin-top: 130px;
+      }
+      #marquee .blob {
+        width: 760px;
+        height: 760px;
+        right: -80px;
+        top: -100px;
       }
 
       /* 1280 x 800 screenshots */
       .shot {
         width: 1280px;
         height: 800px;
-        padding: 0 110px;
+        padding: 0 120px;
         align-items: center;
         justify-content: space-between;
       }
@@ -174,17 +257,17 @@
         max-width: 560px;
       }
       .shot .brand {
-        gap: 14px;
+        gap: 12px;
         margin-bottom: 56px;
       }
       .shot .brand img {
-        width: 44px;
+        width: 40px;
       }
       .shot .brand .word {
-        font-size: 30px;
+        font-size: 26px;
       }
       .shot h1 {
-        font-size: 64px;
+        font-size: 62px;
         font-weight: 700;
         letter-spacing: -0.04em;
         line-height: 1.04;
@@ -192,17 +275,30 @@
       }
       .shot h1 em {
         font-style: normal;
-        color: var(--brand);
+        color: var(--brand-text);
       }
       .shot p {
+        max-width: 500px;
         margin-top: 24px;
         font-size: 24px;
-        line-height: 1.4;
+        line-height: 1.45;
         color: var(--muted);
         text-wrap: pretty;
       }
-      .shot .panel {
-        width: 360px;
+      .shot .stage {
+        width: 340px;
+        margin-inline-end: 40px;
+      }
+      .shot .blob {
+        width: 620px;
+        height: 620px;
+        top: 90px;
+      }
+      .shot:not([dir="rtl"]) .blob {
+        right: 20px;
+      }
+      .shot[dir="rtl"] .blob {
+        left: 20px;
       }
       /* Arabic listing: right to left, the panel's Arabic font, no tracking
          (it breaks the joined letters). */
@@ -210,8 +306,10 @@
         font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", sans-serif;
       }
       .shot[dir="rtl"] h1 {
+        font-size: 54px;
         letter-spacing: 0;
         line-height: 1.25;
+        font-weight: 700;
       }
       .shot[dir="rtl"] .brand {
         direction: ltr;
@@ -221,37 +319,50 @@
   </head>
   <body>
     <section id="small" class="frame">
+      <div class="blob"></div>
       <div>
         <div class="brand">
           <img src="mark.svg" alt="" />
           <span class="word">YOVLO</span>
         </div>
-        <p class="tag">From match to real date</p>
-      </div>
-    </section>
-
-    <section id="og" class="frame">
-      <div>
-        <div class="brand">
-          <img src="mark.svg" alt="" />
-          <span class="word">YOVLO</span>
-        </div>
-        <p class="tag">Replies in your voice. Dates, not small talk.</p>
-      </div>
-    </section>
-
-    <section id="marquee" class="frame">
-      <div>
-        <div class="brand">
-          <img src="mark.svg" alt="" />
-          <span class="word">YOVLO</span>
-        </div>
-        <p class="tag">Replies in your voice. Dates, not small talk.</p>
+        <p class="tag">From match to<br />real date</p>
       </div>
       <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
     </section>
 
+    <section id="og" class="frame">
+      <div class="blob"></div>
+      <div>
+        <div class="brand">
+          <img src="mark.svg" alt="" />
+          <span class="word">YOVLO</span>
+        </div>
+        <p class="tag">Replies in your voice.<br />Dates, not small talk.</p>
+      </div>
+      <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
+    </section>
+
+    <section id="marquee" class="frame">
+      <div class="blob"></div>
+      <div>
+        <div class="brand">
+          <img src="mark.svg" alt="" />
+          <span class="word">YOVLO</span>
+        </div>
+        <p class="tag">Replies in your voice.<br />Dates, not small talk.</p>
+      </div>
+      <div class="panels">
+        <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
+        <div class="panel"><img src="ui/today-en.png" alt="" /></div>
+      </div>
+    </section>
+
     <section id="shot-1" class="frame shot">
+      <div class="blob"></div>
+      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
+        <path d="M -10 690 C 300 740, 520 700, 780 640" />
+        <circle cx="780" cy="640" r="5" />
+      </svg>
       <div class="copy">
         <div class="brand">
           <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
@@ -259,10 +370,17 @@
         <h1>Know who needs a <em>reply</em>.</h1>
         <p>Every chat sorted: your turn, waiting, or ready to ask out.</p>
       </div>
-      <div class="panel"><img src="ui/chats-en.png" alt="" /></div>
+      <div class="stage">
+        <div class="panel crop"><img src="ui/chats-en.png" alt="" /></div>
+      </div>
     </section>
 
-    <section id="shot-2" class="frame shot">
+    <section id="shot-2" class="frame shot lavender">
+      <div class="blob"></div>
+      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
+        <path d="M -10 690 C 300 740, 520 700, 780 640" />
+        <circle cx="780" cy="640" r="5" />
+      </svg>
       <div class="copy">
         <div class="brand">
           <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
@@ -273,24 +391,38 @@
           handle it.
         </p>
       </div>
-      <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
+      <div class="stage">
+        <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
+      </div>
     </section>
 
-    <section id="shot-3" class="frame shot">
+    <section id="shot-3" class="frame shot butter">
+      <div class="blob"></div>
+      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
+        <path d="M -10 690 C 300 740, 520 700, 780 640" />
+        <circle cx="780" cy="640" r="5" />
+      </svg>
       <div class="copy">
         <div class="brand">
           <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
         </div>
         <h1>From match to a <em>real date</em>.</h1>
         <p>
-          Copilot or Autopilot, Boost timing, and First Impressions, all in a
-          side panel.
+          Copilot writes, you tap Send. Autopilot works within your limits. All
+          in a side panel.
         </p>
       </div>
-      <div class="panel"><img src="ui/today-en.png" alt="" /></div>
+      <div class="stage">
+        <div class="panel"><img src="ui/today-en.png" alt="" /></div>
+      </div>
     </section>
 
-    <section id="shot-4" class="frame shot">
+    <section id="shot-4" class="frame shot lavender">
+      <div class="blob"></div>
+      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
+        <path d="M -10 690 C 300 740, 520 700, 780 640" />
+        <circle cx="780" cy="640" r="5" />
+      </svg>
       <div class="copy">
         <div class="brand">
           <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
@@ -301,9 +433,17 @@
           stay in your browser.
         </p>
       </div>
-      <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
+      <div class="stage">
+        <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
+      </div>
     </section>
+
     <section id="shot-ar-1" class="frame shot" dir="rtl" lang="ar">
+      <div class="blob"></div>
+      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
+        <path d="M -10 690 C 300 740, 520 700, 780 640" />
+        <circle cx="780" cy="640" r="5" />
+      </svg>
       <div class="copy">
         <div class="brand">
           <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
@@ -311,10 +451,19 @@
         <h1>اعرف مين ينتظر <em>ردك</em>.</h1>
         <p>كل محادثة مرتبة: دورك، بانتظار الرد، أو جاهزة لطلب موعد.</p>
       </div>
-      <div class="panel"><img src="ui/chats-ar.png" alt="" /></div>
+      <div class="stage">
+        <div class="panel crop" style="height: 300px">
+          <img src="ui/chats-ar.png" alt="" />
+        </div>
+      </div>
     </section>
 
-    <section id="shot-ar-2" class="frame shot" dir="rtl" lang="ar">
+    <section id="shot-ar-2" class="frame shot lavender" dir="rtl" lang="ar">
+      <div class="blob"></div>
+      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
+        <path d="M -10 690 C 300 740, 520 700, 780 640" />
+        <circle cx="780" cy="640" r="5" />
+      </svg>
       <div class="copy">
         <div class="brand">
           <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
@@ -322,20 +471,29 @@
         <h1>ردود <em>بأسلوبك</em>.</h1>
         <p>مسودة تشبهك: عدّلها وأرسلها، أو دع الوضع التلقائي يتولاها.</p>
       </div>
-      <div class="panel"><img src="ui/chat-ar.png" alt="" /></div>
+      <div class="stage">
+        <div class="panel"><img src="ui/chat-ar.png" alt="" /></div>
+      </div>
     </section>
 
-    <section id="shot-ar-3" class="frame shot" dir="rtl" lang="ar">
+    <section id="shot-ar-3" class="frame shot butter" dir="rtl" lang="ar">
+      <div class="blob"></div>
+      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
+        <path d="M -10 690 C 300 740, 520 700, 780 640" />
+        <circle cx="780" cy="640" r="5" />
+      </svg>
       <div class="copy">
         <div class="brand">
           <img src="mark.svg" alt="" /><span class="word">YOVLO</span>
         </div>
-        <h1>من المطابقة إلى <em>موعد حقيقي</em>.</h1>
+        <h1>من المطابقة إلى <em>موعد حقيقي.</em></h1>
         <p>
           مساعد أو تلقائي، في لوحة جانبية بالعربية. محادثاتك تبقى في متصفحك.
         </p>
       </div>
-      <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
+      <div class="stage">
+        <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
+      </div>
     </section>
   </body>
 </html>

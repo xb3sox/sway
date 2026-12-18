@@ -48,6 +48,26 @@
       }
     }
   },
+  "datePlan": {
+    "label": "Planear una cita",
+    "title": "De una buena charla a un plan",
+    "description": "Cuando un chat va bien, el planificador del panel te ayuda a proponer algo concreto.",
+    "photo": "Dos personas compartiendo una mesa en una cafetería. Una ilustración, no clientes reales.",
+    "points": {
+      "when": {
+        "title": "Elige día y hora",
+        "body": "Elige café, cena o una actividad, un día de la próxima semana y una hora."
+      },
+      "where": {
+        "title": "Propón un lugar",
+        "body": "Las ideas de cita del chat aparecen como opciones de un toque. También puedes escribir la tuya."
+      },
+      "invite": {
+        "title": "Edita la invitación y envíala",
+        "body": "YOVLO la escribe. Tú la cambias y pulsas Enviar. No se envía nada por ti."
+      }
+    }
+  },
   "inside": {
     "voice": {
       "title": "Respuestas que suenan a ti",
@@ -213,8 +233,9 @@
   },
   "blog": {
     "label": "Blog",
+    "empty": "Aún no hay artículos. Vuelve pronto.",
     "title": "Guías para tus citas con YOVLO",
-    "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copiloto y Piloto automático, y cómo elegir la IA que escribe tus borradores.",
+    "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
     "timeToRead": "{{time}} min de lectura",
     "tag": {
       "learning": "aprendizaje",

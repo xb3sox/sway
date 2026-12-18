@@ -46,10 +46,9 @@ headlines.
 
 ## Next, in order
 
-1. Chats list: keyboard movement between rows.
-2. Panel motion: shared-element list-to-chat continuity.
-3. Dates and plan-date screens; Matches; Insights (drop vanity counts).
-4. Settings and first run: shorter steps, clearer automation state.
-5. Marketing: date-planning section with the second photograph, comparison, install section.
-6. Emails and store art in the new palette; re-render store screenshots.
-7. Dashboard, auth and admin review at 360 to 1920 px.
+1. Login page LCP (consent banner is the LCP element) and billing imports that pull zod and drizzle
+   into the home page (#290, after #254 and #255).
+2. Chat screen targets under 44 px (after #285); shared-element list-to-chat motion.
+3. Arabic for the dashboard and admin strings that are still English (after #289).
+4. Shared `packages/ui` button and input height (40 px) and slider thumbs.
+5. Screen reader pass, real mail clients, real phone check.
