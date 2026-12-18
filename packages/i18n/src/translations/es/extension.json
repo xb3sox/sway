@@ -170,13 +170,13 @@
   },
   "mode": {
     "label": "Modo",
-    "autopilot": "Piloto automático",
+    "autopilot": "Autopilot",
     "autopilotDesc": "Hace swipes, chatea y da seguimiento por ti",
-    "copilot": "Copiloto",
+    "copilot": "Copilot",
     "copilotDesc": "Escribe cada mensaje, tú tocas Enviar",
     "custom": "Personalizado",
     "recommended": "Recomendado",
-    "autopilotWarn": "YOVLO desliza y chatea por ti, dentro de tus límites. Tinder puede limitar la automatización.",
+    "autopilotWarn": "YOVLO hace swipes y chatea por ti, dentro de tus límites. Tinder puede limitar la automatización.",
     "autopilotOn": "Activar Autopilot",
     "example": "Ejemplo",
     "copilotExample": "Sara pregunta «¿qué tal el finde?» y YOVLO tiene una respuesta lista. La editas o tocas Enviar.",
@@ -325,10 +325,10 @@
     },
     "options": "Elige una, edítala, envía",
     "retry": "Reintentar",
-    "autoBadge": "El piloto automático lleva este chat",
+    "autoBadge": "Autopilot lleva este chat",
     "autoHold": {
-      "label": "El piloto automático está a punto de enviar un mensaje",
-      "title": "El piloto automático envía a {{name}} en {{seconds}} s",
+      "label": "Autopilot está a punto de enviar un mensaje",
+      "title": "Autopilot envía a {{name}} en {{seconds}} s",
       "cancel": "Cancelar, dejar como borrador"
     },
     "otherOptions_one": "{{count}} opción más",
@@ -474,8 +474,8 @@
     "superLikesDesc": "Solo los mejores matches. Solo gratis.",
     "usage": "Ayuda a mejorar YOVLO",
     "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos.",
-    "autoTo": "Mensajes del piloto automático",
-    "autoToDesc": "Cuando dejas Tinder un rato, el piloto automático abre estos chats y envía las respuestas listas.",
+    "autoTo": "Mensajes de Autopilot",
+    "autoToDesc": "Cuando dejas Tinder un rato, Autopilot abre estos chats y envía las respuestas listas.",
     "notAffiliated": "Sin afiliación con Tinder ni Match Group."
   },
   "account": {
@@ -488,7 +488,7 @@
     "upgrade": "Obtener YOVLO Plus",
     "manage": "Gestionar suscripción",
     "cloudOn": "YOVLO Cloud está activado: los borradores funcionan sin configurar una IA.",
-    "cloudOff": "YOVLO Cloud está listo. Actívalo en Privacy & data para usarlo en borradores.",
+    "cloudOff": "YOVLO Cloud está listo. Actívalo en Privacidad y datos para usarlo en borradores.",
     "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. Prueba gratis: {{monthDays}} días el mensual, {{yearDays}} días el anual. Todo lo demás sigue gratis con tu propia IA.",
     "syncFailed": "No se pudo sincronizar. Tus datos siguen seguros en este dispositivo.",
     "syncRetry": "Reintentar"

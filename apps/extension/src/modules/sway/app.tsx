@@ -8,7 +8,7 @@ import { StorageKey, useStorage } from "~/lib/storage";
 import { AutoHoldBar } from "~/modules/sway/components/panel/auto-hold";
 import { AutoPausedBanner } from "~/modules/sway/components/panel/auto-paused";
 import { Disclosure } from "~/modules/sway/components/panel/disclosure";
-import { NavContext } from "~/modules/sway/components/panel/kit";
+import { HIT, NavContext } from "~/modules/sway/components/panel/kit";
 import { Logo } from "~/modules/sway/components/panel/logo";
 import { SiteSwitcher } from "~/modules/sway/components/panel/sites";
 import { ChatScreen } from "~/modules/sway/components/screens/chat";
@@ -161,7 +161,7 @@ export const App = () => {
               <Button
                 size="icon"
                 variant="ghost"
-                className="size-10"
+                className={cn(HIT, "size-10")}
                 onClick={() => nav.open({ screen: "settings" })}
                 aria-label={t("settings.title")}
                 title={t("settings.title")}
@@ -252,12 +252,12 @@ const HeaderControls = () => {
   const themeLabel = isDark ? t("theme.light") : t("theme.dark");
 
   return (
-    <div className="ms-auto flex items-center">
+    <div className="ms-auto flex items-center gap-1.5">
       {automated ? (
         <Button
           size="icon"
           variant="ghost"
-          className={cn("size-10", paused && "text-primary")}
+          className={cn(HIT, "size-10", paused && "text-primary")}
           aria-label={pauseLabel}
           title={pauseLabel}
           onClick={() => void setPaused(!paused, "header")}
@@ -268,7 +268,7 @@ const HeaderControls = () => {
       <Button
         size="icon"
         variant="ghost"
-        className="size-10"
+        className={cn(HIT, "size-10")}
         aria-label={themeLabel}
         title={themeLabel}
         onClick={() =>

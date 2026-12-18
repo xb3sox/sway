@@ -23,7 +23,7 @@ export const Faq = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <Section id="faq" className="lg:flex-row lg:items-start">
+    <Section id="faq" className="gap-12 lg:flex-row lg:items-start lg:gap-16">
       <SectionHeader className="grow basis-0 lg:items-start">
         <SectionBadge>{t("faq.label")}</SectionBadge>
         <SectionTitle className="lg:text-start">{t("faq.title")}</SectionTitle>

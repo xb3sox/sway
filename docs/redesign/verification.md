@@ -55,6 +55,72 @@ predates this work.
   `dates.smoke`). They were not run.
 - Walkthrough recordings and motion demos: none made.
 
+## Run on 2026-12-17, wave 4 (#285 to #289, #291, #293)
+
+- Production build of `web` (`next build`): passes on `main` after the nine merges and again with
+  all wave 4 work. Before this, no build had run on those changes: CI's required check runs no
+  build and the Vercel build fails on a missing `STRIPE_WEBHOOK_SECRET`.
+- End-to-end in CI, started by hand on `main`: extension (Chrome) passed; web passed in Firefox and
+  Safari, and in Chrome with one flaky test (mobile menu, passed on retry). On the wave 4 pull
+  requests that test failed three times in a row in Chrome; #291 makes it wait for hydration.
+- Panel: axe 0 violations in 100 views at 320 px (25 states, now with the filled and empty Memory tab
+  and the options page, x light, dark x English, Arabic) and in 96 views at 480 px before the last
+  fixes. Viewed at 320 px: chat and both Memory states in English light and Arabic dark; options in
+  Arabic dark.
+- Website: `/en` at 1280 and 390 px and `/ar` at 390 px dark: one h1, no horizontal overflow. Login
+  and register viewed. Dashboard and admin pages not viewed (they need a signed-in user).
+- Emails: magic-link and welcome rendered to HTML in English and Arabic and viewed at 700 and
+  390 px. No real mail client was used and nothing was sent.
+- Lighthouse, local lab data on the production build (not field data; INP not measured):
+
+  | Page                   | Performance | LCP   | CLS   | TBT    | Accessibility |
+  | ---------------------- | ----------- | ----- | ----- | ------ | ------------- |
+  | `/en` desktop          | 98          | 1.0 s | 0     | 20 ms  | 100           |
+  | `/en` phone            | 67          | 5.1 s | 0     | 510 ms | 100           |
+  | `/ar` phone            | 65          | 5.6 s | 0.042 | 520 ms | 100           |
+  | `/en/auth/login` phone | 59          | 7.4 s | 0     | 450 ms | 100           |
+
+  Phone LCP misses the 2.5 s target. The hero photo loads early; the delay is script work on the
+  main thread (#290).
+
+- Codex on the combined wave 4 work: no P1; five P2 and two P3, all fixed. No second pass.
+- Spanish: `/es` at 1280 and 390 px has no horizontal overflow and no clipped headings or buttons
+  (measured); the copy was not read.
+- One recording: a scroll through `/en` at 1280 px with motion on. No panel recording.
+- Mobile end-to-end (iOS, Android) fails at the app build step on pull requests; it was not run on
+  `main`, so whether it is new is unknown.
+- Still not done: Spanish copy review, a keyboard walkthrough, a screen reader pass, recordings and motion
+  demos, real mail clients.
+
+## Run on 2026-12-18, wave 5 (#298, #299, #301, #302)
+
+- Phone speed (#302), Lighthouse 13.9 mobile, production build, median of 5 interleaved runs:
+
+  | Page             | LCP before | LCP after | TBT before | TBT after |
+  | ---------------- | ---------- | --------- | ---------- | --------- |
+  | `/en`            | 6.2 s      | 2.2 s     | 501 ms     | 988 ms    |
+  | `/ar`            | 5.5 s      | 1.8 s     | 1123 ms    | 940 ms    |
+  | `/en/auth/login` | 7.6 s      | 5.8 s     | 383 ms     | 302 ms    |
+
+  Cause: the flags provider mounted after hydration and made React rebuild the page. Login still
+  misses 2.5 s (the consent banner is the LCP element). The `/en` TBT rise looks like a headless
+  software-rendering effect; not proven, not checked on a real phone.
+
+- Panel target size (#301), measured at 320 px in en and ar, 20 screens each: controls under 44 px
+  went from 376 of 650 to 15 (11 on the chat screen, 4 slider thumbs). axe: 0 violations in 84 views
+  at 320 px and at 480 px. Extension tests 530 of 530.
+- Chats keyboard (#301): arrow keys, Home, End, one tab stop; run in the built panel in en and ar;
+  10 unit tests.
+- Marketing routes (#299): 18 captures (6 routes; en 1280, en 360, ar 360): one h1 each, no
+  horizontal overflow, tab order starts at the skip link. Local captures used the default theme
+  colour, so colour was not judged.
+- Spanish (#298): script diff of es against en: 0 missing keys, 0 placeholder mismatches. Panel and
+  marketing strings read by eye; admin, billing, email, dashboard only by script.
+- Recordings: landing scroll at 1280 px and a 24 s panel walk-through at 400 px, both with motion on.
+- Codex: #299 1 finding fixed, #301 1 finding fixed (second commit not reviewed), #302 none, #255 5
+  findings fixed.
+- Still not done: screen reader pass, real mail clients, real phone, mobile end-to-end.
+
 ## Known limits
 
 - The line motif is drawn for the hero only; no reusable variants yet.

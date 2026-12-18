@@ -40,7 +40,7 @@ export default async function SafetyPage() {
               >
                 <span
                   aria-hidden="true"
-                  className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg"
+                  className="bg-peach text-on-tint flex size-10 shrink-0 items-center justify-center rounded-lg"
                 >
                   <Icon className="size-5" />
                 </span>
