@@ -52,7 +52,7 @@ export const SiteSwitcher = () => {
         aria-label={t("site.label")}
         value={view}
         onChange={(e) => void setSiteView(e.target.value as SiteView)}
-        className="absolute inset-0 cursor-pointer opacity-0"
+        className="absolute inset-[min(0px,calc((100%_-_2.75rem)/2))] cursor-pointer opacity-0"
       >
         <option value="all">{t("site.all")}</option>
         {on.map((s) => (

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -6,6 +6,7 @@ import { Input } from "@workspace/ui-web/input";
 
 import {
   EmptyState,
+  HIT,
   Pill,
   Row,
   FilterChips,
@@ -29,7 +30,9 @@ import {
   useT,
 } from "~/modules/sway/lib/hooks";
 import { chatsOf } from "~/modules/sway/lib/journey";
+import { nextRowIndex, tabStopId } from "~/modules/sway/lib/list-keys";
 
+import type { KeyboardEvent } from "react";
 import type { Filter } from "~/modules/sway/lib/chat-list";
 import type { Conversation } from "~/modules/sway/lib/storage";
 
@@ -46,6 +49,9 @@ export const Chats = () => {
     chatListStore.get,
   );
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  // The row the keyboard was last on: the list's one tab stop.
+  const [active, setActive] = useState<string | null>(null);
 
   const chats = useMemo(
     () =>
@@ -66,7 +72,7 @@ export const Chats = () => {
         icon={<Icons.MessageCircle />}
         text={t("chats.empty")}
         action={
-          <Button size="sm" onClick={() => openChat()}>
+          <Button size="sm" className={HIT} onClick={() => openChat()}>
             <Icons.ExternalLink /> {t("common.openTinder")}
           </Button>
         }
@@ -81,6 +87,26 @@ export const Chats = () => {
   const clear = () => {
     chatListStore.set({ query: "" });
     inputRef.current?.focus();
+  };
+  const stop = tabStopId(
+    visible.map((c) => c.matchId),
+    active,
+  );
+  // Arrows, Home and End move between rows; Enter and Space stay the button's.
+  const moveFocus = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const rows = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? []),
+    ];
+    const next = nextRowIndex(
+      e.key,
+      rows.findIndex((r) => r === document.activeElement),
+      rows.length,
+    );
+    const target = next === null ? undefined : rows[next];
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
   };
   // SWAY sends in this chat on its own (the action due here is set to auto).
   const handled = (c: Conversation) => {
@@ -108,19 +134,22 @@ export const Chats = () => {
                 e.preventDefault();
                 chatListStore.set({ query: "" });
               }
+              // Down from the search goes into the list (not while an IME is composing).
+              if (e.key === "ArrowDown" && !e.nativeEvent.isComposing)
+                moveFocus(e);
             }}
             aria-label={t("chats.search")}
             placeholder={t("chats.searchPlaceholder")}
             autoComplete="off"
             enterKeyHint="search"
-            className="h-9 ps-9 pe-9 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 ps-9 pe-11 [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
             <button
               type="button"
               onClick={clear}
               aria-label={t("chats.clearSearch")}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute end-0.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]"
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute end-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]"
             >
               <Icons.X aria-hidden className="size-4" />
             </button>
@@ -160,57 +189,72 @@ export const Chats = () => {
           <Button
             size="sm"
             variant="outline"
+            className={HIT}
             onClick={() => chatListStore.reset()}
           >
             {t("chats.resetSearch")}
           </Button>
         </div>
       ) : null}
-      <div className="flex flex-col gap-2">
-        {visible.map((c) => (
-          <Row
-            key={c.matchId}
-            name={c.name}
-            photo={c.photo}
-            flagged={Boolean(c.flags?.length)}
-            title={
-              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                <span className="min-w-[4ch] truncate">{c.name}</span>
-                {handled(c) ? (
-                  <span
-                    role="img"
-                    aria-label={t("chat.autoBadge")}
-                    title={t("chat.autoBadge")}
-                    className="text-primary shrink-0"
-                  >
-                    <Icons.Bot className="size-3.5" aria-hidden />
+      {visible.length ? (
+        <ul
+          ref={listRef}
+          aria-label={t("tab.chats")}
+          className="flex flex-col gap-2"
+          onKeyDown={moveFocus}
+        >
+          {visible.map((c) => (
+            <li key={c.matchId}>
+              <Row
+                // Clear of the bottom bar when the keyboard scrolls it into view.
+                className="scroll-mt-4 scroll-mb-20"
+                tabIndex={c.matchId === stop ? 0 : -1}
+                onFocus={() => setActive(c.matchId)}
+                name={c.name}
+                photo={c.photo}
+                flagged={Boolean(c.flags?.length)}
+                title={
+                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <span className="min-w-[4ch] truncate">{c.name}</span>
+                    {handled(c) ? (
+                      <span
+                        role="img"
+                        aria-label={t("chat.autoBadge")}
+                        title={t("chat.autoBadge")}
+                        className="text-primary shrink-0"
+                      >
+                        <Icons.Bot className="size-3.5" aria-hidden />
+                      </span>
+                    ) : null}
+                    {c.date ? (
+                      <Pill tone="success">
+                        <Icons.CalendarCheck /> {t(`date.${c.date.stage}`)}
+                      </Pill>
+                    ) : null}
                   </span>
-                ) : null}
-                {c.date ? (
-                  <Pill tone="success">
-                    <Icons.CalendarCheck /> {t(`date.${c.date.stage}`)}
-                  </Pill>
-                ) : null}
-              </span>
-            }
-            subtitle={
-              c.flags?.length ? flagText(c, t) : lastLine(c, t("common.you"))
-            }
-            right={
-              c.draft ? (
-                <Pill tone="primary">
-                  <Icons.Sparkles /> {t("chat.ready")}
-                </Pill>
-              ) : c.messages.at(-1)?.sentAt ? (
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
-                </span>
-              ) : null
-            }
-            onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
-          />
-        ))}
-      </div>
+                }
+                subtitle={
+                  c.flags?.length
+                    ? flagText(c, t)
+                    : lastLine(c, t("common.you"))
+                }
+                right={
+                  c.draft ? (
+                    <Pill tone="primary">
+                      <Icons.Sparkles /> {t("chat.ready")}
+                    </Pill>
+                  ) : c.messages.at(-1)?.sentAt ? (
+                    <span className="text-muted-foreground text-xs tabular-nums">
+                      {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
+                    </span>
+                  ) : null
+                }
+                onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 };
