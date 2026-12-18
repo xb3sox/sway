@@ -71,9 +71,22 @@ const DATA = {
         },
       },
     ),
-    thread("m2", "Sara", [
-      ["them", "That hike looks amazing, where was it?", 3 * h],
-    ]),
+    thread(
+      "m2",
+      "Sara",
+      [["them", "That hike looks amazing, where was it?", 3 * h]],
+      {
+        insight: {
+          summary: "Asked about your hiking photo. Likes being outdoors.",
+          interests: ["Hiking", "Photography", "Coffee"],
+          vibe: "Curious and warm",
+          dateIdeas: ["A short morning hike", "Coffee after a walk"],
+          redFlags: ["Has not answered a question about meeting yet"],
+          messages: 1,
+          at: now,
+        },
+      },
+    ),
     thread(
       "m3",
       "Maya",
@@ -116,7 +129,17 @@ const DATA = {
         },
       },
     ),
-    thread("m2", "سارة", [["them", "وين كانت هالرحلة؟ شكلها حلو", 3 * h]]),
+    thread("m2", "سارة", [["them", "وين كانت هالرحلة؟ شكلها حلو", 3 * h]], {
+      insight: {
+        summary: "سألت عن صورة رحلتك. تحب الأماكن المفتوحة.",
+        interests: ["المشي", "التصوير", "القهوة"],
+        vibe: "فضولية ودافئة",
+        dateIdeas: ["مشي قصير في الصباح", "قهوة بعد المشي"],
+        redFlags: ["لم تجب بعد عن سؤال اللقاء"],
+        messages: 1,
+        at: now,
+      },
+    }),
     thread("m3", "مايا", [["them", "نتلاقى السبت الساعة ٧", 25 * h]], {
       date: {
         stage: "confirmed",
@@ -316,6 +339,9 @@ const matrix = async () => {
   DATA.ar.push(...MORE.ar);
   const lina = { en: "Lina", ar: "لينا" };
   const last = { en: "Omar", ar: "نور" };
+  const sara = { en: "Sara", ar: "سارة" };
+  const memory = { en: "Memory", ar: "الذاكرة" };
+  const chatTab = { en: "Chat", ar: "المحادثة" };
   // Button text read from the translations, so a copy change does not break the run.
   const words = (l) =>
     require(
@@ -370,6 +396,28 @@ const matrix = async () => {
           },
         ],
         [
+          `memory-${tag}`,
+          async (p) => {
+            await p.getByText(memory[locale], { exact: true }).first().click();
+          },
+        ],
+        [
+          `notes-${tag}`,
+          async (p) => {
+            await p.locator("main button").first().click();
+            await p.waitForTimeout(400);
+            await p.getByText(sara[locale]).first().click();
+            await p.waitForTimeout(400);
+            await p.getByText(memory[locale], { exact: true }).first().click();
+          },
+        ],
+        [
+          `chatback-${tag}`,
+          async (p) => {
+            await p.getByText(chatTab[locale], { exact: true }).first().click();
+          },
+        ],
+        [
           `search-${tag}`,
           async (p) => {
             await p.locator("main button").first().click();
@@ -400,6 +448,16 @@ const matrix = async () => {
             if (await tab.count()) await tab.click();
           },
         ]),
+        [
+          `options-${tag}`,
+          async (p) => {
+            await p.goto(p.url().replace("sidepanel.html", "options.html"));
+            await p.setViewportSize({
+              width: Math.max(width, 360) * 2,
+              height,
+            });
+          },
+        ],
       ]);
     }
   // First run, on empty storage: every onboarding step.
