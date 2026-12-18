@@ -5,6 +5,7 @@ import { hasAdminPermission } from "@workspace/auth";
 import { Icons } from "@workspace/ui-web/icons";
 import { SidebarInset, SidebarProvider } from "@workspace/ui-web/sidebar";
 
+import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getSidebarDefaultOpen } from "~/lib/sidebar";
@@ -83,6 +84,7 @@ async function AuthenticatedAdminSidebar() {
       header={
         <TurboLink
           href={pathsConfig.index}
+          aria-label={appConfig.name}
           className="flex items-center gap-3 p-2 transition-[padding] group-data-[collapsible=icon]:p-0.5"
         >
           <Icons.Logo className="text-primary h-8 transition-[width,height]" />

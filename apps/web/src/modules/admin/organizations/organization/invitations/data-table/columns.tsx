@@ -184,6 +184,7 @@ export const useColumns = (): ColumnDef<DataTableFeatures, Invitation>[] => {
     },
     {
       id: "actions",
+      header: () => <span className="sr-only">{t("actions")}</span>,
       cell: ({ row }) => (
         <div className="ml-auto w-fit">
           <InvitationActions invitation={row.original} />

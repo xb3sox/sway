@@ -66,7 +66,15 @@ export default async function BillingPage({
       (customer) => !customer.subscriptions.length && !customer.orders.length,
     )
   ) {
-    return <BillingEmpty />;
+    return (
+      <>
+        <PageHeader
+          title="organization:billing.title"
+          description="organization:billing.description"
+        />
+        <BillingEmpty />
+      </>
+    );
   }
 
   return (

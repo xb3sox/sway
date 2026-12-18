@@ -16,7 +16,7 @@ import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 
 export const generateMetadata = getMetadata({
   title: "billing",
-  description: "billing:manage.description",
+  description: "billing:settings.yourPlan.description",
 });
 
 export default async function BillingPage() {
@@ -41,7 +41,12 @@ export default async function BillingPage() {
       (customer) => !customer.subscriptions.length && !customer.orders.length,
     )
   ) {
-    return <BillingEmpty />;
+    return (
+      <>
+        <PageHeader title="common:billing" />
+        <BillingEmpty />
+      </>
+    );
   }
 
   return (

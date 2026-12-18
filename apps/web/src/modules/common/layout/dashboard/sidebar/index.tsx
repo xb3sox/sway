@@ -157,7 +157,9 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
                                 {item.icon}
                                 <span>{title}</span>
                                 {item.menu && (
-                                  <SidebarMenuAction>
+                                  <SidebarMenuAction
+                                    render={<span aria-hidden />}
+                                  >
                                     <Icons.ChevronRight className="rtl:rotate-180" />
                                   </SidebarMenuAction>
                                 )}
