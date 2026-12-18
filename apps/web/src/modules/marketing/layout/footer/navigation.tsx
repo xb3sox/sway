@@ -54,15 +54,15 @@ export const FooterNavigation = () => {
     <div className="mt-1 grid w-full max-w-200 grid-cols-2 gap-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
       {links.map((link) => (
         <div className="flex w-full flex-col gap-5" key={link.label}>
-          <span className="text-foreground text-sm font-medium">
+          <h2 className="text-foreground text-sm font-medium">
             {t(link.label)}
-          </span>
-          <nav>
-            <ul className="flex flex-col gap-3">
+          </h2>
+          <nav aria-label={t(link.label)}>
+            <ul className="-my-1 flex flex-col">
               {link.items.map((item) => (
                 <li
                   key={item.title}
-                  className="text-muted-foreground hover:text-foreground relative text-sm transition-colors"
+                  className="text-muted-foreground hover:text-foreground relative text-sm transition-colors [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11"
                 >
                   {"component" in item ? (
                     // c15t renders nothing server-side — client-only, or
