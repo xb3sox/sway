@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -7,6 +8,7 @@ import {
   Avatar,
   Card,
   EmptyState,
+  HIT,
   Row,
   Section,
   ago,
@@ -32,7 +34,7 @@ export const Matches = () => {
         icon={<Icons.Heart />}
         text={t("matches.empty")}
         action={
-          <Button size="sm" onClick={() => openChat()}>
+          <Button size="sm" className={HIT} onClick={() => openChat()}>
             <Icons.ExternalLink /> {t("common.openTinder")}
           </Button>
         }
@@ -70,7 +72,7 @@ export const Matches = () => {
               </p>
               <Button
                 size="sm"
-                className="w-full"
+                className={cn(HIT, "w-full")}
                 aria-label={t("matches.reviewFor", { name: c.name })}
                 onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
               >
