@@ -22,6 +22,7 @@ import {
   AutoConfirm,
   Card,
   ConfirmInline,
+  HIT,
   ModePicker,
   ScreenHeader,
   Section,
@@ -108,13 +109,14 @@ export const SettingsScreen = () => {
       <ScreenHeader title={t("settings.title")} />
 
       <Tabs value={tab} onValueChange={(v: SettingsTab) => setTab(v)}>
-        <TabsList className="w-full [scrollbar-width:none] justify-start overflow-x-auto">
+        <TabsList className="w-full [scrollbar-width:none] justify-start overflow-x-auto group-data-horizontal/tabs:h-11">
           {TABS.map((v) => (
             <TabsTrigger
               key={v}
               value={v}
               title={t(`settings.tab.${v}`)}
-              className="text-foreground/75 shrink-0"
+              // The tap area also covers the track's padding: 44 px in all.
+              className="text-foreground/75 shrink-0 before:absolute before:inset-x-0 before:-inset-y-1"
             >
               {t(`settings.tab.${v}`)}
             </TabsTrigger>
@@ -149,7 +151,12 @@ export const SettingsScreen = () => {
           <Section
             title={t("settings.profile")}
             action={
-              <Button size="sm" variant="ghost" onClick={openTinderProfile}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className={HIT}
+                onClick={openTinderProfile}
+              >
                 <Icons.RefreshCw /> {t("settings.reimport")}
               </Button>
             }
@@ -348,7 +355,11 @@ export const SettingsScreen = () => {
                 label={t("settings.export")}
                 desc={t("settings.exportDesc")}
               >
-                <Button variant="outline" onClick={() => void downloadExport()}>
+                <Button
+                  variant="outline"
+                  className={HIT}
+                  onClick={() => void downloadExport()}
+                >
                   <Icons.Download /> {t("settings.export")}
                 </Button>
               </SettingRow>
@@ -366,7 +377,7 @@ export const SettingsScreen = () => {
               })}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline" }))}
+              className={cn(buttonVariants({ variant: "outline" }), HIT)}
             >
               <Icons.LifeBuoy /> {t("settings.help")}
             </a>
@@ -389,7 +400,7 @@ export const SettingsScreen = () => {
               ) : (
                 <Button
                   variant="outline"
-                  className="text-destructive w-full"
+                  className={cn(HIT, "text-destructive w-full")}
                   onClick={() => setWipe(true)}
                 >
                   <Icons.Trash2 /> {t("settings.wipe")}
@@ -436,7 +447,7 @@ const ReportRestriction = () => {
       <Button
         size="sm"
         variant="outline"
-        className="self-start"
+        className={cn(HIT, "self-start")}
         disabled={busy}
         onClick={() => void report()}
       >

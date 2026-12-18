@@ -12,7 +12,7 @@ export const Steps = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <Section id="how-it-works">
+    <Section id="how-it-works" className="gap-12 lg:gap-16">
       <SectionHeader>
         <SectionBadge>{t("steps.label")}</SectionBadge>
         <SectionTitle>{t("steps.title")}</SectionTitle>

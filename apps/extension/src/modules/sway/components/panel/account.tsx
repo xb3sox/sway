@@ -8,7 +8,7 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { appConfig } from "~/config/app";
 import { authClient } from "~/lib/auth";
-import { Card, Pill } from "~/modules/sway/components/panel/kit";
+import { Card, HIT, Pill } from "~/modules/sway/components/panel/kit";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useCloudConsent, useT } from "~/modules/sway/lib/hooks";
 import { syncStatus, useSyncFailed } from "~/modules/sway/lib/sync-status";
@@ -37,7 +37,7 @@ export const AccountCard = () => {
           href={`${appConfig.url}/auth/login`}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline" }))}
+          className={cn(buttonVariants({ variant: "outline" }), HIT)}
         >
           <Icons.LogIn className="rtl:rotate-180" /> {t("account.signIn")}
         </a>
@@ -85,6 +85,7 @@ export const AccountCard = () => {
       <Button
         variant="ghost"
         size="sm"
+        className={HIT}
         disabled={signOut.isPending}
         onClick={() => signOut.mutate()}
       >
@@ -106,7 +107,12 @@ const SyncFailedNote = ({ userId }: { userId: string }) => {
       <span className="text-muted-foreground min-w-40 flex-1 text-xs">
         {t("account.syncFailed")}
       </span>
-      <Button variant="outline" size="sm" onClick={syncStatus.retry}>
+      <Button
+        variant="outline"
+        size="sm"
+        className={HIT}
+        onClick={syncStatus.retry}
+      >
         <Icons.RefreshCw /> {t("account.syncRetry")}
       </Button>
     </div>

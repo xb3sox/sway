@@ -24,7 +24,7 @@ export const ChangeEmail = async ({ url, locale, newEmail }: Props) => {
   return (
     <Layout origin={origin} locale={locale}>
       <Preview>{t("account.email.change.email.preview", { newEmail })}</Preview>
-      <Heading className="leading-tight tracking-tight">
+      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
         {t("account.email.change.email.subject")}
       </Heading>
 
@@ -42,7 +42,7 @@ export const ChangeEmail = async ({ url, locale, newEmail }: Props) => {
 
       <Text>{t("account.email.change.email.or")}</Text>
 
-      <code className="border-border bg-muted inline-block rounded-md border border-solid px-5 py-3.5 font-mono text-xs">
+      <code className="border-border bg-muted inline-block rounded-lg border border-solid px-4 py-3 font-mono text-xs break-all">
         {url}
       </code>
 

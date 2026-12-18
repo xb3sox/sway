@@ -9,7 +9,7 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 | --------------------------------- | ------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shell, header, tab bar            | `modules/sway/app.tsx`                                                   | done   | Fits 320 px; five tabs kept                                                                                                                                                                               |
 | Today                             | `screens/today.tsx`                                                      | done   | One next move, then the rest, next date, mode, tools                                                                                                                                                      |
-| Chat and suggested reply          | `screens/chat.tsx`                                                       | done   | One editable reply, others on demand; an auto-draft never replaces typed text                                                                                                                             |
+| Chat and suggested reply          | `screens/chat.tsx`                                                       | done   | One editable reply; header, bubbles and Memory tab second pass (#285)                                                                                                                                     |
 | Chats list                        | `screens/chats.tsx`, `lib/chat-list.ts`                                  | done   | Name search (accents and Arabic letter forms ignored), filters with counts, no-results state, search and filter kept when a chat opens; keyboard list movement not built                                  |
 | Matches                           | `screens/matches.tsx`, `lib/matches-view.ts`                             | done   | Openers ready first as cards with the draft and "Review and send" (opens the chat, sends nothing); others as rows                                                                                         |
 | Dates                             | `screens/dates.tsx`, `lib/dates-view.ts`                                 | done   | Next date featured with how soon it is; pending and undated dates under "Needs a step" with one main action                                                                                               |
@@ -18,38 +18,38 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 | Settings (goal, me, safety, app)  | `screens/settings.tsx`, `panel/{ai-setup,account,sites,prefs,taste}.tsx` | done   | Tabs scroll inside themselves, danger zone set apart, inner cards wrap at 320 px, keys and addresses stay left-to-right; presentation only. Open: 24 px remove buttons in chips, green status text colour |
 | First run, disclosure, consent    | `screens/first-run.tsx`, `panel/disclosure.tsx`                          | done   | Clearer progress, value points, 44 px actions that wrap; presentation only, gating unchanged. Open: no visible reason next to the disabled "Get started"                                                  |
 | Autopilot hold and paused banners | `panel/auto-hold.tsx`, `auto-paused.tsx`                                 | token  | Not captured                                                                                                                                                                                              |
-| Options page                      | `app/options`                                                            | token  | Not captured                                                                                                                                                                                              |
+| Options page                      | `app/options`                                                            | done   | Centred column, logo header (#286)                                                                                                                                                                        |
 | Popup                             | none exists                                                              | n/a    |                                                                                                                                                                                                           |
-| Store art                         | `store-assets/`                                                          | token  | Font path updated; PNGs not re-rendered                                                                                                                                                                   |
+| Store art                         | `store-assets/`                                                          | done   | Light art, real captures, English and Arabic (#293)                                                                                                                                                       |
 
 ## Website (`apps/web`, marketing)
 
-| Route                                                                        | Status | Notes                                      |
-| ---------------------------------------------------------------------------- | ------ | ------------------------------------------ |
-| `/` hero                                                                     | done   | Photograph, line, reply card, new headline |
-| `/` product band                                                             | done   | Browser frame demo on a peach ground       |
-| `/` how it works, features, privacy, limits, FAQ, closing                    | token  | Captured                                   |
-| `/pricing`                                                                   | token  | Captured                                   |
-| `/safety`                                                                    | token  | Captured                                   |
-| `/contact`, `/welcome`, `/goodbye`, `/blog`, `/blog/[slug]`, `/legal/[slug]` | token  | Not captured                               |
-| `/waitlist`                                                                  | token  | Captured (dark)                            |
-| Header, footer                                                               | token  |                                            |
+| Route                                                     | Status | Notes                                                                                                                                       |
+| --------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` hero                                                  | done   | Photograph, line, reply card, new headline                                                                                                  |
+| `/` product band                                          | done   | Browser frame demo on a peach ground                                                                                                        |
+| `/` how it works, features, privacy, limits, FAQ, closing | done   | Hero scale and tints; new date-planning section (#288)                                                                                      |
+| `/pricing`                                                | done   | Page shell, one h1 (screen-reader only), captured en and ar (#299)                                                                          |
+| `/safety`                                                 | done   | Peach icon chips, captured en and ar (#299)                                                                                                 |
+| `/contact`, `/blog`, `/blog/[slug]`, `/legal/[slug]`      | done   | One h1, blog empty state, RTL fixes, skip link, 44 px header and footer targets (#299). `/blog/[slug]`, `/welcome`, `/goodbye` not captured |
+| `/waitlist`                                               | token  | Captured (dark)                                                                                                                             |
+| Header, footer                                            | token  |                                                                                                                                             |
 
 ## Auth, dashboard, admin
 
-| Routes                                                            | Status | Notes                                    |
-| ----------------------------------------------------------------- | ------ | ---------------------------------------- |
-| `/auth/login`                                                     | token  | Captured                                 |
-| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | token  | Not captured                             |
-| `/dashboard`, `/dashboard/sway`, `/dashboard/settings/*`          | token  | Not captured (needs a signed-in session) |
-| `/dashboard/[organization]/*`                                     | token  | Not captured                             |
-| `/admin/*`                                                        | token  | Not captured                             |
+| Routes                                                            | Status | Notes                                                                                                                                                      |
+| ----------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/auth/login`                                                     | done   | Flat panel, 44 px links (#289)                                                                                                                             |
+| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | done   | Register captured; the rest not captured (#289)                                                                                                            |
+| `/dashboard`, `/dashboard/sway`, `/dashboard/settings/*`          | done   | Viewed signed in on localhost (en 1280, ar 390); axe critical and serious 0 after fixes. `/dashboard/sway` redirected for the seed user, not viewed (#289) |
+| `/dashboard/[organization]/*`                                     | done   | Viewed signed in; empty state replaces template charts; org name field bug fixed; members page: 1 contrast issue left in a shared token (#289)             |
+| `/admin/*`                                                        | done   | Viewed signed in; names on icon buttons and table headers. Sessions list has no paging; rows-per-page fix not re-scanned (#289)                            |
 
 ## Email (`packages/email`)
 
-| Templates                             | Status                         |
-| ------------------------------------- | ------------------------------ |
-| auth (7), contact form, lifecycle (5) | none: not checked in this pass |
+| Templates                             | Status                                                                                             |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| auth (7), contact form, lifecycle (5) | done: fixed palette, wrapping button, right-to-left body; two templates rendered and viewed (#287) |
 
 ## Mobile app (`apps/mobile`)
 

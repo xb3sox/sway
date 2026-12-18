@@ -3,10 +3,7 @@
 exports[`activation email (ar) > matches the snapshot 1`] = `
 {
   "subject": "جهّز YOVLO في دقيقتين",
-  "text": "أضف الإضافة، وافتح Tinder على الويب، ثم افتح اللوحة الجانبية.
-
-
-دقيقتان تفصلانك عن أول اقتراح
+  "text": "دقيقتان تفصلانك عن أول اقتراح
 
 أضف إضافة YOVLO إلى متصفحك، وافتح Tinder على الويب، ثم افتح لوحة YOVLO الجانبية.
 
@@ -27,10 +24,7 @@ YOVLO https://yovlo.test",
 exports[`activation email (en) > matches the snapshot 1`] = `
 {
   "subject": "Set up YOVLO in two minutes",
-  "text": "Add the extension, open Tinder on the web and open the side panel.
-
-
-TWO MINUTES TO YOUR FIRST SUGGESTION
+  "text": "TWO MINUTES TO YOUR FIRST SUGGESTION
 
 Add the YOVLO extension to your browser, open Tinder on the web, then open the YOVLO side panel.
 
@@ -51,10 +45,7 @@ YOVLO https://yovlo.test",
 exports[`activation email (es) > matches the snapshot 1`] = `
 {
   "subject": "Configura YOVLO en dos minutos",
-  "text": "Añade la extensión, abre Tinder en la web y abre el panel lateral.
-
-
-DOS MINUTOS PARA TU PRIMERA SUGERENCIA
+  "text": "DOS MINUTOS PARA TU PRIMERA SUGERENCIA
 
 Añade la extensión de YOVLO a tu navegador, abre Tinder en la web y luego abre el panel lateral de YOVLO.
 
@@ -75,10 +66,7 @@ YOVLO https://yovlo.test",
 exports[`trial-ended email (ar) > matches the snapshot 1`] = `
 {
   "subject": "انتهت تجربتك لـ YOVLO",
-  "text": "محادثاتك ما زالت في متصفحك.
-
-
-انتهت تجربتك
+  "text": "انتهت تجربتك
 
 الميزات المميزة متوقفة الآن. محادثاتك وملاحظاتك ما زالت في متصفحك.
 
@@ -99,10 +87,7 @@ YOVLO https://yovlo.test",
 exports[`trial-ended email (en) > matches the snapshot 1`] = `
 {
   "subject": "Your YOVLO trial has ended",
-  "text": "Your chats are still in your browser.
-
-
-YOUR TRIAL HAS ENDED
+  "text": "YOUR TRIAL HAS ENDED
 
 The premium features are off for now. Your chats and notes are still in your browser.
 
@@ -123,10 +108,7 @@ YOVLO https://yovlo.test",
 exports[`trial-ended email (es) > matches the snapshot 1`] = `
 {
   "subject": "Tu prueba de YOVLO ha terminado",
-  "text": "Tus chats siguen en tu navegador.
-
-
-TU PRUEBA HA TERMINADO
+  "text": "TU PRUEBA HA TERMINADO
 
 Las funciones premium están desactivadas por ahora. Tus chats y notas siguen en tu navegador.
 
@@ -147,10 +129,7 @@ YOVLO https://yovlo.test",
 exports[`trial-ending email (ar) > matches the snapshot 1`] = `
 {
   "subject": "تنتهي تجربتك لـ YOVLO بعد 3 أيام",
-  "text": "اختر خطة لتحتفظ بالميزات المميزة.
-
-
-تنتهي تجربتك بعد 3 أيام
+  "text": "تنتهي تجربتك بعد 3 أيام
 
 اختر خطة قبل انتهاء تجربتك لتحتفظ بالميزات المميزة دون انقطاع.
 
@@ -171,10 +150,7 @@ YOVLO https://yovlo.test",
 exports[`trial-ending email (en) > matches the snapshot 1`] = `
 {
   "subject": "Your YOVLO trial ends in 3 days",
-  "text": "Pick a plan to keep the premium features.
-
-
-YOUR TRIAL ENDS IN 3 DAYS
+  "text": "YOUR TRIAL ENDS IN 3 DAYS
 
 Pick a plan before your trial ends to keep the premium features without a break.
 
@@ -195,10 +171,7 @@ YOVLO https://yovlo.test",
 exports[`trial-ending email (es) > matches the snapshot 1`] = `
 {
   "subject": "Tu prueba de YOVLO termina en 3 días",
-  "text": "Elige un plan para conservar las funciones premium.
-
-
-TU PRUEBA TERMINA EN 3 DÍAS
+  "text": "TU PRUEBA TERMINA EN 3 DÍAS
 
 Elige un plan antes de que termine tu prueba para conservar las funciones premium sin interrupciones.
 
@@ -219,10 +192,7 @@ YOVLO https://yovlo.test",
 exports[`welcome email (ar) > matches the snapshot 1`] = `
 {
   "subject": "أهلًا بك في YOVLO",
-  "text": "رتّب محادثاتك، وردّ بأسلوبك، وخطّط لمواعيد حقيقية.
-
-
-أهلًا بك في YOVLO
+  "text": "أهلًا بك في YOVLO
 
 يساعدك YOVLO على ترتيب محادثاتك والرد بأسلوبك ونقل المحادثات الجيدة نحو موعد حقيقي.
 
@@ -243,10 +213,7 @@ YOVLO https://yovlo.test",
 exports[`welcome email (en) > matches the snapshot 1`] = `
 {
   "subject": "Welcome to YOVLO",
-  "text": "Sort your chats, reply in your voice, plan real dates.
-
-
-WELCOME TO YOVLO
+  "text": "WELCOME TO YOVLO
 
 YOVLO helps you sort your chats, reply in your own voice and move good conversations toward a real date.
 
@@ -267,10 +234,7 @@ YOVLO https://yovlo.test",
 exports[`welcome email (es) > matches the snapshot 1`] = `
 {
   "subject": "Te damos la bienvenida a YOVLO",
-  "text": "Ordena tus chats, responde con tu voz y planea citas reales.
-
-
-TE DAMOS LA BIENVENIDA A YOVLO
+  "text": "TE DAMOS LA BIENVENIDA A YOVLO
 
 YOVLO te ayuda a ordenar tus chats, responder con tu propia voz y llevar las buenas conversaciones hacia una cita real.
 
@@ -291,10 +255,7 @@ YOVLO https://yovlo.test",
 exports[`win-back email (ar) > matches the snapshot 1`] = `
 {
   "subject": "هل ما زلت تبحث عن موعد؟",
-  "text": "YOVLO جاهز متى كنت جاهزًا.
-
-
-هل ما زلت تبحث عن موعد؟
+  "text": "هل ما زلت تبحث عن موعد؟
 
 مرّ بعض الوقت. إعداداتك وملاحظاتك في مكانها كما تركتها.
 
@@ -315,10 +276,7 @@ YOVLO https://yovlo.test",
 exports[`win-back email (en) > matches the snapshot 1`] = `
 {
   "subject": "Still dating?",
-  "text": "YOVLO is ready when you are.
-
-
-STILL DATING?
+  "text": "STILL DATING?
 
 It has been a while. Your settings and notes are where you left them.
 
@@ -339,10 +297,7 @@ YOVLO https://yovlo.test",
 exports[`win-back email (es) > matches the snapshot 1`] = `
 {
   "subject": "¿Sigues buscando cita?",
-  "text": "YOVLO te espera cuando quieras.
-
-
-¿SIGUES BUSCANDO CITA?
+  "text": "¿SIGUES BUSCANDO CITA?
 
 Ha pasado un tiempo. Tu configuración y tus notas están donde las dejaste.
 

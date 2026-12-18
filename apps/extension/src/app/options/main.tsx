@@ -1,33 +1,39 @@
 import "~/lib/jitless";
-import { Icons } from "@workspace/ui-web/icons";
-
 import { Layout, render } from "~/modules/common/layout/layout";
 import { AccountCard } from "~/modules/sway/components/panel/account";
+import { Section } from "~/modules/sway/components/panel/kit";
+import { Logo } from "~/modules/sway/components/panel/logo";
 import { useT } from "~/modules/sway/lib/hooks";
 import { BRAND } from "~/modules/sway/lib/i18n";
 
 const Options = () => {
-  const { t } = useT();
+  const { t, locale, rtl } = useT();
 
   return (
-    <main className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
-      <Icons.Logo className="text-primary w-16" />
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{BRAND}</h1>
-        <p className="text-muted-foreground text-sm text-pretty">
-          {t("options.description")}
-        </p>
-      </div>
-      <div className="w-full text-start">
+    <main
+      dir={rtl ? "rtl" : "ltr"}
+      lang={locale}
+      className="flex w-full max-w-170 flex-col gap-8"
+    >
+      <header className="flex items-center gap-4">
+        <Logo className="size-14" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{BRAND}</h1>
+          <p className="text-muted-foreground text-sm text-pretty">
+            {t("options.description")}
+          </p>
+        </div>
+      </header>
+      <Section title={t("account.title")}>
         <AccountCard />
-      </div>
+      </Section>
     </main>
   );
 };
 
 render(
   "root",
-  <Layout className="p-8">
+  <Layout className="justify-start gap-10 px-4 py-6 sm:px-8 sm:py-10">
     <Options />
   </Layout>,
 );
