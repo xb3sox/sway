@@ -11,7 +11,7 @@ Everything here is rendered from code, so it stays consistent and can be redone 
 
 The web app's `src/app/icon.svg` is a copy of `mark-small.svg`; its `favicon.ico` holds that mark at 16, 32 and 48px.
 
-Brand: primary `#F2490C` (the panel's orange theme), ink `#0B0B0E`, Geist (the panel's font). The panel header uses the same mark (`components/panel/logo.tsx`).
+Brand: light and warm. Porcelain `#FAF8F5`, Espresso `#251B19`, Persimmon `#FA5425` (decorative; text uses `#BC3209` for contrast), tints Peach `#FFE1CC`, Lavender `#EADCF8`, Butter `#FFF0BE`, Plus Jakarta Sans (Arabic: IBM Plex Sans Arabic), one thin connecting line. The mark tile stays `#F2490C`. The panel header uses the same mark (`components/panel/logo.tsx`).
 
 Redo (repo root):
 

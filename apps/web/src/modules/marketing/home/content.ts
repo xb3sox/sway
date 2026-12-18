@@ -90,3 +90,11 @@ export const heroPhoto = {
   width: 1536,
   height: 1024,
 } as const;
+
+export const datePlanPoints = ["when", "where", "invite"] as const;
+
+export const datePlanPhoto = {
+  src: "/images/editorial/table.jpg",
+  width: 1000,
+  height: 1250,
+} as const;

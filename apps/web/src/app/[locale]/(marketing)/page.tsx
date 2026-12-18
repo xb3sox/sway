@@ -4,6 +4,7 @@ import { getMetadata } from "~/lib/metadata";
 import { Pricing } from "~/modules/billing/pricing/pricing";
 import { LandingView } from "~/modules/marketing/analytics/landing-view";
 import { Banner } from "~/modules/marketing/home/banner";
+import { DatePlan } from "~/modules/marketing/home/date-plan";
 import { Faq } from "~/modules/marketing/home/faq";
 import { Features } from "~/modules/marketing/home/features";
 import { Hero } from "~/modules/marketing/home/hero";
@@ -28,6 +29,7 @@ export default async function HomePage() {
       <ProductBand />
       <Steps />
       <Features />
+      <DatePlan />
       <Privacy />
       <Limits />
       <Pricing />
