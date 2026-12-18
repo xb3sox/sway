@@ -37,13 +37,13 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 
 ## Auth, dashboard, admin
 
-| Routes                                                            | Status               | Notes                                                                              |
-| ----------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------- |
-| `/auth/login`                                                     | done                 | Flat panel, 44 px links (#289)                                                     |
-| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | done                 | Register captured; the rest not captured (#289)                                    |
-| `/dashboard`, `/dashboard/sway`, `/dashboard/settings/*`          | restyled, not viewed | One h1 per page; not captured (needs a signed-in session) (#289)                   |
-| `/dashboard/[organization]/*`                                     | restyled, not viewed | Template charts replaced by an empty state (a content change); not captured (#289) |
-| `/admin/*`                                                        | restyled, not viewed | Page headers, Arabic headings; not captured (#289)                                 |
+| Routes                                                            | Status | Notes                                                                                                                                                      |
+| ----------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/auth/login`                                                     | done   | Flat panel, 44 px links (#289)                                                                                                                             |
+| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | done   | Register captured; the rest not captured (#289)                                                                                                            |
+| `/dashboard`, `/dashboard/sway`, `/dashboard/settings/*`          | done   | Viewed signed in on localhost (en 1280, ar 390); axe critical and serious 0 after fixes. `/dashboard/sway` redirected for the seed user, not viewed (#289) |
+| `/dashboard/[organization]/*`                                     | done   | Viewed signed in; empty state replaces template charts; org name field bug fixed; members page: 1 contrast issue left in a shared token (#289)             |
+| `/admin/*`                                                        | done   | Viewed signed in; names on icon buttons and table headers. Sessions list has no paging; rows-per-page fix not re-scanned (#289)                            |
 
 ## Email (`packages/email`)
 
