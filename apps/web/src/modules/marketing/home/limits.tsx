@@ -17,9 +17,9 @@ export const Limits = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <Section id="limits">
+    <Section id="limits" className="gap-12 lg:gap-16">
       <div className="grid w-full max-w-5xl grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
-        <div className="flex flex-col items-start gap-4">
+        <div className="flex flex-col items-start gap-5 md:p-6">
           <SectionBadge>
             <Icons.ShieldCheck
               aria-hidden="true"
@@ -27,7 +27,7 @@ export const Limits = async () => {
             />
             {t("limits.label")}
           </SectionBadge>
-          <h2 className="text-3xl leading-none font-semibold tracking-tighter text-balance md:text-4xl">
+          <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.03em] text-balance md:text-5xl rtl:leading-tight rtl:tracking-normal">
             {t("limits.title")}
           </h2>
           <p className="text-muted-foreground text-pretty lg:text-lg">
@@ -45,12 +45,12 @@ export const Limits = async () => {
           </TurboLink>
         </div>
 
-        <ul className="flex flex-col divide-y rounded-xl border">
+        <ul className="flex flex-col divide-y rounded-2xl border">
           {guards.map((guard) => {
             const Icon = guardIcons[guard];
             return (
-              <li key={guard} className="flex items-start gap-4 p-5">
-                <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+              <li key={guard} className="flex items-start gap-4 p-5 md:p-6">
+                <span className="bg-peach text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
                   <Icon aria-hidden="true" className="size-4" />
                 </span>
                 <div className="flex flex-col gap-0.5">
