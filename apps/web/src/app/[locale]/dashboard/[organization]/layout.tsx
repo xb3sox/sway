@@ -1,6 +1,5 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 
 import { getBillingSummaryResponseSchema } from "@workspace/api/schema";
 import { handle } from "@workspace/api/utils";
@@ -22,7 +21,6 @@ import { billing } from "~/modules/billing/lib/api";
 import { DashboardActionBar } from "~/modules/common/layout/dashboard/action-bar";
 import { DashboardInset } from "~/modules/common/layout/dashboard/inset";
 import { DashboardSidebar } from "~/modules/common/layout/dashboard/sidebar/index";
-import { DashboardSidebarSkeleton } from "~/modules/common/layout/dashboard/sidebar/skeleton";
 import { organization } from "~/modules/organization/lib/api";
 
 import type { Menu } from "~/modules/common/layout/dashboard/sidebar/types";
@@ -96,22 +94,6 @@ export default async function DashboardLayout({
     organization: string;
   }>;
 }) {
-  return (
-    <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
-      <Suspense fallback={<DashboardSidebarSkeleton />}>
-        <AuthenticatedOrgSidebar params={params} />
-      </Suspense>
-      <SidebarInset>
-        <Suspense fallback={<div className="h-14 border-b" />}>
-          <AuthenticatedOrgActionBar params={params} />
-        </Suspense>
-        <DashboardInset>{children}</DashboardInset>
-      </SidebarInset>
-    </SidebarProvider>
-  );
-}
-
-async function getWorkspace(params: Promise<{ organization: string }>) {
   const session = await getSession();
 
   if (!session?.user) {
@@ -135,17 +117,6 @@ async function getWorkspace(params: Promise<{ organization: string }>) {
     }),
   });
 
-  return { user, activeOrganization, organizationSlug, items };
-}
-
-async function AuthenticatedOrgSidebar({
-  params,
-}: {
-  params: Promise<{ organization: string }>;
-}) {
-  const { user, activeOrganization, organizationSlug, items } =
-    await getWorkspace(params);
-
   const queryClient = getQueryClient();
   queryClient.setQueryData(
     organization.queries.get({ slug: organizationSlug }).queryKey,
@@ -165,18 +136,19 @@ async function AuthenticatedOrgSidebar({
       }),
   });
 
+  // Above the page too, not only the sidebar: a page that reads the same
+  // queries (settings, members) registers them first, and a boundary lower
+  // down then hydrates them in an effect. The sidebar was server-rendered
+  // without the data and hydrated with it (React #418).
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <DashboardSidebar user={user} menu={items} />
+      <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
+        <DashboardSidebar user={user} menu={items} />
+        <SidebarInset>
+          <DashboardActionBar menu={items} />
+          <DashboardInset>{children}</DashboardInset>
+        </SidebarInset>
+      </SidebarProvider>
     </HydrationBoundary>
   );
-}
-
-async function AuthenticatedOrgActionBar({
-  params,
-}: {
-  params: Promise<{ organization: string }>;
-}) {
-  const { items } = await getWorkspace(params);
-  return <DashboardActionBar menu={items} />;
 }
