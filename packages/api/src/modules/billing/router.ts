@@ -2,6 +2,10 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import { Permissions, User } from "@workspace/auth";
+import {
+  isRegionalCountry,
+  resolveVariantIdForCountry,
+} from "@workspace/billing";
 import * as mobile from "@workspace/billing-mobile/server";
 import {
   checkoutSchema,
@@ -14,12 +18,17 @@ import {
   getCustomersByReferenceId,
   getCustomersWithPurchasesByReferenceId,
 } from "@workspace/billing/server";
+import { HttpStatusCode } from "@workspace/shared/constants";
+import { HttpException } from "@workspace/shared/utils";
 
 import {
   enforceAuth,
   enforceOrganizationPermission,
   validate,
 } from "../../middleware";
+
+/** Set by Vercel's edge from the visitor's IP; absent elsewhere → full price. */
+const COUNTRY_HEADER = "x-vercel-ip-country";
 
 const enforceAccessToReference = (permissions: Permissions["billing"]) =>
   createMiddleware<
@@ -101,14 +110,35 @@ export const billingRouter = new Hono()
     validate("json", checkoutSchema),
     enforceAuth,
     enforceAccessToReference(["create"]),
-    async (c) =>
-      c.json(
+    async (c) => {
+      const payload = c.req.valid("json");
+      // The visitor's country picks the price, never the client.
+      const id = resolveVariantIdForCountry(
+        payload.variant.id,
+        c.req.header(COUNTRY_HEADER),
+      );
+      // A regional price whose full price is unset is not on sale.
+      if (!id) {
+        throw new HttpException(HttpStatusCode.NOT_FOUND, {
+          code: "billing:error.variantNotFound",
+        });
+      }
+      return c.json(
         await web.checkout({
           user: c.var.user,
-          ...c.req.valid("json"),
+          ...payload,
+          variant: { ...payload.variant, id },
         }),
-      ),
+      );
+    },
   )
+  .get("/region", (c) => {
+    // The answer depends on the visitor's country: no shared cache.
+    c.header("Cache-Control", "no-store");
+    return c.json({
+      regional: isRegionalCountry(c.req.header(COUNTRY_HEADER)),
+    });
+  })
   .get(
     "/portal",
     validate("query", getBillingPortalSchema),

@@ -10,6 +10,20 @@ import type { InferRequestType } from "hono/client";
 const KEY = "billing";
 
 const queries = {
+  region: {
+    get: () =>
+      queryOptions({
+        queryKey: [KEY, "region"],
+        queryFn: () => handle(api.billing.region.$get)(),
+        // The answer follows the visitor's network: always revalidate (on
+        // mount, focus and reconnect) so a cached region cannot outlive it.
+        staleTime: 0,
+        refetchOnWindowFocus: true,
+        refetchOnReconnect: true,
+        // One retry: a failed lookup falls back to full prices quickly.
+        retry: 1,
+      }),
+  },
   summary: {
     get: (id: string) =>
       queryOptions({

@@ -1,15 +1,23 @@
 "use client";
 
-import { getFilteredPlans } from "@workspace/billing";
+import { useQuery } from "@tanstack/react-query";
+
+import {
+  getFilteredPlans,
+  hasRegionalPrices,
+  toRegionalPlans,
+} from "@workspace/billing";
 import { Trans, useTranslation } from "@workspace/i18n";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
+import { billing } from "~/modules/billing/lib/api";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { Section, SectionHeader } from "~/modules/marketing/layout/section";
 
 import { BillingFaq } from "./faq/faq";
 import { PricingHeader } from "./layout/header";
 import { Plans, PlansSkeleton } from "./plans/plans";
+import { getPricingRegion, PricingRegion } from "./region";
 
 export const Pricing = () => {
   const { t } = useTranslation("billing");
@@ -19,12 +27,32 @@ export const Pricing = () => {
     ...controls,
     hidden: false,
   };
-  const filteredPlans = getFilteredPlans(filters);
+  const isRegionNeeded = hasRegionalPrices();
+  const lookup = useQuery({
+    ...billing.queries.region.get(),
+    enabled: isRegionNeeded,
+  });
+  // No price before the region is known; full prices if the lookup fails.
+  const region = getPricingRegion({
+    hasRegionalPrices: isRegionNeeded,
+    isPending: lookup.isPending,
+    isError: lookup.isError,
+    regional: lookup.data?.regional,
+  });
+  const plans = getFilteredPlans(filters);
 
   return (
     <Section id="pricing" className="gap-10 sm:gap-12 md:gap-16 lg:gap-20">
       <PricingHeader />
-      <Plans plans={filteredPlans} />
+      {region === PricingRegion.PENDING ? (
+        <PlansSkeleton />
+      ) : (
+        <Plans
+          plans={
+            region === PricingRegion.REGIONAL ? toRegionalPlans(plans) : plans
+          }
+        />
+      )}
 
       <p className="text-muted-foreground max-w-md text-center text-sm">
         <Trans t={t} i18nKey="pricing.disclaimer" ns="billing" />
