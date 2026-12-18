@@ -1,4 +1,4 @@
-import { Img } from "react-email";
+import { Img, Section } from "react-email";
 
 interface HeaderProps {
   readonly origin: string;
@@ -6,11 +6,13 @@ interface HeaderProps {
 
 export const Header = ({ origin }: HeaderProps) => {
   return (
-    <Img
-      src={`${origin}/images/logo-text.png`}
-      alt="YOVLO"
-      className="mb-10"
-      height={45}
-    />
+    <Section className="pb-6">
+      <Img
+        src={`${origin}/images/logo-text.png`}
+        alt="YOVLO"
+        height={36}
+        className="block"
+      />
+    </Section>
   );
 };

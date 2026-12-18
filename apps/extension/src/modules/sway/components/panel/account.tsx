@@ -8,7 +8,7 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { appConfig } from "~/config/app";
 import { authClient } from "~/lib/auth";
-import { Card, Pill } from "~/modules/sway/components/panel/kit";
+import { Card, HIT, Pill } from "~/modules/sway/components/panel/kit";
 import { useAccount } from "~/modules/sway/lib/account";
 import { useCloudConsent, useT } from "~/modules/sway/lib/hooks";
 import { syncStatus, useSyncFailed } from "~/modules/sway/lib/sync-status";
@@ -37,9 +37,9 @@ export const AccountCard = () => {
           href={`${appConfig.url}/auth/login`}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline" }))}
+          className={cn(buttonVariants({ variant: "outline" }), HIT)}
         >
-          <Icons.LogIn /> {t("account.signIn")}
+          <Icons.LogIn className="rtl:rotate-180" /> {t("account.signIn")}
         </a>
       </Card>
     );
@@ -48,9 +48,15 @@ export const AccountCard = () => {
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium">{user.name}</span>
-          <span className="text-muted-foreground truncate text-xs">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium" title={user.name}>
+            {user.name}
+          </span>
+          <span
+            dir="ltr"
+            title={user.email}
+            className="text-muted-foreground truncate text-start text-xs"
+          >
             {user.email}
           </span>
         </span>
@@ -79,10 +85,11 @@ export const AccountCard = () => {
       <Button
         variant="ghost"
         size="sm"
+        className={HIT}
         disabled={signOut.isPending}
         onClick={() => signOut.mutate()}
       >
-        <Icons.LogOut /> {t("account.signOut")}
+        <Icons.LogOut className="rtl:rotate-180" /> {t("account.signOut")}
       </Button>
     </Card>
   );
@@ -95,12 +102,17 @@ const SyncFailedNote = ({ userId }: { userId: string }) => {
   return (
     <div
       role="status"
-      className="bg-muted/50 flex items-center justify-between gap-2 rounded-lg p-2"
+      className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2"
     >
-      <span className="text-muted-foreground text-xs">
+      <span className="text-muted-foreground min-w-40 flex-1 text-xs">
         {t("account.syncFailed")}
       </span>
-      <Button variant="outline" size="sm" onClick={syncStatus.retry}>
+      <Button
+        variant="outline"
+        size="sm"
+        className={HIT}
+        onClick={syncStatus.retry}
+      >
         <Icons.RefreshCw /> {t("account.syncRetry")}
       </Button>
     </div>

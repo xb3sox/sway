@@ -11,8 +11,8 @@ Sources: `apps/extension/STORE.md`, `apps/extension/PRD.md`, `apps/extension/sto
 - **What is true today:** local-first (chats stay in the browser), no account needed, bring your own AI (built-in browser AI, Ollama, LM Studio, own key), English and Arabic, Copilot (you send) or Autopilot, one Pause for everything.
 - **Always say:** YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 - **Logo:** `apps/extension/store-assets/src/mark.svg` (a chat bubble with a Y cut out). Never redraw it.
-- **Colours:** primary `#F2490C`, ink `#0B0B0E`, light ground `#F3F1EE` (film and deck).
-- **Type:** Geist, 700 for titles with -3% tracking.
+- **Colours:** persimmon `#FA5425`, espresso `#251B19`, porcelain `#FAF8F5`; full tokens in `DESIGN.md`.
+- **Type:** Plus Jakarta Sans, 700 to 800 for titles with -2% tracking; one accent word in Instrument Serif italic on the website.
 
 ## Deliverables
 

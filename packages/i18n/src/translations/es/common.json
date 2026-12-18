@@ -1,4 +1,5 @@
 {
+  "skipToContent": "Saltar al contenido",
   "legal": {
     "label": "Legal",
     "privacy": "Política de privacidad",
@@ -302,5 +303,11 @@
         "description": "Estas cookies permiten funciones mejoradas y la personalización del sitio."
       }
     }
+  },
+  "notFoundPage": {
+    "title": "No encontramos esa página",
+    "description": "Puede que el enlace sea antiguo o tenga un error. Vuelve al inicio o lee cómo YOVLO te deja el control.",
+    "home": "Volver al inicio",
+    "safetyLink": "Cómo trata YOVLO la seguridad"
   }
 }

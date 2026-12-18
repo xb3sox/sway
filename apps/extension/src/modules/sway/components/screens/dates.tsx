@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -7,25 +8,40 @@ import {
   Avatar,
   Card,
   EmptyState,
+  HIT,
   Pill,
+  Section,
   Segmented,
   useNav,
 } from "~/modules/sway/components/panel/kit";
+import { datesView } from "~/modules/sway/lib/dates-view";
 import { useSiteConversations, useT } from "~/modules/sway/lib/hooks";
 import { datesOf, whenOf } from "~/modules/sway/lib/journey";
 import { confirmDate } from "~/modules/sway/lib/telemetry";
 
-/** Dates: proposed (pending) and confirmed, upcoming first. */
+import type { Conversation } from "~/modules/sway/lib/storage";
+
+/** Dates: what needs a step, the next one up close, past ones in a list. */
 export const Dates = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const conversations = useSiteConversations();
-  const { upcoming, past } = useMemo(
-    () => datesOf(conversations),
-    [conversations],
+  // A minute clock: "tomorrow" turns into "today" and a date that has started
+  // stops being the next one, even when nothing in storage changes.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const { groups, upcoming, past } = useMemo(
+    () => ({
+      groups: datesView(conversations, now),
+      ...datesOf(conversations, now),
+    }),
+    [conversations, now],
   );
+
   const [view, setView] = useState<"upcoming" | "past">("upcoming");
-  const list = view === "upcoming" ? upcoming : past;
   const fmt = new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
@@ -33,6 +49,47 @@ export const Dates = () => {
     hour: "numeric",
     minute: "2-digit",
   });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const open = (c: Conversation) =>
+    nav.open({ screen: "chat", matchId: c.matchId });
+  const { featured, needsStep, confirmed, undated } = groups;
+  const featuredAt = featured ? whenOf(featured.date?.when) : null;
+  const stepCard = (c: Conversation) => (
+    <DateCard
+      key={c.matchId}
+      c={c}
+      fmt={fmt}
+      actions={
+        <>
+          {whenOf(c.date?.when) === null ? (
+            <Button
+              size="sm"
+              className={cn(HIT, "flex-1")}
+              onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
+            >
+              <Icons.CalendarHeart /> {t("dates.setDay")}
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className={cn(HIT, "flex-1")}
+              onClick={() => void confirmDate(c.matchId)}
+            >
+              <Icons.CalendarCheck /> {t("chat.confirm")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="secondary"
+            className={cn(HIT, "flex-1")}
+            onClick={() => open(c)}
+          >
+            {t("dates.openChat")}
+          </Button>
+        </>
+      }
+    />
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -45,86 +102,167 @@ export const Dates = () => {
           ["past", t("dates.past")],
         ]}
       />
-      {list.length ? (
-        list.map((c) => {
-          const d = c.date!;
-          const confirmed = d.stage === "confirmed";
-          // Unreadable text ("Sat 7 pm") is a normal state, never a crash.
-          const at = whenOf(d.when);
-          return (
-            <Card key={c.matchId} className="flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <Avatar name={c.name} photo={c.photo} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">
-                    {t("dates.with", { name: c.name })}
-                  </span>
-                  <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                    <Icons.Clock className="size-3" />
-                    {at === null ? t("dates.noDay") : fmt.format(at)}
-                  </span>
-                  {d.place ? (
-                    <span className="text-muted-foreground flex items-center gap-1 truncate text-xs">
-                      <Icons.MapPin className="size-3" /> {d.place}
-                    </span>
-                  ) : null}
-                </span>
-                <Pill tone={confirmed ? "success" : "muted"}>
-                  {confirmed ? <Icons.CalendarCheck /> : <Icons.Clock />}{" "}
-                  {t(`date.${d.stage}`)}
-                </Pill>
-              </div>
-              <div className="flex gap-2">
-                {at === null && view === "upcoming" ? (
-                  <Button
-                    size="sm"
-                    className="flex-1"
-                    onClick={() =>
-                      nav.open({ screen: "plan", matchId: c.matchId })
-                    }
-                  >
-                    <Icons.CalendarHeart /> {t("dates.setDay")}
-                  </Button>
-                ) : !confirmed && view === "upcoming" ? (
-                  <Button
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => void confirmDate(c.matchId)}
-                  >
-                    <Icons.CalendarCheck /> {t("chat.confirm")}
-                  </Button>
-                ) : null}
+      {view === "past" ? (
+        past.length ? (
+          past.map((c) => (
+            <DateCard
+              key={c.matchId}
+              c={c}
+              fmt={fmt}
+              actions={
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="flex-1"
-                  onClick={() =>
-                    nav.open({ screen: "chat", matchId: c.matchId })
-                  }
+                  className={cn(HIT, "flex-1")}
+                  onClick={() => open(c)}
                 >
                   {t("dates.openChat")}
                 </Button>
-              </div>
+              }
+            />
+          ))
+        ) : (
+          <EmptyState
+            icon={<Icons.CalendarHeart />}
+            text={t("dates.emptyPast")}
+          />
+        )
+      ) : upcoming.length ? (
+        <>
+          {featured && featuredAt !== null ? (
+            <Card
+              key={featured.matchId}
+              className="bg-peach text-on-tint flex flex-col gap-3 border-transparent"
+            >
+              <span className="flex items-center gap-3">
+                <Avatar
+                  name={featured.name}
+                  photo={featured.photo}
+                  className="bg-background size-12"
+                />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-xs font-semibold">
+                    {t("dates.next")} · {rtf.format(groups.featuredDays, "day")}
+                  </span>
+                  <span className="truncate text-sm font-medium">
+                    {t("dates.with", { name: featured.name })}
+                  </span>
+                </span>
+              </span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-base font-semibold">
+                  {fmt.format(featuredAt)}
+                </span>
+                {featured.date?.place ? (
+                  <span className="text-on-tint/80 flex min-w-0 items-center gap-1 text-sm">
+                    <Icons.MapPin className="size-3.5 shrink-0" />
+                    <span className="min-w-0 break-words">
+                      {featured.date.place}
+                    </span>
+                  </span>
+                ) : null}
+              </span>
+              <Button className="h-11 w-full" onClick={() => open(featured)}>
+                <Icons.MessageCircle /> {t("dates.openChat")}
+              </Button>
             </Card>
-          );
-        })
+          ) : null}
+          {needsStep.length ? (
+            <Section title={t("dates.needsStep")}>
+              {needsStep.map(stepCard)}
+            </Section>
+          ) : null}
+          {confirmed.length ? (
+            <Section title={t("dates.alsoConfirmed")}>
+              {confirmed.map((c) => (
+                <DateCard
+                  key={c.matchId}
+                  c={c}
+                  fmt={fmt}
+                  actions={
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className={cn(HIT, "flex-1")}
+                      onClick={() => open(c)}
+                    >
+                      {t("dates.openChat")}
+                    </Button>
+                  }
+                />
+              ))}
+            </Section>
+          ) : null}
+          {undated.length ? (
+            <Section title={t("dates.pickDay")}>
+              {undated.map(stepCard)}
+            </Section>
+          ) : null}
+        </>
       ) : (
         <EmptyState
           icon={<Icons.CalendarHeart />}
-          text={view === "upcoming" ? t("dates.empty") : t("dates.emptyPast")}
+          text={t("dates.empty")}
           action={
-            view === "upcoming" ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => nav.go("chats")}
-              >
-                {t("dates.goChats")}
-              </Button>
-            ) : undefined
+            <Button
+              size="sm"
+              variant="secondary"
+              className={HIT}
+              onClick={() => nav.go("chats")}
+            >
+              {t("dates.goChats")}
+            </Button>
           }
         />
       )}
     </div>
+  );
+};
+
+/** One compact date: who, when, where, state, then the given actions. */
+const DateCard = ({
+  c,
+  fmt,
+  actions,
+}: {
+  c: Conversation;
+  fmt: Intl.DateTimeFormat;
+  actions: React.ReactNode;
+}) => {
+  const { t } = useT();
+  const d = c.date;
+  if (!d) return null;
+  const confirmed = d.stage === "confirmed";
+  // Unreadable text ("Sat 7 pm") is a normal state, never a crash.
+  const at = whenOf(d.when);
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <Avatar name={c.name} photo={c.photo} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium">
+            {t("dates.with", { name: c.name })}
+          </span>
+          <span className="text-muted-foreground flex items-center gap-1 text-xs">
+            <Icons.Clock className="size-3 shrink-0" />
+            <span className="min-w-0">
+              {at === null ? t("dates.noDay") : fmt.format(at)}
+            </span>
+          </span>
+          {d.place ? (
+            <span className="text-muted-foreground flex items-center gap-1 text-xs">
+              <Icons.MapPin className="size-3 shrink-0" />
+              <span className="min-w-0 truncate">{d.place}</span>
+            </span>
+          ) : null}
+        </span>
+        <Pill tone={confirmed ? "success" : "muted"}>
+          {confirmed ? <Icons.CalendarCheck /> : <Icons.Clock />}{" "}
+          {t(`date.${d.stage}`)}
+        </Pill>
+      </div>
+      <div className="flex gap-2">{actions}</div>
+    </Card>
   );
 };

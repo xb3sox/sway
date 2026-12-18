@@ -20,7 +20,7 @@ export default async function ContactPage() {
     <Section>
       <SectionHeader>
         <SectionBadge>{t("contact.label")}</SectionBadge>
-        <SectionTitle>{t("contact.title")}</SectionTitle>
+        <SectionTitle as="h1">{t("contact.title")}</SectionTitle>
         <SectionDescription>{t("contact.description")}</SectionDescription>
       </SectionHeader>
 

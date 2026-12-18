@@ -89,6 +89,13 @@ One entry per decision that would be expensive to reverse. Newest first.
 - **Alternatives rejected:** a second "text" token beside a bright fill color (more churn across components, and white text on the bright fill still fails); lowering the bar.
 - **Revisit when:** the brand palette is redesigned (#72), or dark mode gets its own axe pass.
 
+## 2026-12-16 - Redesign tokens: persimmon on porcelain, Plus Jakarta Sans (#269)
+
+- **Decision:** The default `orange` theme becomes warm porcelain / espresso (light) and obsidian (dark) with a persimmon primary (`#BC3209` light, `#FF7043` dark). The vivid brand persimmon `#FA5425`, peach, lavender and butter are plain CSS variables for fills and artwork. Latin type moves from Geist to Plus Jakarta Sans: `next/font` on the web, `@fontsource-variable/plus-jakarta-sans` bundled in the extension (replaces `@fontsource-variable/geist`). The website adds Instrument Serif italic for one accent word. Motion durations and easings are shared CSS variables.
+- **Why:** The approved direction (#269) asks for one warm, recognisable system across web and panel. White on `#FA5425` is 3.3:1, so actions use the deeper persimmon and keep AA.
+- **Alternatives rejected:** dark text on the vivid persimmon (links and small primary text on porcelain would still fail); extras inside `ThemeColors` (forces nine theme files to change); a second sans for display (two similar sans faces, more weight); a new named theme (the token test, env default and store art all key on `orange`).
+- **Revisit when:** the template's other eight themes and the header customizer are removed (#268).
+
 ## YYYY-MM-DD - Title
 
 - **Decision:**

@@ -23,11 +23,11 @@ export const Faq = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <Section id="faq" className="lg:flex-row lg:items-start">
+    <Section id="faq" className="gap-12 lg:flex-row lg:items-start lg:gap-16">
       <SectionHeader className="grow basis-0 lg:items-start">
         <SectionBadge>{t("faq.label")}</SectionBadge>
-        <SectionTitle className="lg:text-left">{t("faq.title")}</SectionTitle>
-        <SectionDescription className="lg:text-left">
+        <SectionTitle className="lg:text-start">{t("faq.title")}</SectionTitle>
+        <SectionDescription className="lg:text-start">
           {t("faq.description")}
         </SectionDescription>
 
@@ -38,7 +38,7 @@ export const Faq = async () => {
           })}
         >
           {t("faq.cta")}
-          <Icons.ArrowRight className="ml-1 size-4" />
+          <Icons.ArrowRight className="ms-1 size-4 rtl:rotate-180" />
         </TurboLink>
         <TurboLink
           href={pathsConfig.marketing.safety}
