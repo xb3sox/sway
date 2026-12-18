@@ -19,18 +19,36 @@ const findPricePair = (variantId: string) => {
   return null;
 };
 
+/** Whether `variantId` is a regional price (paired with a full price or not). */
+const isRegionalPriceId = (variantId: string) =>
+  INTERVALS.some(
+    (interval) => REGIONAL_PREMIUM_PRICE_IDS[interval] === variantId,
+  );
+
+/**
+ * Whether a regional price can be shown: at least one interval has both its
+ * full and its regional id. False → the pricing page needs no region lookup.
+ */
+export const hasRegionalPrices = () =>
+  INTERVALS.some(
+    (interval) =>
+      !!PREMIUM_PRICE_IDS[interval] && !!REGIONAL_PREMIUM_PRICE_IDS[interval],
+  );
+
 /**
  * The Premium web price a visitor from `country` pays for `variantId`.
  * The server decides, never the client: a regional id from outside
  * REGIONAL_PRICE_COUNTRIES goes back to the full price, and a full-price id
  * from inside goes to the regional one. Other ids pass through unchanged.
+ * `null`: a regional id whose full price is unset. It is not on sale (the
+ * page shows "Contact us"), so checkout must refuse it for every country.
  */
 export const resolveVariantIdForCountry = (
   variantId: string,
   country: string | null | undefined,
 ) => {
   const pair = findPricePair(variantId);
-  if (!pair) return variantId;
+  if (!pair) return isRegionalPriceId(variantId) ? null : variantId;
   return isRegionalCountry(country) ? pair.regional : pair.full;
 };
 

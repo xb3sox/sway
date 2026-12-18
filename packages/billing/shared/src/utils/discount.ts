@@ -1,5 +1,8 @@
 import { config } from "../config";
-import { REGIONAL_PREMIUM_PRICE_IDS } from "../config/prices";
+import {
+  REGIONAL_PREMIUM_PRICE_IDS,
+  isRegionalPriceSetPartial,
+} from "../config/prices";
 import {
   BillingDiscountType,
   RecurringInterval,
@@ -159,6 +162,13 @@ export const calculateRecurringDiscount = (variant: BillingConfigVariant) => {
   const isInPriceSet = isRecurringVariant(isRegionalPrice(variant));
 
   if (!isInPriceSet(variant) || variant.type === BillingType.METERED) {
+    return null;
+  }
+
+  // Regional prices for some intervals only: a regional visitor is offered a
+  // mix (say $4.99/month beside the full $59.99/year), so a saving measured
+  // inside either price set would be false. Show none, to every visitor.
+  if (isRegionalPriceSetPartial(variant.id)) {
     return null;
   }
 

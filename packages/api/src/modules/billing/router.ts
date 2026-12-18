@@ -18,6 +18,8 @@ import {
   getCustomersByReferenceId,
   getCustomersWithPurchasesByReferenceId,
 } from "@workspace/billing/server";
+import { HttpStatusCode } from "@workspace/shared/constants";
+import { HttpException } from "@workspace/shared/utils";
 
 import {
   enforceAuth,
@@ -115,6 +117,12 @@ export const billingRouter = new Hono()
         payload.variant.id,
         c.req.header(COUNTRY_HEADER),
       );
+      // A regional price whose full price is unset is not on sale.
+      if (!id) {
+        throw new HttpException(HttpStatusCode.NOT_FOUND, {
+          code: "billing:error.variantNotFound",
+        });
+      }
       return c.json(
         await web.checkout({
           user: c.var.user,

@@ -123,3 +123,50 @@ describe("billing router: regional price", () => {
     expect(full.headers.get("Cache-Control")).toBe("no-store");
   });
 });
+
+describe("billing router: regional price without its full price", () => {
+  beforeEach(() => {
+    mocks.checkout
+      .mockReset()
+      .mockResolvedValue({ url: "https://example.com/pay" });
+  });
+
+  it("refuses the checkout for every country", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "");
+    const { billingRouter: router } = await import("../router");
+    // Same module graph as the router, so `instanceof` holds.
+    const { HttpException } = await import("@workspace/shared/utils");
+    const unpaired = new Hono()
+      .route("/billing", router)
+      .onError((error, c) =>
+        c.json(
+          { code: error instanceof HttpException ? error.code : undefined },
+          error instanceof HttpException && error.status === 404 ? 404 : 500,
+        ),
+      );
+
+    for (const country of ["BR", "US", undefined]) {
+      const response = await unpaired.request("/billing/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(country ? { [COUNTRY_HEADER]: country } : {}),
+        },
+        body: JSON.stringify({
+          variant: { id: "price_rm" },
+          referenceId: USER.id,
+          redirect: {
+            success: "https://example.com/success",
+            cancel: "https://example.com/cancel",
+          },
+        }),
+      });
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        code: "billing:error.variantNotFound",
+      });
+    }
+    expect(mocks.checkout).not.toHaveBeenCalled();
+  });
+});

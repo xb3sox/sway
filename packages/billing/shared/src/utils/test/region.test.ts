@@ -5,19 +5,34 @@ afterEach(() => {
   vi.resetModules();
 });
 
-const load = async (regional = true) => {
-  vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "price_m");
-  vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");
+interface PriceEnv {
+  month?: string;
+  year?: string;
+  regionalMonth?: string;
+  regionalYear?: string;
+}
+
+const loadWith = async ({
+  month = "price_m",
+  year = "price_y",
+  regionalMonth = "price_rm",
+  regionalYear = "price_ry",
+}: PriceEnv = {}) => {
+  vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", month);
+  vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", year);
   vi.stubEnv(
     "NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_MONTHLY_PRICE_ID",
-    regional ? "price_rm" : "",
+    regionalMonth,
   );
   vi.stubEnv(
     "NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_YEARLY_PRICE_ID",
-    regional ? "price_ry" : "",
+    regionalYear,
   );
   return await import("../..");
 };
+
+const load = (regional = true) =>
+  loadWith(regional ? {} : { regionalMonth: "", regionalYear: "" });
 
 describe("regional Premium price", () => {
   it("pins the 41 countries from DECISIONS.md", async () => {
@@ -138,5 +153,43 @@ describe("regional Premium price", () => {
     const discount = yearly && calculateRecurringDiscount(yearly);
     expect(discount?.original).toMatchObject({ id: "price_m", cost: 11988 });
     expect(discount?.percentage).toBe(49);
+  });
+
+  it("refuses a regional id whose full price is unset, for any country", async () => {
+    const { resolveVariantIdForCountry, findPlanByVariantId } = await loadWith({
+      month: "",
+    });
+    expect(resolveVariantIdForCountry("price_rm", "BR")).toBeNull();
+    expect(resolveVariantIdForCountry("price_rm", "US")).toBeNull();
+    expect(resolveVariantIdForCountry("price_rm", null)).toBeNull();
+    // The paired interval still works.
+    expect(resolveVariantIdForCountry("price_y", "BR")).toBe("price_ry");
+    expect(resolveVariantIdForCountry("price_ry", "US")).toBe("price_y");
+    // A subscriber already on the unpaired price keeps Premium.
+    expect(findPlanByVariantId("price_rm").plan?.id).toBe("premium");
+  });
+
+  it("shows no yearly saving when only one regional price is set", async () => {
+    const { calculateRecurringDiscount, findVariantById } = await loadWith({
+      regionalYear: "",
+    });
+    // A regional visitor sees $4.99/month beside the full $59.99/year:
+    // 12 x $4.99 is less, so $119.88 must not be struck through.
+    for (const id of ["price_rm", "price_m", "price_y"]) {
+      const variant = findVariantById(id);
+      expect(variant).toBeDefined();
+      expect(variant && calculateRecurringDiscount(variant)).toBeNull();
+    }
+  });
+
+  it("knows whether any regional price can be shown", async () => {
+    expect((await load()).hasRegionalPrices()).toBe(true);
+    vi.resetModules();
+    expect((await load(false)).hasRegionalPrices()).toBe(false);
+    vi.resetModules();
+    // Unpaired: nothing to swap in, so no region lookup is needed.
+    expect(
+      (await loadWith({ month: "", regionalYear: "" })).hasRegionalPrices(),
+    ).toBe(false);
   });
 });

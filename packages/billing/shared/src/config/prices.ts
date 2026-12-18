@@ -22,6 +22,26 @@ export const REGIONAL_PREMIUM_PRICE_IDS = {
   ),
 } as const;
 
+const INTERVALS = ["month", "year"] as const;
+
+/**
+ * Whether `variantId` is a Premium web price (full or regional) while the
+ * regional prices cover only some of the intervals on sale. A regional
+ * visitor then sees regional and full prices side by side, so no saving
+ * between them can be shown.
+ */
+export const isRegionalPriceSetPartial = (variantId: string) =>
+  INTERVALS.some(
+    (interval) =>
+      PREMIUM_PRICE_IDS[interval] === variantId ||
+      REGIONAL_PREMIUM_PRICE_IDS[interval] === variantId,
+  ) &&
+  INTERVALS.some((interval) => !!REGIONAL_PREMIUM_PRICE_IDS[interval]) &&
+  INTERVALS.some(
+    (interval) =>
+      !!PREMIUM_PRICE_IDS[interval] !== !!REGIONAL_PREMIUM_PRICE_IDS[interval],
+  );
+
 /**
  * Web price ids YOVLO sold before a price change (comma-separated). Kept
  * hidden so subscribers paying on an old price keep Premium.
