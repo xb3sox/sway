@@ -14,6 +14,7 @@ import {
 import { Disclosure } from "~/modules/sway/components/panel/disclosure";
 import {
   Card,
+  HIT,
   ModePicker,
   Segmented,
 } from "~/modules/sway/components/panel/kit";
@@ -258,7 +259,7 @@ const Connect = () => {
           <Button
             size="sm"
             variant="outline"
-            className="h-auto min-h-8 shrink-0 whitespace-normal"
+            className={cn(HIT, "h-auto min-h-8 shrink-0 whitespace-normal")}
             onClick={() => openChat()}
           >
             <Icons.ExternalLink /> {t("common.openTinder")}
@@ -288,7 +289,7 @@ const Connect = () => {
         ) : (
           <Button
             variant="secondary"
-            className="h-auto min-h-9 whitespace-normal"
+            className={cn(HIT, "h-auto min-h-9 whitespace-normal")}
             onClick={() => {
               openTinderProfile();
               setWaiting(true);

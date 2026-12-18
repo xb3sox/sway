@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   aiOptions,
+  datePlanPhoto,
+  datePlanPoints,
   faqQuestions,
   guards,
   heroFacts,
@@ -83,6 +85,14 @@ const homeKeys = [
     "play",
     "pause",
   ].map((key) => `inside.demo.${key}`),
+  "datePlan.label",
+  "datePlan.title",
+  "datePlan.description",
+  "datePlan.photo",
+  ...datePlanPoints.flatMap((key) => [
+    `datePlan.points.${key}.title`,
+    `datePlan.points.${key}.body`,
+  ]),
   "dataFlow.title",
   "dataFlow.description",
   "dataFlow.stays.title",
@@ -154,6 +164,19 @@ describe("home page content", () => {
       ...steps.map(({ image }) => image),
     ];
     expect(images.filter((src) => !existsSync(publicFile(src)))).toEqual([]);
+  });
+
+  it("shows the date planning photo and never claims an automatic send", () => {
+    expect(existsSync(publicFile(datePlanPhoto.src))).toBe(true);
+    const claim = /automatically|on its own/i;
+    const body = datePlanPoints.map((key) =>
+      String(lookup(marketing("en"), `datePlan.points.${key}.body`)),
+    );
+    expect(body.filter((text) => claim.test(text))).toEqual([]);
+    expect(body.join(" ")).toMatch(/tap Send/);
+    expect(String(lookup(marketing("en"), "datePlan.photo"))).toMatch(
+      /illustration/,
+    );
   });
 
   it("never uses a word the brand bans", () => {
