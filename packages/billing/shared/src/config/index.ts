@@ -7,7 +7,11 @@ import {
   BillingType,
 } from "../types";
 import { FEATURES } from "./features";
-import { PREMIUM_PRICE_IDS, RETIRED_PREMIUM_PRICE_IDS } from "./prices";
+import {
+  PREMIUM_PRICE_IDS,
+  REGIONAL_PREMIUM_PRICE_IDS,
+  RETIRED_PREMIUM_PRICE_IDS,
+} from "./prices";
 import { billingConfigSchema } from "./schema";
 
 import type { BillingConfig } from "./schema";
@@ -61,6 +65,18 @@ export const config = billingConfigSchema.parse({
         /* WEB: price ids from env (see prices.ts) */
         webVariant(RecurringInterval.MONTH, PREMIUM_PRICE_IDS.month, 999),
         webVariant(RecurringInterval.YEAR, PREMIUM_PRICE_IDS.year, 5_999),
+
+        /* WEB regional: never listed; the server swaps them in by country. */
+        ...regionalVariant(
+          RecurringInterval.MONTH,
+          REGIONAL_PREMIUM_PRICE_IDS.month,
+          499,
+        ),
+        ...regionalVariant(
+          RecurringInterval.YEAR,
+          REGIONAL_PREMIUM_PRICE_IDS.year,
+          2_999,
+        ),
 
         /* MOBILE: store product ids */
         {
@@ -129,7 +145,30 @@ function webVariant(
       };
 }
 
+/** A regional Premium web price, hidden from the list; none if unset. */
+function regionalVariant(
+  interval: keyof typeof PREMIUM_TRIAL_DAYS,
+  id: string | undefined,
+  cost: number,
+) {
+  return id
+    ? [
+        {
+          id,
+          cost,
+          type: BillingType.FLAT,
+          model: BillingModel.RECURRING,
+          interval,
+          trialDays: PREMIUM_TRIAL_DAYS[interval],
+          hidden: true,
+        },
+      ]
+    : [];
+}
+
 export * from "./features";
+export * from "./prices";
+export * from "./regions";
 export * from "./schema";
 
 export const ACTIVE_SUBSCRIPTION_STATUSES = [
