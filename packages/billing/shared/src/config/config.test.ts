@@ -1,6 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BillingModel, BillingPlan, BillingType } from "../types";
+
+const PRICE_ENV = [
+  "NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID",
+  "NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID",
+  "NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_MONTHLY_PRICE_ID",
+  "NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_YEARLY_PRICE_ID",
+  "NEXT_PUBLIC_BILLING_PREMIUM_RETIRED_PRICE_IDS",
+] as const;
+
+// turbo.json passes these into the test task: start every test without them.
+beforeEach(() => {
+  for (const name of PRICE_ENV) vi.stubEnv(name, "");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -61,6 +74,32 @@ describe("YOVLO billing config", () => {
       ["month", 7],
       ["year", 14],
     ]);
+  });
+
+  it("gives the regional prices the same trials", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "price_m");
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");
+    vi.stubEnv(
+      "NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_MONTHLY_PRICE_ID",
+      "price_rm",
+    );
+    vi.stubEnv(
+      "NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_YEARLY_PRICE_ID",
+      "price_ry",
+    );
+    const { config } = await import(".");
+    const trials = (config.plans[1]?.variants ?? []).flatMap((variant) =>
+      "trialDays" in variant && variant.trialDays
+        ? [[variant.id, variant.trialDays]]
+        : [],
+    );
+    expect(trials).toEqual(
+      expect.arrayContaining([
+        ["price_rm", 7],
+        ["price_ry", 14],
+      ]),
+    );
+    expect(trials).toHaveLength(6);
   });
 
   it("shows Contact us, not a checkout, when a price id is unset", async () => {
