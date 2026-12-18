@@ -233,8 +233,9 @@
   },
   "blog": {
     "label": "Blog",
+    "empty": "Aún no hay artículos. Vuelve pronto.",
     "title": "Guías para tus citas con YOVLO",
-    "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copiloto y Piloto automático, y cómo elegir la IA que escribe tus borradores.",
+    "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
     "timeToRead": "{{time}} min de lectura",
     "tag": {
       "learning": "aprendizaje",

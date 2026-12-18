@@ -233,6 +233,7 @@
   },
   "blog": {
     "label": "Blog",
+    "empty": "No posts here yet. Check back soon.",
     "title": "Guides to dating with YOVLO",
     "description": "Plain guides to YOVLO: how it keeps your chats on your device, how Copilot and Autopilot work, and how to pick the AI that writes your drafts.",
     "timeToRead": "{{time}} min read",
