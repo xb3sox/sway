@@ -165,8 +165,12 @@ export const checkout = async ({
       mode: toCheckoutMode(variant.model),
       billing_address_collection: "required",
       customer: stripeCustomer.id,
+      // Stripe Tax (DECISIONS.md, 2026-12-16): the LLC is seller of record.
+      automatic_tax: { enabled: true },
+      tax_id_collection: { enabled: true },
       customer_update: {
         address: "auto",
+        name: "auto",
       },
       line_items: [
         {

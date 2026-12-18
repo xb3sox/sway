@@ -71,6 +71,17 @@ describe("stripe checkout", () => {
     );
   });
 
+  it("collects tax and tax ids with Stripe Tax", async () => {
+    await checkout(payload("core_premium_recurring_month_flat"));
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        automatic_tax: { enabled: true },
+        tax_id_collection: { enabled: true },
+        customer_update: { address: "auto", name: "auto" },
+      }),
+    );
+  });
+
   it("refuses an unknown price", async () => {
     await expect(checkout(payload("nope"))).rejects.toMatchObject({
       status: 500,
