@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -7,6 +8,7 @@ import {
   Avatar,
   Card,
   EmptyState,
+  HIT,
   Pill,
   Section,
   Segmented,
@@ -62,7 +64,7 @@ export const Dates = () => {
           {whenOf(c.date?.when) === null ? (
             <Button
               size="sm"
-              className="flex-1"
+              className={cn(HIT, "flex-1")}
               onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
             >
               <Icons.CalendarHeart /> {t("dates.setDay")}
@@ -70,7 +72,7 @@ export const Dates = () => {
           ) : (
             <Button
               size="sm"
-              className="flex-1"
+              className={cn(HIT, "flex-1")}
               onClick={() => void confirmDate(c.matchId)}
             >
               <Icons.CalendarCheck /> {t("chat.confirm")}
@@ -79,7 +81,7 @@ export const Dates = () => {
           <Button
             size="sm"
             variant="secondary"
-            className="flex-1"
+            className={cn(HIT, "flex-1")}
             onClick={() => open(c)}
           >
             {t("dates.openChat")}
@@ -111,7 +113,7 @@ export const Dates = () => {
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="flex-1"
+                  className={cn(HIT, "flex-1")}
                   onClick={() => open(c)}
                 >
                   {t("dates.openChat")}
@@ -181,7 +183,7 @@ export const Dates = () => {
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="flex-1"
+                      className={cn(HIT, "flex-1")}
                       onClick={() => open(c)}
                     >
                       {t("dates.openChat")}
@@ -205,6 +207,7 @@ export const Dates = () => {
             <Button
               size="sm"
               variant="secondary"
+              className={HIT}
               onClick={() => nav.go("chats")}
             >
               {t("dates.goChats")}
