@@ -17,6 +17,7 @@ import {
   withChats,
 } from "~/modules/sway/lib/taste";
 
+import { HIT } from "./kit";
 import { Section } from "./kit";
 import { openHub } from "./shared";
 
@@ -31,13 +32,16 @@ export const HubSuggestions = () => {
   return (
     <Section title={t("hubs.title")}>
       <span className="text-muted-foreground text-xs">{t("hubs.sub")}</span>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {hubs.map((hub) => (
           <button
             key={hub}
             type="button"
             onClick={() => openHub(hub)}
-            className="bg-card hover:border-primary flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors"
+            className={cn(
+              HIT,
+              "bg-card hover:border-primary flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+            )}
           >
             <Icons.Sparkles className="text-primary size-3.5" aria-hidden />
             {hub}
@@ -79,7 +83,7 @@ export const ExploreHubsPicker = () => {
 
   return (
     <div
-      className="flex flex-wrap gap-1.5"
+      className="flex flex-wrap gap-x-2 gap-y-3.5"
       role="group"
       aria-label={t("hubs.pick")}
     >
@@ -92,6 +96,7 @@ export const ExploreHubsPicker = () => {
             aria-pressed={on}
             onClick={() => toggle(hub)}
             className={cn(
+              HIT,
               "flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
               on
                 ? "border-primary bg-primary text-primary-foreground"
