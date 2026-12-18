@@ -92,6 +92,35 @@ predates this work.
 - Still not done: Spanish copy review, a keyboard walkthrough, a screen reader pass, recordings and motion
   demos, real mail clients.
 
+## Run on 2026-12-18, wave 5 (#298, #299, #301, #302)
+
+- Phone speed (#302), Lighthouse 13.9 mobile, production build, median of 5 interleaved runs:
+
+  | Page             | LCP before | LCP after | TBT before | TBT after |
+  | ---------------- | ---------- | --------- | ---------- | --------- |
+  | `/en`            | 6.2 s      | 2.2 s     | 501 ms     | 988 ms    |
+  | `/ar`            | 5.5 s      | 1.8 s     | 1123 ms    | 940 ms    |
+  | `/en/auth/login` | 7.6 s      | 5.8 s     | 383 ms     | 302 ms    |
+
+  Cause: the flags provider mounted after hydration and made React rebuild the page. Login still
+  misses 2.5 s (the consent banner is the LCP element). The `/en` TBT rise looks like a headless
+  software-rendering effect; not proven, not checked on a real phone.
+
+- Panel target size (#301), measured at 320 px in en and ar, 20 screens each: controls under 44 px
+  went from 376 of 650 to 15 (11 on the chat screen, 4 slider thumbs). axe: 0 violations in 84 views
+  at 320 px and at 480 px. Extension tests 530 of 530.
+- Chats keyboard (#301): arrow keys, Home, End, one tab stop; run in the built panel in en and ar;
+  10 unit tests.
+- Marketing routes (#299): 18 captures (6 routes; en 1280, en 360, ar 360): one h1 each, no
+  horizontal overflow, tab order starts at the skip link. Local captures used the default theme
+  colour, so colour was not judged.
+- Spanish (#298): script diff of es against en: 0 missing keys, 0 placeholder mismatches. Panel and
+  marketing strings read by eye; admin, billing, email, dashboard only by script.
+- Recordings: landing scroll at 1280 px and a 24 s panel walk-through at 400 px, both with motion on.
+- Codex: #299 1 finding fixed, #301 1 finding fixed (second commit not reviewed), #302 none, #255 5
+  findings fixed.
+- Still not done: screen reader pass, real mail clients, real phone, mobile end-to-end.
+
 ## Known limits
 
 - The line motif is drawn for the hero only; no reusable variants yet.

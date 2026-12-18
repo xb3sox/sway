@@ -24,16 +24,16 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 
 ## Website (`apps/web`, marketing)
 
-| Route                                                                        | Status | Notes                                                  |
-| ---------------------------------------------------------------------------- | ------ | ------------------------------------------------------ |
-| `/` hero                                                                     | done   | Photograph, line, reply card, new headline             |
-| `/` product band                                                             | done   | Browser frame demo on a peach ground                   |
-| `/` how it works, features, privacy, limits, FAQ, closing                    | done   | Hero scale and tints; new date-planning section (#288) |
-| `/pricing`                                                                   | token  | Captured                                               |
-| `/safety`                                                                    | token  | Captured                                               |
-| `/contact`, `/welcome`, `/goodbye`, `/blog`, `/blog/[slug]`, `/legal/[slug]` | token  | Not captured                                           |
-| `/waitlist`                                                                  | token  | Captured (dark)                                        |
-| Header, footer                                                               | token  |                                                        |
+| Route                                                     | Status | Notes                                                                                                                                       |
+| --------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` hero                                                  | done   | Photograph, line, reply card, new headline                                                                                                  |
+| `/` product band                                          | done   | Browser frame demo on a peach ground                                                                                                        |
+| `/` how it works, features, privacy, limits, FAQ, closing | done   | Hero scale and tints; new date-planning section (#288)                                                                                      |
+| `/pricing`                                                | done   | Page shell, one h1 (screen-reader only), captured en and ar (#299)                                                                          |
+| `/safety`                                                 | done   | Peach icon chips, captured en and ar (#299)                                                                                                 |
+| `/contact`, `/blog`, `/blog/[slug]`, `/legal/[slug]`      | done   | One h1, blog empty state, RTL fixes, skip link, 44 px header and footer targets (#299). `/blog/[slug]`, `/welcome`, `/goodbye` not captured |
+| `/waitlist`                                               | token  | Captured (dark)                                                                                                                             |
+| Header, footer                                            | token  |                                                                                                                                             |
 
 ## Auth, dashboard, admin
 

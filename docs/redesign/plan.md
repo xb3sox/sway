@@ -46,9 +46,9 @@ headlines.
 
 ## Next, in order
 
-1. Phone performance on the landing page (#290).
-2. Chats list: keyboard movement between rows; shared-element list-to-chat motion.
-3. Shared kit controls under 44 px (back button, tab switch, reply-box icons).
-4. Remaining marketing routes (`/pricing`, `/safety`, `/contact`, legal, blog) and the header and footer.
-5. Arabic for the dashboard and admin strings that are still English.
-6. Spanish review, keyboard and screen reader walkthroughs, recordings and motion demos.
+1. Login page LCP (consent banner is the LCP element) and billing imports that pull zod and drizzle
+   into the home page (#290, after #254 and #255).
+2. Chat screen targets under 44 px (after #285); shared-element list-to-chat motion.
+3. Arabic for the dashboard and admin strings that are still English (after #289).
+4. Shared `packages/ui` button and input height (40 px) and slider thumbs.
+5. Screen reader pass, real mail clients, real phone check.
