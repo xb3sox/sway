@@ -44,8 +44,15 @@ test("first run needs 18+ before it starts, and remembers it", async ({
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   const start = page.getByRole("button", { name: "Get started" });
   await expect(start).toBeDisabled({ timeout: 15_000 });
+  // The reason sits next to the greyed-out button, and leaves once met.
+  const reason = page.getByText("Confirm you are 18 or older to get started.");
+  await expect(reason).toBeVisible();
+  await expect(start).toHaveAccessibleDescription(
+    "Confirm you are 18 or older to get started.",
+  );
 
   await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
+  await expect(reason).toHaveCount(0);
   await start.click();
   await expect(page.getByText(/^2\D+7$/)).toBeVisible();
   const { settings } = await page.evaluate(() =>
