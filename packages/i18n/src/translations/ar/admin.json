@@ -1,19 +1,19 @@
 {
   "home": {
     "header": {
-      "title": "Super Admin",
-      "description": "See your SaaS at glance and manage all your resources in one place."
+      "title": "الإدارة",
+      "description": "المستخدمون والمؤسسات والعملاء في مكان واحد."
     },
     "summary": {
-      "users": "The number of personal accounts that have been created.",
-      "organizations": "The number of organizations that have been created.",
-      "customers": "The number of customers for your SaaS."
+      "users": "عدد الحسابات الشخصية المُنشأة.",
+      "organizations": "عدد المؤسسات المُنشأة.",
+      "customers": "عدد العملاء."
     }
   },
   "users": {
     "header": {
-      "title": "Users",
-      "description": "Manage your users and their roles."
+      "title": "المستخدمون",
+      "description": "أدِر المستخدمين وأدوارهم."
     },
     "user": {
       "details": {
@@ -58,8 +58,8 @@
   },
   "organizations": {
     "header": {
-      "title": "Organizations",
-      "description": "Manage your organizations and their members."
+      "title": "المؤسسات",
+      "description": "أدِر المؤسسات وأعضاءها."
     },
     "organization": {
       "delete": {
@@ -79,8 +79,8 @@
   },
   "customers": {
     "header": {
-      "title": "Customers",
-      "description": "Manage your customers and their subscriptions."
+      "title": "العملاء",
+      "description": "أدِر العملاء واشتراكاتهم."
     },
     "customer": {
       "delete": { "success": "Customer deleted successfully!" },

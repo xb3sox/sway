@@ -39,9 +39,11 @@ export const EditName = ({ organizationId }: { organizationId: string }) => {
     resolver: standardSchemaResolver(
       updateOrganizationSchema.pick({ name: true }),
     ),
-    defaultValues: {
+    values: {
       name: activeOrganization?.name ?? "",
     },
+    // A background refetch must not wipe what the user is typing.
+    resetOptions: { keepDirtyValues: true },
   });
 
   const updateOrganization = useMutation({
@@ -99,6 +101,7 @@ export const EditName = ({ organizationId }: { organizationId: string }) => {
                 <Input
                   {...field}
                   id="organization-edit-name"
+                  aria-label={t("common:name")}
                   spellCheck={false}
                   required
                   type="text"

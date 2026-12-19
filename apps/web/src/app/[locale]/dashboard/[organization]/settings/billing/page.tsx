@@ -18,6 +18,7 @@ import { BillingEmpty } from "~/modules/billing/settings/billing-empty";
 import { OrdersList } from "~/modules/billing/settings/orders/list/orders-list";
 import { BillingInfo } from "~/modules/billing/settings/portal/billing-info";
 import { SubscriptionsList } from "~/modules/billing/settings/subscriptions/list/subscriptions-list";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 
 export const generateMetadata = getMetadata({
   title: "organization:billing.title",
@@ -65,11 +66,23 @@ export default async function BillingPage({
       (customer) => !customer.subscriptions.length && !customer.orders.length,
     )
   ) {
-    return <BillingEmpty />;
+    return (
+      <>
+        <PageHeader
+          title="organization:billing.title"
+          description="organization:billing.description"
+        />
+        <BillingEmpty />
+      </>
+    );
   }
 
   return (
     <>
+      <PageHeader
+        title="organization:billing.title"
+        description="organization:billing.description"
+      />
       <SubscriptionsList
         referenceId={activeOrganization.id}
         referenceType={BillingReference.ORGANIZATION}

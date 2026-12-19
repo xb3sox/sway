@@ -52,9 +52,9 @@ export const SessionsList = ({ id }: SessionsListProps) => {
   return (
     <section className="flex w-full flex-col gap-4">
       <header className="flex items-center justify-between gap-2">
-        <h3 className="text-xl font-semibold tracking-tight">
+        <h2 className="text-xl font-semibold tracking-tight">
           {t("sessions")}
-        </h3>
+        </h2>
 
         {sessions?.sessions.length && sessions.sessions.length > 0 ? (
           <Button

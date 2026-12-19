@@ -89,7 +89,7 @@ export const LoginForm = ({
             {authClient.isLastUsedLoginMethod(
               LOGIN_OPTIONS_DETAILS[provider].lastUsedMethodId,
             ) && (
-              <Badge className="absolute top-0 -right-4 z-10 -translate-y-1/2 shadow-sm">
+              <Badge className="absolute -end-4 top-0 z-10 -translate-y-1/2 shadow-sm">
                 {t("lastUsed")}
               </Badge>
             )}
@@ -121,7 +121,7 @@ export const LoginCta = () => {
 
   return (
     <div className="flex items-center justify-center pt-2">
-      <div className="text-muted-foreground text-sm">
+      <div className="text-muted-foreground flex flex-wrap items-center justify-center text-sm">
         {t("register.alreadyHaveAccount")}
         <TurboLink
           href={
@@ -129,9 +129,9 @@ export const LoginCta = () => {
               ? `${pathsConfig.auth.login}?${searchParams.toString()}`
               : pathsConfig.auth.login
           }
-          className="hover:text-primary pl-2 font-medium underline underline-offset-4"
+          className="text-foreground hover:text-primary inline-flex min-h-11 items-center ps-2 font-medium underline underline-offset-4"
         >
-          {t("login.cta")}!
+          {t("login.cta")}
         </TurboLink>
       </div>
     </div>

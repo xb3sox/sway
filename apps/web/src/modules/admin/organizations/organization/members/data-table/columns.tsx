@@ -223,6 +223,7 @@ export const useColumns = (): ColumnDef<DataTableFeatures, Member>[] => {
     },
     {
       id: "actions",
+      header: () => <span className="sr-only">{t("actions")}</span>,
       cell: ({ row }) => (
         <div className="ml-auto w-fit">
           <MemberActions member={row.original} />

@@ -79,7 +79,7 @@ export default async function UserPage({
         {sections.map(({ label, component }) => (
           <section key={label} className="flex w-full flex-col gap-4">
             <header>
-              <h3 className="text-xl font-semibold tracking-tight">{label}</h3>
+              <h2 className="text-xl font-semibold tracking-tight">{label}</h2>
             </header>
             {component}
           </section>

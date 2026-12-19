@@ -12,10 +12,11 @@ import { BillingEmpty } from "~/modules/billing/settings/billing-empty";
 import { OrdersList } from "~/modules/billing/settings/orders/list/orders-list";
 import { BillingInfo } from "~/modules/billing/settings/portal/billing-info";
 import { SubscriptionsList } from "~/modules/billing/settings/subscriptions/list/subscriptions-list";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 
 export const generateMetadata = getMetadata({
   title: "billing",
-  description: "billing:manage.description",
+  description: "billing:settings.yourPlan.description",
 });
 
 export default async function BillingPage() {
@@ -40,11 +41,17 @@ export default async function BillingPage() {
       (customer) => !customer.subscriptions.length && !customer.orders.length,
     )
   ) {
-    return <BillingEmpty />;
+    return (
+      <>
+        <PageHeader title="common:billing" />
+        <BillingEmpty />
+      </>
+    );
   }
 
   return (
     <>
+      <PageHeader title="common:billing" />
       <SubscriptionsList
         referenceId={user.id}
         referenceType={BillingReference.USER}

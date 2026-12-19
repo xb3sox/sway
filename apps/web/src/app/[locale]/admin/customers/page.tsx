@@ -9,6 +9,7 @@ import { api } from "~/lib/api/server";
 import { getMetadata } from "~/lib/metadata";
 import { CustomersDataTable } from "~/modules/admin/customers/data-table/customers-data-table";
 import { getSortingStateParser } from "~/modules/common/hooks/use-data-table/common";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 
 export const generateMetadata = getMetadata({
   title: "admin:customers.header.title",
@@ -46,5 +47,13 @@ export default async function CustomersPage(props: {
     },
   });
 
-  return <CustomersDataTable promise={promise} perPage={perPage} />;
+  return (
+    <>
+      <PageHeader
+        title="admin:customers.header.title"
+        description="admin:customers.header.description"
+      />
+      <CustomersDataTable promise={promise} perPage={perPage} />
+    </>
+  );
 }

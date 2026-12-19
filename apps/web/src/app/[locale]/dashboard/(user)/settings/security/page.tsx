@@ -4,6 +4,7 @@ import { authConfig } from "~/config/auth";
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getMetadata } from "~/lib/metadata";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
 import { EditEmail } from "~/modules/user/settings/general/edit-email";
 import { Accounts } from "~/modules/user/settings/security/accounts";
 import { EditPassword } from "~/modules/user/settings/security/edit-password";
@@ -27,6 +28,10 @@ export default async function SettingsPage() {
 
   return (
     <>
+      <PageHeader
+        title="auth:account.settings.security.title"
+        description="auth:account.settings.security.description"
+      />
       <EditEmail user={user} />
       <EditPassword />
       <Accounts />

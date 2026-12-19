@@ -106,7 +106,7 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
                             className="-mb-3 justify-between"
                             tooltip={title}
                           >
-                            <Icons.ChevronLeft />
+                            <Icons.ChevronLeft className="rtl:rotate-180" />
                             {title}
                             <div className="size-4 flex-none"></div>
                           </SidebarMenuButton>
@@ -157,8 +157,10 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
                                 {item.icon}
                                 <span>{title}</span>
                                 {item.menu && (
-                                  <SidebarMenuAction>
-                                    <Icons.ChevronRight />
+                                  <SidebarMenuAction
+                                    render={<span aria-hidden />}
+                                  >
+                                    <Icons.ChevronRight className="rtl:rotate-180" />
                                   </SidebarMenuAction>
                                 )}
                               </SidebarMenuButton>

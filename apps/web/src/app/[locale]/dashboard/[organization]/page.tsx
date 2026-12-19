@@ -1,31 +1,56 @@
+import { buttonVariants } from "@workspace/ui-web/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@workspace/ui-web/empty";
+import { Icons } from "@workspace/ui-web/icons";
+
+import { pathsConfig } from "~/config/paths";
+import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
-import { AreaChart } from "~/modules/organization/home/charts/area";
-import { BarChart } from "~/modules/organization/home/charts/bar";
-import { LineChart } from "~/modules/organization/home/charts/line";
-import { PieChart } from "~/modules/organization/home/charts/pie";
-import { RadarChart } from "~/modules/organization/home/charts/radar";
-import { RadialChart } from "~/modules/organization/home/charts/radial";
-import { ShapeChart } from "~/modules/organization/home/charts/shape";
+import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
+import { TurboLink } from "~/modules/common/turbo-link";
 
 export const generateMetadata = getMetadata({
   title: "common:home",
   description: "dashboard:organization.home.description",
 });
 
-export default function OrganizationPage() {
+export default async function OrganizationPage({
+  params,
+}: {
+  params: Promise<{ organization: string }>;
+}) {
+  const { organization } = await params;
+  const { t } = await getTranslation({ ns: "organization" });
+
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:*:grow lg:*:basis-80">
-        <BarChart />
-        <PieChart />
-        <ShapeChart />
-      </div>
-      <AreaChart />
-      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:*:grow lg:*:basis-80">
-        <RadialChart />
-        <RadarChart />
-      </div>
-      <LineChart />
-    </div>
+    <>
+      <PageHeader
+        title="dashboard:organization.home.title"
+        description="dashboard:organization.home.description"
+      />
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia>
+            <Icons.UsersRound className="text-primary size-6" aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle>{t("members.header.title")}</EmptyTitle>
+          <EmptyDescription>{t("members.header.description")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <TurboLink
+            href={pathsConfig.dashboard.organization(organization).members}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {t("members.title")}
+          </TurboLink>
+        </EmptyContent>
+      </Empty>
+    </>
   );
 }

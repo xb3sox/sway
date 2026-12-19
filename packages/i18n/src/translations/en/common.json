@@ -195,7 +195,7 @@
   "daysRemaining_other": "{{count}} days remaining",
   "language": {
     "label": "Language",
-    "description": "Pick a language for your app.",
+    "description": "Pick your language.",
     "info": "This will change the language of the app. It will not change the language of the browser.",
     "change": "Change language"
   },
@@ -204,7 +204,7 @@
     "customization": {
       "title": "Customize",
       "label": "Customize theme",
-      "description": "Pick a style and color for your app."
+      "description": "Pick a style and color."
     },
     "color": {
       "label": "Color",

@@ -73,6 +73,7 @@ export const EditName = memo<EditNameProps>((props) => {
                 <Input
                   {...field}
                   id="user-edit-name"
+                  aria-label={t("common:name")}
                   autoComplete="name"
                   spellCheck={false}
                   required

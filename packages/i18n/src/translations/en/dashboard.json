@@ -56,7 +56,7 @@
   "organization": {
     "home": {
       "title": "Organization dashboard",
-      "description": "Overview of your organization's activity and performance across all projects.",
+      "description": "Manage your organization and its members.",
       "mrr": {
         "title": "MRR",
         "description": "Monthly recurring revenue",
