@@ -1,7 +1,9 @@
 import { withConsentManifest } from "@c15t/nextjs/build";
 
-import type { NextConfig } from "next";
+import { getSecurityHeaders } from "./src/lib/security/headers";
 import "./env.config";
+
+import type { NextConfig } from "next";
 
 const INTERNAL_PACKAGES = [
   "@workspace/analytics-web",
@@ -35,13 +37,18 @@ const config: NextConfig = {
     },
   },
 
-  images: {
-    remotePatterns: [
+  headers: () =>
+    Promise.resolve([
       {
-        hostname: "images.unsplash.com",
+        source: "/:path*",
+        headers: getSecurityHeaders({
+          // Local production builds (e2e) run on plain HTTP.
+          forceHttps:
+            process.env.NODE_ENV === "production" &&
+            (process.env.NEXT_PUBLIC_URL ?? "").startsWith("https://"),
+        }),
       },
-    ],
-  },
+    ]),
 
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: INTERNAL_PACKAGES,
