@@ -16,7 +16,7 @@ export const Footer = async () => {
 
   return (
     <footer className="bg-background mt-auto w-full border-t">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto px-6 sm:container">
         <div className="grid gap-10 py-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16 md:py-16">
           <div className="flex max-w-sm flex-col items-start gap-4">
             <TurboLink

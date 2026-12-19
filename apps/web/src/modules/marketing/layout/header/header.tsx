@@ -22,7 +22,7 @@ export const Header = ({
   const { t } = useTranslation("common");
   return (
     <header className="bg-background sticky top-(--banner-height,0px) z-40 w-full border-b">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 items-center justify-between gap-4 px-6 sm:container">
         <div className="flex items-center gap-6">
           <TurboLink
             href={pathsConfig.index}

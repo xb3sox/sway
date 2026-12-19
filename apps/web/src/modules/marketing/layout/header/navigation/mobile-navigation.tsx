@@ -34,7 +34,7 @@ export const MobileNavigation = ({
         side="top"
         showCloseButton={false}
         aria-label={t("common:menu")}
-        className="z-30 gap-4 border-b px-4 pt-2 pb-6 shadow-none data-[side=top]:top-16 sm:px-6"
+        className="z-30 gap-4 border-b px-6 pt-2 pb-6 shadow-none data-[side=top]:top-16"
         overlay={{ className: "top-16 z-30" }}
       >
         <nav aria-label={t("common:menu")}>
@@ -44,7 +44,10 @@ export const MobileNavigation = ({
                 <TurboLink
                   href={link.href}
                   aria-current={isActive(link.href) ? "page" : undefined}
-                  className={cn(navLinkClassName, "w-full px-3 text-base")}
+                  className={cn(
+                    navLinkClassName,
+                    "text-foreground w-full px-3 text-base",
+                  )}
                   onClick={() => setOpen(false)}
                 >
                   {t(link.label)}

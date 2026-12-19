@@ -18,7 +18,7 @@ export default async function WaitlistPage() {
   const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <Section className="min-h-[calc(100svh-4rem)] justify-center">
+    <Section>
       <SectionHeader>
         <SectionBadge>{t("waitlist.label")}</SectionBadge>
         <SectionTitle as="h1">{t("waitlist.title")}</SectionTitle>

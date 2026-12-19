@@ -92,7 +92,7 @@ export function WaitlistForm() {
                 aria-invalid={fieldState.invalid}
                 placeholder="you@example.com"
                 disabled={isSubmitting}
-                className="h-11 min-w-0 flex-1"
+                className="h-11 min-w-0 sm:flex-1"
               />
               <Button
                 type="submit"
