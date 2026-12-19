@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { getTranslation } from "~/lib/i18n";
 import { StepsTour } from "~/modules/marketing/home/steps-tour";
 import {
@@ -19,7 +21,9 @@ export const Steps = async () => {
         <SectionDescription>{t("steps.description")}</SectionDescription>
       </SectionHeader>
 
-      <StepsTour />
+      <Suspense>
+        <StepsTour />
+      </Suspense>
     </Section>
   );
 };

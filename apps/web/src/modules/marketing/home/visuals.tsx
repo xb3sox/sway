@@ -126,7 +126,9 @@ export const ModesVisual = () => {
                 strokeWidth="3"
                 className="stroke-muted"
               />
-              <motion.circle
+              {/* CSS transition, not Motion: Motion read the SVG's computed
+                  style each tick, forcing a style recalculation. */}
+              <circle
                 cx="20"
                 cy="20"
                 r="16"
@@ -134,13 +136,13 @@ export const ModesVisual = () => {
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeDasharray={RING}
-                initial={false}
-                animate={{ strokeDashoffset: (RING * elapsed) / COUNTDOWN }}
-                transition={{
-                  duration: step === 0 ? 0 : 1,
-                  ease: "linear",
-                }}
-                className={isSent ? "stroke-success" : "stroke-primary"}
+                strokeDashoffset={(RING * elapsed) / COUNTDOWN}
+                className={cn(
+                  // Snap back on the first step, tick smoothly after.
+                  step !== 0 &&
+                    "motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000 motion-safe:ease-linear",
+                  isSent ? "stroke-success" : "stroke-primary",
+                )}
               />
             </svg>
             {isSent ? (

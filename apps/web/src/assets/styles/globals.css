@@ -38,3 +38,21 @@ html[lang="ar"] {
 html[dir="rtl"] {
   letter-spacing: 0;
 }
+
+/* Hero signature line: draws itself once on load. CSS, not Motion, so it
+   costs no main-thread work while the page hydrates. */
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw-line 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw-line {
+    animation: none;
+  }
+}

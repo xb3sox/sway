@@ -250,7 +250,11 @@ export const I18nProvider = ({
   // so it belongs in an effect.
   useEffect(() => {
     if (i18nClient) {
-      void i18nClient.changeLanguage(locale);
+      // Same language: skip. changeLanguage always emits "languageChanged",
+      // which re-rendered every translated component right after hydration.
+      if (i18nClient.language !== locale) {
+        void i18nClient.changeLanguage(locale);
+      }
       dayjs.locale(locale);
       z.config(getValidationLocale(locale)());
     }

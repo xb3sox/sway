@@ -61,7 +61,8 @@ export const ThemeProvider = memo<ThemeProviderProps>(({ children }) => {
       attribute="class"
       defaultTheme={appConfig.theme.mode}
       enableSystem
-      disableTransitionOnChange
+      // No disableTransitionOnChange: it forced a whole-page style recalc on
+      // every mount, the longest task after hydration on the landing page.
       scriptProps={{ type: "application/json" }}
     >
       {children}

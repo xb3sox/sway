@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import {
   Accordion,
   AccordionContent,
@@ -48,18 +50,20 @@ export const Faq = async () => {
         </TurboLink>
       </SectionHeader>
 
-      <Accordion multiple className="grow basis-0">
-        {faqQuestions.map((key) => (
-          <AccordionItem key={key} value={key}>
-            <AccordionTrigger className="text-base">
-              {t(`faq.question.${key}.question`)}
-            </AccordionTrigger>
-            <AccordionContent className="text-base">
-              {t(`faq.question.${key}.answer`)}
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+      <Suspense>
+        <Accordion multiple className="grow basis-0">
+          {faqQuestions.map((key) => (
+            <AccordionItem key={key} value={key}>
+              <AccordionTrigger className="text-base">
+                {t(`faq.question.${key}.question`)}
+              </AccordionTrigger>
+              <AccordionContent className="text-base">
+                {t(`faq.question.${key}.answer`)}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </Suspense>
     </Section>
   );
 };

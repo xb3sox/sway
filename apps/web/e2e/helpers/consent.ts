@@ -9,7 +9,7 @@ export const installConsentBannerHandler = async (page: Page) => {
   await page.addLocatorHandler(
     page.getByTestId("consent-banner-root"),
     async () => {
-      await page.getByRole("button", { name: "Accept All" }).click();
+      await page.getByRole("button", { name: /accept all/i }).click();
     },
   );
 };

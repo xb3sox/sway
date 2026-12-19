@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { getLocale, getTranslation } from "~/lib/i18n";
 import { heroScenes } from "~/modules/marketing/home/content";
 import { HeroFrame } from "~/modules/marketing/home/hero-frame";
@@ -21,7 +23,9 @@ export const ProductBand = async () => {
       </SectionHeader>
       <div className="bg-peach/60 dark:bg-peach/40 w-full rounded-[2rem] p-4 sm:p-8 lg:p-12">
         <div className="mx-auto w-full max-w-3xl">
-          <HeroFrame scenes={heroScenes(locale)} />
+          <Suspense>
+            <HeroFrame scenes={heroScenes(locale)} />
+          </Suspense>
         </div>
       </div>
     </Section>

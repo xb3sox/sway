@@ -1,25 +1,18 @@
-import {
-  subscriptionStatusEnum,
-  paymentStatusEnum,
-} from "@workspace/db/schema";
+// Plain values, not "@workspace/db/schema": that loads Drizzle and every
+// table into the browser bundle of the pricing page.
+import { PAYMENT_STATUSES, SUBSCRIPTION_STATUSES } from "@workspace/db/enums";
 
 import type { EnumToConstant } from "@workspace/shared/types";
 
 export const SubscriptionStatus = Object.fromEntries(
-  Object.values(subscriptionStatusEnum.enumValues).map((status) => [
-    status.toUpperCase(),
-    status,
-  ]),
-) as EnumToConstant<typeof subscriptionStatusEnum.enumValues>;
+  SUBSCRIPTION_STATUSES.map((status) => [status.toUpperCase(), status]),
+) as EnumToConstant<typeof SUBSCRIPTION_STATUSES>;
 export type SubscriptionStatus =
   (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];
 
 export const PaymentStatus = Object.fromEntries(
-  Object.values(paymentStatusEnum.enumValues).map((status) => [
-    status.toUpperCase(),
-    status,
-  ]),
-) as EnumToConstant<typeof paymentStatusEnum.enumValues>;
+  PAYMENT_STATUSES.map((status) => [status.toUpperCase(), status]),
+) as EnumToConstant<typeof PAYMENT_STATUSES>;
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 
 export const BillingPlan = {
