@@ -145,7 +145,11 @@ const Traits = ({
       <span className="text-xs font-medium">{title}</span>
       <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
         {traits.map((trait) => (
-          <Badge key={trait} variant="secondary" className="gap-1 pe-1">
+          <Badge
+            key={trait}
+            variant="secondary"
+            className="gap-1 overflow-visible pe-1"
+          >
             {label(trait)}
             <button
               type="button"
