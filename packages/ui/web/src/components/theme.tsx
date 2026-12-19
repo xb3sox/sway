@@ -71,6 +71,7 @@ const getRadiusIndex = (radius: ThemeRadius | undefined) => {
 export const ThemeCustomizer = memo<ThemeCustomizerProps>(
   ({ config, onChange }) => {
     const { t } = useTranslation("common");
+    const radiusLabelId = React.useId();
     const radius = config.radius ?? ThemeRadius.MEDIUM;
     const radiusIndex = getRadiusIndex(radius);
 
@@ -127,8 +128,11 @@ export const ThemeCustomizer = memo<ThemeCustomizerProps>(
           </div>
         </div>
         <div className="w-full space-y-3">
-          <Label className="text-xs">{t("theme.radius.label")}</Label>
+          <Label id={radiusLabelId} className="text-xs">
+            {t("theme.radius.label")}
+          </Label>
           <Slider
+            aria-labelledby={radiusLabelId}
             min={0}
             max={Object.values(ThemeRadius).length - 1}
             step={1}

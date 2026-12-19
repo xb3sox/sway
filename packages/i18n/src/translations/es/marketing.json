@@ -310,9 +310,8 @@
     "subtitle": "YOVLO está en una beta pequeña. Deja tu correo y te escribiremos una sola vez cuando puedas instalarlo.",
     "submit": "Avísame",
     "success": {
-      "title": "¡Estás en la lista!",
-      "description": "Te avisaremos cuando lancemos.",
-      "cta": "¡Nos vemos!"
+      "title": "Ya estás en la lista",
+      "description": "Te escribiremos una vez, cuando puedas instalar YOVLO."
     },
     "error": {
       "title": "No pudimos añadirte",
