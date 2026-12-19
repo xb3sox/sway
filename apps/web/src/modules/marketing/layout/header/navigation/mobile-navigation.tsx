@@ -2,25 +2,13 @@ import { useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@workspace/ui-web/accordion";
-import {
-  NavigationMenu,
-  NavigationMenuItem,
-  NavigationMenuList,
-  navigationMenuTriggerStyle,
-} from "@workspace/ui-web/navigation-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@workspace/ui-web/sheet";
 
 import { TurboLink } from "~/modules/common/turbo-link";
 import { CtaButton } from "~/modules/marketing/layout/cta-button";
 
 import { Hamburger } from "./hamburger";
-import { Item } from "./navigation";
+import { navLinkClassName, useIsActive } from "./navigation";
 
 import type { NavigationProps } from "./types";
 import type { Session } from "~/lib/auth/client";
@@ -33,68 +21,46 @@ export const MobileNavigation = ({
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const isActive = useIsActive();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         render={(props, state) => (
-          <Hamburger open={state.open} className="lg:hidden" {...props} />
+          <Hamburger open={state.open} className="md:hidden" {...props} />
         )}
       />
       <SheetContent
         side="top"
         showCloseButton={false}
-        className="z-30 rounded-b-md px-[1.7rem] pb-6 data-[side=top]:top-14 sm:px-8"
-        overlay={{ className: "top-14 z-30" }}
+        aria-label={t("common:menu")}
+        className="z-30 gap-4 border-b px-6 pt-2 pb-6 shadow-none data-[side=top]:top-16"
+        overlay={{ className: "top-16 z-30" }}
       >
-        <NavigationMenu className="w-full max-w-full py-2 [&>div]:w-full">
-          <NavigationMenuList className="-mx-4 flex-col space-y-1">
+        <nav aria-label={t("common:menu")}>
+          <ul className="flex flex-col">
             {links.map((link) => (
-              <NavigationMenuItem key={link.label} className="w-full">
-                {"items" in link ? (
-                  <Accordion>
-                    <AccordionItem value="item-1">
-                      <AccordionTrigger
-                        className={cn(
-                          navigationMenuTriggerStyle(),
-                          "min-h-11 justify-between text-base font-medium hover:no-underline",
-                        )}
-                      >
-                        {t(link.label)}
-                      </AccordionTrigger>
-                      <AccordionContent className="py-2 [&_a]:no-underline">
-                        <ul className="flex flex-col">
-                          {link.items.map((item) => (
-                            <Item
-                              key={item.title}
-                              {...item}
-                              onClick={() => setOpen(false)}
-                            />
-                          ))}
-                        </ul>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
-                ) : (
-                  <TurboLink
-                    href={link.href}
-                    className={cn(
-                      navigationMenuTriggerStyle(),
-                      "min-h-11 w-full justify-start text-base font-medium",
-                    )}
-                    onClick={() => setOpen(false)}
-                  >
-                    {t(link.label)}
-                  </TurboLink>
-                )}
-              </NavigationMenuItem>
+              <li key={link.href}>
+                <TurboLink
+                  href={link.href}
+                  aria-current={isActive(link.href) ? "page" : undefined}
+                  className={cn(
+                    navLinkClassName,
+                    "text-foreground w-full px-3 text-base",
+                  )}
+                  onClick={() => setOpen(false)}
+                >
+                  {t(link.label)}
+                </TurboLink>
+              </li>
             ))}
-          </NavigationMenuList>
-        </NavigationMenu>
+          </ul>
+        </nav>
 
-        <div className="flex w-full flex-col gap-2">
-          <CtaButton initialSession={initialSession} />
-        </div>
+        <CtaButton
+          initialSession={initialSession}
+          className="h-11 w-full text-base"
+        />
       </SheetContent>
     </Sheet>
   );

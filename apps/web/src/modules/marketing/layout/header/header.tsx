@@ -21,23 +21,25 @@ export const Header = ({
 }) => {
   const { t } = useTranslation("common");
   return (
-    <header className="bg-background/80 sticky inset-0 top-(--banner-height,0px) z-40 w-full py-3 backdrop-blur-sm">
-      <div className="flex items-center justify-between ps-6 pe-4 sm:container">
-        <TurboLink
-          href={pathsConfig.index}
-          className="flex shrink-0 items-center gap-3"
-          aria-label={t("home")}
-        >
-          <Icons.Logo className="text-primary h-8" />
-          <Icons.LogoText className="text-foreground h-4" />
-        </TurboLink>
+    <header className="bg-background sticky top-(--banner-height,0px) z-40 w-full border-b">
+      <div className="mx-auto flex h-16 items-center justify-between gap-4 px-6 sm:container">
+        <div className="flex items-center gap-6">
+          <TurboLink
+            href={pathsConfig.index}
+            className="focus-visible:ring-ring/50 -mx-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-2 outline-none focus-visible:ring-[3px]"
+            aria-label={t("home")}
+          >
+            <Icons.Logo className="text-primary h-7" />
+            <Icons.LogoText className="text-foreground h-3.5" />
+          </TurboLink>
 
-        <Navigation links={marketingLinks} />
+          <Navigation links={marketingLinks} />
+        </div>
 
-        <div className="flex items-center justify-center lg:gap-2">
+        <div className="flex items-center gap-1">
           <ThemeControls />
           <CtaButton
-            className="hidden lg:inline-flex"
+            className="ms-2 hidden h-11 md:inline-flex"
             initialSession={initialSession}
           />
           <MobileNavigation

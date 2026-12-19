@@ -15,49 +15,45 @@ export const Footer = async () => {
   });
 
   return (
-    <footer className="mt-auto w-full border-t px-6 pt-8 pb-6 sm:pt-10 sm:pb-8 md:pt-14 md:pb-10 lg:pt-16">
-      <div className="sm:container">
-        <div className="flex w-full flex-col items-start justify-between gap-10 md:gap-16 lg:flex-row lg:gap-24 xl:gap-32">
-          <div className="flex flex-col items-start justify-center gap-2">
+    <footer className="bg-background mt-auto w-full border-t">
+      <div className="mx-auto px-6 sm:container">
+        <div className="grid gap-10 py-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16 md:py-16">
+          <div className="flex max-w-sm flex-col items-start gap-4">
             <TurboLink
               href={pathsConfig.index}
-              className="flex shrink-0 items-center gap-3"
+              className="focus-visible:ring-ring/50 -mx-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-2 outline-none focus-visible:ring-[3px]"
               aria-label={t("common:home")}
             >
-              <Icons.Logo className="text-primary h-8" />
-              <Icons.LogoText className="text-foreground h-4" />
+              <Icons.Logo className="text-primary h-7" />
+              <Icons.LogoText className="text-foreground h-3.5" />
             </TurboLink>
 
+            <p className="text-foreground text-pretty">{t("product.title")}</p>
             <p className="text-muted-foreground text-sm text-pretty">
-              {t("product.title")}
+              {t("marketing:disclaimer")}
             </p>
 
             {appConfig.stores.length > 0 && (
-              <StoreButtons links={appConfig.stores} className="my-2" />
+              <StoreButtons links={appConfig.stores} />
             )}
-
-            <I18nControls />
             {/* No social links until YOVLO has its own accounts. */}
           </div>
 
           <FooterNavigation />
         </div>
-        <div className="mt-8 pt-6">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <div className="flex flex-col items-center gap-2 sm:items-start">
-              <p className="text-muted-foreground text-sm">
-                {/* oxlint-disable-next-line i18next/no-literal-string */}
-                &copy; {new Date().getFullYear()} {appConfig.name}.{" "}
-                {t("legal.copyright")}.
-              </p>
-              <StatusIndicator />
-            </div>
 
-            <div className="flex flex-col items-center gap-1 sm:items-end">
-              <p className="text-muted-foreground text-xs sm:pe-0.5">
-                {`v${appConfig.version}`}
-              </p>
-            </div>
+        <div className="flex flex-col-reverse gap-4 border-t py-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
+            <p className="text-muted-foreground text-sm">
+              {/* oxlint-disable-next-line i18next/no-literal-string */}
+              &copy; {new Date().getFullYear()} {appConfig.name}.{" "}
+              {t("legal.copyright")}.
+            </p>
+            <StatusIndicator />
+          </div>
+
+          <div className="w-full sm:w-48 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=select-trigger]]:w-full">
+            <I18nControls />
           </div>
         </div>
       </div>
