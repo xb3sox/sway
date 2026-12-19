@@ -413,9 +413,14 @@ export const Boundaries = () => {
   return (
     <div className="flex flex-col gap-2">
       {value.length ? (
-        <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
+        // mb: the remove buttons' 44 px hit areas stay clear of the row below.
+        <div className="mb-1.5 flex flex-wrap gap-x-1.5 gap-y-3.5">
           {value.map((b) => (
-            <Badge key={b} variant="secondary" className="gap-1 pe-1">
+            <Badge
+              key={b}
+              variant="secondary"
+              className="gap-1 overflow-visible pe-1"
+            >
               {b}
               <button
                 type="button"

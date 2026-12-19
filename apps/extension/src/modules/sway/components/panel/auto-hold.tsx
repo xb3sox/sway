@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { holdLeft } from "~/modules/sway/lib/auto-draft";
+import { AUTO_HOLD_MS, holdLeft } from "~/modules/sway/lib/auto-draft";
 import { useAutoHold, useConversations, useT } from "~/modules/sway/lib/hooks";
 import { outboxOp } from "~/modules/sway/lib/outbox";
 
@@ -45,22 +45,36 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
   const { t } = useT();
   const name =
     useConversations().find((c) => c.matchId === hold.matchId)?.name ?? "";
+  const share = Math.min(1, left / (AUTO_HOLD_MS / 1000));
   return (
     <section
       aria-label={t("chat.autoHold.label")}
-      className="bg-primary/10 border-primary/30 mb-3 flex flex-col gap-2 rounded-xl border p-3"
+      className="bg-card border-primary/40 mb-3 flex flex-col gap-3 overflow-hidden rounded-xl border p-3"
     >
-      <p aria-hidden className="flex items-center gap-1.5 text-xs font-medium">
-        <Icons.Clock className="size-3.5 shrink-0" />
-        {t("chat.autoHold.title", { name, seconds: left })}
-      </p>
-      <p dir="auto" className="text-sm break-words">
+      <div aria-hidden className="flex items-center gap-3">
+        <span className="bg-peach text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+          <Icons.Clock className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1 text-sm font-semibold">
+          {t("chat.autoHold.title", { name, seconds: left })}
+        </span>
+      </div>
+      {/* Time left as a bar that empties; words above say the same. */}
+      <span aria-hidden className="bg-muted h-1 overflow-hidden rounded-full">
+        <span
+          className="bg-primary block h-full origin-left transition-transform duration-300 ease-linear motion-reduce:transition-none rtl:origin-right"
+          style={{ transform: `scaleX(${share})` }}
+        />
+      </span>
+      <p
+        dir="auto"
+        className="bg-muted rounded-lg px-3 py-2 text-sm break-words"
+      >
         {hold.text}
       </p>
       <Button
-        size="sm"
-        variant="outline"
-        className="h-9 self-start"
+        variant="secondary"
+        className="h-auto min-h-11 w-full whitespace-normal"
         onClick={() => void outboxOp({ kind: "keep", ref: hold })}
       >
         <Icons.X /> {t("chat.autoHold.cancel")}

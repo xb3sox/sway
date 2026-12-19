@@ -122,6 +122,16 @@ export const FirstRun = () => {
         ) : null}
       </div>
 
+      {/* Why "Get started" is greyed out, next to it (not only a tooltip). */}
+      {blocked ? (
+        <p
+          id="onb-blocked"
+          className="text-muted-foreground -mb-2 flex items-center gap-1.5 text-xs"
+        >
+          <Icons.Info aria-hidden className="size-3.5 shrink-0" />
+          {t("onb.adultNeeded")}
+        </p>
+      ) : null}
       <div className="flex gap-2">
         {step > 0 ? (
           <Button
@@ -139,6 +149,7 @@ export const FirstRun = () => {
             size="lg"
             className="h-auto min-h-11 min-w-0 flex-1 whitespace-normal"
             disabled={blocked}
+            aria-describedby={blocked ? "onb-blocked" : undefined}
             onClick={next}
           >
             {step === 0
