@@ -1,36 +1,24 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useEffect } from "react";
 
-import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
-import { Spinner } from "@workspace/ui-web/spinner";
-
-import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
-import { admin } from "~/modules/admin/lib/api";
+
+// Mounted in the root layout, so the bar itself (admin API client, mutation,
+// button) loads only while an admin is impersonating — not on every page.
+const ImpersonatingBannerContent = dynamic(
+  () =>
+    import("./impersonating-banner-content").then(
+      (mod) => mod.ImpersonatingBannerContent,
+    ),
+  { ssr: false },
+);
 
 export const ImpersonatingBanner = () => {
-  const { t } = useTranslation("common");
   const session = authClient.useSession();
-  const router = useRouter();
 
-  const userId = session.data?.user.id;
   const isImpersonating = !!session.data?.session.impersonatedBy;
-
-  const stop = useMutation({
-    ...admin.mutations.users.stopImpersonating,
-    onSuccess: async () => {
-      await session.refetch();
-      router.replace(
-        userId
-          ? pathsConfig.admin.users.user(userId)
-          : pathsConfig.admin.users.index,
-      );
-    },
-  });
 
   useEffect(() => {
     if (isImpersonating) {
@@ -46,22 +34,5 @@ export const ImpersonatingBanner = () => {
     return null;
   }
 
-  return (
-    <div className="bg-primary fixed top-0 left-0 z-50 flex h-10 w-full items-center justify-center gap-2 px-4">
-      <span className="text-primary-foreground truncate text-sm">
-        {t("impersonating")}{" "}
-        <span className="font-medium">{session.data?.user.email}</span>
-      </span>
-
-      <Button
-        variant="outline"
-        onClick={() => stop.mutate()}
-        disabled={stop.isPending}
-        size="sm"
-        className="h-6 px-2 text-xs"
-      >
-        {stop.isPending ? <Spinner className="size-3" /> : "End"}
-      </Button>
-    </div>
-  );
+  return <ImpersonatingBannerContent />;
 };
