@@ -245,7 +245,12 @@ export const I18nProvider = ({
     })();
   }, [i18nClient, locale, defaultLocale, ns]);
 
-  const requestedLocale = useRef(i18nClient?.language);
+  // Last locale asked of each client instance (a slower initialisation can
+  // replace the client after a newer locale was requested).
+  const requested = useRef({
+    client: i18nClient,
+    locale: i18nClient?.language,
+  });
 
   // `dayjs.locale` and `z.config` mutate process-global state. Doing that from
   // the render body runs on every render (and on renders React may discard),
@@ -257,8 +262,11 @@ export const I18nProvider = ({
       // "languageChanged", which re-rendered every translated component right
       // after hydration. Compared with the last request, not `language`, so a
       // switch back during a pending load still goes through.
-      if (requestedLocale.current !== locale) {
-        requestedLocale.current = locale;
+      if (
+        requested.current.client !== i18nClient ||
+        requested.current.locale !== locale
+      ) {
+        requested.current = { client: i18nClient, locale };
         void i18nClient.changeLanguage(locale);
       }
       dayjs.locale(locale);
