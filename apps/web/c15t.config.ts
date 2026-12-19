@@ -3,6 +3,8 @@ import { defineConsentConfig, offline } from "@c15t/nextjs";
 import { translations as en } from "@c15t/translations/en";
 import { translations as es } from "@c15t/translations/es";
 
+// A hosted backend uses its own policy: set it to opt-in everywhere too, as
+// the cookie policy promises (legal/cookie-policy).
 const hasHostedBackend = Boolean(process.env.NEXT_PUBLIC_C15T_BACKEND_URL);
 
 export default defineConsentConfig({
