@@ -2,7 +2,7 @@ import { LocaleCustomizer } from "@workspace/ui-web/i18n";
 
 import { authClient } from "~/lib/auth";
 import { useLocale } from "~/lib/i18n";
-import { ThemeControls } from "~/modules/common/theme";
+import { ThemeToggle } from "~/modules/common/theme";
 import {
   UserNavigation,
   UserNavigationSkeleton,
@@ -23,7 +23,7 @@ export const Header = () => {
         variant="icon"
         container={container}
       />
-      <ThemeControls />
+      <ThemeToggle />
       <User />
     </div>
   );

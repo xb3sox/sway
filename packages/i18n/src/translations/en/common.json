@@ -203,6 +203,7 @@
   },
   "theme": {
     "title": "Theme",
+    "toggle": "Switch light or dark",
     "customization": {
       "title": "Customize",
       "label": "Customize theme",

@@ -15,9 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   DropdownMenuGroup,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
 } from "@workspace/ui-web/dropdown-menu";
 import { Icons } from "@workspace/ui-web/icons";
 import { SidebarMenuButton, useSidebar } from "@workspace/ui-web/sidebar";
@@ -26,7 +23,7 @@ import { Skeleton } from "@workspace/ui-web/skeleton";
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
 import { auth } from "~/modules/auth/lib/api";
-import { Customizer } from "~/modules/common/theme";
+import { useToggleTheme } from "~/modules/common/theme";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 import type { User } from "@workspace/auth";
@@ -37,6 +34,7 @@ interface UserNavigationProps {
 
 export const UserNavigation = memo<UserNavigationProps>(({ user }) => {
   const { t } = useTranslation(["common", "auth"]);
+  const toggleTheme = useToggleTheme();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
   const { refetch } = authClient.useListOrganizations();
@@ -140,17 +138,11 @@ export const UserNavigation = memo<UserNavigationProps>(({ user }) => {
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger className="[&_svg]:last:hidden">
-              <Icons.Sun className="text-muted-foreground size-4 dark:hidden" />
-              <Icons.Moon className="text-muted-foreground hidden size-4 dark:block" />
-              {t("theme.title")}
-              <div className="bg-primary text-muted-foreground ml-auto size-3 rounded-full"></div>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="space-y-4 p-6">
-              <Customizer />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          <DropdownMenuItem closeOnClick={false} onClick={toggleTheme}>
+            <Icons.Moon className="text-muted-foreground size-4 dark:hidden" />
+            <Icons.Sun className="text-muted-foreground hidden size-4 dark:block" />
+            {t("theme.toggle")}
+          </DropdownMenuItem>
         </DropdownMenuGroup>
 
         {hasAdminPermission(user) && (

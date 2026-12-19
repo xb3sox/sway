@@ -203,6 +203,7 @@
   },
   "theme": {
     "title": "Tema",
+    "toggle": "Cambiar a claro u oscuro",
     "customization": {
       "title": "Personalizar",
       "label": "Personalizar tema",

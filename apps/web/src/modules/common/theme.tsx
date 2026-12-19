@@ -1,138 +1,43 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useCallback } from "react";
 
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
-import { useBreakpoint } from "@workspace/ui-web";
+import { ThemeMode } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
-import { Drawer, DrawerTrigger, DrawerContent } from "@workspace/ui-web/drawer";
 import { Icons } from "@workspace/ui-web/icons";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@workspace/ui-web/popover";
-import { useThemeModeShortcut } from "@workspace/ui-web/theme";
-import { ThemeCustomizer } from "@workspace/ui-web/theme";
 
-import { appConfig } from "~/config/app";
-import { useThemeConfig } from "~/lib/providers/theme";
+/** Plain light/dark switch; colours, radius and font follow DESIGN.md (#268). */
+export const useToggleTheme = () => {
+  const { resolvedTheme, setTheme } = useTheme();
+  return () =>
+    setTheme(
+      resolvedTheme === ThemeMode.DARK ? ThemeMode.LIGHT : ThemeMode.DARK,
+    );
+};
 
-import type { ThemeConfig, ThemeMode } from "@workspace/ui";
-
-const Trigger = (props: React.ComponentProps<typeof Button>) => {
+export const ThemeToggle = ({
+  className,
+  ...props
+}: React.ComponentProps<typeof Button>) => {
   const { t } = useTranslation("common");
+  const toggle = useToggleTheme();
+
   return (
     <Button
       variant="ghost"
       size="icon-lg"
-      aria-label={t("theme.customization.label")}
+      aria-label={t("theme.toggle")}
+      onClick={toggle}
       {...props}
       className={cn(
         "text-muted-foreground hover:text-foreground rounded-[10px]",
-        props.className,
+        className,
       )}
     >
-      <Icons.SunMoon className="size-5" />
+      <Icons.Moon className="size-5 dark:hidden" />
+      <Icons.Sun className="hidden size-5 dark:block" />
     </Button>
   );
 };
-
-const Customizer = () => {
-  const { t } = useTranslation("common");
-  const { config, setConfig } = useThemeConfig();
-  const { setTheme: setMode, theme: mode } = useTheme();
-
-  const onChange = (config: ThemeConfig) => {
-    setConfig(config);
-    setMode(config.mode);
-  };
-
-  return (
-    <>
-      <div className="flex items-start">
-        <div className="space-y-1 pe-2">
-          <div className="text-base leading-none font-semibold tracking-tight">
-            {t("theme.customization.title")}
-          </div>
-          <div className="text-muted-foreground text-xs">
-            {t("theme.customization.description")}
-          </div>
-        </div>
-
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="ms-auto -me-2 -mt-2"
-          onClick={() => {
-            onChange(appConfig.theme);
-          }}
-        >
-          <Icons.Undo2 className="size-4" />
-          <span className="sr-only">{t("reset")}</span>
-        </Button>
-      </div>
-      <ThemeCustomizer
-        defaultConfig={appConfig.theme}
-        config={{
-          ...config,
-          mode: (mode as ThemeMode | undefined) ?? appConfig.theme.mode,
-        }}
-        onChange={onChange}
-      />
-    </>
-  );
-};
-
-const ThemeControlsProvider = ({ render }: { render: React.ReactElement }) => {
-  const isDesktop = useBreakpoint("md");
-
-  if (isDesktop) {
-    return (
-      <Popover>
-        <PopoverTrigger render={render} />
-        <PopoverContent align="end" className="w-88 rounded-lg p-6">
-          <Customizer />
-        </PopoverContent>
-      </Popover>
-    );
-  }
-
-  return (
-    <Drawer>
-      <DrawerTrigger render={render} />
-      <DrawerContent className="p-6 pt-0">
-        <div className="space-y-4 pt-4">
-          <Customizer />
-        </div>
-      </DrawerContent>
-    </Drawer>
-  );
-};
-
-const ThemeControls = () => {
-  const { config, setConfig } = useThemeConfig();
-  const { setTheme, theme } = useTheme();
-
-  const onChange = useCallback(
-    (config: ThemeConfig) => {
-      setConfig(config);
-      setTheme(config.mode);
-    },
-    [setConfig, setTheme],
-  );
-
-  useThemeModeShortcut(
-    {
-      ...config,
-      mode: (theme as ThemeMode | undefined) ?? appConfig.theme.mode,
-    },
-    onChange,
-  );
-
-  return <ThemeControlsProvider render={<Trigger />} />;
-};
-
-export { ThemeControls, Customizer, ThemeControlsProvider };

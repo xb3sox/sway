@@ -2,59 +2,28 @@
 
 import { ThemeProvider as NextThemeProvider } from "next-themes";
 import { memo, useEffect } from "react";
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
-import { ThemeFont, ThemeRadius, THEME_RADIUS_VALUES } from "@workspace/ui";
+import { THEME_RADIUS_VALUES } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
-
-import type { ThemeConfig } from "@workspace/ui";
-
-export const useThemeConfig = create<{
-  config: Omit<ThemeConfig, "mode">;
-  setConfig: (config: Omit<ThemeConfig, "mode">) => void;
-}>()(
-  persist(
-    (set) => ({
-      config: appConfig.theme,
-      setConfig: (config) => set({ config }),
-    }),
-    {
-      name: "theme-config",
-    },
-  ),
-);
 
 interface ThemeProviderProps {
   readonly children: React.ReactNode;
 }
 
+/** One look for everyone (#268): only light/dark is a choice. */
 export const ThemeProvider = memo<ThemeProviderProps>(({ children }) => {
-  const config = useThemeConfig((s) => s.config);
-
   useEffect(() => {
-    document.documentElement.dataset.theme = config.color;
-  }, [config.color]);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty(
+    const root = document.documentElement;
+    root.dataset.theme = appConfig.theme.color;
+    root.style.setProperty(
       "--radius",
-      THEME_RADIUS_VALUES[config.radius ?? ThemeRadius.MEDIUM],
+      THEME_RADIUS_VALUES[appConfig.theme.radius],
     );
-  }, [config.radius]);
-
-  useEffect(() => {
-    if (config.font === ThemeFont.SANS) {
-      document.documentElement.style.removeProperty("--font-sans");
-      return;
-    }
-
-    document.documentElement.style.setProperty(
-      "--font-sans",
-      `var(--font-${config.font})`,
-    );
-  }, [config.font]);
+    root.style.removeProperty("--font-sans");
+    // Drop choices saved by the removed theme picker.
+    localStorage.removeItem("theme-config");
+  }, []);
 
   return (
     <NextThemeProvider
