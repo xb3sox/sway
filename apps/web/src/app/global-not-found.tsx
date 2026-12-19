@@ -1,6 +1,9 @@
 import "~/assets/styles/globals.css";
+import { headers } from "next/headers";
+
 import { appConfig } from "~/config/app";
 import { Providers } from "~/lib/providers/providers";
+import { PATHNAME_HEADER, localeFromPathname } from "~/lib/resolve-locale";
 import { BaseLayout } from "~/modules/common/layout/base";
 import { NotFound } from "~/modules/common/not-found";
 
@@ -11,11 +14,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
+  const locale = localeFromPathname(
+    (await headers()).get(PATHNAME_HEADER),
+    appConfig.locale,
+  );
+
   return (
-    <BaseLayout locale={appConfig.locale}>
-      <Providers locale={appConfig.locale}>
-        <NotFound locale={appConfig.locale} />
+    <BaseLayout locale={locale}>
+      <Providers locale={locale}>
+        <NotFound locale={locale} />
       </Providers>
     </BaseLayout>
   );

@@ -17,6 +17,7 @@ import { authClient } from "~/lib/auth/client";
 import { billing } from "~/modules/billing/lib/api";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { organization } from "~/modules/organization/lib/api";
+import { organizationListQuery } from "~/modules/organization/lib/list";
 
 import type { BillingConfigPlan } from "@workspace/billing";
 
@@ -35,7 +36,7 @@ export const usePlan = ({ plan }: { plan: BillingConfigPlan }) => {
       !!controls.referenceId,
   });
 
-  const organizations = authClient.useListOrganizations();
+  const organizations = useQuery(organizationListQuery(user?.id));
   const referenceOrganization = useMemo(
     () => organizations.data?.find((o) => o.id === controls.referenceId),
     [organizations.data, controls.referenceId],
