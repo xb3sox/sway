@@ -232,6 +232,11 @@ export const auth = betterAuth({
       clientId: env.GOOGLE_CLIENT_ID,
       clientSecret: env.GOOGLE_CLIENT_SECRET,
     },
+    // Kept for accounts already linked; no sign-in button offers it (#268).
+    [SocialProvider.GITHUB]: {
+      clientId: env.GITHUB_CLIENT_ID,
+      clientSecret: env.GITHUB_CLIENT_SECRET,
+    },
   },
   advanced: {
     cookiePrefix: "sway",
