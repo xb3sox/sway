@@ -278,7 +278,7 @@
     "close": "Close",
     "banner": {
       "title": "Cookies on YOVLO",
-      "description": "We use necessary cookies to keep you signed in. If you allow analytics, we also measure how the site is used, linked to your account when you are signed in, to see what to improve. YOVLO shows no ads."
+      "description": "We use necessary cookies to keep you signed in. If you allow analytics, we also measure how the site is used to see what to improve. YOVLO shows no ads."
     },
     "dialog": {
       "title": "Cookie settings",
@@ -291,7 +291,7 @@
       },
       "measurement": {
         "title": "Analytics",
-        "description": "Measure how the site is used, linked to your account when you are signed in, so we can see what to improve."
+        "description": "Measure how the site is used so we can see what to improve."
       },
       "marketing": {
         "title": "Marketing",
