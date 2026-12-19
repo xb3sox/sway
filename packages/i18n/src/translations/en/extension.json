@@ -82,6 +82,7 @@
     "tinder": "Works inside Tinder",
     "tinderDesc": "Uses the Tinder you're already logged into.",
     "adult": "I am 18 or older",
+    "adultNeeded": "Confirm you are 18 or older to get started.",
     "start": "Get started",
     "next": "Next",
     "finish": "Finish",
@@ -226,7 +227,8 @@
     "loggedOutDesc": "YOVLO can act once you're logged in.",
     "running": "Running",
     "runningOn": "{{mode}} is running",
-    "autoPaused": "Tinder changed. Auto is paused. Drafts still work."
+    "autoPausedTitle": "Auto is paused",
+    "autoPausedDesc": "Tinder changed, so YOVLO stopped acting on its own. Drafts still work."
   },
   "swipe": {
     "running": "Swiping",

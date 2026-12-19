@@ -474,7 +474,7 @@ const StatusLine = ({ result, setUp }: { result?: Result; setUp: boolean }) => {
       </span>
     );
   return result.ok ? (
-    <span className="text-xs text-emerald-600 dark:text-emerald-400">
+    <span className="text-success text-xs">
       {t("ai.works", { s: (result.ms / 1000).toFixed(1) })}
       {result.model ? (
         <>
