@@ -10,6 +10,7 @@ import {
   getUserInvitationsResponseSchema,
   getUserMembershipsResponseSchema,
   getUserOrdersResponseSchema,
+  getUserSessionsResponseSchema,
   getUserSubscriptionsResponseSchema,
 } from "@workspace/api/schema";
 import { handle } from "@workspace/api/utils";
@@ -100,14 +101,18 @@ const queries = {
             schema: getUserInvitationsResponseSchema,
           })({ query, param: { id } }),
       }),
-    getSessions: ({ id }: { id: string }) =>
+    getSessions: ({
+      id,
+      ...query
+    }: InferRequestType<
+      (typeof api.admin.users)[":id"]["sessions"]["$get"]
+    >["query"] & { id: string }) =>
       queryOptions({
-        queryKey: [KEY, "users", id, "sessions"],
+        queryKey: [KEY, "users", id, "sessions", query],
         queryFn: () =>
-          authClient.admin.listUserSessions({
-            userId: id,
-            fetchOptions: { throw: true },
-          }),
+          handle(api.admin.users[":id"].sessions.$get, {
+            schema: getUserSessionsResponseSchema,
+          })({ query, param: { id } }),
       }),
   },
   organizations: {

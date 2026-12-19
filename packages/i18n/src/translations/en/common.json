@@ -123,6 +123,8 @@
   "leave": "Leave",
   "revokeAll": "Revoke all",
   "sessions": "Sessions",
+  "ipAddress": "IP address",
+  "userAgent": "User agent",
   "view": "View",
   "searchColumns": "Search columns",
   "asc": "Asc",
