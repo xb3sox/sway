@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import { useCallback } from "react";
 
 import { useTranslation } from "@workspace/i18n";
+import { cn } from "@workspace/ui";
 import { useBreakpoint } from "@workspace/ui-web";
 import { Button } from "@workspace/ui-web/button";
 import { Drawer, DrawerTrigger, DrawerContent } from "@workspace/ui-web/drawer";
@@ -26,11 +27,15 @@ const Trigger = (props: React.ComponentProps<typeof Button>) => {
   return (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-lg"
       aria-label={t("theme.customization.label")}
       {...props}
+      className={cn(
+        "text-muted-foreground hover:text-foreground rounded-[10px]",
+        props.className,
+      )}
     >
-      <Icons.PaintBucket className="text-primary size-5" />
+      <Icons.SunMoon className="size-5" />
     </Button>
   );
 };
@@ -48,7 +53,7 @@ const Customizer = () => {
   return (
     <>
       <div className="flex items-start">
-        <div className="space-y-1 pr-2">
+        <div className="space-y-1 pe-2">
           <div className="text-base leading-none font-semibold tracking-tight">
             {t("theme.customization.title")}
           </div>
@@ -59,8 +64,8 @@ const Customizer = () => {
 
         <Button
           variant="ghost"
-          size="icon"
-          className="ml-auto"
+          size="icon-lg"
+          className="ms-auto -me-2 -mt-2"
           onClick={() => {
             onChange(appConfig.theme);
           }}
