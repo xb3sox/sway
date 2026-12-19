@@ -428,9 +428,12 @@ export const getUserSessions = async ({
     gt(session.expiresAt, new Date()),
   );
 
-  const orderBy = input.sort
-    ? getOrderByFromSort({ sort: input.sort, defaultSchema: session })
-    : [desc(session.createdAt)];
+  const orderBy = [
+    ...(input.sort?.length
+      ? getOrderByFromSort({ sort: input.sort, defaultSchema: session })
+      : [desc(session.createdAt)]),
+    asc(session.id),
+  ];
 
   return db.transaction(async (tx) => {
     const data = await tx
