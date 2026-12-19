@@ -8,6 +8,7 @@ import {
   getUserInvitationsInputSchema,
   getUserSubscriptionsInputSchema,
   getUserOrdersInputSchema,
+  getUserSessionsInputSchema,
 } from "../../../schema";
 import { deleteAccount } from "./mutations";
 import {
@@ -17,6 +18,7 @@ import {
   getUserInvitations,
   getUserSubscriptions,
   getUserOrders,
+  getUserSessions,
 } from "./queries";
 
 export const usersRouter = new Hono()
@@ -70,6 +72,17 @@ export const usersRouter = new Hono()
     async (c) =>
       c.json(
         await getUserInvitations({
+          userId: c.req.param("id"),
+          ...c.req.valid("query"),
+        }),
+      ),
+  )
+  .get(
+    "/:id/sessions",
+    validate("query", getUserSessionsInputSchema),
+    async (c) =>
+      c.json(
+        await getUserSessions({
           userId: c.req.param("id"),
           ...c.req.valid("query"),
         }),

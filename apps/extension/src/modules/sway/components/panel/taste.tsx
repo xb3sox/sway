@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -19,7 +20,7 @@ import {
   withChats,
 } from "~/modules/sway/lib/taste";
 
-import { Card, ConfirmInline, SwitchRow } from "./kit";
+import { Card, ConfirmInline, HIT, SwitchRow } from "./kit";
 
 import type { TranslationKey } from "~/modules/sway/lib/i18n";
 import type { Trait } from "~/modules/sway/lib/taste";
@@ -142,13 +143,20 @@ const Traits = ({
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-xs font-medium">{title}</span>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
         {traits.map((trait) => (
-          <Badge key={trait} variant="secondary" className="gap-1 pe-1">
+          <Badge
+            key={trait}
+            variant="secondary"
+            className="gap-1 overflow-visible pe-1"
+          >
             {label(trait)}
             <button
               type="button"
-              className="hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full"
+              className={cn(
+                HIT,
+                "hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full",
+              )}
               aria-label={t("taste.forget", { trait: label(trait) })}
               onClick={() => void storage.forgetTrait(trait)}
             >

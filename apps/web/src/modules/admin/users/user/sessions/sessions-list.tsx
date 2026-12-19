@@ -1,15 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
-import { Skeleton } from "@workspace/ui-web/skeleton";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { admin } from "~/modules/admin/lib/api";
+
+import { SessionsDataTable } from "./data-table/sessions-data-table";
 
 interface SessionsListProps {
   readonly id: string;
@@ -19,29 +20,12 @@ export const SessionsList = ({ id }: SessionsListProps) => {
   const { t } = useTranslation(["common", "auth", "admin"]);
   const queryClient = useQueryClient();
 
-  const { data: sessions, isLoading } = useQuery(
-    admin.queries.users.getSessions({ id }),
-  );
-
-  const revoke = useMutation({
-    ...admin.mutations.users.sessions.revoke,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries(
-        admin.queries.users.getSessions({ id }),
-      );
-      toast.add({
-        title: t("account.sessions.revoke.success"),
-        type: "success",
-      });
-    },
-  });
-
   const revokeAll = useMutation({
     ...admin.mutations.users.sessions.revokeAll,
     onSuccess: async () => {
-      await queryClient.invalidateQueries(
-        admin.queries.users.getSessions({ id }),
-      );
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "users", id, "sessions"],
+      });
       toast.add({
         title: t("users.user.sessions.revokeAll.success"),
         type: "success",
@@ -56,78 +40,22 @@ export const SessionsList = ({ id }: SessionsListProps) => {
           {t("sessions")}
         </h2>
 
-        {sessions?.sessions.length && sessions.sessions.length > 0 ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => revokeAll.mutate({ userId: id })}
-            disabled={revokeAll.isPending && revokeAll.variables.userId === id}
-          >
-            {revokeAll.isPending && revokeAll.variables.userId === id ? (
-              <Spinner className="size-4" />
-            ) : (
-              <Icons.Trash className="size-4" />
-            )}
-            {t("revokeAll")}
-          </Button>
-        ) : null}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => revokeAll.mutate({ userId: id })}
+          disabled={revokeAll.isPending}
+        >
+          {revokeAll.isPending ? (
+            <Spinner className="size-4" />
+          ) : (
+            <Icons.Trash className="size-4" />
+          )}
+          {t("revokeAll")}
+        </Button>
       </header>
 
-      {isLoading ? (
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-        </div>
-      ) : sessions?.sessions.length && sessions.sessions.length > 0 ? (
-        <ul className="overflow-hidden rounded-md border">
-          {sessions.sessions.map((session) => {
-            return (
-              <li
-                key={session.id}
-                className="flex min-w-0 items-center gap-3 border-b px-4 py-3 last:border-b-0"
-              >
-                <Icons.MonitorSmartphone className="size-6 shrink-0" />
-
-                <div className="mr-auto grid grid-cols-1">
-                  <span className="truncate text-sm font-medium capitalize">
-                    {session.ipAddress}
-                  </span>
-                  <span className="text-muted-foreground truncate text-xs">
-                    {session.userAgent}
-                  </span>
-                </div>
-
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={
-                    revoke.isPending &&
-                    revoke.variables.sessionToken === session.token
-                  }
-                  onClick={() => revoke.mutate({ sessionToken: session.token })}
-                  className="shrink-0"
-                >
-                  <span className="sr-only">
-                    {t("account.sessions.revoke.cta")}
-                  </span>
-                  {revoke.isPending &&
-                  revoke.variables.sessionToken === session.token ? (
-                    <Spinner className="size-4" />
-                  ) : (
-                    <Icons.Trash className="size-4" />
-                  )}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <div className="flex items-center justify-center rounded-md border border-dashed p-14">
-          <p className="text-center text-sm">
-            {t("account.sessions.noSessions")}
-          </p>
-        </div>
-      )}
+      <SessionsDataTable userId={id} />
     </section>
   );
 };

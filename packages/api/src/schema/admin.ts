@@ -99,6 +99,28 @@ export const getUserOrdersResponseSchema = z.object({
 });
 export type GetUserOrdersResponse = z.infer<typeof getUserOrdersResponseSchema>;
 
+export const getUserSessionsInputSchema = offsetPaginationSchema.extend({
+  sort: sortQuerySchema.optional(),
+});
+export type GetUserSessionsInput = z.infer<typeof getUserSessionsInputSchema>;
+
+export const getUserSessionsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      token: z.string(),
+      ipAddress: z.string().nullable(),
+      userAgent: z.string().nullable(),
+      createdAt: z.coerce.date(),
+      expiresAt: z.coerce.date(),
+    }),
+  ),
+  total: z.number(),
+});
+export type GetUserSessionsResponse = z.infer<
+  typeof getUserSessionsResponseSchema
+>;
+
 export const getUserAccountsResponseSchema = z.object({
   data: z.array(
     z.object({

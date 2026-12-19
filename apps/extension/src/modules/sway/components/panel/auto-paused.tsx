@@ -16,10 +16,22 @@ export const AutoPausedBanner = () => {
     // Always mounted, so screen readers announce the text when it appears.
     <div role="status">
       {automation && !changed ? null : (
-        <p className="bg-destructive/10 text-destructive mb-3 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium">
-          <Icons.TriangleAlert className="size-4 shrink-0" aria-hidden />
-          {t("status.autoPaused")}
-        </p>
+        <div className="border-destructive/40 bg-card mb-3 flex items-start gap-3 rounded-xl border p-3">
+          <span
+            aria-hidden
+            className="bg-destructive/15 text-destructive flex size-9 shrink-0 items-center justify-center rounded-full"
+          >
+            <Icons.TriangleAlert className="size-4" />
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm font-semibold">
+              {t("status.autoPausedTitle")}
+            </span>
+            <span className="text-muted-foreground text-xs">
+              {t("status.autoPausedDesc")}
+            </span>
+          </span>
+        </div>
       )}
     </div>
   );
