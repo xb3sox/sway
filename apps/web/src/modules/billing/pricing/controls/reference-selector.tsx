@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +16,7 @@ import {
 } from "@workspace/ui-web/select";
 
 import { authClient } from "~/lib/auth/client";
+import { organizationListQuery } from "~/modules/organization/lib/list";
 
 import { usePricingControls } from ".";
 
@@ -23,9 +25,9 @@ export const ReferenceSelector = () => {
   const { controls, setControls } = usePricingControls();
 
   const session = authClient.useSession();
-  const { data: organizations } = authClient.useListOrganizations();
-
   const userId = session.data?.user.id;
+  const { data: organizations } = useQuery(organizationListQuery(userId));
+
   const hasStaleOrganization =
     !!organizations &&
     controls.referenceType === BillingReference.ORGANIZATION &&
