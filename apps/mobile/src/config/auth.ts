@@ -11,13 +11,12 @@ export const authConfig = authConfigSchema.parse({
     password: env.EXPO_PUBLIC_AUTH_PASSWORD,
     magicLink: env.EXPO_PUBLIC_AUTH_MAGIC_LINK,
     emailOtp: env.EXPO_PUBLIC_AUTH_EMAIL_OTP,
-    anonymous: env.EXPO_PUBLIC_AUTH_ANONYMOUS,
+    anonymous: false,
     oAuth: [
       Platform.select({
         android: SocialProvider.GOOGLE,
         ios: SocialProvider.APPLE,
       }),
-      SocialProvider.GITHUB,
     ],
   },
 }) satisfies AuthConfig;

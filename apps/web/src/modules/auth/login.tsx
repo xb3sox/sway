@@ -4,12 +4,10 @@ import { memo, useState } from "react";
 
 import { SecondFactor } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { toInternalPath } from "@workspace/shared/utils";
 import { FieldSeparator } from "@workspace/ui-web/field";
 
 import { authConfig } from "~/config/auth";
 
-import { AnonymousLogin } from "./form/anonymous";
 import { LOGIN_OPTIONS } from "./form/login/constants";
 import { LoginForm } from "./form/login/form";
 import { PasskeyLogin } from "./form/login/passkey";
@@ -102,10 +100,6 @@ const Login = memo<LoginProps>(
             email={email}
             onTwoFactorRedirect={onTwoFactorRedirect}
           />
-
-          {authConfig.providers.anonymous && (
-            <AnonymousLogin redirectTo={toInternalPath(redirectTo)} />
-          )}
         </div>
 
         <RegisterCta />

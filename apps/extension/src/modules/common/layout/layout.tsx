@@ -1,15 +1,10 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-import {
-  ThemeFont,
-  ThemeMode,
-  ThemeRadius,
-  cn,
-  THEME_RADIUS_VALUES,
-} from "@workspace/ui";
+import { ThemeMode, ThemeRadius, cn, THEME_RADIUS_VALUES } from "@workspace/ui";
 
 import "~/assets/styles/globals.css";
+import { appConfig } from "~/config/app";
 import { Providers } from "~/lib/providers/providers";
 import { StorageKey, useStorage } from "~/lib/storage";
 import { ErrorBoundary } from "~/modules/common/error-boundary";
@@ -30,7 +25,9 @@ export const Shell = ({
   loadingFallback,
   errorFallback,
 }: ShellProps) => {
-  const { data: theme } = useStorage(StorageKey.THEME);
+  const { data: saved } = useStorage(StorageKey.THEME);
+  // Only light/dark is a choice; colour, radius and font follow DESIGN.md (#268).
+  const theme = { ...appConfig.theme, mode: saved.mode };
 
   const isDark =
     theme.mode === ThemeMode.DARK ||
@@ -65,11 +62,6 @@ export const Shell = ({
             {
               "--radius":
                 THEME_RADIUS_VALUES[theme.radius ?? ThemeRadius.MEDIUM],
-              // "sans" is --font-sans itself: pointing it at itself is invalid
-              // CSS and drops the app font (Geist / IBM Plex Arabic).
-              ...(theme.font !== ThemeFont.SANS && {
-                "--font-sans": `var(--font-${theme.font})`,
-              }),
             } as React.CSSProperties
           }
         >

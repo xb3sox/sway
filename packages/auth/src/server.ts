@@ -220,6 +220,8 @@ export const auth = betterAuth({
     expo(),
     nextCookies(),
   ],
+  // No guest accounts (#268); the plugin stays so existing guests keep working.
+  disabledPaths: ["/sign-in/anonymous"],
   socialProviders: {
     [SocialProvider.APPLE]: {
       clientId: env.APPLE_CLIENT_ID,
@@ -230,9 +232,11 @@ export const auth = betterAuth({
       clientId: env.GOOGLE_CLIENT_ID,
       clientSecret: env.GOOGLE_CLIENT_SECRET,
     },
+    // Kept for accounts already linked; no sign-in button offers it (#268).
     [SocialProvider.GITHUB]: {
       clientId: env.GITHUB_CLIENT_ID,
       clientSecret: env.GITHUB_CLIENT_SECRET,
+      disableSignUp: true,
     },
   },
   advanced: {

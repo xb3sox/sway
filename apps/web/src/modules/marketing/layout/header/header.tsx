@@ -4,7 +4,7 @@ import { useTranslation } from "@workspace/i18n";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
-import { ThemeControls } from "~/modules/common/theme";
+import { ThemeToggle } from "~/modules/common/theme";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { CtaButton } from "~/modules/marketing/layout/cta-button";
 import { marketingLinks } from "~/modules/marketing/layout/links";
@@ -37,7 +37,7 @@ export const Header = ({
         </div>
 
         <div className="flex items-center gap-1">
-          <ThemeControls />
+          <ThemeToggle />
           <CtaButton
             className="ms-2 hidden h-11 md:inline-flex"
             initialSession={initialSession}
