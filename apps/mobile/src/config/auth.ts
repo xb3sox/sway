@@ -17,7 +17,6 @@ export const authConfig = authConfigSchema.parse({
         android: SocialProvider.GOOGLE,
         ios: SocialProvider.APPLE,
       }),
-      SocialProvider.GITHUB,
     ],
   },
 }) satisfies AuthConfig;

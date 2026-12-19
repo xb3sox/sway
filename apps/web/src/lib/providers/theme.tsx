@@ -22,7 +22,11 @@ export const ThemeProvider = memo<ThemeProviderProps>(({ children }) => {
     );
     root.style.removeProperty("--font-sans");
     // Drop choices saved by the removed theme picker.
-    localStorage.removeItem("theme-config");
+    try {
+      localStorage.removeItem("theme-config");
+    } catch {
+      // Storage blocked: nothing saved to drop.
+    }
   }, []);
 
   return (
