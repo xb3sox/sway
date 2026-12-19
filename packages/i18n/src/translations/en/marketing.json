@@ -238,13 +238,13 @@
     "description": "Plain guides to YOVLO: how it keeps your chats on your device, how Copilot and Autopilot work, and how to pick the AI that writes your drafts.",
     "timeToRead": "{{time}} min read",
     "tag": {
-      "learning": "learning",
-      "skills": "skills",
-      "progress": "progress",
-      "product": "product",
-      "development": "development",
-      "prototype": "prototype",
-      "launch": "launch"
+      "learning": "Guides",
+      "skills": "Skills",
+      "progress": "Progress",
+      "product": "Product",
+      "development": "Development",
+      "prototype": "Prototype",
+      "launch": "Launch"
     }
   },
   "ai": {

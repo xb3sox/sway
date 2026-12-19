@@ -12,14 +12,6 @@ import {
   SelectValue,
 } from "#components/select";
 
-import type { Icon } from "#components/icons";
-
-export const LocaleIcon: Record<Locale, Icon> = {
-  [Locale.EN]: Icons.UnitedKingdom,
-  [Locale.AR]: Icons.Globe2,
-  [Locale.ES]: Icons.Spain,
-} as const;
-
 interface LocaleCustomizerProps {
   readonly onChange?: (lang: Locale) => Promise<void>;
   readonly variant?: "default" | "icon";
@@ -40,19 +32,13 @@ export const LocaleCustomizer = ({
     await i18n.changeLanguage(locale);
   };
 
-  const Icon = LocaleIcon[locale];
-
+  // Languages, not countries: one globe icon, each name in its own language.
   const items = config.locales.map((lang) => ({
-    label: (() => {
-      const Icon = LocaleIcon[lang];
-
-      return (
-        <span className="flex items-center gap-2">
-          <Icon className="size-4" />
-          {LocaleLabel[lang]}
-        </span>
-      );
-    })(),
+    label: (
+      <span lang={lang} className="flex items-center gap-2">
+        {LocaleLabel[lang]}
+      </span>
+    ),
     value: lang,
   }));
 
@@ -67,10 +53,16 @@ export const LocaleCustomizer = ({
         aria-label={t("language.change")}
       >
         {variant === "default" ? (
-          <SelectValue aria-label={LocaleLabel[locale]} />
+          <>
+            <Icons.Globe2
+              aria-hidden
+              className="text-muted-foreground size-4"
+            />
+            <SelectValue aria-label={LocaleLabel[locale]} />
+          </>
         ) : (
           <SelectValue aria-label={LocaleLabel[locale]}>
-            <Icon className="size-10" />
+            <Icons.Globe2 aria-hidden className="size-5" />
           </SelectValue>
         )}
       </SelectTrigger>

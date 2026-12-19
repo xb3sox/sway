@@ -238,13 +238,13 @@
     "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
     "timeToRead": "{{time}} min de lectura",
     "tag": {
-      "learning": "aprendizaje",
-      "skills": "habilidades",
-      "progress": "progreso",
-      "product": "producto",
-      "development": "desarrollo",
-      "prototype": "prototipo",
-      "launch": "lanzamiento"
+      "learning": "Guías",
+      "skills": "Habilidades",
+      "progress": "Progreso",
+      "product": "Producto",
+      "development": "Desarrollo",
+      "prototype": "Prototipo",
+      "launch": "Lanzamiento"
     }
   },
   "ai": {
