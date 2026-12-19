@@ -1,7 +1,7 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -38,6 +38,7 @@ export function WaitlistForm() {
       });
       // Not a successful submit: the form stays usable for a retry.
       form.setError("root", { message: t("waitlist.error.title") });
+      form.setFocus("email");
       return;
     }
 
@@ -49,10 +50,21 @@ export function WaitlistForm() {
   };
 
   const { isSubmitting, isSubmitSuccessful } = form.formState;
+  const statusRef = useRef<HTMLDivElement>(null);
+
+  // The form unmounts on success: keep keyboard focus on the confirmation.
+  useEffect(() => {
+    if (isSubmitSuccessful) statusRef.current?.focus();
+  }, [isSubmitSuccessful]);
 
   if (isSubmitSuccessful) {
     return (
-      <div role="status" className="flex items-start gap-3">
+      <div
+        ref={statusRef}
+        role="status"
+        tabIndex={-1}
+        className="flex items-start gap-3 outline-none"
+      >
         <span
           aria-hidden
           className="bg-success/15 text-success flex size-10 shrink-0 items-center justify-center rounded-full"
