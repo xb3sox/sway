@@ -1,6 +1,5 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
-import { getBillingSummaryResponseSchema } from "@workspace/api/schema";
 import { handle } from "@workspace/api/utils";
 
 import { api } from "~/lib/api/client";
@@ -8,6 +7,10 @@ import { api } from "~/lib/api/client";
 import type { InferRequestType } from "hono/client";
 
 const KEY = "billing";
+
+// Response schemas pull Drizzle and every table into the bundle: load them
+// only when a dashboard query runs, not on pages that merely import this.
+const loadSchemas = () => import("@workspace/api/schema");
 
 const queries = {
   region: {
@@ -28,9 +31,9 @@ const queries = {
     get: (id: string) =>
       queryOptions({
         queryKey: [KEY, "summary", id],
-        queryFn: () =>
+        queryFn: async () =>
           handle(api.billing.summary.$get, {
-            schema: getBillingSummaryResponseSchema,
+            schema: (await loadSchemas()).getBillingSummaryResponseSchema,
           })({
             query: {
               referenceId: id,

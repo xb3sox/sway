@@ -15,25 +15,16 @@ import {
   createSelectSchema,
   createUpdateSchema,
 } from "../lib/zod";
+import { PAYMENT_STATUSES, SUBSCRIPTION_STATUSES } from "./enums";
 
 import type * as z from "zod";
 
-export const subscriptionStatusEnum = pgEnum("subscription_status", [
-  "active",
-  "canceled",
-  "incomplete",
-  "incomplete_expired",
-  "past_due",
-  "paused",
-  "trialing",
-  "unpaid",
-]);
+export const subscriptionStatusEnum = pgEnum(
+  "subscription_status",
+  SUBSCRIPTION_STATUSES,
+);
 
-export const paymentStatusEnum = pgEnum("payment_status", [
-  "pending",
-  "succeeded",
-  "failed",
-]);
+export const paymentStatusEnum = pgEnum("payment_status", PAYMENT_STATUSES);
 
 export const customer = pgTable(
   "customer",

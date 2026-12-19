@@ -1,41 +1,27 @@
-"use client";
-
-import { motion, useInView } from "motion/react";
-import { useRef } from "react";
-
 import { cn } from "@workspace/ui";
-import { useMediaQuery } from "@workspace/ui-web/hooks/use-media-query";
 
 /**
  * The signature line: one stroke that loops around two people and ties them
- * together. It draws itself once when it comes on screen; under reduced
- * motion it is simply there.
+ * together. It draws itself once on load (CSS only, see `.draw-line`); under
+ * reduced motion it is simply there.
  */
-export const ConnectingLine = ({ className }: { className?: string }) => {
-  const ref = useRef<SVGSVGElement>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.3 });
-  const isReduced = useMediaQuery("(prefers-reduced-motion: reduce)");
-
-  return (
-    <svg
-      ref={ref}
-      aria-hidden="true"
-      viewBox="0 0 600 400"
-      fill="none"
-      className={cn("pointer-events-none overflow-visible", className)}
-    >
-      <motion.path
-        d={PATH}
-        stroke="var(--brand)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        initial={false}
-        animate={{ pathLength: isReduced || isInView ? 1 : 0 }}
-        transition={{ duration: isReduced ? 0 : 1.6, ease: [0.65, 0, 0.35, 1] }}
-      />
-    </svg>
-  );
-};
+export const ConnectingLine = ({ className }: { className?: string }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 600 400"
+    fill="none"
+    className={cn("pointer-events-none overflow-visible", className)}
+  >
+    <path
+      d={PATH}
+      pathLength={1}
+      stroke="var(--brand)"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      className="draw-line"
+    />
+  </svg>
+);
 
 // In from the headline side, a loop around each person, out past the frame.
 const PATH =

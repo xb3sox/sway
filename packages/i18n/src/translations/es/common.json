@@ -276,33 +276,33 @@
     "save": "Guardar ajustes",
     "close": "Cerrar",
     "banner": {
-      "title": "Valoramos tu privacidad",
-      "description": "Este sitio usa cookies para mejorar tu experiencia de navegación, analizar el tráfico y mostrar contenido personalizado."
+      "title": "Cookies en YOVLO",
+      "description": "Usamos cookies necesarias para mantener tu sesión iniciada. Si permites la analítica, también medimos cómo se usa el sitio, vinculado a tu cuenta si has iniciado sesión, para ver qué mejorar. YOVLO no muestra anuncios."
     },
     "dialog": {
-      "title": "Ajustes de privacidad",
-      "description": "Personaliza aquí tu privacidad. Puedes elegir qué tipos de cookies y tecnologías de seguimiento permites."
+      "title": "Ajustes de cookies",
+      "description": "Elige qué cookies puede usar YOVLO. Puedes cambiarlo cuando quieras."
     },
     "types": {
       "necessary": {
-        "title": "Estrictamente necesarias",
-        "description": "Estas cookies son esenciales para que el sitio funcione correctamente y no se pueden desactivar."
+        "title": "Necesarias",
+        "description": "Mantienen tu sesión iniciada y recuerdan tus elecciones. Siempre activas."
       },
       "measurement": {
         "title": "Analítica",
-        "description": "Estas cookies nos ayudan a entender cómo interactúan los visitantes con el sitio y a mejorar su rendimiento."
+        "description": "Miden cómo se usa el sitio, vinculado a tu cuenta si has iniciado sesión, para ver qué mejorar."
       },
       "marketing": {
         "title": "Marketing",
-        "description": "Estas cookies se usan para mostrar anuncios relevantes y medir su eficacia."
+        "description": "YOVLO no muestra anuncios ni usa cookies publicitarias."
       },
       "experience": {
         "title": "Experiencia",
-        "description": "Estas cookies nos ayudan a ofrecer una mejor experiencia y a probar nuevas funciones."
+        "description": "YOVLO no usa estas cookies."
       },
       "functionality": {
         "title": "Funcionalidad",
-        "description": "Estas cookies permiten funciones mejoradas y la personalización del sitio."
+        "description": "YOVLO no usa estas cookies."
       }
     }
   },
