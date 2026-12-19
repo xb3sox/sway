@@ -196,7 +196,7 @@ exports[`welcome email (ar) > matches the snapshot 1`] = `
 
 يساعدك YOVLO على ترتيب محادثاتك والرد بأسلوبك ونقل المحادثات الجيدة نحو موعد حقيقي.
 
-تبقى محادثاتك في متصفحك. أنت تختار الذكاء الاصطناعي، وأنت تقرر ما يُرسَل.
+تُحفظ مطابقاتك ومحادثاتك وملاحظاتك في متصفحك، لا على خوادمنا. لا يتلقى الذكاء الاصطناعي الذي تختاره إلا ما تحتاجه كل مهمة.
 
 افتح لوحة التحكم https://yovlo.test/dashboard
 
@@ -217,7 +217,7 @@ exports[`welcome email (en) > matches the snapshot 1`] = `
 
 YOVLO helps you sort your chats, reply in your own voice and move good conversations toward a real date.
 
-Your chats stay in your browser. You choose the AI, and you decide what gets sent.
+Your matches, chats and notes are stored in your browser, not on our servers. The AI you pick gets only what each task needs.
 
 Open your dashboard https://yovlo.test/dashboard
 
@@ -238,7 +238,7 @@ exports[`welcome email (es) > matches the snapshot 1`] = `
 
 YOVLO te ayuda a ordenar tus chats, responder con tu propia voz y llevar las buenas conversaciones hacia una cita real.
 
-Tus chats se quedan en tu navegador. Tú eliges la IA y tú decides qué se envía.
+Tus matches, chats y notas se guardan en tu navegador, no en nuestros servidores. La IA que elijas recibe solo lo que cada tarea necesita.
 
 Abrir tu panel https://yovlo.test/dashboard
 
