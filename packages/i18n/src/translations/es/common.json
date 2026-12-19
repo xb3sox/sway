@@ -106,6 +106,8 @@
   "from": "Desde",
   "to": "Hasta",
   "sessions": "Sesiones",
+  "ipAddress": "Dirección IP",
+  "userAgent": "Agente de usuario",
   "revokeAll": "Revocar todas",
   "leave": "Salir",
   "view": "Ver",

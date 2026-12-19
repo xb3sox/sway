@@ -123,6 +123,8 @@
   "leave": "مغادرة",
   "revokeAll": "إبطال الكل",
   "sessions": "الجلسات",
+  "ipAddress": "عنوان IP",
+  "userAgent": "وكيل المستخدم",
   "view": "عرض",
   "searchColumns": "البحث في الأعمدة",
   "asc": "تصاعدي",
