@@ -6,7 +6,7 @@ status: published
 
 YOVLO is a browser extension and website that helps you with dating apps: it sorts your chats, drafts replies in your voice, and helps you plan dates. This policy explains what data YOVLO touches, where it goes, and how you control it.
 
-**The short version:** your matches, chats, drafts and notes stay in your browser. We never sell your data, never use it for ads, and never use it to train AI models.
+**The short version:** your matches, chats, drafts and notes are stored in your browser, not on our servers. The AI you pick receives only what each task needs, and with a local AI nothing leaves your computer. We never sell your data, never use it for ads, and never use it to train AI models.
 
 ## What stays on your device
 
@@ -23,17 +23,23 @@ You can delete all of it at any time: **Settings → App → Delete all data**, 
 
 ## What leaves your device, and only when
 
-**AI drafts.** To write a reply, YOVLO sends the chat text and YOVLO's notes for that match to the AI you picked:
+**AI drafts.** Whenever YOVLO uses the AI you picked (drafts, chat summaries and profile checks), it sends what that task needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. Where it goes depends on the AI:
 
 - **Built-in browser AI or a local server (Ollama, LM Studio):** nothing leaves your computer.
 - **An online AI you add (for example OpenAI, Google Gemini, Groq):** the text goes to that company under your own key and their privacy terms. YOVLO asks your browser for access to that one site when you add it.
-- **YOVLO Cloud AI (paid plans):** the text goes to our server, which passes it to our AI provider to write the reply. We do not store it.
+- **YOVLO Cloud AI (paid plans, off by default):** used only if you turn on **Use YOVLO Cloud for drafts** in **Privacy & data**; a subscription alone does not turn it on. The text then goes to our server, which passes it to our AI provider to write the reply. We do not store it. Turning it off stops sending at once, and it is separate from cloud sync.
+
+**Match photos (off by default).** If you turn on **Use photos for openers** in **Chat style**, YOVLO reads a new match's main photo to write a better first message:
+
+- **Built-in browser AI or a local server:** the photo stays on your computer.
+- **An online AI you add:** the photo itself goes to that company to describe it, under your key and their terms.
+- **YOVLO Cloud AI:** never receives photos.
 
 **Your account (optional).** YOVLO works without an account. If you sign in, we store your email, name and sign-in details to run your account and subscription.
 
-**Cloud sync (off by default).** If you turn on sync, we store your goal, your logged dates (stage and time, no names and no places) and your activity counts, so the web dashboard can show them. Never match names, chat text, photos or match IDs. Turning sync off deletes the cloud copy.
+**Cloud sync (off by default).** If you turn on sync, we store your goal, your logged dates (stage and time, no names and no places) and a log of your actions with their time, so the web dashboard can show them. Never match names, chat text, photos or match IDs. Turning sync off deletes the cloud copy.
 
-**Usage stats and crash reports (off by default).** If you turn on **Help improve YOVLO**, we collect anonymous counts (for example, how many drafts were sent) and error reports. Never names, chats or photos. Error reports carry no IP address and, if you are signed in, only your account ID.
+**Usage stats and crash reports (off by default).** If you turn on **Help improve YOVLO**, we collect counts, events (for example, a send and whether you edited the draft) and error reports. Never names, chats or photos. They are linked to your account if you are signed in. Error reports carry no IP address.
 
 **Payments.** Our payment provider handles your card details. We only receive your plan and billing status.
 
