@@ -32,8 +32,8 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 | `/pricing`                                                | done   | Page shell, one h1 (screen-reader only), captured en and ar (#299)                                                                          |
 | `/safety`                                                 | done   | Peach icon chips, captured en and ar (#299)                                                                                                 |
 | `/contact`, `/blog`, `/blog/[slug]`, `/legal/[slug]`      | done   | One h1, blog empty state, RTL fixes, skip link, 44 px header and footer targets (#299). `/blog/[slug]`, `/welcome`, `/goodbye` not captured |
-| `/waitlist`                                               | token  | Captured (dark)                                                                                                                             |
-| Header, footer                                            | token  |                                                                                                                                             |
+| `/waitlist`                                               | done   | Inside the marketing chrome now (skip link, header, footer); gradient removed; labelled field; inline success (#303)                        |
+| Header, footer                                            | done   | Solid bar, 1 px border, 64 px; links inline from 768 px; 44 px targets; footer two columns, non-affiliation line, language select (#303)    |
 
 ## Auth, dashboard, admin
 

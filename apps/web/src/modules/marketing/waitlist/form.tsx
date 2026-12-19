@@ -1,18 +1,18 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
+import { useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { useTranslation } from "@workspace/i18n";
-import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
-import { Field, FieldError } from "@workspace/ui-web/field";
+import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
+import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
-import { useWaitlistStore } from "./store";
 import { joinWaitlist } from "./submit";
 
 const waitlistFormSchema = z.object({
@@ -20,8 +20,8 @@ const waitlistFormSchema = z.object({
 });
 
 export function WaitlistForm() {
-  const { t } = useTranslation("marketing");
-  const setEmail = useWaitlistStore((state) => state.setEmail);
+  const { t } = useTranslation(["marketing", "common"]);
+  const inputId = useId();
   const form = useForm({
     resolver: standardSchemaResolver(waitlistFormSchema),
     defaultValues: {
@@ -46,77 +46,75 @@ export function WaitlistForm() {
       description: t("waitlist.success.description"),
       type: "success",
     });
-
-    setEmail(data.email);
   };
+
+  const { isSubmitting, isSubmitSuccessful } = form.formState;
+
+  if (isSubmitSuccessful) {
+    return (
+      <div role="status" className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="bg-success/15 text-success flex size-10 shrink-0 items-center justify-center rounded-full"
+        >
+          <Icons.Check className="size-5" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <p className="font-semibold">{t("waitlist.success.title")}</p>
+          <p className="text-muted-foreground text-sm text-pretty">
+            {t("waitlist.success.description")}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
-      className="flex w-full max-w-md flex-col gap-2 sm:max-w-lg sm:gap-3 md:flex-row md:items-start"
+      className="flex w-full flex-col gap-3"
     >
       <Controller
         name="email"
         control={form.control}
         render={({ field, fieldState }) => (
-          <Field
-            data-invalid={fieldState.invalid}
-            className="w-full min-w-0 md:flex-1"
-          >
-            <Input
-              {...field}
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              spellCheck={false}
-              required
-              aria-invalid={fieldState.invalid}
-              placeholder="you@example.com"
-              disabled={
-                form.formState.isSubmitting || form.formState.isSubmitSuccessful
-              }
-              className={cn(
-                "bg-background/50 h-11 rounded-lg shadow-sm backdrop-blur-md",
-                form.formState.isSubmitSuccessful && "disabled:opacity-100",
-              )}
-            />
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={inputId}>{t("common:email")}</FieldLabel>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                {...field}
+                id={inputId}
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
+                required
+                aria-invalid={fieldState.invalid}
+                placeholder="you@example.com"
+                disabled={isSubmitting}
+                className="h-11 min-w-0 flex-1"
+              />
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isSubmitting}
+                className="relative w-full sm:w-auto"
+              >
+                <span className={isSubmitting ? "opacity-0" : undefined}>
+                  {t("waitlist.submit")}
+                </span>
+                {isSubmitting ? <Spinner className="absolute size-5" /> : null}
+              </Button>
+            </div>
             {fieldState.invalid ? (
               <FieldError errors={[fieldState.error]} />
+            ) : null}
+            {form.formState.errors.root ? (
+              <FieldError>{t("waitlist.error.description")}</FieldError>
             ) : null}
           </Field>
         )}
       />
-
-      <Button
-        type="submit"
-        size="lg"
-        disabled={
-          form.formState.isSubmitting || form.formState.isSubmitSuccessful
-        }
-        className={cn(
-          "relative h-11 w-full shrink-0 rounded-lg px-6 text-base shadow-lg transition-all md:w-fit",
-          form.formState.isSubmitSuccessful &&
-            "bg-success text-success-foreground hover:bg-success/90 disabled:opacity-100",
-        )}
-      >
-        <span
-          className={cn(
-            "inline-flex items-center transition-opacity",
-            form.formState.isSubmitting && "opacity-0",
-          )}
-        >
-          {form.formState.isSubmitSuccessful
-            ? t("waitlist.success.cta")
-            : t("waitlist.submit")}
-        </span>
-        <Spinner
-          aria-hidden={!form.formState.isSubmitting}
-          className={cn(
-            "absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 transition-opacity",
-            !form.formState.isSubmitting && "opacity-0",
-          )}
-        />
-      </Button>
     </form>
   );
 }

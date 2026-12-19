@@ -51,18 +51,18 @@ export const FooterNavigation = () => {
   const { t } = useTranslation(["common", "marketing", "billing"]);
 
   return (
-    <div className="mt-1 grid w-full max-w-200 grid-cols-2 gap-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-8 sm:gap-16">
       {links.map((link) => (
-        <div className="flex w-full flex-col gap-5" key={link.label}>
-          <h2 className="text-foreground text-sm font-medium">
+        <div className="flex min-w-0 flex-col gap-3" key={link.label}>
+          <h2 className="text-foreground text-sm font-semibold">
             {t(link.label)}
           </h2>
           <nav aria-label={t(link.label)}>
-            <ul className="-my-1 flex flex-col">
+            <ul className="flex flex-col">
               {link.items.map((item) => (
                 <li
                   key={item.title}
-                  className="text-muted-foreground hover:text-foreground relative text-sm transition-colors [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11"
+                  className="text-muted-foreground [&_a:hover]:text-foreground [&_button:hover]:text-foreground relative text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:transition-colors [&_a]:duration-150 [&_button]:min-h-11 [&_button]:text-start [&_button]:transition-colors [&_button]:duration-150"
                 >
                   {"component" in item ? (
                     // c15t renders nothing server-side — client-only, or
@@ -76,7 +76,7 @@ export const FooterNavigation = () => {
                     <TurboLink href={item.href}>
                       {t(item.title)}
                       {isExternal(item.href) && (
-                        <Icons.ArrowUpRight className="-mt-1 inline size-2.5" />
+                        <Icons.ArrowUpRight className="ms-0.5 inline size-3 rtl:-scale-x-100" />
                       )}
                     </TurboLink>
                   )}

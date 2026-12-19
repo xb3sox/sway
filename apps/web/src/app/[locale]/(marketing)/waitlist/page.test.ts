@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
-const root = resolve(import.meta.dirname, "../../../../../..");
+const root = resolve(import.meta.dirname, "../../../../../../..");
 const locales = ["en", "ar", "es"] as const;
 const templateWords = /momentum|john doe|get in touch with us today/i;
 
@@ -13,6 +13,12 @@ describe("waitlist page", () => {
     expect(source).not.toMatch(/randomuser\.me/);
     expect(source).not.toMatch(/discord\.gg/);
     expect(source).not.toMatch(/href[:=]\s*["']#["']/);
+  });
+
+  it("uses the marketing chrome: no own main, one h1, no gradient (#303)", () => {
+    expect(source).not.toMatch(/<main\b/);
+    expect(source.match(/as="h1"|<h1\b/g)).toHaveLength(1);
+    expect(source).not.toMatch(/gradient/i);
   });
 
   it.each(locales)("has no launch-template copy in %s", (locale) => {
@@ -48,7 +54,7 @@ describe("waitlist page", () => {
 
   it("auth layout no longer uses the stock background photo", () => {
     const layout = readFileSync(
-      new URL("../auth/layout.tsx", import.meta.url),
+      new URL("../../auth/layout.tsx", import.meta.url),
       "utf8",
     );
     expect(layout).not.toMatch(/auth-background/);
