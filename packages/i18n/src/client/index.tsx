@@ -4,7 +4,7 @@ import dayjs from "dayjs";
 import * as i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import resourcesToBackend from "i18next-resources-to-backend";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   I18nextProvider,
   initReactI18next,
@@ -245,14 +245,20 @@ export const I18nProvider = ({
     })();
   }, [i18nClient, locale, defaultLocale, ns]);
 
+  const requestedLocale = useRef(i18nClient?.language);
+
   // `dayjs.locale` and `z.config` mutate process-global state. Doing that from
   // the render body runs on every render (and on renders React may discard),
   // so it belongs in an effect.
+
   useEffect(() => {
     if (i18nClient) {
-      // Same language: skip. changeLanguage always emits "languageChanged",
-      // which re-rendered every translated component right after hydration.
-      if (i18nClient.language !== locale) {
+      // Skip a locale already requested: changeLanguage always emits
+      // "languageChanged", which re-rendered every translated component right
+      // after hydration. Compared with the last request, not `language`, so a
+      // switch back during a pending load still goes through.
+      if (requestedLocale.current !== locale) {
+        requestedLocale.current = locale;
         void i18nClient.changeLanguage(locale);
       }
       dayjs.locale(locale);
