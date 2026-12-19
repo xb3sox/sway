@@ -5,9 +5,11 @@ import {
   asc,
   between,
   count,
+  desc,
   eq,
   getOrderByFromSort,
   ilike,
+  gt,
   inArray,
   isNull,
   or,
@@ -19,6 +21,7 @@ import {
   member,
   order,
   organization,
+  session,
   subscription,
   user,
 } from "@workspace/db/schema";
@@ -29,6 +32,7 @@ import type {
   GetUserInvitationsInput,
   GetUserMembershipsInput,
   GetUserOrdersInput,
+  GetUserSessionsInput,
   GetUsersInput,
   GetUserSubscriptionsInput,
 } from "../../../schema";
@@ -410,5 +414,49 @@ export const getUserInvitations = async ({
       data,
       total,
     };
+  });
+};
+
+export const getUserSessions = async ({
+  userId,
+  ...input
+}: GetUserSessionsInput & { userId: string }) => {
+  const offset = (input.page - 1) * input.perPage;
+
+  const where = and(
+    eq(session.userId, userId),
+    gt(session.expiresAt, new Date()),
+  );
+
+  const orderBy = [
+    ...(input.sort?.length
+      ? getOrderByFromSort({ sort: input.sort, defaultSchema: session })
+      : [desc(session.createdAt)]),
+    asc(session.id),
+  ];
+
+  return db.transaction(async (tx) => {
+    const data = await tx
+      .select({
+        id: session.id,
+        token: session.token,
+        ipAddress: session.ipAddress,
+        userAgent: session.userAgent,
+        createdAt: session.createdAt,
+        expiresAt: session.expiresAt,
+      })
+      .from(session)
+      .where(where)
+      .limit(input.perPage)
+      .offset(offset)
+      .orderBy(...orderBy);
+
+    const total = await tx
+      .select({ count: count() })
+      .from(session)
+      .where(where)
+      .then((res) => res[0]?.count ?? 0);
+
+    return { data, total };
   });
 };
