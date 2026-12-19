@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { cn } from "@workspace/ui";
 
 import { getTranslation } from "~/lib/i18n";
@@ -34,7 +36,9 @@ export const Features = async () => {
           title={t("inside.voice.title")}
           body={t("inside.voice.body")}
         >
-          <DraftsVisual />
+          <Suspense>
+            <DraftsVisual />
+          </Suspense>
         </Cell>
 
         <Cell
@@ -42,7 +46,9 @@ export const Features = async () => {
           title={t("inside.modes.title")}
           body={t("inside.modes.body")}
         >
-          <ModesVisual />
+          <Suspense>
+            <ModesVisual />
+          </Suspense>
         </Cell>
 
         <Cell
@@ -50,7 +56,9 @@ export const Features = async () => {
           title={t("inside.ai.title")}
           body={t("inside.ai.body")}
         >
-          <AiVisual />
+          <Suspense>
+            <AiVisual />
+          </Suspense>
         </Cell>
 
         <article className="bg-card grid grid-cols-1 items-end gap-6 overflow-hidden rounded-2xl border p-6 pb-0 md:col-span-4 md:p-8 md:pb-0 lg:grid-cols-2">
@@ -62,7 +70,9 @@ export const Features = async () => {
               {t("inside.language.body")}
             </p>
           </div>
-          <LanguageVisual />
+          <Suspense>
+            <LanguageVisual />
+          </Suspense>
         </article>
       </div>
     </Section>

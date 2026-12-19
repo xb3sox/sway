@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { pathsConfig } from "~/config/paths";
 import { getLocale } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
@@ -32,7 +34,11 @@ export default async function HomePage() {
       <DatePlan />
       <Privacy />
       <Limits />
-      <Pricing />
+      {/* Client islands sit in Suspense boundaries so React hydrates them
+          in separate tasks instead of one long one. */}
+      <Suspense>
+        <Pricing />
+      </Suspense>
       <Faq />
       <Banner />
     </>

@@ -1,9 +1,5 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
-import {
-  getInvitationsResponseSchema,
-  getMembersResponseSchema,
-} from "@workspace/api/schema";
 import { handle } from "@workspace/api/utils";
 
 import { appConfig } from "~/config/app";
@@ -14,6 +10,10 @@ import { authClient } from "~/lib/auth/client";
 import type { InferRequestType } from "hono/client";
 
 const KEY = "organization";
+
+// Response schemas pull Drizzle and every table into the bundle: load them
+// only when a dashboard query runs, not on pages that merely import this.
+const loadSchemas = () => import("@workspace/api/schema");
 
 const queries = {
   get: (params: { slug: string } | { id: string }) =>
@@ -39,9 +39,9 @@ const queries = {
     >["query"] & { id: string }) =>
       queryOptions({
         queryKey: [...queries.get({ id }).queryKey, "members", query],
-        queryFn: () =>
+        queryFn: async () =>
           handle(api.organizations[":id"].members.$get, {
-            schema: getMembersResponseSchema,
+            schema: (await loadSchemas()).getMembersResponseSchema,
           })({
             query,
             param: {
@@ -81,9 +81,9 @@ const queries = {
     >["query"] & { id: string }) =>
       queryOptions({
         queryKey: [...queries.get({ id }).queryKey, "invitations", query],
-        queryFn: () =>
+        queryFn: async () =>
           handle(api.organizations[":id"].invitations.$get, {
-            schema: getInvitationsResponseSchema,
+            schema: (await loadSchemas()).getInvitationsResponseSchema,
           })({
             query,
             param: {
