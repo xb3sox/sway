@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 import {
   clearContext,
@@ -12,15 +12,6 @@ import { authClient } from "~/lib/auth/client";
 
 export const FlagsProvider = ({ children }: { children: React.ReactNode }) => {
   const session = authClient.useSession();
-  // OpenFeatureProvider renders a server/client-divergent tree in production
-  // (full-document hydration mismatch, React #418 on every page), and no
-  // flag consumer needs SSR — the context mounts after hydration.
-  // False on the server snapshot, true on the client after hydration.
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
 
   useEffect(() => {
     if (session.isPending) {
@@ -36,9 +27,8 @@ export const FlagsProvider = ({ children }: { children: React.ReactNode }) => {
     void clearContext();
   }, [session]);
 
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
+  // Rendered on the server too. Mounting it only after hydration swaps the
+  // element above `children`, so React unmounted and rebuilt the whole page
+  // (DOM, state, the LCP image) right after hydrating it.
   return <Provider>{children}</Provider>;
 };
