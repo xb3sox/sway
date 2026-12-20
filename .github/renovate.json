@@ -8,12 +8,13 @@
       "matchPackageNames": ["/^@workspace//"]
     },
     {
-      "description": "Sensitive paths (auth, db, billing, CI/deploy workflows): owner reviews, no automerge (AGENTS.md)",
+      "description": "Sensitive paths (auth, db and migrations, billing, CI/deploy workflows, the pnpm workspace catalog): owner reviews, no automerge (AGENTS.md). A security update here gets both `security` and `human`.",
       "matchFileNames": [
         "packages/auth/**",
         "packages/db/**",
         "packages/billing/**",
-        ".github/**"
+        ".github/**",
+        "pnpm-workspace.yaml"
       ],
       "addLabels": ["human"],
       "automerge": false
