@@ -1,14 +1,13 @@
 "use client";
 
-import { motion } from "motion/react";
 import Image from "next/image";
+import { useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
 
 import { panelCapture, tinderHost } from "~/modules/marketing/home/content";
-import { PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
+import { Fade, PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
 
-import type { ReactNode } from "react";
 import type { HeroScene } from "~/modules/marketing/home/content";
 
 /**
@@ -18,6 +17,10 @@ import type { HeroScene } from "~/modules/marketing/home/content";
 export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
   const { t } = useTranslation("marketing");
   const [ref, loop] = useLoop({ steps: scenes.length, ms: 3600, rest: 0 });
+  // Screens load as the loop reaches them (one ahead), not all at first
+  // paint: the hidden ones competed with the hero image on slow phones.
+  const [reached, setReached] = useState(0);
+  if (loop.step > reached) setReached(loop.step);
 
   return (
     <div
@@ -44,24 +47,26 @@ export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div aria-hidden="true" className="relative hidden sm:block">
           {scenes.map(({ page }, index) => (
-            <Layer key={page} isActive={loop.step === index} fade={loop.fade}>
+            <Fade key={page} isActive={loop.step === index} fade={loop.fade}>
               {sketches[page]}
-            </Layer>
+            </Fade>
           ))}
         </div>
         <div className="relative col-span-2 aspect-[4/5] overflow-hidden sm:col-span-1 sm:border-s">
           {scenes.map(({ src, alt }, index) => (
-            <Layer key={src} isActive={loop.step === index} fade={loop.fade}>
-              <Image
-                src={src}
-                alt={t(alt)}
-                width={panelCapture.width}
-                height={panelCapture.height}
-                sizes="(max-width: 640px) 420px, 360px"
-                className="absolute inset-x-0 top-0 h-auto w-full"
-                loading="lazy"
-              />
-            </Layer>
+            <Fade key={src} isActive={loop.step === index} fade={loop.fade}>
+              {index <= reached + 1 && (
+                <Image
+                  src={src}
+                  alt={t(alt)}
+                  width={panelCapture.width}
+                  height={panelCapture.height}
+                  sizes="(max-width: 640px) 420px, 360px"
+                  className="absolute inset-x-0 top-0 h-auto w-full"
+                  loading="lazy"
+                />
+              )}
+            </Fade>
           ))}
         </div>
       </div>
@@ -69,26 +74,6 @@ export const HeroFrame = ({ scenes }: { scenes: readonly HeroScene[] }) => {
     </div>
   );
 };
-
-const Layer = ({
-  isActive,
-  fade,
-  children,
-}: {
-  isActive: boolean;
-  fade: number;
-  children: ReactNode;
-}) => (
-  <motion.div
-    initial={false}
-    animate={{ opacity: isActive ? 1 : 0 }}
-    transition={{ duration: fade, ease: "easeOut" }}
-    aria-hidden={!isActive}
-    className="absolute inset-0"
-  >
-    {children}
-  </motion.div>
-);
 
 /** Grey sketches of the page beside the panel: shapes only, no Tinder UI. */
 const sketches = {

@@ -56,3 +56,13 @@ html[dir="rtl"] {
     animation: none;
   }
 }
+
+/* Step progress bar: fills once per step (duration set inline). */
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.grow-x {
+  animation: grow-x 4s linear both;
+}

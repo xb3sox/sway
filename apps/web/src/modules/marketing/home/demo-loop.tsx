@@ -1,6 +1,5 @@
 "use client";
 
-import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
@@ -8,7 +7,7 @@ import { cn } from "@workspace/ui";
 import { useMediaQuery } from "@workspace/ui-web/hooks/use-media-query";
 import { Icons } from "@workspace/ui-web/icons";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 export const PlayButton = ({
   loop,
@@ -50,7 +49,7 @@ export const useLoop = ({
   rest: number;
 }): [RefObject<HTMLDivElement | null>, Loop] => {
   const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { amount: 0.4 });
+  const isInView = useIsInView(ref, 0.4);
   // Stable on the server and through hydration, unlike Motion's hook.
   const isReduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [choice, setChoice] = useState<boolean | null>(null);
@@ -84,6 +83,52 @@ export const useLoop = ({
       },
     },
   ];
+};
+
+/**
+ * One frame of a crossfade: CSS opacity transition, no animation library, so
+ * the landing page ships and runs no Motion code.
+ */
+export const Fade = ({
+  isActive,
+  fade,
+  children,
+}: {
+  isActive: boolean;
+  fade: number;
+  children: ReactNode;
+}) => (
+  <div
+    aria-hidden={!isActive}
+    className="absolute inset-0 transition-opacity ease-out"
+    style={{ opacity: isActive ? 1 : 0, transitionDuration: `${fade}s` }}
+  >
+    {children}
+  </div>
+);
+
+const useIsInView = (
+  ref: RefObject<HTMLElement | null>,
+  threshold: number,
+): boolean => {
+  const [isInView, setIsInView] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry?.isIntersecting ?? false);
+      },
+      { threshold },
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ref, threshold]);
+
+  return isInView;
 };
 
 export interface Loop {

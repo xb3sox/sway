@@ -9,7 +9,6 @@ import { AnalyticsProvider } from "./analytics";
 import { ConsentProvider } from "./consent";
 import { FlagsProvider } from "./flags";
 import { MonitoringProvider } from "./monitoring";
-import { MotionProvider } from "./motion";
 import { ThemeProvider } from "./theme";
 
 interface ProvidersProps {
@@ -32,9 +31,7 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
             <AnalyticsProvider>
               <MonitoringProvider>
                 <FlagsProvider>
-                  <ThemeProvider>
-                    <MotionProvider>{children}</MotionProvider>
-                  </ThemeProvider>
+                  <ThemeProvider>{children}</ThemeProvider>
                 </FlagsProvider>
               </MonitoringProvider>
             </AnalyticsProvider>
