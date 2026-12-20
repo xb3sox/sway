@@ -2,6 +2,14 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-20 - Name check: keep YOVLO
+
+- **Status:** Checked by Claude on 2026-12-20, #193. Not legal advice: have a trademark attorney clear the name before filing.
+- **Result: low risk.** USPTO: no YOVLO marks, live or dead; the nearest is YOVO (pending, class 9, cameras and baby monitors: hardware). WIPO Global Brand Database (fuzzy and phonetic): no YOVLO; near matches OVLO, UOVLO and YOXLO are in unrelated classes. Web, App Store and Product Hunt: no one uses "Yovlo"; Yowlo Inc. is a finance-education app. yovlo.com is a parked domain for sale (~$2,799); we hold yovlo.co.
+- **Not checked:** EUIPO and TMview directly (covered only through WIPO), design or logo marks, TikTok, Crunchbase.
+- **Handles:** @yovlo is taken on X (dormant) and Instagram (personal). Product Hunt @yovlo looks free. TikTok unknown. Use **@yovloapp** (or @getyovlo) everywhere for one consistent name.
+- **Fallback name:** Yovra (no USPTO hits; yovra.co and yovra.app were free on 2026-12-20).
+
 ## 2026-12-16 - YOVLO Plus pricing
 
 - **Status:** Accepted (owner, 2026-12-16), #185. Code, checkout and the deck change in follow-ups.
