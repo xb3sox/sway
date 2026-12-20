@@ -132,7 +132,7 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
         key="verify"
         id="email-otp-verify-form"
         onSubmit={onPromise(handleVerifySubmit)}
-        className="fade-in space-y-6"
+        className="step-fade-in space-y-6"
       >
         <p className="text-muted-foreground text-sm">
           {t("login.emailOtp.sentTo")}{" "}

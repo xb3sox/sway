@@ -36,6 +36,8 @@ const arabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   display: "optional",
   preload: false,
+  // Where Arial is missing, the adjusted fallback alone drops to serif.
+  fallback: ["system-ui", "sans-serif"],
   variable: "--font-arabic",
   weight: ["400", "500", "600", "700"],
 });

@@ -36,7 +36,7 @@ export const ForgotPasswordForm = () => {
 
   return form.formState.isSubmitSuccessful ? (
     <div
-      className="fade-in mt-6 flex flex-col items-center justify-center gap-4"
+      className="step-fade-in mt-6 flex flex-col items-center justify-center gap-4"
       key="success"
     >
       <Icons.CheckCircle2

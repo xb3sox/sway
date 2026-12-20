@@ -38,7 +38,7 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
 
     return form.formState.isSubmitSuccessful ? (
       <div
-        className="fade-in my-6 flex flex-col items-center justify-center gap-4"
+        className="step-fade-in my-6 flex flex-col items-center justify-center gap-4"
         key="success"
       >
         <Icons.CheckCircle2

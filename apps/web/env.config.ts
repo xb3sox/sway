@@ -47,7 +47,7 @@ export default defineEnv({
     NEXT_PUBLIC_THEME_COLOR: z
       .enum(ThemeColor)
       .optional()
-      .default(ThemeColor.VIOLET),
+      .default(ThemeColor.ORANGE),
 
     NEXT_PUBLIC_C15T_BACKEND_URL: z.url().optional(),
 

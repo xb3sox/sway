@@ -68,16 +68,24 @@ html[dir="rtl"] {
 }
 
 /* Fades a swapped-in step (auth forms) without a JS animation library. */
-@keyframes fade-in {
+@keyframes step-fade-in {
   from {
     opacity: 0;
   }
 }
-.fade-in {
-  animation: fade-in 0.2s ease-out both;
+.step-fade-in {
+  animation: step-fade-in 0.2s ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fade-in {
+  .step-fade-in {
     animation: none;
+  }
+}
+
+/* While the cookie banner is open on a phone, keep room under the page so
+   its main action can be scrolled clear of the banner. */
+@media (max-width: 640px) {
+  [data-consent-banner] body {
+    padding-bottom: 18rem;
   }
 }

@@ -4,6 +4,7 @@ import {
   ConsentBanner,
   ConsentDialog,
   ConsentRoot,
+  useActiveUI,
   useConsent,
   useHasConsentPreferences,
 } from "@c15t/nextjs";
@@ -39,6 +40,7 @@ const ConsentBridge = () => {
   const measurement = useConsent("measurement");
   const hasPreferences = useHasConsentPreferences();
   const { openDialog } = useConsentDialogTrigger({ showWhen: "never" });
+  const isBannerOpen = useActiveUI() === "banner";
 
   useEffect(() => {
     setConsentState({
@@ -46,6 +48,22 @@ const ConsentBridge = () => {
       openDialog: hasPreferences ? openDialog : null,
     });
   }, [measurement, hasPreferences, openDialog]);
+
+  // A stale instance's dialog action does nothing (e.g. after a locale switch).
+  useEffect(
+    () => () => setConsentState({ measurement: false, openDialog: null }),
+    [],
+  );
+
+  // Lets the page reserve room so the banner never covers its main action.
+  useEffect(() => {
+    document.documentElement.toggleAttribute(
+      "data-consent-banner",
+      isBannerOpen,
+    );
+    return () =>
+      document.documentElement.removeAttribute("data-consent-banner");
+  }, [isBannerOpen]);
 
   return null;
 };
