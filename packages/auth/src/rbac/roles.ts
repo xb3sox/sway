@@ -6,6 +6,8 @@ import {
 
 import { ac } from "./permissions";
 
+import type { MemberRole } from "../types";
+
 const member = ac.newRole({
   billing: ["read"],
   ...memberAc.statements,
@@ -26,3 +28,16 @@ export const roles = {
   admin,
   owner,
 } as const;
+
+const memberRoles = [
+  "member",
+  "admin",
+  "owner",
+] as const satisfies readonly MemberRole[];
+
+/**
+ * A member's role, or `member` for anything else. Lives here, zod-free, so
+ * pages that only check permissions (the pricing plans) skip zod.
+ */
+export const toMemberRole = (role: unknown): MemberRole =>
+  memberRoles.find((memberRole) => memberRole === role) ?? "member";

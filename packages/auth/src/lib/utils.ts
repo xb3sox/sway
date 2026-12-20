@@ -131,11 +131,3 @@ export const getAllRolesAtOrAbove = (role: MemberRole): MemberRole[] => {
 
 export const hasAdminPermission = (user: User) =>
   user.role?.split(",").includes(UserRole.ADMIN) ?? false;
-
-export const toMemberRole = (role: unknown): MemberRole => {
-  if (z.enum(MemberRole).safeParse(role).success) {
-    return z.enum(MemberRole).parse(role);
-  }
-
-  return MemberRole.MEMBER;
-};
