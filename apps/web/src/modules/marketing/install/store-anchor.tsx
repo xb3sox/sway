@@ -1,7 +1,6 @@
 "use client";
 
-import { useConsent } from "@c15t/nextjs";
-
+import { useMeasurementConsent } from "~/lib/consent/store";
 import {
   FunnelEvent,
   funnelData,
@@ -18,7 +17,7 @@ export const StoreAnchor = ({
   children,
   ...props
 }: React.ComponentProps<"a"> & { store: Store; locale: string }) => {
-  const consented = useConsent("measurement");
+  const consented = useMeasurementConsent();
 
   return (
     <a

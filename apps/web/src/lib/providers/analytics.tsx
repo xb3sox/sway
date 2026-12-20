@@ -1,11 +1,11 @@
 "use client";
 
-import { useConsent } from "@c15t/nextjs";
 import { useEffect } from "react";
 
 import { identify, Provider, reset } from "@workspace/analytics-web";
 
 import { authClient } from "~/lib/auth/client";
+import { useMeasurementConsent } from "~/lib/consent/store";
 
 export const AnalyticsProvider = ({
   children,
@@ -13,7 +13,7 @@ export const AnalyticsProvider = ({
   children: React.ReactNode;
 }) => {
   const session = authClient.useSession();
-  const enabled = useConsent("measurement");
+  const enabled = useMeasurementConsent();
 
   useEffect(() => {
     if (session.isPending) {

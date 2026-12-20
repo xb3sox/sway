@@ -1,8 +1,8 @@
 "use client";
 
-import { useConsent } from "@c15t/nextjs";
 import { useEffect, useRef } from "react";
 
+import { useMeasurementConsent } from "~/lib/consent/store";
 import {
   FunnelEvent,
   funnelData,
@@ -11,7 +11,7 @@ import {
 
 /** Records one landing view per visit, once measurement consent is given. */
 export const LandingView = ({ locale }: { locale: string }) => {
-  const consented = useConsent("measurement");
+  const consented = useMeasurementConsent();
   const sent = useRef(false);
 
   useEffect(() => {
