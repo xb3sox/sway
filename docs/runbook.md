@@ -45,9 +45,10 @@ so a bad migration breaks staging, not users.
 1. **Staging database**: a separate Postgres (same provider and region as
    production). Use its **transaction pooler** URL for the app (Supabase: port
    `6543`; Neon: the `-pooler` host). Migrations can use the same URL.
-   Production is on **Supabase** (owner, 2026-12-20), so staging is a
-   second free Supabase project in the same region. Free projects pause after
-   7 idle days; resume it in the dashboard before a release.
+   Production is on **Supabase**; the free plan allows 2 projects, so
+   staging is the Neon project `yovlo-staging` (Postgres 17, AWS us-east-1,
+   database `yovlo`; owner, 2026-12-20). Copy its pooled URL (host has
+   `-pooler`) from the Neon console → Connect.
 2. **GitHub environment `Staging`**: Settings → Environments → New environment
    `Staging`. Add secret `DATABASE_URL` (the staging URL). No required
    reviewers, so staging deploys don't wait. Keep `Production` as it is, with
