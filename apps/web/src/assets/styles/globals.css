@@ -32,7 +32,9 @@ html:root[data-theme] {
 
 /* SWAY: Arabic pages swap in the Arabic typeface and loosen leading. */
 html[lang="ar"] {
-  --font-sans: var(--font-arabic);
+  /* Latin text (brand, numbers) keeps the Latin face, which is already
+     loaded: only the Arabic glyphs fetch the Arabic font (#290). */
+  --font-sans: "Plus Jakarta Sans", var(--font-arabic);
 }
 html[dir="rtl"] {
   letter-spacing: 0;
