@@ -22,7 +22,8 @@ disagree, the code wins and this file gets fixed.
 
 - Side panel, 380 px wide, full height. Single column. No horizontal scroll.
 - 16 px page padding. 12 px gap between cards.
-- Header at the top (logo, goal chip, pause, theme, settings). Bottom tab bar with five
+- Header at the top (logo, site switcher, pause, theme, settings). The goal lives in
+  Settings, not the header: at 380 px a header chip truncated to two letters. Bottom tab bar with five
   tabs: Today, Matches, Chats, Dates, Insights.
 - Light and dark. English (left to right) and Arabic (right to left).
 

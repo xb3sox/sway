@@ -149,7 +149,9 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
       </Section>
 
       <Section title={t("plan.where")}>
-        <label htmlFor={placeId} className="text-sm font-medium">
+        {/* "Where" already titles the section: the label is for screen
+            readers, the hint sits in the field. */}
+        <label htmlFor={placeId} className="sr-only">
           {t("plan.placeHint")}
         </label>
         <div className="relative">
@@ -160,6 +162,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
             onChange={(e) => setPlace(e.target.value)}
             dir="auto"
             autoComplete="off"
+            placeholder={t("plan.placeHint")}
             className="h-11 px-9"
           />
         </div>

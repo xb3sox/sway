@@ -51,6 +51,15 @@ import type { Settings } from "~/modules/sway/lib/storage";
 type Result = TestResult | "busy";
 
 /**
+ * Not installed, not offered by this browser, or not set up: a state, not an
+ * error. Shown in grey, so a first run is not a wall of red.
+ */
+const ABSENT = new Set(["offline", "unavailable", "setup", "plan", "download"]);
+
+const isFailure = (result?: Result): boolean =>
+  !!result && result !== "busy" && !result.ok && !ABSENT.has(result.code);
+
+/**
  * AI providers: the auto chain in the user's order, each with its own key,
  * model and Test (which says how fast, or exactly why not). `autoTest`
  * checks everything once on mount (first run).
@@ -128,6 +137,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   };
 
   const tested = Object.keys(results).length > 0;
+  const hasFailure = Object.values(results).some(isFailure);
 
   return (
     <div className="flex flex-col gap-3">
@@ -138,7 +148,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
           "flex flex-wrap items-center gap-3 rounded-xl border p-3",
           working
             ? "border-success/40 bg-success/10"
-            : tested && !busy
+            : hasFailure && !busy
               ? "border-destructive/40 bg-destructive/10"
               : "bg-muted/40",
         )}
@@ -149,7 +159,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
             "flex size-9 shrink-0 items-center justify-center rounded-lg",
             working
               ? "bg-success text-success-foreground"
-              : tested && !busy
+              : hasFailure && !busy
                 ? "bg-destructive text-destructive-foreground"
                 : "bg-muted text-muted-foreground",
           )}
@@ -158,7 +168,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
             <Icons.Loader2 className="size-4 animate-spin" />
           ) : working ? (
             <Icons.Check className="size-4" />
-          ) : tested ? (
+          ) : hasFailure ? (
             <Icons.X className="size-4" />
           ) : (
             <Icons.Sparkles className="size-4" />
@@ -450,9 +460,9 @@ const StatusDot = ({ result, setUp }: { result?: Result; setUp: boolean }) => (
         ? "bg-muted-foreground/50 animate-pulse"
         : result?.ok
           ? "bg-success"
-          : result
+          : isFailure(result)
             ? "bg-destructive"
-            : setUp
+            : setUp || result
               ? "bg-muted-foreground/40"
               : "border-muted-foreground/40 border",
     )}
@@ -484,7 +494,12 @@ const StatusLine = ({ result, setUp }: { result?: Result; setUp: boolean }) => {
       ) : null}
     </span>
   ) : (
-    <span className="text-destructive text-xs">
+    <span
+      className={cn(
+        "text-xs",
+        isFailure(result) ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
       {t(`ai.err.${result.code}`)}
     </span>
   );

@@ -207,6 +207,18 @@ const shoot = async (scheme, locale, shots, fresh = false) => {
       ),
     { l: locale, c: DATA[locale], a: ACTIVITY, f: fresh },
   );
+  // The build defaults to dark: follow the shot's colour scheme instead, or
+  // every "light" shot (and its axe contrast check) is really dark.
+  await sw.evaluate(() =>
+    chrome.storage.local.set({
+      theme: {
+        mode: "system",
+        color: "orange",
+        radius: "medium",
+        font: "sans",
+      },
+    }),
+  );
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.error("pageerror", String(e)));
   page.on("console", (m) => {
