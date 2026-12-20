@@ -17,7 +17,7 @@ interface ProvidersProps {
 }
 
 export const Providers = async ({ children, locale }: ProvidersProps) => {
-  const resources = await loadLocaleResources(locale);
+  const resources = clientResources(await loadLocaleResources(locale));
 
   return (
     <ConsentProvider locale={locale}>
@@ -41,3 +41,24 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
     </ConsentProvider>
   );
 };
+
+/**
+ * Namespaces the website never reads in the browser: the extension's strings
+ * and email templates (rendered on the server). Left out of the serialized
+ * resources every page ships (about 30 KB of JSON per locale).
+ */
+const SERVER_ONLY_NAMESPACES = new Set(["extension", "email"]);
+
+const clientResources = (
+  resources: Awaited<ReturnType<typeof loadLocaleResources>>,
+) =>
+  Object.fromEntries(
+    Object.entries(resources).map(([language, namespaces]) => [
+      language,
+      Object.fromEntries(
+        Object.entries(namespaces).filter(
+          ([namespace]) => !SERVER_ONLY_NAMESPACES.has(namespace),
+        ),
+      ),
+    ]),
+  );
