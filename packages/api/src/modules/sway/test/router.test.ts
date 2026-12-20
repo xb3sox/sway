@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
       (options: {
         system: string;
         maxOutputTokens?: number;
+        providerOptions?: unknown;
       }) => Promise<{ text: string }>
     >(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
@@ -167,6 +168,14 @@ describe("sway router", () => {
     mocks.plan = "premium";
     await draft();
     expect(mocks.generateText.mock.calls[0]?.[0]?.maxOutputTokens).toBe(321);
+  });
+
+  it("asks OpenAI not to store drafts", async () => {
+    mocks.plan = "premium";
+    await draft();
+    expect(mocks.generateText.mock.calls[0]?.[0]?.providerOptions).toEqual({
+      openai: { store: false },
+    });
   });
 
   it("refuses a draft over the cap", async () => {
