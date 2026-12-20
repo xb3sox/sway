@@ -178,7 +178,7 @@ export const App = () => {
               ) : detail?.screen === "plan" ? (
                 <PlanDate matchId={detail.matchId} />
               ) : detail?.screen === "settings" ? (
-                <SettingsScreen />
+                <SettingsScreen initialTab={detail.tab} />
               ) : tab === "today" ? (
                 <Today />
               ) : tab === "matches" ? (

@@ -171,6 +171,7 @@
   },
   "mode": {
     "label": "الوضع",
+    "change": "تغيير",
     "autopilot": "تلقائي",
     "autopilotDesc": "يسحب ويحادث ويتابع عنك",
     "copilot": "مساعد",

@@ -171,6 +171,7 @@
   },
   "mode": {
     "label": "Mode",
+    "change": "Change",
     "autopilot": "Autopilot",
     "autopilotDesc": "Swipes, chats and follows up for you",
     "copilot": "Copilot",

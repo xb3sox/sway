@@ -13,7 +13,6 @@ import {
   EmptyState,
   HIT,
   MODE_ICONS,
-  ModePicker,
   Pill,
   Row,
   Section,
@@ -186,8 +185,6 @@ export const Today = () => {
         </Section>
       ) : null}
 
-      <ModePicker compact />
-
       <div className="grid grid-cols-3 gap-2">
         {stats.map(([tab, Icon, n, label]) => (
           <button
@@ -255,6 +252,7 @@ type Move = ReturnType<typeof nextMoves>[number];
 /** Mode + running/paused + one big Pause. Without a tinder tab: coaching only. */
 const StatusCard = () => {
   const { t } = useT();
+  const nav = useNav();
   const { actions } = useSettings();
   const { paused } = useAutomation();
   const swipe = useAutoSwipe();
@@ -348,7 +346,8 @@ const StatusCard = () => {
           {line}
         </span>
       </span>
-      {/* Pause lives in the header; paused, Resume is the one next step. */}
+      {/* Pause lives in the header; paused, Resume is the one next step.
+          The mode itself is changed in one place: Settings > Safety. */}
       {isPaused ? (
         <Button
           className="h-11 shrink-0 rounded-full px-4"
@@ -357,7 +356,16 @@ const StatusCard = () => {
           <Icons.Play />
           {t("status.resume")}
         </Button>
-      ) : null}
+      ) : (
+        <Button
+          size="sm"
+          variant="secondary"
+          className={cn(HIT, "shrink-0")}
+          onClick={() => nav.open({ screen: "settings", tab: "safety" })}
+        >
+          {t("mode.change")}
+        </Button>
+      )}
     </Card>
   );
 };

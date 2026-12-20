@@ -74,7 +74,11 @@ const TABS = ["goal", "me", "safety", "app"] as const;
 type SettingsTab = (typeof TABS)[number];
 
 /** Everything adjustable, in four tabs: what you want, who you are, what SWAY may do, the app. */
-export const SettingsScreen = () => {
+export const SettingsScreen = ({
+  initialTab = "goal",
+}: {
+  initialTab?: SettingsTab;
+}) => {
   const { t, locale } = useT();
   const setLocale = useSetLocale();
   const settings = useSettings();
@@ -83,7 +87,7 @@ export const SettingsScreen = () => {
   const [wipe, setWipe] = useState(false);
   const flags = useSwayFlags();
   const { user } = useAccount();
-  const [tab, setTab] = useState<SettingsTab>("goal");
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
   // An "auto" level waiting for the one-time Tinder risk checkbox.
   // Only the key is held: confirming applies it to the actions saved by then.
   const [pending, setPending] = useState<keyof Actions | null>(null);
