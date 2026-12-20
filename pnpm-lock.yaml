@@ -1228,6 +1228,9 @@ importers:
       '@workspace/tsconfig':
         specifier: workspace:*
         version: link:../../tooling/typescript
+      '@workspace/vitest-config':
+        specifier: workspace:*
+        version: link:../../tooling/vitest
       drizzle-kit:
         specifier: 0.31.10
         version: 0.31.10
@@ -1240,6 +1243,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(jsdom@31.0.0(@noble/hashes@2.3.0))(vite@8.2.6(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.11)(yaml@2.9.0))
 
   packages/email:
     dependencies:
