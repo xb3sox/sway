@@ -42,9 +42,17 @@ export const getPoolOptions = ({
 };
 
 export const detectPoolMode = (url: string): PoolMode => {
-  const parsed = URL.parse(url);
+  const parsed = parseUrl(url);
   if (!parsed) return "session";
   if (parsed.port === TRANSACTION_POOLER_PORT) return "transaction";
   if (NEON_POOLER_HOST.test(parsed.hostname)) return "transaction";
   return "session";
+};
+
+const parseUrl = (url: string): URL | null => {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
 };
