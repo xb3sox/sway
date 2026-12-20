@@ -4,8 +4,8 @@ import { createMiddleware } from "hono/factory";
 import { getAllRolesAtOrAbove, hasAdminPermission } from "@workspace/auth";
 import { MemberRole } from "@workspace/auth";
 import { auth } from "@workspace/auth/server";
-import { getValidationLocale } from "@workspace/i18n";
 import { getLocaleFromRequest } from "@workspace/i18n/server";
+import { getValidationLocale } from "@workspace/i18n/validation";
 import { HttpStatusCode, NodeEnv } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 

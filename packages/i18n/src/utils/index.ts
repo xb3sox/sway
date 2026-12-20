@@ -1,5 +1,3 @@
-import { ar, en, es } from "zod/locales";
-
 import { logger } from "@workspace/shared/logger";
 
 import { config } from "../config";
@@ -60,18 +58,6 @@ export const loadLocaleResources = async (
     [language]: Object.fromEntries(loaded),
   };
 };
-
-// Named imports, not `z.locales[locale]`: indexing the namespace keeps every
-// zod locale (60+) in the client bundle of every page.
-const validationLocales = { en, ar, es } satisfies Record<
-  (typeof config.locales)[number],
-  typeof en
->;
-
-export const getValidationLocale = (locale?: string) =>
-  locale && isLocaleSupported(locale)
-    ? validationLocales[locale]
-    : validationLocales.en;
 
 export const getPathname = ({
   locale,

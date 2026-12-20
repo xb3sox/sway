@@ -69,7 +69,7 @@ export const parsePublicEnv = (raw: RawPublicEnv): PublicEnv => ({
   NEXT_PUBLIC_THEME_COLOR: pick(
     raw.NEXT_PUBLIC_THEME_COLOR,
     Object.values(ThemeColor),
-    ThemeColor.VIOLET,
+    ThemeColor.ORANGE,
   ),
   NEXT_PUBLIC_CHROME_STORE_URL: raw.NEXT_PUBLIC_CHROME_STORE_URL || undefined,
   NEXT_PUBLIC_EDGE_STORE_URL: raw.NEXT_PUBLIC_EDGE_STORE_URL || undefined,

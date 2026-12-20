@@ -3,7 +3,7 @@ import * as z from "zod";
 
 import { initializeServerI18n } from ".";
 import { env } from "../env";
-import { getValidationLocale } from "../utils";
+import { getValidationLocale } from "../validation";
 
 type LayoutOrPageComponent<Params> = React.ComponentType<Params>;
 
