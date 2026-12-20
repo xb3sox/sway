@@ -2,7 +2,6 @@
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { memo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -88,111 +87,97 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
     const isVerifySubmitting =
       verifyForm.formState.isSubmitting || signIn.isPending;
 
-    return (
-      <AnimatePresence mode="wait" initial={false}>
-        {step === STEP.REQUEST ? (
-          <motion.form
-            key="request"
-            id="email-otp-login-form"
-            onSubmit={onPromise(handleRequestSubmit)}
-            className="space-y-6"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <Controller
-              name="email"
-              control={requestForm.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="email-otp-login-email">
-                    {t("email")}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    type="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    spellCheck={false}
-                    required
-                    id="email-otp-login-email"
-                    aria-invalid={fieldState.invalid}
-                    disabled={isRequestSubmitting}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
+    return step === STEP.REQUEST ? (
+      <form
+        key="request"
+        id="email-otp-login-form"
+        onSubmit={onPromise(handleRequestSubmit)}
+        className="space-y-6"
+      >
+        <Controller
+          name="email"
+          control={requestForm.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="email-otp-login-email">
+                {t("email")}
+              </FieldLabel>
+              <Input
+                {...field}
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
+                required
+                id="email-otp-login-email"
+                aria-invalid={fieldState.invalid}
+                disabled={isRequestSubmitting}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
 
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              disabled={isRequestSubmitting}
-            >
-              {isRequestSubmitting ? <Spinner /> : t("login.emailOtp.cta")}
-            </Button>
-          </motion.form>
-        ) : (
-          <motion.form
-            key="verify"
-            id="email-otp-verify-form"
-            onSubmit={onPromise(handleVerifySubmit)}
-            className="space-y-6"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <p className="text-muted-foreground text-sm">
-              {t("login.emailOtp.sentTo")}{" "}
-              <span className="text-foreground font-medium">{sentEmail}</span>
-            </p>
+        <Button
+          type="submit"
+          className="w-full"
+          size="lg"
+          disabled={isRequestSubmitting}
+        >
+          {isRequestSubmitting ? <Spinner /> : t("login.emailOtp.cta")}
+        </Button>
+      </form>
+    ) : (
+      <form
+        key="verify"
+        id="email-otp-verify-form"
+        onSubmit={onPromise(handleVerifySubmit)}
+        className="fade-in space-y-6"
+      >
+        <p className="text-muted-foreground text-sm">
+          {t("login.emailOtp.sentTo")}{" "}
+          <span className="text-foreground font-medium">{sentEmail}</span>
+        </p>
 
-            <Controller
-              name="otp"
-              control={verifyForm.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="email-otp-login-otp" className="sr-only">
-                    {t("login.emailOtp.otpLabel")}
-                  </FieldLabel>
-                  <InputOTP
-                    {...field}
-                    autoFocus
-                    maxLength={6}
-                    autoComplete="one-time-code"
-                    aria-invalid={fieldState.invalid}
-                    disabled={isVerifySubmitting}
-                    onComplete={handleVerifySubmit}
-                  >
-                    <InputOTPGroup id="email-otp-login-otp">
-                      {Array.from({ length: 6 }).map((_, index) => (
-                        <InputOTPSlot key={index} index={index} />
-                      ))}
-                    </InputOTPGroup>
-                  </InputOTP>
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
+        <Controller
+          name="otp"
+          control={verifyForm.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="email-otp-login-otp" className="sr-only">
+                {t("login.emailOtp.otpLabel")}
+              </FieldLabel>
+              <InputOTP
+                {...field}
+                autoFocus
+                maxLength={6}
+                autoComplete="one-time-code"
+                aria-invalid={fieldState.invalid}
+                disabled={isVerifySubmitting}
+                onComplete={handleVerifySubmit}
+              >
+                <InputOTPGroup id="email-otp-login-otp">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <InputOTPSlot key={index} index={index} />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
 
-            <input type="hidden" {...verifyForm.register("email")} />
+        <input type="hidden" {...verifyForm.register("email")} />
 
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              disabled={isVerifySubmitting}
-            >
-              {isVerifySubmitting ? <Spinner /> : t("login.cta")}
-            </Button>
-          </motion.form>
-        )}
-      </AnimatePresence>
+        <Button
+          type="submit"
+          className="w-full"
+          size="lg"
+          disabled={isVerifySubmitting}
+        >
+          {isVerifySubmitting ? <Spinner /> : t("login.cta")}
+        </Button>
+      </form>
     );
   },
 );

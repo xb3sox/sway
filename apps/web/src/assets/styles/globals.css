@@ -66,3 +66,18 @@ html[dir="rtl"] {
 .grow-x {
   animation: grow-x 4s linear both;
 }
+
+/* Fades a swapped-in step (auth forms) without a JS animation library. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    animation: none;
+  }
+}
