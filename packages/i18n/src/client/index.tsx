@@ -4,8 +4,9 @@ import dayjs from "dayjs";
 import * as i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import resourcesToBackend from "i18next-resources-to-backend";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
+  I18nContext,
   I18nextProvider,
   initReactI18next,
   useTranslation as useTranslationBase,
@@ -162,6 +163,33 @@ const createI18nClientFromResources = ({
     });
 
   return instance;
+};
+
+/**
+ * Adds a route's namespaces to the client the provider above created, before
+ * its children render, so server and browser render the same text. Lets a
+ * layout ship only the strings its pages use instead of all of them.
+ */
+export const I18nResources = ({
+  resources,
+  children,
+}: {
+  resources: Resource;
+  children: React.ReactNode;
+}) => {
+  // The context, not useTranslation(): that would load every default
+  // namespace, the very thing this component exists to avoid.
+  const { i18n: instance } = useContext(I18nContext);
+
+  for (const [language, namespaces] of Object.entries(resources)) {
+    for (const [namespace, data] of Object.entries(namespaces)) {
+      if (!instance.hasResourceBundle(language, namespace)) {
+        instance.addResourceBundle(language, namespace, data, true, true);
+      }
+    }
+  }
+
+  return children;
 };
 
 export const useTranslation = <

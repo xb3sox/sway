@@ -9,6 +9,7 @@ import { CtaButton } from "~/modules/marketing/layout/cta-button";
 
 import { Hamburger } from "./hamburger";
 import { navLinkClassName, useIsActive } from "./navigation";
+import { NAVIGATION_NAMESPACES } from "./types";
 
 import type { NavigationProps } from "./types";
 import type { Session } from "~/lib/auth/client";
@@ -19,7 +20,7 @@ export const MobileNavigation = ({
 }: NavigationProps & {
   initialSession: Session | null;
 }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation(NAVIGATION_NAMESPACES);
   const [open, setOpen] = useState(false);
   const isActive = useIsActive();
 

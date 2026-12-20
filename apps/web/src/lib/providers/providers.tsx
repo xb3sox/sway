@@ -17,7 +17,9 @@ interface ProvidersProps {
 }
 
 export const Providers = async ({ children, locale }: ProvidersProps) => {
-  const resources = clientResources(await loadLocaleResources(locale));
+  // Only the strings every page uses; each route group's layout adds its own
+  // (I18nResources), so a page ships only the namespaces it reads.
+  const resources = await loadLocaleResources(locale, ROOT_NAMESPACES);
 
   return (
     <ConsentProvider locale={locale}>
@@ -25,6 +27,7 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
         locale={locale}
         defaultLocale={appConfig.locale}
         resources={resources}
+        ns={ROOT_NAMESPACES}
       >
         <QueryClientProvider>
           <NuqsAdapter>
@@ -42,23 +45,4 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
   );
 };
 
-/**
- * Namespaces the website never reads in the browser: the extension's strings
- * and email templates (rendered on the server). Left out of the serialized
- * resources every page ships (about 30 KB of JSON per locale).
- */
-const SERVER_ONLY_NAMESPACES = new Set(["extension", "email"]);
-
-const clientResources = (
-  resources: Awaited<ReturnType<typeof loadLocaleResources>>,
-) =>
-  Object.fromEntries(
-    Object.entries(resources).map(([language, namespaces]) => [
-      language,
-      Object.fromEntries(
-        Object.entries(namespaces).filter(
-          ([namespace]) => !SERVER_ONLY_NAMESPACES.has(namespace),
-        ),
-      ),
-    ]),
-  );
+const ROOT_NAMESPACES = ["common"] as const;
