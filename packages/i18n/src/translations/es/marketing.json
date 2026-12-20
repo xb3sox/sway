@@ -407,5 +407,8 @@
   "band": {
     "title": "Justo al lado de tus chats",
     "description": "YOVLO se abre junto a la pestaña de Tinder que ya usas. Te sigue de un perfil a tus matches y a un chat."
+  },
+  "pricingSummary": {
+    "link": "Ver planes y precios"
   }
 }

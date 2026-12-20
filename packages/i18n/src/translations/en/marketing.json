@@ -407,5 +407,8 @@
   "band": {
     "title": "Right beside your chats",
     "description": "YOVLO opens next to the Tinder tab you already use. It follows you from a profile to your matches to one chat."
+  },
+  "pricingSummary": {
+    "link": "See plans and prices"
   }
 }

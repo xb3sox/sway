@@ -1,11 +1,3 @@
-import { Suspense } from "react";
-
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@workspace/ui-web/accordion";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -50,20 +42,21 @@ export const Faq = async () => {
         </TurboLink>
       </SectionHeader>
 
-      <Suspense>
-        <Accordion multiple className="grow basis-0">
-          {faqQuestions.map((key) => (
-            <AccordionItem key={key} value={key}>
-              <AccordionTrigger className="text-base">
-                {t(`faq.question.${key}.question`)}
-              </AccordionTrigger>
-              <AccordionContent className="text-base">
-                {t(`faq.question.${key}.answer`)}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </Suspense>
+      {/* Native <details>: opens and closes with no JavaScript (#290). */}
+      <div className="flex w-full grow basis-0 flex-col">
+        {faqQuestions.map((key) => (
+          <details key={key} className="group not-last:border-b">
+            <summary className="focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-start text-base font-medium outline-none hover:underline focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+              {t(`faq.question.${key}.question`)}
+              <Icons.ChevronDown
+                aria-hidden="true"
+                className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <p className="pb-4 text-base">{t(`faq.question.${key}.answer`)}</p>
+          </details>
+        ))}
+      </div>
     </Section>
   );
 };

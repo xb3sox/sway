@@ -1,6 +1,7 @@
 import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { RouteI18n } from "~/lib/providers/route-i18n";
+import { ToasterLazy } from "~/modules/common/toaster-lazy";
 import { Footer } from "~/modules/marketing/layout/footer/footer";
 import { Header } from "~/modules/marketing/layout/header/header";
 
@@ -21,6 +22,7 @@ export default async function MainLayout(props: { children: React.ReactNode }) {
         {props.children}
       </main>
       <Footer />
+      <ToasterLazy />
     </RouteI18n>
   );
 }

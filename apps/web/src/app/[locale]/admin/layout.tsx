@@ -8,6 +8,7 @@ import { SidebarInset, SidebarProvider } from "@workspace/ui-web/sidebar";
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
+import { AppProviders } from "~/lib/providers/app-providers";
 import { DASHBOARD_NAMESPACES, RouteI18n } from "~/lib/providers/route-i18n";
 import { getSidebarDefaultOpen } from "~/lib/sidebar";
 import { DashboardActionBar } from "~/modules/common/layout/dashboard/action-bar";
@@ -53,17 +54,19 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <RouteI18n ns={DASHBOARD_NAMESPACES}>
-      <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
-        <Suspense fallback={<DashboardSidebarSkeleton />}>
-          <AuthenticatedAdminSidebar />
-        </Suspense>
-        <SidebarInset>
-          <DashboardActionBar menu={menu} />
-          <DashboardInset>{children}</DashboardInset>
-        </SidebarInset>
-      </SidebarProvider>
-    </RouteI18n>
+    <AppProviders>
+      <RouteI18n ns={DASHBOARD_NAMESPACES}>
+        <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
+          <Suspense fallback={<DashboardSidebarSkeleton />}>
+            <AuthenticatedAdminSidebar />
+          </Suspense>
+          <SidebarInset>
+            <DashboardActionBar menu={menu} />
+            <DashboardInset>{children}</DashboardInset>
+          </SidebarInset>
+        </SidebarProvider>
+      </RouteI18n>
+    </AppProviders>
   );
 }
 

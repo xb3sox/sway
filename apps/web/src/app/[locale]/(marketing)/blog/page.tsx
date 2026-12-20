@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import Image from "next/image";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import {
   CollectionType,
@@ -76,7 +77,9 @@ export default async function BlogPage({
       </SectionHeader>
 
       <div className="-mt-2 sm:-mt-4 md:-mt-6 lg:-mt-10">
-        <TagsPicker tags={usedTags} />
+        <NuqsAdapter>
+          <TagsPicker tags={usedTags} />
+        </NuqsAdapter>
       </div>
 
       {items.length === 0 ? (

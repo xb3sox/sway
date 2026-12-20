@@ -1,14 +1,9 @@
-import { NuqsAdapter } from "nuqs/adapters/next/app";
-
 import { I18nProvider, loadLocaleResources } from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
-import { QueryClientProvider } from "~/lib/query/client";
 
 import { AnalyticsProvider } from "./analytics";
 import { ConsentProvider } from "./consent";
-import { FlagsProvider } from "./flags";
-import { MonitoringProvider } from "./monitoring";
 import { ThemeProvider } from "./theme";
 
 interface ProvidersProps {
@@ -16,6 +11,10 @@ interface ProvidersProps {
   readonly locale: string;
 }
 
+/**
+ * What every page needs. Marketing pages stop here; signed-in areas and
+ * interactive pages add AppProviders (#290: the landing page ships less JS).
+ */
 export const Providers = async ({ children, locale }: ProvidersProps) => {
   // Only the strings every page uses; each route group's layout adds its own
   // (I18nResources), so a page ships only the namespaces it reads.
@@ -29,17 +28,9 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
         resources={resources}
         ns={ROOT_NAMESPACES}
       >
-        <QueryClientProvider>
-          <NuqsAdapter>
-            <AnalyticsProvider>
-              <MonitoringProvider>
-                <FlagsProvider>
-                  <ThemeProvider>{children}</ThemeProvider>
-                </FlagsProvider>
-              </MonitoringProvider>
-            </AnalyticsProvider>
-          </NuqsAdapter>
-        </QueryClientProvider>
+        <AnalyticsProvider>
+          <ThemeProvider>{children}</ThemeProvider>
+        </AnalyticsProvider>
       </I18nProvider>
     </ConsentProvider>
   );

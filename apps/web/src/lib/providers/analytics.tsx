@@ -1,36 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { Provider } from "@workspace/analytics-web";
 
-import { identify, Provider, reset } from "@workspace/analytics-web";
-
-import { authClient } from "~/lib/auth/client";
 import { useMeasurementConsent } from "~/lib/consent/store";
 
+/** Loads analytics once the visitor allows measurement. Every page. */
 export const AnalyticsProvider = ({
   children,
 }: {
   children: React.ReactNode;
 }) => {
-  const session = authClient.useSession();
   const enabled = useMeasurementConsent();
-
-  useEffect(() => {
-    if (session.isPending) {
-      return;
-    }
-
-    if (!enabled) {
-      return reset();
-    }
-
-    if (session.data?.user) {
-      const { id, email, name } = session.data.user;
-      identify(id, { email, name });
-    } else {
-      reset();
-    }
-  }, [session, enabled]);
 
   return <Provider enabled={enabled}>{children}</Provider>;
 };
