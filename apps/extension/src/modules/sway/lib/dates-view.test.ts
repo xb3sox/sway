@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dayDiff, datesView } from "./dates-view";
+import { DATE_TONE, dateLabel, dayDiff, datesView } from "./dates-view";
 
 import type { Conversation } from "./storage";
 
@@ -111,5 +111,24 @@ describe("dayDiff", () => {
   it("counts several days", () => {
     const later = new Date(2031, 4, 13, 9, 0).getTime();
     expect(dayDiff(later, NOW)).toBe(3);
+  });
+});
+
+describe("dateLabel", () => {
+  it("never says Confirmed without a readable day", () => {
+    expect(dateLabel({ stage: "confirmed", when: "Sat 7 pm?" })).toBe("agreed");
+    expect(dateLabel({ stage: "confirmed" })).toBe("agreed");
+  });
+
+  it("says Confirmed with a day and Pending before a yes", () => {
+    expect(dateLabel({ stage: "confirmed", when: at(HOUR) })).toBe("confirmed");
+    expect(dateLabel({ stage: "proposed", when: at(HOUR) })).toBe("proposed");
+    expect(dateLabel({ stage: "proposed" })).toBe("proposed");
+  });
+
+  it("gives each label its pill tone", () => {
+    expect(DATE_TONE.confirmed).toBe("success");
+    expect(DATE_TONE.agreed).toBe("primary");
+    expect(DATE_TONE.proposed).toBe("muted");
   });
 });

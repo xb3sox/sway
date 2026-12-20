@@ -14,7 +14,7 @@ import {
   Segmented,
   useNav,
 } from "~/modules/sway/components/panel/kit";
-import { datesView } from "~/modules/sway/lib/dates-view";
+import { datesView, DATE_TONE, dateLabel } from "~/modules/sway/lib/dates-view";
 import { useSiteConversations, useT } from "~/modules/sway/lib/hooks";
 import { datesOf, whenOf } from "~/modules/sway/lib/journey";
 import { confirmDate } from "~/modules/sway/lib/telemetry";
@@ -232,7 +232,8 @@ const DateCard = ({
   const { t } = useT();
   const d = c.date;
   if (!d) return null;
-  const confirmed = d.stage === "confirmed";
+  const label = dateLabel(d);
+  const confirmed = label === "confirmed";
   // Unreadable text ("Sat 7 pm") is a normal state, never a crash.
   const at = whenOf(d.when);
 
@@ -257,9 +258,9 @@ const DateCard = ({
             </span>
           ) : null}
         </span>
-        <Pill tone={confirmed ? "success" : "muted"}>
+        <Pill tone={DATE_TONE[label]}>
           {confirmed ? <Icons.CalendarCheck /> : <Icons.Clock />}{" "}
-          {t(`date.${d.stage}`)}
+          {t(`date.${label}`)}
         </Pill>
       </div>
       <div className="flex gap-2">{actions}</div>

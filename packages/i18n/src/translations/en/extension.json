@@ -287,7 +287,8 @@
   },
   "date": {
     "proposed": "Pending",
-    "confirmed": "Confirmed"
+    "confirmed": "Confirmed",
+    "agreed": "Yes · day open"
   },
   "chat": {
     "chat": "Chat",
