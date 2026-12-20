@@ -99,17 +99,6 @@
       "waiting": "Esperando tu perfil…",
       "stuck": "No cargó. Inténtalo de nuevo u omítelo: puedes importarlo luego en Ajustes."
     },
-    "prefs": {
-      "title": "¿Qué estás buscando?",
-      "sub": "Puedes cambiarlo luego."
-    },
-    "style": {
-      "sub": "Elige un toque por defecto. Cámbialo en cada chat cuando quieras."
-    },
-    "privacy": {
-      "title": "Ayuda a mejorar YOVLO (opcional)",
-      "sub": "Ambos siguen apagados salvo que los actives. Omite este paso para dejarlos apagados; cámbialo cuando quieras en Ajustes."
-    },
     "mode": {
       "title": "¿Cuánto debe hacer YOVLO?",
       "sub": "Puedes cambiarlo cuando quieras."

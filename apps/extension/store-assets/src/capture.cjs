@@ -496,7 +496,7 @@ const matrix = async () => {
                 .last()
                 .click(),
           ],
-          ...[3, 4, 5, 6].map((n) => [`onb${n}-${tag}`, forward]),
+          [`onb3-${tag}`, forward],
         ],
         true,
       );

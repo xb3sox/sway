@@ -7,10 +7,6 @@ import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
-import {
-  CloudConsent,
-  UsageConsent,
-} from "~/modules/sway/components/panel/consent";
 import { Disclosure } from "~/modules/sway/components/panel/disclosure";
 import {
   Card,
@@ -19,7 +15,6 @@ import {
   Segmented,
 } from "~/modules/sway/components/panel/kit";
 import { Logo } from "~/modules/sway/components/panel/logo";
-import { GoalPicker, StylePicker } from "~/modules/sway/components/panel/prefs";
 import {
   openChat,
   openTinderProfile,
@@ -39,7 +34,11 @@ import {
   trackEvent,
 } from "~/modules/sway/lib/telemetry";
 
-/** First run: 7 short steps, taps only. Every choice can change later in Settings. */
+/**
+ * First run: 4 short steps, taps only. Goal, chat style and the optional
+ * usage / Cloud switches start on their defaults (open to see, your own
+ * voice, both off) and live in Settings.
+ */
 export const FirstRun = () => {
   const { t } = useT();
   const [step, setStep] = useState(0);
@@ -93,27 +92,6 @@ export const FirstRun = () => {
           <Disclosure onAccept={() => setStep(step + 1)} />
         ) : null}
         {name === "connect" ? <Connect /> : null}
-        {name === "prefs" ? (
-          <>
-            <Title title={t("onb.prefs.title")} sub={t("onb.prefs.sub")} />
-            <GoalPicker />
-          </>
-        ) : null}
-        {name === "style" ? (
-          <>
-            <Title title={t("style.title")} sub={t("onb.style.sub")} />
-            <StylePicker />
-          </>
-        ) : null}
-        {name === "privacy" ? (
-          <>
-            <Title title={t("onb.privacy.title")} sub={t("onb.privacy.sub")} />
-            <UsageConsent />
-            <Card>
-              <CloudConsent />
-            </Card>
-          </>
-        ) : null}
         {name === "mode" ? (
           <>
             <Title title={t("onb.mode.title")} sub={t("onb.mode.sub")} />

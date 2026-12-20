@@ -59,7 +59,6 @@ const LOCALES = {
     tabs: ["Matches", "Chats", "Dates", "Insights"],
     settings: "Settings",
     settingsTabs: ["Goal", "Me", "Safety", "App"],
-    mode: "Mode",
     askOut: "Ask out",
     when: "When",
     sent: "Messages sent",
@@ -72,7 +71,6 @@ const LOCALES = {
     tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
     settings: "الإعدادات",
     settingsTabs: ["الهدف", "أنا", "الأمان", "التطبيق"],
-    mode: "الوضع",
     askOut: "اطلب موعد",
     when: "متى",
     sent: "رسائل مرسلة",
@@ -85,7 +83,6 @@ const LOCALES = {
     tabs: ["Matches", "Chats", "Citas", "Resultados"],
     settings: "Ajustes",
     settingsTabs: ["Meta", "Yo", "Seguridad", "App"],
-    mode: "Modo",
     askOut: "Invitar a salir",
     when: "Cuándo",
     sent: "Mensajes enviados",
@@ -135,9 +132,9 @@ for (const [locale, l] of Object.entries(LOCALES))
         locale === "ar" ? "rtl" : "ltr",
       );
 
-      // Today is the first screen.
+      // Today is the first screen: its status card (no Tinder tab here).
       await expect(
-        page.getByRole("radiogroup", { name: l.mode }),
+        page.getByRole("button", { name: l.openTinder }).first(),
       ).toBeVisible();
       await expectHealthy(page, errors, "today");
       // A primary button while hovered (its hover color must pass too): the
