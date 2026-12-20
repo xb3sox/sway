@@ -14,7 +14,7 @@ import {
 
 import { logger } from "@workspace/shared/logger";
 
-import { getInitOptions, config } from "../config";
+import { getInitOptions, config, isLocale } from "../config";
 import { loadTranslation } from "../utils";
 
 import type {
@@ -27,17 +27,35 @@ import type {
 import type { FallbackNs, UseTranslationOptions } from "react-i18next";
 
 /**
- * Points zod's error messages at `locale`. Loaded on demand: a static import
- * put zod (and its locales) in the first-load JS of pages with no forms.
+ * Points zod's error messages at `locale`. Writes zod's shared global config
+ * (`globalThis.__zod_globalConfig`, which zod adopts when it loads) and loads
+ * only that one locale file: importing zod here put zod and every locale on
+ * pages with no forms.
  */
+const validationLocales = {
+  ar: () => import("zod/v4/locales/ar.js"),
+  en: () => import("zod/v4/locales/en.js"),
+  es: () => import("zod/v4/locales/es.js"),
+} satisfies Record<(typeof config.locales)[number], () => Promise<unknown>>;
+
+declare global {
+  // zod keeps its config here so every copy of zod shares it.
+  // oxlint-disable-next-line no-var
+  var __zod_globalConfig: Record<string, unknown> | undefined;
+}
+
 const applyValidationLocale = (locale?: string) => {
+  if (locale === config.defaultLocale && !globalThis.__zod_globalConfig) {
+    return;
+  }
+  const load = isLocale(locale)
+    ? validationLocales[locale]
+    : validationLocales[config.defaultLocale];
   void (async () => {
     try {
-      const [z, { getValidationLocale }] = await Promise.all([
-        import("zod"),
-        import("../validation"),
-      ]);
-      z.config(getValidationLocale(locale)());
+      const { default: localeFn } = await load();
+      globalThis.__zod_globalConfig ??= {};
+      Object.assign(globalThis.__zod_globalConfig, localeFn());
     } catch (error) {
       logger.error("Error loading validation locale", error);
     }
