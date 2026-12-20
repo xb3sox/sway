@@ -2,6 +2,8 @@
 
 Goal: more real dates, less effort. You stay in control.
 
+**Feedback and help:** join the tester group on Telegram, https://t.me/+EalyFIiI6gA0YTA0. Post bugs, questions and your 7-day report there. Never post screenshots that show your matches' names or photos.
+
 ## 1. Install
 
 1. Unzip `yovlo-0.4.0-chrome.zip` (Chrome) or `yovlo-0.4.0-edge.zip` (Edge).
@@ -41,7 +43,7 @@ The toolbar badge counts chats waiting on you.
 
 ## 5. Report after 7 days
 
-Send a screenshot of **Insights** and answer:
+Post in the Telegram group a screenshot of **Insights** and answer:
 
 1. Did YOVLO feel trustworthy? (1 to 5)
 2. Which screen did you use most, and which never?
