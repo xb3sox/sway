@@ -10,6 +10,8 @@ import {
 } from "@c15t/nextjs";
 import { useConsentDialogTrigger } from "@c15t/nextjs/headless";
 import { useEffect } from "react";
+// Loaded with this lazy chunk, not the render-blocking global CSS.
+import "@c15t/nextjs/styles.css";
 
 import { setConsentState } from "~/lib/consent/store";
 
