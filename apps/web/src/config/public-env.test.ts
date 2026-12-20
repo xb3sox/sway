@@ -35,12 +35,8 @@ const validated = (raw: RawPublicEnv) => {
 
 describe("parsePublicEnv", () => {
   it("has the same defaults as env.config.ts", () => {
-    // Theme colour: DESIGN.md's orange; env.config.ts's default follows on main.
-    const { NEXT_PUBLIC_THEME_COLOR, ...defaults } = parsePublicEnv(required);
-    const { NEXT_PUBLIC_THEME_COLOR: _color, ...expected } =
-      validated(required);
-    expect(NEXT_PUBLIC_THEME_COLOR).toBe("orange");
-    expect(defaults).toEqual(expected);
+    expect(parsePublicEnv(required)).toEqual(validated(required));
+    expect(parsePublicEnv(required).NEXT_PUBLIC_THEME_COLOR).toBe("orange");
   });
 
   it.each(["1", "true", "TRUE", "0", "false", "False", "", "yes"])(
