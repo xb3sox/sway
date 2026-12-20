@@ -1,7 +1,7 @@
 # DPIA: YOVLO extension (short form)
 
 Data protection impact assessment for issue #183, written 2026-12-20 from the
-code. Controller: `[LEGAL ENTITY]` (contact `privacy@[DOMAIN]`), both to be
+code. Controller: brngt, LLC (contact `privacy@yovlo.co`), both to be
 filled by the owner (#184). Sub-processors: `docs/subprocessors.md`.
 
 Why a DPIA: YOVLO processes dating data (Art. 9 GDPR risk: sex life and
