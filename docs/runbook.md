@@ -168,6 +168,28 @@ public `GET /api/sway/flags` serves them (cached up to 60s); installs pick the
 change up within about 2 minutes, with no store review and no usage-stats
 opt-in needed. Set back to `on` (or remove) and redeploy to undo.
 
+## Monitoring and paging
+
+An external uptime monitor (owner sets it up, #178) checks every 1–5 minutes:
+
+| Check          | URL                           | Healthy                        |
+| -------------- | ----------------------------- | ------------------------------ |
+| Landing page   | `https://<domain>/`           | HTTP 200                       |
+| API + database | `https://<domain>/api/status` | HTTP 200 and `{"status":"ok"}` |
+
+`/api/status` returns 503 `{"status":"down"}` when the database ping fails.
+Alert after 2 failed checks in a row, so one slow response pages no one.
+
+**Who is paged:** the owner, by email and phone push from the monitor app.
+There is no second on-call yet.
+
+**Escalation:**
+
+1. Alert fires: open the Vercel deployment and its runtime logs. A recent deploy is the usual cause; roll back (see Rollback).
+2. `/api/status` down but the landing page up: check the database provider's status page and the pool settings (see Database pooling on serverless).
+3. Not fixed within 30 minutes: post a status note to testers (`apps/extension/TESTERS.md`).
+4. Write a short note under Incidents with the cause and the fix.
+
 ## Incidents
 
 ### Tinder changed its DOM
