@@ -9,6 +9,13 @@ import { Button } from "@workspace/ui-web/button";
 import { Card, CardContent } from "@workspace/ui-web/card";
 import { Field, FieldLabel, FieldError } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui-web/select";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
@@ -16,6 +23,7 @@ import { toast } from "@workspace/ui-web/toast";
 import { sendContactForm } from "./actions";
 import { contactPrefill } from "./utils/prefill";
 import {
+  CONTACT_TOPICS,
   contactFormSchema,
   MAX_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
@@ -28,6 +36,7 @@ export function ContactForm() {
   const form = useForm({
     resolver: standardSchemaResolver(contactFormSchema),
     defaultValues: {
+      topic: undefined,
       name: "",
       email: "",
       message: "",
@@ -40,6 +49,11 @@ export function ContactForm() {
     if (prefill && !form.getValues("message"))
       form.setValue("message", prefill);
   }, [form]);
+
+  const topics = CONTACT_TOPICS.map((value) => ({
+    value,
+    label: t(`marketing:contact.form.topic.options.${value}`),
+  }));
 
   const onSubmit = async (data: ContactFormPayload) => {
     const { error } = await sendContactForm(data);
@@ -65,6 +79,46 @@ export function ContactForm() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
         >
+          <Controller
+            name="topic"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="contact-form-topic">
+                  {t("contact.form.topic.label")}
+                </FieldLabel>
+                <Select
+                  items={topics}
+                  name={field.name}
+                  value={field.value ?? null}
+                  onValueChange={field.onChange}
+                  required
+                >
+                  <SelectTrigger
+                    id="contact-form-topic"
+                    className="w-full"
+                    aria-invalid={fieldState.invalid}
+                    onBlur={field.onBlur}
+                  >
+                    <SelectValue
+                      placeholder={t("contact.form.topic.placeholder")}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {topics.map((topic) => (
+                      <SelectItem key={topic.value} value={topic.value}>
+                        {topic.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
           <Controller
             name="name"
             control={form.control}

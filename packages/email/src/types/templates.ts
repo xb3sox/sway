@@ -63,6 +63,8 @@ export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
 export type EmailVariables = AuthEmailVariables &
   LifecycleEmailVariables & {
     [EmailTemplate.CONTACT_FORM]: {
+      /** Support topic; shown in the subject so the inbox can be triaged. */
+      topic?: string;
       name: string;
       email: string;
       message: string;

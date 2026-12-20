@@ -211,6 +211,17 @@
     "cta": "Contáctanos",
     "description": "Preguntas, errores o comentarios. Una persona lee cada mensaje.",
     "form": {
+      "topic": {
+        "label": "Tema",
+        "placeholder": "Elige un tema",
+        "options": {
+          "restricted": "Cuenta de Tinder restringida o bloqueada",
+          "ai": "La IA no escribe borradores",
+          "billing": "Facturación o reembolso",
+          "abuse": "Denunciar un abuso",
+          "other": "Otro tema"
+        }
+      },
       "name": {
         "placeholder": "Tu nombre"
       },
@@ -223,7 +234,7 @@
       "submit": "Enviar mensaje",
       "success": {
         "title": "¡Mensaje enviado!",
-        "description": "Gracias por tu mensaje. Te responderemos pronto."
+        "description": "Gracias por escribirnos. Te respondemos por correo en un máximo de 2 días hábiles, y en 1 si es una denuncia de abuso."
       }
     },
     "email": {

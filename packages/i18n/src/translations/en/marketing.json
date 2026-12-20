@@ -211,6 +211,17 @@
     "cta": "Contact us",
     "description": "Questions, bugs or feedback. A person reads every message.",
     "form": {
+      "topic": {
+        "label": "Topic",
+        "placeholder": "Choose a topic",
+        "options": {
+          "restricted": "Tinder account restricted or banned",
+          "ai": "AI is not drafting replies",
+          "billing": "Billing or refund",
+          "abuse": "Report abuse",
+          "other": "Something else"
+        }
+      },
       "name": {
         "placeholder": "Your name"
       },
@@ -223,7 +234,7 @@
       "submit": "Send message",
       "success": {
         "title": "Message sent!",
-        "description": "Thank you for your message. We'll get back to you soon."
+        "description": "Thanks for writing. We reply by email within 2 business days, and within 1 for abuse reports."
       }
     },
     "email": {
