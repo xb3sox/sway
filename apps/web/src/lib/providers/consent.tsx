@@ -1,8 +1,9 @@
-import { ConsentBanner, ConsentDialog, ConsentRoot } from "@c15t/nextjs";
+import { ConsentRoot } from "@c15t/nextjs";
 import { resolveConsent } from "@c15t/nextjs/server";
 
 import { getTranslation } from "~/lib/i18n";
-import { ClientOnly } from "~/modules/common/client-only";
+
+import { ConsentUi } from "./consent-ui";
 
 import type { AllConsentNames } from "@c15t/translations";
 
@@ -63,20 +64,7 @@ export const ConsentProvider = async ({
       }}
     >
       {children}
-      {/* The banner/dialog mount client-only: c15t renders a divergent
-          tree server-side and triggered a full-document hydration mismatch
-          (React #418) on every page. */}
-      <ClientOnly>
-        <ConsentBanner
-          hideBranding
-          legalLinks={["privacyPolicy", "cookiePolicy"]}
-          layout={["customize", ["reject", "accept"]]}
-        />
-        <ConsentDialog
-          hideBranding
-          legalLinks={["privacyPolicy", "cookiePolicy"]}
-        />
-      </ClientOnly>
+      <ConsentUi />
     </ConsentRoot>
   );
 };
