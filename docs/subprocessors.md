@@ -6,9 +6,8 @@ the privacy policy
 (`packages/cms/src/collections/legal/content/privacy-policy/{en,es,ar}.mdx`).
 Change both together when a provider changes.
 
-Placeholders the owner fills (#184): `[LEGAL ENTITY]`, `privacy@[DOMAIN]`,
-`[DATABASE PROVIDER]`, `[STORAGE PROVIDER]`. Find them with
-`grep -rn "\[LEGAL ENTITY\]\|\[DOMAIN\]\|\[DATABASE PROVIDER\]\|\[STORAGE PROVIDER\]" packages/cms docs`.
+Filled by the owner on 2026-12-20: seller brngt, LLC; contact
+`privacy@yovlo.co`; database Supabase; file storage Supabase Storage.
 
 ## Active
 
@@ -18,7 +17,7 @@ Placeholders the owner fills (#184): `[LEGAL ENTITY]`, `privacy@[DOMAIN]`,
 | Web analytics                 | Vercel Web Analytics            | Page views on the website, after measurement consent                                                                | Website visits                             | `packages/analytics/web/src/providers/index.tsx` exports `./vercel`; `packages/analytics/web/src/providers/vercel/index.tsx`                                                                                                                                                                                                                        | - [ ] Owner: accept DPA |
 | Web error logging             | Vercel (runtime logs)           | Server errors with request path and method                                                                          | On errors                                  | `packages/monitoring/web/src/providers/index.ts` exports `./log`; `packages/monitoring/web/src/providers/log/server.ts` ("errors go to the server log")                                                                                                                                                                                             | Covered by Vercel DPA   |
 | Database                      | Supabase (Postgres)             | Users, sessions, plan, opt-in sync snapshot (`toSnapshot`), Cloud AI call times (`sway_draft_call`)                 | With an account                            | `packages/db/src/server.ts` (`postgres(env.DATABASE_URL)`), `.github/workflows/publish-db.yml`, `packages/db/src/schema/sway.ts`. The host is a secret, not in code: owner names it                                                                                                                                                                 | - [ ] Owner: accept DPA |
-| File storage                  | `[STORAGE PROVIDER]` (S3 API)   | Profile pictures                                                                                                    | Only on upload                             | `packages/storage/src/providers/index.ts` exports `./s3`; `packages/storage/src/providers/s3/env.ts` (`S3_ENDPOINT`); used by `packages/api/src/modules/user/router.ts`. Endpoint is a secret: owner names it                                                                                                                                       | - [ ] Owner: accept DPA |
+| File storage                  | Supabase Storage (S3 API)       | Profile pictures                                                                                                    | Only on upload                             | `packages/storage/src/providers/index.ts` exports `./s3`; `packages/storage/src/providers/s3/env.ts` (`S3_ENDPOINT`); used by `packages/api/src/modules/user/router.ts`. Endpoint is a secret: owner names it                                                                                                                                       | - [ ] Owner: accept DPA |
 | Transactional email           | Resend (SMTP only in local/e2e) | Email address, sign-in and account emails                                                                           | Email sign-in, account mail                | `packages/email/src/providers/index.ts` exports `./resend-or-smtp`; `packages/email/src/providers/resend-or-smtp/env.ts` (`RESEND_API_KEY`; SMTP when `NODEMAILER_HOST` is set, i.e. Mailpit)                                                                                                                                                       | - [ ] Owner: accept DPA |
 | Payments (web)                | Stripe                          | Name, email, billing address, card (held by Stripe), plan status                                                    | Buying on the website                      | `packages/billing/web/src/providers/index.ts` exports `./stripe`; `DECISIONS.md` 2026-12-16                                                                                                                                                                                                                                                         | - [ ] Owner: accept DPA |
 | Payments (mobile)             | RevenueCat                      | App user ID, purchase status                                                                                        | Buying in the mobile app                   | `packages/billing/mobile/src/providers/index.ts` exports `./revenuecat`                                                                                                                                                                                                                                                                             | - [ ] Owner: accept DPA |
@@ -48,7 +47,7 @@ to Vercel logs today.
 
 ## Owner checklist
 
-- [ ] Fill `[LEGAL ENTITY]`, `privacy@[DOMAIN]`, `[DATABASE PROVIDER]`,
+- [ ] Fill brngt, LLC, `privacy@yovlo.co`, `[DATABASE PROVIDER]`,
       `[STORAGE PROVIDER]` in the privacy policy (en, es, ar) and here (#184).
 - [ ] Accept each DPA above (most are click-through in the provider's
       dashboard) and note the date here.
