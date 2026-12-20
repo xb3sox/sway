@@ -184,14 +184,21 @@ An external uptime monitor (owner sets it up, #178) checks every 1–5 minutes:
 `/api/status` returns 503 `{"status":"down"}` when the database ping fails.
 Alert after 2 failed checks in a row, so one slow response pages no one.
 
-**Tool: Better Stack Uptime, free plan** (owner, 2026-12-20). Setup:
+**Tool: UptimeRobot, free plan** (owner, 2026-12-20; Better Stack signup was
+closed). Setup:
 
-1. betterstack.com → Uptime → **Create monitor** → "URL becomes unavailable"
-   → `https://<domain>/`, check every 3 minutes, confirmation period 3 min.
-2. Second monitor: "URL doesn't contain keyword" →
-   `https://<domain>/api/status`, keyword `"status":"ok"`, every 3 minutes.
-3. On-call: your email, and install the Better Stack phone app for push.
+1. uptimerobot.com → **New monitor** → HTTP(s) → `https://<domain>/`, every
+   5 minutes.
+2. Second monitor: Keyword → `https://<domain>/api/status`, keyword
+   `"status":"ok"`, alert when the keyword is missing.
+3. Alert contacts: your email and the UptimeRobot phone app (push).
 4. Pause a monitor during planned maintenance so it pages no one.
+
+**Page speed:** no real-user tracking during the beta (too few visitors for
+useful numbers; Vercel Speed Insights needs a paid plan). Before a release
+that touches the website, run Lighthouse (phone) on `/`, `/ar` and
+`/auth/login` and compare with the last numbers in #290. Revisit real-user
+tracking at store launch.
 
 **Who is paged:** the owner, by email and phone push from the monitor app.
 There is no second on-call yet.

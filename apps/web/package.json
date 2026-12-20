@@ -18,7 +18,6 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "catalog:",
     "@tanstack/react-table": "catalog:",
-    "@vercel/speed-insights": "2.1.1",
     "@workspace/analytics-web": "workspace:*",
     "@workspace/api": "workspace:*",
     "@workspace/auth": "workspace:*",
