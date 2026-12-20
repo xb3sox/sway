@@ -7,6 +7,7 @@ import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
+import { UsageConsent } from "~/modules/sway/components/panel/consent";
 import { Disclosure } from "~/modules/sway/components/panel/disclosure";
 import {
   Card,
@@ -96,6 +97,9 @@ export const FirstRun = () => {
           <>
             <Title title={t("onb.mode.title")} sub={t("onb.mode.sub")} />
             <ModePicker />
+            {/* Optional, off by default: the only first-run place to share
+                anonymous usage stats (the onboarding funnel needs it). */}
+            <UsageConsent />
           </>
         ) : null}
       </div>
