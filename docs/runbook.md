@@ -7,11 +7,12 @@ test suite first and waits for approval on the `Production` environment.
 
 ### Web (site, API, dashboard)
 
-1. Actions → **CI / Publish / Web** → Run workflow on `main`.
-2. It runs `🧪 Tests`, then `🗄️ Migrate` (`publish-db.yml`), then `🚀 Publish`
+1. Ship to staging first and check it (see **Staging** below).
+2. Actions → **CI / Publish / Web** → Run workflow on `main`.
+3. It runs `🧪 Tests`, then `🗄️ Migrate` (`publish-db.yml`), then `🚀 Publish`
    (`vercel build --prod` + `vercel deploy --prebuilt --prod`).
-3. Approve the `Production` environment when asked.
-4. Check: site loads, sign-in works, `/dashboard/sway` loads.
+4. Approve the `Production` environment when asked.
+5. Check: site loads, sign-in works, `/dashboard/sway` loads.
 
 Never deploy web from Vercel or the CLI directly: that skips the migration and
 the API can go live ahead of its schema.
@@ -32,6 +33,115 @@ the API can go live ahead of its schema.
 6. Store review takes hours to days; installed copies update on their own afterwards.
 
 If the submit succeeded but the Release step failed, don't rerun the workflow (the store would reject the same version); create the tag and Release by hand from that commit.
+
+## Staging (do this before production)
+
+Every web release goes **staging first**: migrate staging → deploy staging →
+check → migrate production → deploy production. Staging has its own database,
+so a bad migration breaks staging, not users.
+
+### Owner setup (one time)
+
+1. **Staging database**: a separate Postgres (same provider and region as
+   production). Use its **transaction pooler** URL for the app (Supabase: port
+   `6543`; Neon: the `-pooler` host). Migrations can use the same URL.
+2. **GitHub environment `Staging`**: Settings → Environments → New environment
+   `Staging`. Add secret `DATABASE_URL` (the staging URL). No required
+   reviewers, so staging deploys don't wait. Keep `Production` as it is, with
+   its own `DATABASE_URL` and required reviewers.
+3. **Vercel preview env**: Vercel → Project → Settings → Environment
+   Variables → **Preview**: set `DATABASE_URL` to the staging URL and copy the
+   other production variables with staging values (`URL` = the staging domain,
+   test keys for billing and email). Optional: Settings → Domains → add
+   `staging.<domain>` and assign it to a `staging` branch.
+
+### Database pooling on serverless
+
+`packages/db/src/server.ts` picks client options in `src/lib/pool.ts`
+(tests: `pool.test.ts`):
+
+| Setting                      | Rule                                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `max` (connections/instance) | `DATABASE_POOL_MAX` if set, else `3` on Vercel (`VERCEL` set), else `10`.                                  |
+| `prepare` (prepared stmts)   | Off when `DATABASE_POOL_MODE=transaction`, or the URL uses port `6543` or a `-pooler.` host. On otherwise. |
+
+Set `DATABASE_POOL_MODE=session` to force prepared statements back on (direct
+connection or session pooler on a non-standard port).
+
+**Load check** (staging, after deploy): 50 concurrent requests must show no
+`too many connections` / `remaining connection slots` errors.
+
+```bash
+npx autocannon -c 50 -d 30 https://<staging-host>/api/sway/flags
+# a route that hits the database, e.g. a signed-in API call:
+npx autocannon -c 50 -d 30 -H "cookie: <session cookie>" https://<staging-host>/api/<db-route>
+```
+
+Pass: `0` non-2xx/errors in the autocannon summary, and no connection errors
+in Vercel runtime logs or the database dashboard.
+
+### Proposed workflow change (owner merges)
+
+Today `publish-web.yml` migrates and deploys production only. Proposal: make
+`publish-db.yml` take the environment as an input and add staging jobs ahead
+of production. Not applied; CI changes are owner-merged.
+
+```yaml
+# publish-db.yml
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [Staging, Production]
+        default: Production
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+
+jobs:
+  db:
+    environment: ${{ inputs.environment }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }} # resolved per environment
+    # steps unchanged
+```
+
+```yaml
+# publish-web.yml
+jobs:
+  tests: # unchanged
+  db-staging:
+    name: 🗄️ Migrate staging
+    needs: [tests]
+    secrets: inherit
+    uses: ./.github/workflows/publish-db.yml
+    with: { environment: Staging }
+  staging:
+    name: 🧪 Deploy staging
+    runs-on: ubuntu-latest
+    environment: Staging
+    needs: [db-staging]
+    # same steps as publish, but:
+    #   vercel pull --yes --environment=preview
+    #   vercel build
+    #   vercel deploy --prebuilt   (prints the preview URL)
+  db:
+    name: 🗄️ Migrate production
+    needs: [staging]
+    secrets: inherit
+    uses: ./.github/workflows/publish-db.yml
+    with: { environment: Production }
+  publish:
+    needs: [db] # unchanged otherwise
+```
+
+Until that lands, do staging by hand: migrate it from your machine with
+`DATABASE_URL=<staging url> pnpm -F @workspace/db db:migrate`, push to a
+branch so Vercel builds a preview (Preview env = staging database), check it,
+then run **CI / Publish / Web** for production.
 
 ## Rollback
 
