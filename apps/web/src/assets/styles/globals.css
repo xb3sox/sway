@@ -1,8 +1,7 @@
 @import "@workspace/ui-web/globals.css";
-@import "@c15t/nextjs/styles.css";
 
-@source "../../../../../packages/ui";
-@source "../../../../../node_modules/streamdown/dist/*.js";
+@source "../../../../../packages/ui/web/src";
+@source "../../../../../packages/ui/shared/src";
 
 /* c15t consent styles */
 html:root[data-theme] {
@@ -33,7 +32,9 @@ html:root[data-theme] {
 
 /* SWAY: Arabic pages swap in the Arabic typeface and loosen leading. */
 html[lang="ar"] {
-  --font-sans: var(--font-arabic);
+  /* Latin text (brand, numbers) keeps the Latin face, which is already
+     loaded: only the Arabic glyphs fetch the Arabic font (#290). */
+  --font-sans: "Plus Jakarta Sans", var(--font-arabic);
 }
 html[dir="rtl"] {
   letter-spacing: 0;
@@ -54,5 +55,38 @@ html[dir="rtl"] {
 @media (prefers-reduced-motion: reduce) {
   .draw-line {
     animation: none;
+  }
+}
+
+/* Step progress bar: fills once per step (duration set inline). */
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.grow-x {
+  animation: grow-x 4s linear both;
+}
+
+/* Fades a swapped-in step (auth forms) without a JS animation library. */
+@keyframes step-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.step-fade-in {
+  animation: step-fade-in 0.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-fade-in {
+    animation: none;
+  }
+}
+
+/* While the cookie banner is open on a phone, keep room under the page so
+   its main action can be scrolled clear of the banner. */
+@media (max-width: 640px) {
+  [data-consent-banner] body {
+    padding-bottom: 18rem;
   }
 }

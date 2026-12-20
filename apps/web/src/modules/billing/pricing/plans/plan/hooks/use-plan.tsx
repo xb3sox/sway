@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
-import { Permissions, toMemberRole } from "@workspace/auth";
+import { toMemberRole } from "@workspace/auth/rbac";
 import {
   BillingReference,
   getHigherPlans,
@@ -19,6 +19,7 @@ import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { organization } from "~/modules/organization/lib/api";
 import { organizationListQuery } from "~/modules/organization/lib/list";
 
+import type { Permissions } from "@workspace/auth";
 import type { BillingConfigPlan } from "@workspace/billing";
 
 export const usePlan = ({ plan }: { plan: BillingConfigPlan }) => {

@@ -3,7 +3,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
-import { I18nControls } from "~/modules/common/i18n/controls";
+import { LocaleSelect } from "~/modules/common/i18n/locale-select";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { StoreButtons } from "~/modules/marketing/install/store-buttons";
 import { FooterNavigation } from "~/modules/marketing/layout/footer/navigation";
@@ -52,8 +52,8 @@ export const Footer = async () => {
             <StatusIndicator />
           </div>
 
-          <div className="w-full sm:w-48 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=select-trigger]]:w-full">
-            <I18nControls />
+          <div className="w-full sm:w-48">
+            <LocaleSelect />
           </div>
         </div>
       </div>

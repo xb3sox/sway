@@ -20,7 +20,8 @@
     "db:seed": "tsx ./src/scripts/seed.ts",
     "db:setup": "turbo db:migrate && turbo db:seed",
     "db:status": "tsx ./src/scripts/status.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "test": "vitest run"
   },
   "dependencies": {
     "@workspace/shared": "workspace:*",
@@ -33,9 +34,11 @@
   "devDependencies": {
     "@types/node": "catalog:node24",
     "@workspace/tsconfig": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
     "drizzle-kit": "0.31.10",
     "drizzle-seed": "0.3.1",
     "tsx": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

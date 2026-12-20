@@ -39,6 +39,22 @@ describe("isAPIError", () => {
   it.each([[null], [undefined]])("should return false for %s", (input) => {
     expect(isAPIError(input)).toBe(false);
   });
+
+  it("accepts an error without a code", () => {
+    expect(isAPIError({ message: "m", timestamp: "t", path: "/p" })).toBe(true);
+  });
+
+  it.each([
+    [{ message: "m", path: "/p" }],
+    [{ message: "m", timestamp: "t" }],
+    [{ message: "m", timestamp: "t", path: 1 }],
+    [{ message: 1, timestamp: "t", path: "/p" }],
+    [{ message: "m", timestamp: "t", path: "/p", code: 500 }],
+    [["m"]],
+    ["m"],
+  ])("rejects %j (path and timestamp stay required)", (input) => {
+    expect(isAPIError(input)).toBe(false);
+  });
 });
 
 describe("handle", () => {

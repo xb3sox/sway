@@ -21,6 +21,23 @@ afterEach(() => {
 });
 
 describe("YOVLO billing config", () => {
+  it("is a valid config with every schema default filled in", async () => {
+    const { config } = await import(".");
+    const { billingConfigSchema } = await import("./schema");
+    expect(billingConfigSchema.parse(config)).toEqual(config);
+  });
+
+  it("stays valid with web and regional prices set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "price_m");
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_MONTHLY_PRICE_ID", "r_m");
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_YEARLY_PRICE_ID", "r_y");
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_RETIRED_PRICE_IDS", "old_1");
+    const { config } = await import(".");
+    const { billingConfigSchema } = await import("./schema");
+    expect(billingConfigSchema.parse(config)).toEqual(config);
+  });
+
   it("sells Free and Premium only", async () => {
     const { config } = await import(".");
     expect(config.plans.map((plan) => plan.id)).toEqual([

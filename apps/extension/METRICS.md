@@ -63,16 +63,16 @@ ORDER BY week DESC, confirmed_dates DESC
 
 Where people drop between the landing page and a first date. Each step counts distinct people that week; web and extension are different people ids (no id crosses the store), so the funnel compares step totals, not one person's path.
 
-| #   | Step                 | Event                                          | Sent from                                                        |
-| --- | -------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
-| 1   | Landing page viewed  | `landing_view` (`locale`, `utm_*`)             | Web home page, after cookie consent (`measurement`)              |
-| 2   | Store button clicked | `install_click` (`store`, `locale`, `utm_*`)   | Web hero and footer, after cookie consent                        |
-| 3   | First-run step shown | `sway_onboarding_step` (`step`, in this order) | Panel: welcome, disclosure, connect, prefs, style, privacy, mode |
-| 4   | First run finished   | `sway_onboarded`                               | Panel                                                            |
-| 5   | First draft sent     | first `sway_draft_sent` (`as` asis or edited)  | Panel                                                            |
-| 6   | First date confirmed | first `sway_date_confirmed`                    | Panel                                                            |
+| #   | Step                 | Event                                          | Sent from                                           |
+| --- | -------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| 1   | Landing page viewed  | `landing_view` (`locale`, `utm_*`)             | Web home page, after cookie consent (`measurement`) |
+| 2   | Store button clicked | `install_click` (`store`, `locale`, `utm_*`)   | Web hero and footer, after cookie consent           |
+| 3   | First-run step shown | `sway_onboarding_step` (`step`, in this order) | Panel: welcome, disclosure, connect, mode           |
+| 4   | First run finished   | `sway_onboarded`                               | Panel                                               |
+| 5   | First draft sent     | first `sway_draft_sent` (`as` asis or edited)  | Panel                                               |
+| 6   | First date confirmed | first `sway_date_confirmed`                    | Panel                                               |
 
-- **Consent:** web events need the cookie banner's measurement consent (`src/modules/marketing/analytics/funnel.ts` in `apps/web`); `utm_*` is kept only as a short lowercase slug, and nothing a visitor typed is sent. Extension events need usage stats on, so step 3 counts only testers with usage stats on while the step is shown; a fresh install can only turn it on at `privacy` (after that step was shown), so the extension funnel is read from `mode` on; earlier steps count returning testers only.
+- **Consent:** web events need the cookie banner's measurement consent (`src/modules/marketing/analytics/funnel.ts` in `apps/web`); `utm_*` is kept only as a short lowercase slug, and nothing a visitor typed is sent. Extension events need usage stats on, so step 3 counts only testers with usage stats on while the step is shown; a fresh install can only turn it on at `mode`, the last step (an optional switch, off by default), so the extension funnel is read from `mode` on; earlier steps count returning testers only.
 - **Web provider:** steps 1-2 go to the web app's analytics provider. With PostHog on the web (`packages/analytics/web/src/providers/index.tsx`) the query below covers the whole funnel; with Vercel Analytics, read steps 1-2 in its Events view and run the query for steps 3-6.
 
 ```sql

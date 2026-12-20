@@ -5,10 +5,12 @@ import { cn } from "@workspace/ui";
 
 import { TurboLink } from "~/modules/common/turbo-link";
 
+import { NAVIGATION_NAMESPACES } from "./types";
+
 import type { NavigationProps } from "./types";
 
 export const Navigation = ({ links }: NavigationProps) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation(NAVIGATION_NAMESPACES);
   const isActive = useIsActive();
   return (
     <nav aria-label={t("common:menu")} className="hidden md:block">

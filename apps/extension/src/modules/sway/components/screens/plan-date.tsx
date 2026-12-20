@@ -15,6 +15,7 @@ import {
   Section,
 } from "~/modules/sway/components/panel/kit";
 import { draftFor } from "~/modules/sway/lib/ai";
+import { DATE_TONE, dateLabel } from "~/modules/sway/lib/dates-view";
 import { useConversations, useT } from "~/modules/sway/lib/hooks";
 import { draftErrorKey } from "~/modules/sway/lib/llm";
 import { planSummary, dayKey } from "~/modules/sway/lib/plan-view";
@@ -100,8 +101,8 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
             {c.name}
           </span>
           {c.date ? (
-            <Pill tone={c.date.stage === "confirmed" ? "success" : "muted"}>
-              {t(`date.${c.date.stage}`)}
+            <Pill tone={DATE_TONE[dateLabel(c.date)]}>
+              {t(`date.${dateLabel(c.date)}`)}
             </Pill>
           ) : null}
         </div>
@@ -149,7 +150,9 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
       </Section>
 
       <Section title={t("plan.where")}>
-        <label htmlFor={placeId} className="text-sm font-medium">
+        {/* "Where" already titles the section: the label is for screen
+            readers, the hint sits in the field. */}
+        <label htmlFor={placeId} className="sr-only">
           {t("plan.placeHint")}
         </label>
         <div className="relative">
@@ -160,6 +163,7 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
             onChange={(e) => setPlace(e.target.value)}
             dir="auto"
             autoComplete="off"
+            placeholder={t("plan.placeHint")}
             className="h-11 px-9"
           />
         </div>

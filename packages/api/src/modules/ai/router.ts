@@ -17,6 +17,7 @@ export const aiRouter = new Hono().post("/chat", enforceAuth, async (c) => {
   const result = streamText({
     model: openai.responses("gpt-6-luna"),
     messages: await convertToModelMessages(messages),
+    providerOptions: { openai: { store: false } },
   });
 
   const stream = toUIMessageStream({

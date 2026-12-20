@@ -48,9 +48,6 @@ export const ONBOARDING_STEPS = [
   "welcome",
   "disclosure",
   "connect",
-  "prefs",
-  "style",
-  "privacy",
   "mode",
 ] as const;
 

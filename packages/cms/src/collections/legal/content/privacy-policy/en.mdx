@@ -51,11 +51,27 @@ You can delete all of it at any time: **Settings → App → Delete all data**, 
 - Send messages for you unless you turned that on (Autopilot) or tapped Send
 - Share links or contact details from your chats on autopilot
 
-YOVLO's use of information received from browser extension APIs follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements: we use it only to provide YOVLO's features.
+## Chrome Web Store Limited Use
+
+The use of information received from Google APIs will adhere to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. For YOVLO this means what the extension reads through your browser (the Tinder page you have open) and, if you sign in with Google, your name, email and profile picture. We use it only to provide and improve the YOVLO features you see. We never sell it, use it for ads, use it to decide credit or lending, or let people read it, except with your consent, for security, or where the law requires.
 
 ## Who we share with
 
-Only the services that run YOVLO, each limited to what it needs: hosting, the AI provider behind YOVLO Cloud AI, email for sign-in, payments, and (only if you opt in) analytics and error reporting. We may disclose data if the law requires it.
+Only the services that run YOVLO (our sub-processors), each limited to what it needs. We may disclose data if the law requires it.
+
+| Service                       | Provider             | What it receives                                                                            | When                                                   |
+| ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Website and API hosting       | Vercel               | Requests to our website and API, including Cloud AI text in transit and synced data         | When you use the website, an account, Cloud AI or sync |
+| Website analytics             | Vercel Web Analytics | Page views                                                                                  | When you visit the website                             |
+| Database                      | [DATABASE PROVIDER]  | Your account, plan, synced data and the times of your Cloud AI drafts (for the usage limit) | When you have an account                               |
+| File storage                  | [STORAGE PROVIDER]   | Your profile picture                                                                        | Only if you upload one                                 |
+| Sign-in email                 | Resend               | Your email address and the email we send                                                    | When you sign in by email                              |
+| Payments                      | Stripe               | Card and billing details                                                                    | When you buy a plan on the website                     |
+| In-app purchases              | RevenueCat           | Your account ID and purchase status                                                         | When you buy in the mobile app                         |
+| YOVLO Cloud AI                | OpenAI               | The text of each draft request (see "AI drafts" above), never photos                        | Only with **Use YOVLO Cloud for drafts** on            |
+| Usage stats and crash reports | PostHog              | Counts, events and error reports, never names, chats or photos                              | Only with **Help improve YOVLO** on                    |
+
+If you sign in with Apple, Google or GitHub, that company confirms who you are under its own terms. An online AI you add with your own key is not our sub-processor: it works under your own account and its terms.
 
 ## Keeping and deleting
 
@@ -63,7 +79,9 @@ Data on your device stays until you delete it or uninstall YOVLO. Synced data is
 
 ## Your rights
 
-Depending on where you live, you can ask to access, correct, export or delete your data, or object to how we use it. Most of this you can do yourself in the extension or your account settings. For anything else, contact us and we will reply within the time the law requires.
+Depending on where you live, you can ask to access, correct, export or delete your data, or object to how we use it. Most of this you can do yourself in the extension or your account settings. For anything else, email privacy@[DOMAIN]. We answer every data request within 30 days. If the law lets us take longer and we need to, we tell you why within those 30 days. We may first ask you to confirm it is you, for example from the email on your account. Data that stays on your device never reaches us, so delete it yourself in **Settings → App → Delete all data**.
+
+**We do not sell your personal information**, and we do not share it for cross-context behavioral advertising, as the California Consumer Privacy Act (CCPA, as amended by the CPRA) defines those terms. Using your rights never changes the service or price you get.
 
 ## Children
 
@@ -75,4 +93,4 @@ If we change this policy in a way that matters, we will say so in the extension 
 
 ## Contact
 
-For privacy questions or requests, use the contact page on our website.
+YOVLO is run by [LEGAL ENTITY], which is responsible for your data. For privacy questions or requests, email privacy@[DOMAIN] or use the contact page on our website.

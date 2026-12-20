@@ -10,7 +10,8 @@ import { logger } from "@workspace/shared/logger";
 
 import { config, getInitOptions } from "../config";
 import { env } from "../env";
-import { getValidationLocale, loadTranslation } from "../utils";
+import { loadTranslation } from "../utils";
+import { getValidationLocale } from "../validation";
 
 import type { i18n, Namespace, TFunction } from "i18next";
 

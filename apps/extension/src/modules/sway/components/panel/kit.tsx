@@ -36,7 +36,7 @@ export type Tab = "today" | "matches" | "chats" | "dates" | "insights";
 export type Detail =
   | { screen: "chat"; matchId: string }
   | { screen: "plan"; matchId: string }
-  | { screen: "settings" };
+  | { screen: "settings"; tab?: "goal" | "me" | "safety" | "app" };
 
 export interface Nav {
   tab: Tab;

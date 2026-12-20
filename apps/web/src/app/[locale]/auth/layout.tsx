@@ -4,6 +4,8 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
 import { getLocale, getTranslation } from "~/lib/i18n";
+import { AppProviders } from "~/lib/providers/app-providers";
+import { RouteI18n } from "~/lib/providers/route-i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 export default async function AuthLayout({
@@ -29,7 +31,9 @@ export default async function AuthLayout({
           </TurboLink>
         </header>
         <div className="mt-16 mb-auto flex w-full max-w-md flex-col gap-6 pb-16">
-          {children}
+          <AppProviders>
+            <RouteI18n ns={["auth", "organization"]}>{children}</RouteI18n>
+          </AppProviders>
         </div>
       </section>
 

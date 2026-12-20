@@ -58,3 +58,26 @@ export const datesView = (
   const featuredDays = at === null ? 0 : dayDiff(at, now);
   return { featured, needsStep, confirmed, undated, featuredDays };
 };
+
+/**
+ * What a date's pill says. A yes to a time YOVLO cannot read ("Sat 7 pm?")
+ * is "Yes · day open", never "Confirmed" beside "Day not set".
+ */
+export type DateLabel = "proposed" | "agreed" | "confirmed";
+
+export const dateLabel = (date: {
+  stage: "proposed" | "confirmed";
+  when?: string;
+}): DateLabel =>
+  date.stage !== "confirmed"
+    ? "proposed"
+    : whenOf(date.when) === null
+      ? "agreed"
+      : "confirmed";
+
+/** Pill tone per label: done, needs the user (pick a day), waiting. */
+export const DATE_TONE = {
+  confirmed: "success",
+  agreed: "primary",
+  proposed: "muted",
+} as const satisfies Record<DateLabel, string>;

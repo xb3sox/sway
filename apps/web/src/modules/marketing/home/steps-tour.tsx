@@ -1,13 +1,12 @@
 "use client";
 
-import { motion } from "motion/react";
 import Image from "next/image";
 
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 
 import { panelCapture, steps } from "~/modules/marketing/home/content";
-import { PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
+import { Fade, PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
 
 const STEP_MS = 4000;
 
@@ -63,13 +62,11 @@ export const StepsTour = () => {
                   </span>
                 </span>
                 {isActive && loop.isRunning && (
-                  <motion.span
+                  <span
                     key={key}
                     aria-hidden="true"
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ duration: STEP_MS / 1000, ease: "linear" }}
-                    className="bg-primary absolute inset-x-0 bottom-0 h-0.5 origin-left rtl:origin-right"
+                    className="grow-x bg-primary absolute inset-x-0 bottom-0 h-0.5 origin-left rtl:origin-right"
+                    style={{ animationDuration: `${STEP_MS}ms` }}
                   />
                 )}
               </button>
@@ -80,14 +77,7 @@ export const StepsTour = () => {
 
       <div className="bg-card relative order-1 mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-[2rem] rounded-ss-[3.5rem] border lg:order-2">
         {steps.map(({ key, image }, index) => (
-          <motion.div
-            key={key}
-            initial={false}
-            animate={{ opacity: loop.step === index ? 1 : 0 }}
-            transition={{ duration: loop.fade, ease: "easeOut" }}
-            aria-hidden={loop.step !== index}
-            className="absolute inset-0"
-          >
+          <Fade key={key} isActive={loop.step === index} fade={loop.fade}>
             <Image
               src={image}
               alt={t(`steps.step.${key}.alt`)}
@@ -96,7 +86,7 @@ export const StepsTour = () => {
               sizes="(max-width: 768px) 90vw, 384px"
               className="absolute inset-x-0 top-0 h-auto w-full"
             />
-          </motion.div>
+          </Fade>
         ))}
         <PlayButton loop={loop} />
       </div>

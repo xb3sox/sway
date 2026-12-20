@@ -32,7 +32,12 @@ const forms = [
   {
     form: "contact",
     submit: sendContactForm,
-    data: { name: "Sam", email: "sam@example.com", message: "Hello there" },
+    data: {
+      topic: "billing",
+      name: "Sam",
+      email: "sam@example.com",
+      message: "Hello there",
+    },
   },
   {
     form: "feedback",
@@ -66,4 +71,15 @@ describe.each(forms)("$form action rate limit", ({ form, submit, data }) => {
     expect(await submit({})).toEqual({ error: "error.invalid" });
     expect(mocks.admit).toHaveBeenCalledOnce();
   });
+});
+
+it("mails the contact topic so it lands in the subject", async () => {
+  mocks.admit.mockReset().mockResolvedValue(true);
+  mocks.send.mockReset().mockResolvedValue();
+  await sendContactForm(forms[0].data);
+  expect(mocks.send).toHaveBeenCalledWith(
+    expect.objectContaining({
+      variables: expect.objectContaining({ topic: "billing" }),
+    }),
+  );
 });

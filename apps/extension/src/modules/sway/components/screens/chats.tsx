@@ -24,6 +24,7 @@ import {
   countByFilter,
   filterChats,
 } from "~/modules/sway/lib/chat-list";
+import { DATE_TONE, dateLabel } from "~/modules/sway/lib/dates-view";
 import {
   useSiteConversations,
   useSettings,
@@ -227,8 +228,13 @@ export const Chats = () => {
                       </span>
                     ) : null}
                     {c.date ? (
-                      <Pill tone="success">
-                        <Icons.CalendarCheck /> {t(`date.${c.date.stage}`)}
+                      <Pill tone={DATE_TONE[dateLabel(c.date)]}>
+                        {dateLabel(c.date) === "confirmed" ? (
+                          <Icons.CalendarCheck />
+                        ) : (
+                          <Icons.Clock />
+                        )}{" "}
+                        {t(`date.${dateLabel(c.date)}`)}
                       </Pill>
                     ) : null}
                   </span>

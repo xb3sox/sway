@@ -1,8 +1,8 @@
 import { ThemeFont, ThemeRadius } from "@workspace/ui";
 
-import env from "../../env.config";
 import { version } from "../../package.json";
 import { getStoreLinks } from "../modules/marketing/install/stores";
+import { publicEnv as env } from "./public-env";
 
 export const appConfig = {
   name: env.NEXT_PUBLIC_PRODUCT_NAME,

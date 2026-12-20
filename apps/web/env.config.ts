@@ -9,7 +9,43 @@ import { envConfig, NodeEnv } from "@workspace/shared/constants";
 import { castStringToBool } from "@workspace/shared/schema";
 import { ThemeColor, ThemeMode } from "@workspace/ui";
 
-import { storeUrlSchema } from "./src/modules/marketing/install/stores";
+/**
+ * Store listing URL from the env. Empty (as in `.env.example`) means unset;
+ * anything else must be an https URL.
+ */
+export const storeUrlSchema = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.url({ protocol: /^https$/ }).optional(),
+);
+
+/**
+ * Client-side variables. The browser reads them from `src/config/public-env.ts`
+ * (no zod); keep its defaults in step (`public-env.test.ts`).
+ */
+export const client = {
+  NEXT_PUBLIC_AUTH_PASSWORD: castStringToBool.optional().default(true),
+  NEXT_PUBLIC_AUTH_MAGIC_LINK: castStringToBool.optional().default(false),
+  NEXT_PUBLIC_AUTH_EMAIL_OTP: castStringToBool.optional().default(false),
+  NEXT_PUBLIC_AUTH_PASSKEY: castStringToBool.optional().default(true),
+  NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID: z.string().optional().default(""),
+
+  NEXT_PUBLIC_PRODUCT_NAME: z.string(),
+  NEXT_PUBLIC_URL: z.url(),
+  NEXT_PUBLIC_DEFAULT_LOCALE: z.string().optional().default("en"),
+  NEXT_PUBLIC_THEME_MODE: z
+    .enum(ThemeMode)
+    .optional()
+    .default(ThemeMode.SYSTEM),
+  NEXT_PUBLIC_THEME_COLOR: z
+    .enum(ThemeColor)
+    .optional()
+    .default(ThemeColor.ORANGE),
+
+  NEXT_PUBLIC_C15T_BACKEND_URL: z.url().optional(),
+
+  NEXT_PUBLIC_CHROME_STORE_URL: storeUrlSchema,
+  NEXT_PUBLIC_EDGE_STORE_URL: storeUrlSchema,
+};
 
 export default defineEnv({
   ...envConfig,
@@ -30,30 +66,7 @@ export default defineEnv({
    * For them to be exposed to the client, prefix them with `NEXT_PUBLIC_`.
    */
   clientPrefix: "NEXT_PUBLIC_",
-  client: {
-    NEXT_PUBLIC_AUTH_PASSWORD: castStringToBool.optional().default(true),
-    NEXT_PUBLIC_AUTH_MAGIC_LINK: castStringToBool.optional().default(false),
-    NEXT_PUBLIC_AUTH_EMAIL_OTP: castStringToBool.optional().default(false),
-    NEXT_PUBLIC_AUTH_PASSKEY: castStringToBool.optional().default(true),
-    NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID: z.string().optional().default(""),
-
-    NEXT_PUBLIC_PRODUCT_NAME: z.string(),
-    NEXT_PUBLIC_URL: z.url(),
-    NEXT_PUBLIC_DEFAULT_LOCALE: z.string().optional().default("en"),
-    NEXT_PUBLIC_THEME_MODE: z
-      .enum(ThemeMode)
-      .optional()
-      .default(ThemeMode.SYSTEM),
-    NEXT_PUBLIC_THEME_COLOR: z
-      .enum(ThemeColor)
-      .optional()
-      .default(ThemeColor.VIOLET),
-
-    NEXT_PUBLIC_C15T_BACKEND_URL: z.url().optional(),
-
-    NEXT_PUBLIC_CHROME_STORE_URL: storeUrlSchema,
-    NEXT_PUBLIC_EDGE_STORE_URL: storeUrlSchema,
-  },
+  client,
   /**
    * Destructure all variables from `process.env` to make sure they aren't tree-shaken away.
    */

@@ -4,18 +4,18 @@ import dayjs from "dayjs";
 import * as i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import resourcesToBackend from "i18next-resources-to-backend";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
+  I18nContext,
   I18nextProvider,
   initReactI18next,
   useTranslation as useTranslationBase,
 } from "react-i18next";
-import * as z from "zod";
 
 import { logger } from "@workspace/shared/logger";
 
-import { getInitOptions, config } from "../config";
-import { getValidationLocale, loadTranslation } from "../utils";
+import { getInitOptions, config, isLocale } from "../config";
+import { loadTranslation } from "../utils";
 
 import type {
   i18n,
@@ -25,6 +25,42 @@ import type {
   Resource,
 } from "i18next";
 import type { FallbackNs, UseTranslationOptions } from "react-i18next";
+
+/**
+ * Points zod's error messages at `locale`. Writes zod's shared global config
+ * (`globalThis.__zod_globalConfig`, which zod adopts when it loads) and loads
+ * only that one locale file: importing zod here put zod and every locale on
+ * pages with no forms.
+ */
+const validationLocales = {
+  ar: () => import("zod/v4/locales/ar.js"),
+  en: () => import("zod/v4/locales/en.js"),
+  es: () => import("zod/v4/locales/es.js"),
+} satisfies Record<(typeof config.locales)[number], () => Promise<unknown>>;
+
+declare global {
+  // zod keeps its config here so every copy of zod shares it.
+  // oxlint-disable-next-line no-var
+  var __zod_globalConfig: Record<string, unknown> | undefined;
+}
+
+const applyValidationLocale = (locale?: string) => {
+  if (locale === config.defaultLocale && !globalThis.__zod_globalConfig) {
+    return;
+  }
+  const load = isLocale(locale)
+    ? validationLocales[locale]
+    : validationLocales[config.defaultLocale];
+  void (async () => {
+    try {
+      const { default: localeFn } = await load();
+      globalThis.__zod_globalConfig ??= {};
+      Object.assign(globalThis.__zod_globalConfig, localeFn());
+    } catch (error) {
+      logger.error("Error loading validation locale", error);
+    }
+  })();
+};
 
 // Keyed by locale: a single shared instance would let whichever locale the
 // server renders first leak into every later request (and every other locale).
@@ -116,7 +152,7 @@ export const initializeI18nClient = async ({
     logger.debug(`Max iterations reached: ${MAX_ITERATIONS}`);
 
     clients.set(key, i18n);
-    z.config(getValidationLocale(i18n.language)());
+    applyValidationLocale(i18n.language);
     return i18n;
   }
 
@@ -131,7 +167,7 @@ export const initializeI18nClient = async ({
   }
 
   clients.set(key, i18n);
-  z.config(getValidationLocale(i18n.language)());
+  applyValidationLocale(i18n.language);
   return i18n;
 };
 
@@ -164,6 +200,33 @@ const createI18nClientFromResources = ({
   return instance;
 };
 
+/**
+ * Adds a route's namespaces to the client the provider above created, before
+ * its children render, so server and browser render the same text. Lets a
+ * layout ship only the strings its pages use instead of all of them.
+ */
+export const I18nResources = ({
+  resources,
+  children,
+}: {
+  resources: Resource;
+  children: React.ReactNode;
+}) => {
+  // The context, not useTranslation(): that would load every default
+  // namespace, the very thing this component exists to avoid.
+  const { i18n: instance } = useContext(I18nContext);
+
+  for (const [language, namespaces] of Object.entries(resources)) {
+    for (const [namespace, data] of Object.entries(namespaces)) {
+      if (!instance.hasResourceBundle(language, namespace)) {
+        instance.addResourceBundle(language, namespace, data, true, true);
+      }
+    }
+  }
+
+  return children;
+};
+
 export const useTranslation = <
   Ns extends FlatNamespace | FlatNamespace[] | undefined = undefined,
   KPrefix extends KeyPrefix<FallbackNs<Ns>> = undefined,
@@ -190,7 +253,7 @@ export const getI18n = async ({
 
   await instance.changeLanguage(locale);
   dayjs.locale(locale);
-  z.config(getValidationLocale(locale ?? instance.language)());
+  applyValidationLocale(locale ?? instance.language);
 
   if (ns) {
     await instance.loadNamespaces(ns);
@@ -231,7 +294,7 @@ export const I18nProvider = ({
     });
 
     clients.set(key, instance);
-    z.config(getValidationLocale(instance.language)());
+    applyValidationLocale(instance.language);
     return instance;
   });
 
@@ -252,9 +315,9 @@ export const I18nProvider = ({
     locale: i18nClient?.language,
   });
 
-  // `dayjs.locale` and `z.config` mutate process-global state. Doing that from
-  // the render body runs on every render (and on renders React may discard),
-  // so it belongs in an effect.
+  // `dayjs.locale` and `z.config` (applyValidationLocale) mutate
+  // process-global state. Doing that from the render body runs on every
+  // render (and on renders React may discard), so it belongs in an effect.
 
   useEffect(() => {
     if (i18nClient) {
@@ -270,7 +333,7 @@ export const I18nProvider = ({
         void i18nClient.changeLanguage(locale);
       }
       dayjs.locale(locale);
-      z.config(getValidationLocale(locale)());
+      applyValidationLocale(locale);
     }
   }, [locale, i18nClient]);
 

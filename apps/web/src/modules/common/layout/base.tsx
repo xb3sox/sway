@@ -30,10 +30,14 @@ const accent = Instrument_Serif({
 // globals.css swaps --font-sans to this on lang="ar" pages.
 // Not preloaded: the layout is shared, so a preload ships all four weights
 // to every locale. Arabic pages fetch the weights they use from the CSS.
+// "optional", not "swap": a late swap from the system Arabic face moved the
+// whole page (CLS 0.26 on /ar, #290); a cached face is used from then on.
 const arabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
-  display: "swap",
+  display: "optional",
   preload: false,
+  // Where Arial is missing, the adjusted fallback alone drops to serif.
+  fallback: ["system-ui", "sans-serif"],
   variable: "--font-arabic",
   weight: ["400", "500", "600", "700"],
 });

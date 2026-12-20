@@ -1,12 +1,11 @@
 "use client";
 
-import { ConsentDialogLink } from "@c15t/nextjs";
-
 import { useTranslation } from "@workspace/i18n";
 import { isExternal } from "@workspace/shared/utils";
 import { Icons } from "@workspace/ui-web/components/icons";
 
 import { pathsConfig } from "~/config/paths";
+import { ConsentDialogLink } from "~/lib/consent/dialog-link";
 import { ClientOnly } from "~/modules/common/client-only";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { marketingLinks } from "~/modules/marketing/layout/links";

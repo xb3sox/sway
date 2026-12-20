@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { toMemberRole } from "../../rbac";
 import { MemberRole, UserRole } from "../../types";
 import {
   generateName,
@@ -8,7 +9,6 @@ import {
   getTrustedOrigins,
   getUrl,
   hasAdminPermission,
-  toMemberRole,
 } from "../utils";
 
 import type { User } from "../../types";
@@ -166,14 +166,14 @@ describe("hasAdminPermission", () => {
 });
 
 describe("toMemberRole", () => {
-  it.each([[MemberRole.MEMBER], [MemberRole.ADMIN], [MemberRole.OWNER]])(
+  it.each(Object.values(MemberRole).map((role) => [role]))(
     "should return same role if valid (%s)",
     (role) => {
       expect(toMemberRole(role)).toBe(role);
     },
   );
 
-  it.each([[undefined], [123], [{}], [null]])(
+  it.each([[undefined], [123], [{}], [null], ["superuser"]])(
     "should default to MEMBER if unknown input is provided",
     (input) => {
       expect(toMemberRole(input)).toBe(MemberRole.MEMBER);

@@ -2,7 +2,6 @@
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -40,98 +39,87 @@ export const RegisterForm = memo<RegisterFormProps>(
 
     const signUp = useMutation(auth.mutations.signUp.email);
 
-    return (
-      <AnimatePresence mode="wait">
-        {form.formState.isSubmitSuccessful ? (
-          <motion.div
-            className="my-6 flex flex-col items-center justify-center gap-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            key="success"
-          >
-            <Icons.CheckCircle2
-              className="text-success h-20 w-20"
-              strokeWidth={1.2}
-            />
-            <h2 className="text-center text-2xl font-semibold tracking-tight">
-              {t("register.success.title")}
-            </h2>
-            <p className="text-center">{t("register.success.description")}</p>
-          </motion.div>
-        ) : (
-          <motion.form
-            id="register-form"
-            onSubmit={onPromise(
-              form.handleSubmit((data) =>
-                signUp.mutateAsync({
-                  ...data,
-                  name: generateName(data.email),
-                  callbackURL: redirectTo,
-                }),
-              ),
-            )}
-            className="space-y-6"
-            exit={{ opacity: 0 }}
-            key="idle"
-          >
-            <Controller
-              name="email"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="register-email">{t("email")}</FieldLabel>
-                  <Input
-                    {...field}
-                    id="register-email"
-                    type="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    spellCheck={false}
-                    required
-                    aria-invalid={fieldState.invalid}
-                    disabled={form.formState.isSubmitting}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-
-            <Controller
-              name="password"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="register-password">
-                    {t("password")}
-                  </FieldLabel>
-                  <PasswordInput
-                    {...field}
-                    id="register-password"
-                    autoComplete="new-password"
-                    required
-                    aria-invalid={fieldState.invalid}
-                    disabled={form.formState.isSubmitting}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              disabled={form.formState.isSubmitting}
-            >
-              {form.formState.isSubmitting ? <Spinner /> : t("register.cta")}
-            </Button>
-          </motion.form>
+    return form.formState.isSubmitSuccessful ? (
+      <div
+        className="step-fade-in my-6 flex flex-col items-center justify-center gap-4"
+        key="success"
+      >
+        <Icons.CheckCircle2
+          className="text-success h-20 w-20"
+          strokeWidth={1.2}
+        />
+        <h2 className="text-center text-2xl font-semibold tracking-tight">
+          {t("register.success.title")}
+        </h2>
+        <p className="text-center">{t("register.success.description")}</p>
+      </div>
+    ) : (
+      <form
+        id="register-form"
+        onSubmit={onPromise(
+          form.handleSubmit((data) =>
+            signUp.mutateAsync({
+              ...data,
+              name: generateName(data.email),
+              callbackURL: redirectTo,
+            }),
+          ),
         )}
-      </AnimatePresence>
+        className="space-y-6"
+        key="idle"
+      >
+        <Controller
+          name="email"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="register-email">{t("email")}</FieldLabel>
+              <Input
+                {...field}
+                id="register-email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
+                required
+                aria-invalid={fieldState.invalid}
+                disabled={form.formState.isSubmitting}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="password"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="register-password">
+                {t("password")}
+              </FieldLabel>
+              <PasswordInput
+                {...field}
+                id="register-password"
+                autoComplete="new-password"
+                required
+                aria-invalid={fieldState.invalid}
+                disabled={form.formState.isSubmitting}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Button
+          type="submit"
+          className="w-full"
+          size="lg"
+          disabled={form.formState.isSubmitting}
+        >
+          {form.formState.isSubmitting ? <Spinner /> : t("register.cta")}
+        </Button>
+      </form>
     );
   },
 );

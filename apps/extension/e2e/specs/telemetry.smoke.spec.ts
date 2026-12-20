@@ -64,18 +64,8 @@ test.describe("usage stats off (no opt-in yet)", () => {
     await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByRole("button", { name: "I understand, accept" }).click();
-    for (let step = 2; step < 5; step += 1)
-      await page.getByRole("button", { name: "Next" }).click();
-
-    // The optional step: both switches shown, both off.
-    const usage = page.getByRole("switch", { name: "Help improve YOVLO" });
-    const cloud = page.getByRole("switch", {
-      name: "Use YOVLO Cloud for drafts",
-    });
-    await expect(usage).not.toBeChecked();
-    await expect(cloud).not.toBeChecked();
-
-    // Skip it (Next, nothing touched), then finish.
+    // Connect, then the mode step. No consent step: usage stats and Cloud
+    // stay off unless turned on later in Settings.
     await page.getByRole("button", { name: "Next" }).click();
     await page.getByRole("button", { name: "Finish" }).click();
     const read = () =>
@@ -110,7 +100,9 @@ test.describe("usage stats off (no opt-in yet)", () => {
       settings: { onboarded: true, disclosureAccepted: 1, locale: "en" },
     });
     await page.reload();
-    await expect(page.getByRole("radiogroup", { name: "Mode" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Open Tinder" }).first(),
+    ).toBeVisible();
     await page.waitForTimeout(QUIET_MS);
 
     expect(hits).toEqual([]);

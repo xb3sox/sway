@@ -23,7 +23,11 @@ interface EmailTemplateComponent<T extends EmailTemplate> {
   (
     props: EmailVariables[T] & CommonEmailProps,
   ): Promise<React.ReactElement> | React.ReactElement;
-  subject: ((props: CommonEmailProps) => Promise<string> | string) | string;
+  subject:
+    | ((
+        props: EmailVariables[T] & CommonEmailProps,
+      ) => Promise<string> | string)
+    | string;
 }
 
 export const templates: {
@@ -56,7 +60,7 @@ export const getTemplate = async <T extends EmailTemplate>({
   const template = templates[id];
   const subject =
     typeof template.subject === "function"
-      ? await template.subject({ locale })
+      ? await template.subject({ ...variables, locale })
       : template.subject;
   const email = await template({ ...variables, locale });
 

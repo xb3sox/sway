@@ -1,15 +1,9 @@
-import { NuqsAdapter } from "nuqs/adapters/next/app";
-
 import { I18nProvider, loadLocaleResources } from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
-import { QueryClientProvider } from "~/lib/query/client";
 
 import { AnalyticsProvider } from "./analytics";
 import { ConsentProvider } from "./consent";
-import { FlagsProvider } from "./flags";
-import { MonitoringProvider } from "./monitoring";
-import { MotionProvider } from "./motion";
 import { ThemeProvider } from "./theme";
 
 interface ProvidersProps {
@@ -17,8 +11,14 @@ interface ProvidersProps {
   readonly locale: string;
 }
 
+/**
+ * What every page needs. Marketing pages stop here; signed-in areas and
+ * interactive pages add AppProviders (#290: the landing page ships less JS).
+ */
 export const Providers = async ({ children, locale }: ProvidersProps) => {
-  const resources = await loadLocaleResources(locale);
+  // Only the strings every page uses; each route group's layout adds its own
+  // (I18nResources), so a page ships only the namespaces it reads.
+  const resources = await loadLocaleResources(locale, ROOT_NAMESPACES);
 
   return (
     <ConsentProvider locale={locale}>
@@ -26,21 +26,14 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
         locale={locale}
         defaultLocale={appConfig.locale}
         resources={resources}
+        ns={ROOT_NAMESPACES}
       >
-        <QueryClientProvider>
-          <NuqsAdapter>
-            <AnalyticsProvider>
-              <MonitoringProvider>
-                <FlagsProvider>
-                  <ThemeProvider>
-                    <MotionProvider>{children}</MotionProvider>
-                  </ThemeProvider>
-                </FlagsProvider>
-              </MonitoringProvider>
-            </AnalyticsProvider>
-          </NuqsAdapter>
-        </QueryClientProvider>
+        <AnalyticsProvider>
+          <ThemeProvider>{children}</ThemeProvider>
+        </AnalyticsProvider>
       </I18nProvider>
     </ConsentProvider>
   );
 };
+
+const ROOT_NAMESPACES = ["common"] as const;

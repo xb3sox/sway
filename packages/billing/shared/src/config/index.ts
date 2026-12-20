@@ -12,7 +12,6 @@ import {
   REGIONAL_PREMIUM_PRICE_IDS,
   RETIRED_PREMIUM_PRICE_IDS,
 } from "./prices";
-import { billingConfigSchema } from "./schema";
 
 import type { BillingConfig } from "./schema";
 
@@ -31,15 +30,25 @@ export const PREMIUM_TRIAL_DAYS = {
  * and rotated-out YOVLO prices stay as hidden variants, so anyone who paid
  * under them keeps Premium; hidden variants are never offered.
  */
-export const config = billingConfigSchema.parse({
+/**
+ * What `billingConfigSchema` fills in for a priced variant. The config is a
+ * typed literal, not `billingConfigSchema.parse(...)`: the schema would put
+ * zod in every page that shows a price. `config.test.ts` checks the literal
+ * still parses to itself.
+ */
+const PRICED = { custom: false, currency: "usd", hidden: false } as const;
+
+export const config: BillingConfig = {
   plans: [
     {
       id: BillingPlan.FREE,
       name: "plan.free.name",
       description: "plan.free.description",
+      badge: null,
       features: Object.values(FEATURES[BillingPlan.FREE]),
       variants: [
         {
+          ...PRICED,
           id: "free-recurring-flat-month",
           cost: 0,
           type: BillingType.FLAT,
@@ -47,6 +56,7 @@ export const config = billingConfigSchema.parse({
           interval: RecurringInterval.MONTH,
         },
         {
+          ...PRICED,
           id: "free-recurring-flat-year",
           cost: 0,
           type: BillingType.FLAT,
@@ -80,6 +90,7 @@ export const config = billingConfigSchema.parse({
 
         /* MOBILE: store product ids */
         {
+          ...PRICED,
           id: "core_premium_recurring_month_flat",
           cost: 999,
           type: BillingType.FLAT,
@@ -89,6 +100,7 @@ export const config = billingConfigSchema.parse({
           hidden: true,
         },
         {
+          ...PRICED,
           id: "core_premium_recurring_year_flat",
           cost: 5_999,
           type: BillingType.FLAT,
@@ -98,6 +110,7 @@ export const config = billingConfigSchema.parse({
           hidden: true,
         },
         {
+          ...PRICED,
           id: "core_premium_one_time_flat",
           cost: 19_900,
           type: BillingType.FLAT,
@@ -107,6 +120,7 @@ export const config = billingConfigSchema.parse({
 
         /* Rotated-out web prices: still Premium for those paying on them. */
         ...RETIRED_PREMIUM_PRICE_IDS.map((id: string) => ({
+          ...PRICED,
           id,
           cost: 0,
           type: BillingType.FLAT,
@@ -117,7 +131,8 @@ export const config = billingConfigSchema.parse({
       ],
     },
   ],
-}) satisfies BillingConfig;
+  discounts: [],
+};
 
 /** A Premium web offer: checkout with its price id, or "Contact us" if unset. */
 function webVariant(
@@ -128,6 +143,7 @@ function webVariant(
   const base = { model: BillingModel.RECURRING, interval };
   return id
     ? {
+        ...PRICED,
         ...base,
         id,
         cost,
@@ -140,6 +156,7 @@ function webVariant(
         id: `premium-${interval}-unpriced`,
         type: BillingType.FLAT,
         custom: true as const,
+        hidden: false,
         label: "common:contactUs",
         href: "/contact",
       };
@@ -154,6 +171,7 @@ function regionalVariant(
   return id
     ? [
         {
+          ...PRICED,
           id,
           cost,
           type: BillingType.FLAT,
@@ -169,7 +187,13 @@ function regionalVariant(
 export * from "./features";
 export * from "./prices";
 export * from "./regions";
-export * from "./schema";
+export type {
+  BillingConfig,
+  BillingConfigDiscount,
+  BillingConfigPlan,
+  BillingConfigTier,
+  BillingConfigVariant,
+} from "./schema";
 
 export const ACTIVE_SUBSCRIPTION_STATUSES = [
   SubscriptionStatus.ACTIVE,

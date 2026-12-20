@@ -1,4 +1,3 @@
-import { ac, roles } from "@workspace/auth";
 import {
   createAuthClient,
   passkeyClient,
@@ -12,15 +11,16 @@ import {
   organizationClient,
   inferAdditionalFields,
 } from "@workspace/auth/client/web";
+import { ac, roles } from "@workspace/auth/rbac";
 import { ExecutionSide, Platform } from "@workspace/shared/constants";
 
-import envConfig from "../../../env.config";
+import { publicEnv } from "~/config/public-env";
 
 import type { auth } from "@workspace/auth/server";
 
 // One Tap only with a real Google client id — the starter placeholder must
 // not load the GSI script (it injects head nodes and trips hydration).
-const googleOneTapClientId = envConfig.NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID;
+const googleOneTapClientId = publicEnv.NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID;
 
 // Exported so callers only invoke `authClient.oneTap` when the client plugin
 // is actually registered. Without the plugin the proxy method still issues

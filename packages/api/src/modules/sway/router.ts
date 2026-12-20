@@ -116,6 +116,8 @@ export const swayRouter = new Hono()
         prompt,
         temperature: temperature ?? 0.8,
         maxOutputTokens: env.SWAY_DRAFT_MAX_OUTPUT_TOKENS,
+        // The privacy policy says drafts are not stored; the SDK defaults to storing.
+        providerOptions: { openai: { store: false } },
       });
       return c.json({ text });
     },

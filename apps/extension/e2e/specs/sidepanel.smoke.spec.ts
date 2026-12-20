@@ -54,7 +54,7 @@ test("first run needs 18+ before it starts, and remembers it", async ({
   await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
   await expect(reason).toHaveCount(0);
   await start.click();
-  await expect(page.getByText(/^2\D+7$/)).toBeVisible();
+  await expect(page.getByText(/^2\D+4$/)).toBeVisible();
   const { settings } = await page.evaluate(() =>
     chrome.storage.local.get("settings"),
   );
@@ -126,18 +126,17 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expectTheme(page, mode);
       if (l.title) await expect(page.getByText(l.title)).toBeVisible();
 
-      // Seven steps: welcome, data disclosure (Accept), connect, preferences,
-      // style, privacy, mode.
+      // Four steps: welcome, data disclosure (Accept), connect, mode.
       const names = [l.start, l.accept];
-      for (let step = 1; step <= 7; step += 1) {
+      for (let step = 1; step <= 4; step += 1) {
         await expect(
-          page.getByText(new RegExp(String.raw`^${step}\D+7$`)),
+          page.getByText(new RegExp(String.raw`^${step}\D+4$`)),
         ).toBeVisible();
         await expectNoA11yViolations(page, `first run ${step}`);
         expect(errors).toEqual([]);
         if (step === 1)
           await page.getByRole("checkbox", { name: l.adult }).click();
-        if (step < 7)
+        if (step < 4)
           await page
             .getByRole("button", { name: names[step - 1] ?? l.next })
             .click();

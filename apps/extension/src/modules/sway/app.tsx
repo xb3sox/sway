@@ -150,12 +150,6 @@ export const App = () => {
               <span className="text-base font-semibold tracking-tight max-[359px]:sr-only">
                 {BRAND}
               </span>
-              <span className="bg-primary/10 text-primary flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs whitespace-nowrap">
-                <Icons.Target className="size-3 shrink-0" aria-hidden />
-                <span className="truncate">
-                  {t(`intent.${settings.intent}`)}
-                </span>
-              </span>
               <SiteSwitcher />
               <HeaderControls />
               <Button
@@ -184,7 +178,7 @@ export const App = () => {
               ) : detail?.screen === "plan" ? (
                 <PlanDate matchId={detail.matchId} />
               ) : detail?.screen === "settings" ? (
-                <SettingsScreen />
+                <SettingsScreen initialTab={detail.tab} />
               ) : tab === "today" ? (
                 <Today />
               ) : tab === "matches" ? (

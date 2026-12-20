@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./server": "./src/server/index.ts",
     "./with-i18n": "./src/server/with-i18n.tsx",
-    "./env": "./src/env.ts"
+    "./env": "./src/env.ts",
+    "./validation": "./src/validation.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -16,7 +17,7 @@
   "dependencies": {
     "@formatjs/intl-localematcher": "0.8.4",
     "@workspace/shared": "workspace:*",
-    "i18next": "26.0.8",
+    "i18next": "26.3.4",
     "i18next-browser-languagedetector": "8.2.1",
     "i18next-resources-to-backend": "1.2.1",
     "negotiator": "1.0.0",

@@ -1,6 +1,7 @@
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
+import { AppProviders } from "~/lib/providers/app-providers";
 import { Pricing } from "~/modules/billing/pricing/pricing";
 import { ProductJsonLd } from "~/modules/marketing/seo/product-json-ld";
 
@@ -16,7 +17,9 @@ const PricingPage = async () => {
     <>
       <h1 className="sr-only">{t("pricing.label")}</h1>
       <ProductJsonLd />
-      <Pricing />
+      <AppProviders toaster={false}>
+        <Pricing />
+      </AppProviders>
     </>
   );
 };

@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "motion/react";
 import Image from "next/image";
 
 import { useTranslation } from "@workspace/i18n";
@@ -13,7 +12,7 @@ import {
   demoMatch,
   panelCapture,
 } from "~/modules/marketing/home/content";
-import { PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
+import { Fade, PlayButton, useLoop } from "~/modules/marketing/home/demo-loop";
 
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import type { Loop } from "~/modules/marketing/home/demo-loop";
@@ -44,17 +43,15 @@ export const DraftsVisual = () => {
             {t("inside.demo.suggested")}
           </span>
           {demoDrafts.map((draft, index) => (
-            <motion.p
+            <p
               key={draft}
-              initial={false}
-              animate={{ opacity: hasDrafts ? 1 : 0, y: hasDrafts ? 0 : 6 }}
-              transition={{
-                duration: 0.3,
-                ease: "easeOut",
-                delay: step === 1 ? index * 0.12 : 0,
+              style={{
+                opacity: hasDrafts ? 1 : 0,
+                transform: hasDrafts ? undefined : "translateY(6px)",
+                transitionDelay: step === 1 ? `${index * 120}ms` : undefined,
               }}
               className={cn(
-                "flex gap-2 rounded-md border px-2 py-1.5 text-xs transition-colors duration-200",
+                "flex gap-2 rounded-md border px-2 py-1.5 text-xs transition-[opacity,transform,color,background-color,border-color] duration-300 ease-out motion-reduce:transition-none",
                 step >= 2 && index === 0
                   ? "border-primary bg-primary/10 text-foreground"
                   : "text-muted-foreground",
@@ -62,14 +59,12 @@ export const DraftsVisual = () => {
             >
               <span className="tabular-nums">{index + 1}</span>
               <span className="truncate">{t(`inside.demo.${draft}`)}</span>
-            </motion.p>
+            </p>
           ))}
-          <motion.span
-            initial={false}
-            animate={{ scale: step === 3 ? 0.94 : 1 }}
-            transition={{ duration: 0.15 }}
+          <span
+            style={{ transform: step === 3 ? "scale(0.94)" : undefined }}
             className={cn(
-              "flex items-center justify-center gap-1.5 self-end rounded-md px-3 py-1 text-xs font-medium transition-colors duration-200",
+              "flex items-center justify-center gap-1.5 self-end rounded-md px-3 py-1 text-xs font-medium transition-[transform,color,background-color] duration-200 motion-reduce:transition-none",
               isSent
                 ? "bg-success/15 text-success"
                 : "bg-primary text-primary-foreground",
@@ -81,7 +76,7 @@ export const DraftsVisual = () => {
               <Icons.Send className="size-3" />
             )}
             {isSent ? t("inside.demo.sent") : t("inside.demo.send")}
-          </motion.span>
+          </span>
         </div>
       </Panel>
     </Stage>
@@ -239,14 +234,7 @@ export const LanguageVisual = () => {
       className="bg-background relative mx-auto aspect-[5/4] w-full max-w-sm overflow-hidden rounded-t-xl border border-b-0"
     >
       {languageCaptures.map(({ src, alt }, index) => (
-        <motion.div
-          key={src}
-          initial={false}
-          animate={{ opacity: step === index ? 1 : 0 }}
-          transition={{ duration: loop.fade, ease: "easeOut" }}
-          className="absolute inset-0"
-          aria-hidden={step !== index}
-        >
+        <Fade key={src} isActive={step === index} fade={loop.fade}>
           <Image
             src={src}
             alt={t(alt)}
@@ -255,7 +243,7 @@ export const LanguageVisual = () => {
             sizes="(max-width: 768px) 90vw, 384px"
             className="absolute inset-x-0 top-0 h-auto w-full"
           />
-        </motion.div>
+        </Fade>
       ))}
       <PlayButton loop={loop} />
     </div>

@@ -1,5 +1,3 @@
-import { ar, en, es } from "zod/locales";
-
 import { logger } from "@workspace/shared/logger";
 
 import { config } from "../config";
@@ -42,34 +40,24 @@ export const isLocaleSupported = (
   locale: string,
 ): locale is (typeof config.locales)[number] => config.locales.includes(locale);
 
+/** Translations for one locale; `namespaces` narrows it (default: all). */
 export const loadLocaleResources = async (
   locale: string,
+  namespaces: readonly (typeof config.namespaces)[number][] = config.namespaces,
 ): Promise<Resource> => {
   const language = isLocaleSupported(locale) ? locale : config.defaultLocale;
 
-  const namespaces = await Promise.all(
-    config.namespaces.map(async (namespace) => {
+  const loaded = await Promise.all(
+    namespaces.map(async (namespace) => {
       const data = await loadTranslation(language, namespace);
       return [namespace, data] as const;
     }),
   );
 
   return {
-    [language]: Object.fromEntries(namespaces),
+    [language]: Object.fromEntries(loaded),
   };
 };
-
-// Named imports, not `z.locales[locale]`: indexing the namespace keeps every
-// zod locale (60+) in the client bundle of every page.
-const validationLocales = { en, ar, es } satisfies Record<
-  (typeof config.locales)[number],
-  typeof en
->;
-
-export const getValidationLocale = (locale?: string) =>
-  locale && isLocaleSupported(locale)
-    ? validationLocales[locale]
-    : validationLocales.en;
 
 export const getPathname = ({
   locale,

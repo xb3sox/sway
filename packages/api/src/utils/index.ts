@@ -1,6 +1,5 @@
-import * as z from "zod";
-
 import type { ClientRequestOptions } from "hono";
+import type * as z from "zod";
 
 interface JsonResponse<T> {
   ok: boolean;
@@ -19,16 +18,26 @@ type HandleReturn<
     ? z.infer<S> | null
     : T | null;
 
-const apiErrorSchema = z.object({
-  code: z.string().optional(),
-  message: z.string(),
-  timestamp: z.string(),
-  path: z.string(),
-});
+export interface APIError {
+  code?: string;
+  message: string;
+  timestamp: string;
+  path: string;
+}
 
-export const isAPIError = (e: unknown): e is z.infer<typeof apiErrorSchema> => {
-  return apiErrorSchema.safeParse(e).success;
-};
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Hand-written, not a zod schema: this module runs in the browser on every
+ * page that calls the API, and zod would ride along.
+ */
+export const isAPIError = (e: unknown): e is APIError =>
+  isRecord(e) &&
+  typeof e.message === "string" &&
+  typeof e.timestamp === "string" &&
+  typeof e.path === "string" &&
+  (e.code === undefined || typeof e.code === "string");
 
 interface HandleOptions<
   E extends boolean = true,

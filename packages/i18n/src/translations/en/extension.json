@@ -99,17 +99,6 @@
       "waiting": "Waiting for your profile…",
       "stuck": "Didn't load. Try again, or skip: you can import later in Settings."
     },
-    "prefs": {
-      "title": "What are you looking for?",
-      "sub": "You can change it later."
-    },
-    "style": {
-      "sub": "Pick a default flavor. Change it per chat anytime."
-    },
-    "privacy": {
-      "title": "Help make YOVLO better (optional)",
-      "sub": "Both stay off unless you turn them on. Skip this step to keep them off; change it any time in Settings."
-    },
     "mode": {
       "title": "How much should YOVLO do?",
       "sub": "You can change this any time."
@@ -171,6 +160,7 @@
   },
   "mode": {
     "label": "Mode",
+    "change": "Change",
     "autopilot": "Autopilot",
     "autopilotDesc": "Swipes, chats and follows up for you",
     "copilot": "Copilot",
@@ -287,7 +277,8 @@
   },
   "date": {
     "proposed": "Pending",
-    "confirmed": "Confirmed"
+    "confirmed": "Confirmed",
+    "agreed": "Yes · day open"
   },
   "chat": {
     "chat": "Chat",

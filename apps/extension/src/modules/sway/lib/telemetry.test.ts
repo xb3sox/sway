@@ -91,9 +91,9 @@ describe("telemetry", () => {
       expect(safeData({ step })).toEqual({ step });
     expect(safeData({ step: NAME })).toEqual({});
     expect(safeData({ step: 3 })).toEqual({});
-    trackEvent(SwayEvent.ONBOARDING_STEP, { step: "privacy", text: TEXT });
+    trackEvent(SwayEvent.ONBOARDING_STEP, { step: "mode", text: TEXT });
     expect(track).toHaveBeenCalledWith("sway_onboarding_step", {
-      step: "privacy",
+      step: "mode",
     });
   });
 
