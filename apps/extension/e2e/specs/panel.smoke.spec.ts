@@ -32,7 +32,14 @@ const seed = {
         { role: "them", content: "Lazy one, lots of coffee :)" },
       ],
       updatedAt: now - 60_000,
-      draft: { text: "Coffee sounds perfect, any favorite spot?", at: now },
+      draft: {
+        text: "Coffee sounds perfect, any favorite spot?",
+        at: now,
+        options: [
+          "Coffee sounds perfect, any favorite spot?",
+          "How about Saturday?",
+        ],
+      },
     },
     {
       matchId: "m-date",
@@ -63,6 +70,8 @@ const LOCALES = {
     when: "When",
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
+    options: "other options",
+    undo: "Restore previous reply",
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
     help: "Help & report a bug",
@@ -75,6 +84,8 @@ const LOCALES = {
     when: "متى",
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
+    options: "خياران آخران",
+    undo: "استرجاع النص السابق",
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
     help: "المساعدة والإبلاغ عن خطأ",
@@ -87,6 +98,8 @@ const LOCALES = {
     when: "Cuándo",
     sent: "Mensajes enviados",
     dateWithMia: "Cita con Mia",
+    options: "opciones más",
+    undo: "Recuperar respuesta anterior",
     suggested: "Respuesta sugerida",
     openTinder: "Abrir Tinder",
     help: "Ayuda e informar de un error",
@@ -121,6 +134,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       // The shipped theme, set explicitly: a checked-in default may differ.
       await page.evaluate((data) => chrome.storage.local.set(data), {
         ...seed,
+        uiLocale: locale,
         settings: { ...seed.settings, locale },
         theme: brandTheme(mode),
       });
@@ -170,6 +184,12 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expect(draft).toHaveValue(
         "Coffee sounds perfect, any favorite spot?",
       );
+      await draft.fill("My unfinished reply");
+      await page.getByRole("button", { name: l.options }).click();
+      await page.getByRole("button", { name: "How about Saturday?" }).click();
+      await expect(draft).toHaveValue("How about Saturday?");
+      await page.getByRole("button", { name: l.undo }).click();
+      await expect(draft).toHaveValue("My unfinished reply");
       await expectHealthy(page, errors, "chat");
 
       // Plan a date, from the chat's Ask out.

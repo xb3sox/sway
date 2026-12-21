@@ -1,8 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { planSummary, dayKey } from "./plan-view";
+import { planSummary, dayKey, slotError } from "./plan-view";
 
 const WHEN = new Date(2031, 4, 10, 19, 0, 0).toISOString();
+
+describe("slotError", () => {
+  const now = Date.parse("2031-05-10T12:00:00Z");
+  it("rejects invalid, current and expired times", () => {
+    for (const when of ["?", "2031-05-10T12:00:00Z", "2031-05-10T11:00:00Z"])
+      expect(slotError(when, [], now)).toBe("plan.future");
+  });
+  it("compares actual start times across time zones", () => {
+    const other = "2031-05-10T19:00:00+03:00";
+    expect(slotError("2031-05-10T16:00:00Z", [other], now)).toBe(
+      "plan.conflict",
+    );
+    expect(
+      slotError("2031-05-10T17:00:00Z", [undefined, other], now),
+    ).toBeNull();
+  });
+});
 
 describe("planSummary", () => {
   it("reads back the day and the place", () => {

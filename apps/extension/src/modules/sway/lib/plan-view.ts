@@ -1,5 +1,18 @@
 import { whenOf } from "./journey";
 
+/** Compare instants, so equivalent times in different zones collide. */
+export const slotError = (
+  when: string,
+  others: (string | undefined)[],
+  now = Date.now(),
+) => {
+  const at = whenOf(when);
+  if (at === null || at <= now) return "plan.future" as const;
+  return others.some((other) => whenOf(other) === at)
+    ? ("plan.conflict" as const)
+    : null;
+};
+
 interface PlanSummary {
   /** "Saturday, 10 May, 7:00 PM" in the panel language. */
   when: string;

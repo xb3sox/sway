@@ -281,6 +281,7 @@
     "agreed": "Yes · day open"
   },
   "chat": {
+    "undoChoice": "Restore previous reply",
     "chat": "Chat",
     "memory": "Memory",
     "ready": "Ready",
@@ -350,6 +351,13 @@
     "link": "Sends a link"
   },
   "plan": {
+    "edit": "Edit date",
+    "remove": "Remove date",
+    "removeHint": "Remove this date from Yovlo? No message will be sent.",
+    "keep": "Keep date",
+    "future": "Choose a future time.",
+    "conflict": "You already have a date at this time.",
+    "busy": "Invitation not queued. Check the chat before trying again.",
     "title": "Date with {{name}}",
     "what": "What",
     "coffee": "Coffee",

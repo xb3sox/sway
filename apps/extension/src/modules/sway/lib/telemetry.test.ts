@@ -120,6 +120,30 @@ describe("telemetry", () => {
       expect(sent()).not.toContain(secret);
   });
 
+  it("keeps an existing confirmation until the new invitation lands", async () => {
+    const old = {
+      stage: "confirmed" as const,
+      at: 1,
+      when: "2031-05-09T16:00:00Z",
+    };
+    const thread = {
+      matchId: "plan",
+      name: NAME,
+      messages: [],
+      updatedAt: 0,
+      date: old,
+    };
+    await storage.upsertConversation("plan", () => thread);
+    const plan = { when: "2031-05-10T16:00:00Z", place: PLACE };
+    await storage.setOutbox({ matchId: "plan", text: TEXT, at: 2, plan });
+    const date = async () =>
+      (await storage.getConversations()).find((x) => x.matchId === "plan")
+        ?.date;
+    expect(await date()).toEqual(old);
+    await storage.markSent(thread, false, "panel", undefined, plan);
+    expect(await date()).toMatchObject({ ...plan, stage: "proposed" });
+  });
+
   it("counts a confirmed date once, however many taps", async () => {
     await storage.upsertConversation("m2", () => ({
       matchId: "m2",

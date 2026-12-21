@@ -257,6 +257,7 @@ const sendOnce = async (doc: Document) => {
       false,
       "panel",
       outbox.tried ? outbox.as : undefined,
+      outbox.tried ? outbox.plan : undefined,
     );
     await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
@@ -442,6 +443,7 @@ const sendOnce = async (doc: Document) => {
       followUp,
       asked ? "panel" : "auto",
       asked ? outbox?.as : undefined,
+      asked ? outbox?.plan : undefined,
     );
     if (asked && outbox)
       await outboxOp({ kind: "replace", ref: outbox, next: null });

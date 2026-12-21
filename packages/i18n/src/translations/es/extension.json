@@ -281,6 +281,7 @@
     "agreed": "Sí · día abierto"
   },
   "chat": {
+    "undoChoice": "Recuperar respuesta anterior",
     "chat": "Chat",
     "memory": "Memoria",
     "ready": "Listo",
@@ -350,6 +351,13 @@
     "link": "Envía un enlace"
   },
   "plan": {
+    "edit": "Editar cita",
+    "remove": "Eliminar cita",
+    "removeHint": "¿Eliminar esta cita de Yovlo? No se enviará ningún mensaje.",
+    "keep": "Conservar cita",
+    "future": "Elige una hora futura.",
+    "conflict": "Ya tienes una cita a esa hora.",
+    "busy": "No se ha puesto la invitación en cola. Revisa el chat antes de volver a intentarlo.",
     "title": "Cita con {{name}}",
     "what": "Qué",
     "coffee": "Café",

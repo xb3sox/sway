@@ -60,6 +60,17 @@ test("Dates shows confirmed, proposed and day-not-set cards", async ({
   await page.setViewportSize({ width: 380, height: 760 });
   await page.screenshot({ path: "e2e/test-results/dates-states.png" });
 
+  await page.getByRole("button", { name: "Edit date" }).first().click();
+  await expect(page.getByPlaceholder("Place (optional)")).toHaveValue(
+    "Café Sol",
+  );
+  const remove = page.getByRole("button", { name: "Remove date" });
+  await remove.click();
+  await page.getByRole("button", { name: "Keep date" }).click();
+  await remove.click();
+  await remove.click();
+  await expect(page.getByText("Date with Ana")).toHaveCount(0);
+  await expect(page.getByText("Date with Bea")).toBeVisible();
   await page.getByRole("button", { name: "Set day" }).click();
   await expect(page.getByText("When")).toBeVisible();
   expect(errors).toEqual([]);

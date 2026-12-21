@@ -117,6 +117,28 @@ describe("Autopilot claims", () => {
 describe("the one outbox writer", () => {
   beforeEach(() => fakeBrowser.reset());
 
+  it("blocks a scheduling conflict that appears between queue and delivery", async () => {
+    const when = new Date(Date.now() + 3600000).toISOString();
+    const entry = { ...a, at: Date.now(), plan: { when, place: "Cafe" } };
+    await storage.upsertConversation("m1", () => sam);
+    expect(await runOutboxOp({ kind: "enqueue", entry, now: entry.at })).toBe(
+      true,
+    );
+    await storage.upsertConversation("m2", () => ({
+      ...sam,
+      matchId: "m2",
+      date: { stage: "confirmed", at: now, when },
+    }));
+    expect(await runOutboxOp({ kind: "claim", ref: entry })).toBe(false);
+    expect(await storage.getOutbox()).toMatchObject({
+      failed: true,
+      tried: false,
+    });
+    expect(await runOutboxOp({ kind: "enqueue", entry, now: entry.at })).toBe(
+      false,
+    );
+  });
+
   it("never lets a stale claim replace a newer Send", async () => {
     await runOutboxOp({ kind: "enqueue", entry: a, now });
     // Pause, Resume and a new Send land before the tab's claim for `a`.

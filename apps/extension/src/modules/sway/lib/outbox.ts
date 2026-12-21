@@ -1,5 +1,6 @@
 import { Message, sendMessage } from "~/lib/messaging";
 
+import { slotError } from "./plan-view";
 import { storage } from "./storage";
 
 import type {
@@ -223,8 +224,26 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
         await storage.setAutoHold(null);
       return true;
     }
-    const { next, ok } = applyOutbox(await storage.getOutbox(), op);
+    const current = await storage.getOutbox();
+    const { next, ok } = applyOutbox(current, op);
     if (!ok) return false;
+    // Recheck delayed invitations and manual retries in the serialized writer.
+    if ((op.kind === "enqueue" || op.kind === "claim") && next?.plan) {
+      const list = await storage.getConversations();
+      const thread = list.find((c) => c.matchId === next.matchId);
+      const others = list
+        .filter((c) => c.matchId !== next.matchId)
+        .map((c) => c.date?.when);
+      if (
+        !thread ||
+        thread.flags?.length ||
+        slotError(next.plan.when, others)
+      ) {
+        if (op.kind === "claim")
+          await storage.setOutbox({ ...next, tried: false, failed: true });
+        return false;
+      }
+    }
     // A text the user tapped Send on stays theirs for good: if Pause cancels
     // it or it ends "not sent", autopilot never sends it on its own later.
     // Saved first: if it fails, nothing is queued.

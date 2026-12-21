@@ -543,6 +543,8 @@ export interface SurveyState {
 }
 
 export interface Outbox {
+  /** A planned invitation only becomes a proposal once delivery is observed. */
+  plan?: { when: string; place: string };
   /** Unique per Send: two Sends at the same millisecond stay apart. */
   id?: string;
   matchId: string;
@@ -701,8 +703,9 @@ export const storage = {
     followUp: boolean,
     via: "panel" | "auto",
     as?: SentAs,
+    plan?: Outbox["plan"],
   ) => {
-    const way = c.draft?.kind;
+    const way = plan ? "date" : c.draft?.kind;
     const invite = way === "date";
     await storage.logActivity(
       invite ? "invite" : followUp ? "followUp" : "sent",
@@ -715,8 +718,9 @@ export const storage = {
       ...x,
       followedUp: followUp || x.followedUp,
       askedFor: way ? { way, at } : x.askedFor,
-      date:
-        invite && x.date?.stage !== "confirmed"
+      date: plan
+        ? { ...plan, stage: "proposed", at }
+        : invite && x.date?.stage !== "confirmed"
           ? { ...x.date, stage: "proposed", at }
           : x.date,
     }));
@@ -740,14 +744,6 @@ export const storage = {
         }),
       ),
     ),
-  /** The user planned a date in SWAY (day, time, place) — kept on the thread. */
-  planDate: (matchId: string, when: string, place: string) => {
-    const at = Date.now();
-    return storage.updateConversation(matchId, (c) => ({
-      ...c,
-      date: { stage: c.date?.stage ?? "proposed", at, when, place },
-    }));
-  },
   /** Wipes everything SWAY stored; the panel returns to first run. */
   clearAll: async () => {
     await clearKeys();

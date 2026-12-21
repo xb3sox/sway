@@ -62,7 +62,12 @@ import type { AskWay } from "~/modules/sway/lib/ask";
 import type { DateReadiness } from "~/modules/sway/lib/learn";
 import type { DraftErrorKey } from "~/modules/sway/lib/llm";
 import type { DraftRequest } from "~/modules/sway/lib/reply-box";
-import type { Conversation, Flavor, SentAs } from "~/modules/sway/lib/storage";
+import type {
+  Conversation,
+  Flavor,
+  Outbox,
+  SentAs,
+} from "~/modules/sway/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
 export const sendNow = async (
@@ -71,6 +76,7 @@ export const sendNow = async (
   base?: string,
   /** A retry keeps the first try's label (the draft may have changed since). */
   as?: SentAs,
+  plan?: Outbox["plan"],
 ) => {
   // Stamped at the tap, so a Pause tapped while this saves still cancels it.
   const at = Date.now();
@@ -80,6 +86,7 @@ export const sendNow = async (
   const queued = await outboxOp({
     kind: "enqueue",
     entry: {
+      ...(plan && { plan }),
       id: crypto.randomUUID(),
       matchId: c.matchId,
       text,
@@ -91,8 +98,8 @@ export const sendNow = async (
   });
   // The background also marked the text as the user's (never autopilot's)
   // and learned from the edit, in the same step.
-  if (!queued) return;
-  openChat(c.matchId);
+  if (queued) openChat(c.matchId);
+  return queued;
 };
 
 /** One chat: the thread, SWAY's suggestion to approve, and what SWAY knows. */
@@ -350,6 +357,7 @@ const SendState = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const { pausedAt } = useAutomation();
   const outbox = cancelQueued(useOutbox(), pausedAt);
+  const nav = useNav();
   const status = sendStatus(outbox, useActivity(), c);
   const [, tick] = useState(0);
   // Re-check while sending, so an expired send turns into "not sent" or
@@ -388,9 +396,13 @@ const SendState = ({ c }: { c: Conversation }) => {
           size="sm"
           variant="outline"
           className="ms-auto h-8"
-          onClick={() => void sendNow(c, outbox.text, undefined, outbox.as)}
+          onClick={() =>
+            outbox.plan
+              ? nav.open({ screen: "plan", matchId: c.matchId })
+              : void sendNow(c, outbox.text, undefined, outbox.as)
+          }
         >
-          <Icons.RotateCcw /> {t("chat.retry")}
+          <Icons.RotateCcw /> {outbox.plan ? t("plan.edit") : t("chat.retry")}
         </Button>
       ) : null}
     </p>
@@ -422,6 +434,7 @@ const Suggestion = ({
   const [sent, setSent] = useState<string>();
   // The request this box has already answered: each one replaces once.
   const [spent, setSpent] = useState<DraftRequest | null>(null);
+  const [previous, setPrevious] = useState<{ text: string; base?: string }>();
   const [showsOthers, setShowsOthers] = useState(false);
   // Counts replacements (not typing); its parity picks the fade's keyframe name.
   const [swaps, setSwaps] = useState(0);
@@ -435,6 +448,7 @@ const Suggestion = ({
     );
     setSynced(c.draft?.text);
     if (next.text !== text) setSwaps((n) => n + 1);
+    setPrevious(undefined);
     setText(next.text);
     setBase(next.base);
     setSpent(next.spent);
@@ -470,6 +484,7 @@ const Suggestion = ({
   const canSend = Boolean(text.trim()) && !justSent && !busy;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
   const send = () => {
+    setPrevious(undefined);
     setSent(text.trim());
     void sendNow(c, text.trim(), base);
   };
@@ -516,6 +531,7 @@ const Suggestion = ({
         dir="auto"
         value={text}
         onChange={(e) => {
+          setPrevious(undefined);
           setText(e.target.value);
           setSent(undefined);
         }}
@@ -535,6 +551,21 @@ const Suggestion = ({
           swaps > 0 && (swaps % 2 ? "sway-swap-a" : "sway-swap-b"),
         )}
       />
+      {previous ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 self-start"
+          onClick={() => {
+            setText(previous.text);
+            setBase(previous.base);
+            setPrevious(undefined);
+            box.current?.focus();
+          }}
+        >
+          <Icons.RotateCcw /> {t("chat.undoChoice")}
+        </Button>
+      ) : null}
       {others.length ? (
         <>
           <button
@@ -562,6 +593,7 @@ const Suggestion = ({
                     type="button"
                     dir="auto"
                     onClick={() => {
+                      setPrevious({ text, base });
                       setText(option);
                       setSwaps((n) => n + 1);
                       setBase(option);
