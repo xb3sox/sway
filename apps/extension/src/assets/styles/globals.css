@@ -15,7 +15,7 @@
   --font-mono: "Geist Mono Variable", monospace;
 }
 
-/* SWAY: Arabic UI swaps in the Arabic typeface. */
+/* YOVLO: Arabic UI swaps in the Arabic typeface. */
 /* RTL: "open elsewhere" arrows point the reading way. */
 [dir="rtl"] .lucide-external-link {
   transform: scaleX(-1);
@@ -32,15 +32,15 @@
   letter-spacing: 0;
 }
 
-/* SWAY: while automation runs, light travels around the card's edge
+/* YOVLO: while automation runs, light travels around the card's edge
    (a sharp line plus a soft halo) over a gentle glow. */
-@property --sway-angle {
+@property --yovlo-angle {
   syntax: "<angle>";
   inherits: false;
   initial-value: 0deg;
 }
 /* The light glides, lingers, glides on: eased stretches, not a fixed spin. */
-@keyframes sway-orbit {
+@keyframes yovlo-orbit {
   0%,
   30%,
   55%,
@@ -48,22 +48,22 @@
     animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
   }
   0% {
-    --sway-angle: 0deg;
+    --yovlo-angle: 0deg;
   }
   30% {
-    --sway-angle: 75deg;
+    --yovlo-angle: 75deg;
   }
   55% {
-    --sway-angle: 180deg;
+    --yovlo-angle: 180deg;
   }
   80% {
-    --sway-angle: 260deg;
+    --yovlo-angle: 260deg;
   }
   100% {
-    --sway-angle: 360deg;
+    --yovlo-angle: 360deg;
   }
 }
-@keyframes sway-breathe {
+@keyframes yovlo-breathe {
   from {
     box-shadow:
       0 0 16px -6px color-mix(in oklch, var(--primary) 35%, transparent),
@@ -75,20 +75,20 @@
       inset 0 0 22px -4px color-mix(in oklch, var(--primary) 55%, transparent);
   }
 }
-.sway-live {
+.yovlo-live {
   position: relative;
   isolation: isolate;
-  animation: sway-breathe 5.6s ease-in-out infinite alternate;
+  animation: yovlo-breathe 5.6s ease-in-out infinite alternate;
 }
-.sway-live::before,
-.sway-live::after {
+.yovlo-live::before,
+.yovlo-live::after {
   content: "";
   position: absolute;
   inset: -1px;
   border-radius: inherit;
   pointer-events: none;
   background: conic-gradient(
-    from var(--sway-angle),
+    from var(--yovlo-angle),
     transparent 0deg,
     color-mix(in oklch, var(--primary) 30%, transparent) 50deg,
     color-mix(in oklch, var(--primary) 100%, white 35%) 90deg,
@@ -105,12 +105,12 @@
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
-  animation: sway-orbit 7s infinite;
+  animation: yovlo-orbit 7s infinite;
 }
-.sway-live::before {
+.yovlo-live::before {
   padding: 1.5px;
 }
-.sway-live::after {
+.yovlo-live::after {
   z-index: -1;
   padding: 6px;
   filter: blur(8px);
@@ -120,101 +120,102 @@
 }
 /* Panel motion: enter only, transform + opacity. The offset flips in RTL;
    "backwards" fill leaves no transform behind (it would trap fixed children). */
-.sway-screen {
-  --sway-flip: 1;
+.yovlo-screen {
+  --yovlo-flip: 1;
 }
-[dir="rtl"] .sway-screen {
-  --sway-flip: -1;
+[dir="rtl"] .yovlo-screen {
+  --yovlo-flip: -1;
 }
-@keyframes sway-enter-tab {
+@keyframes yovlo-enter-tab {
   from {
     opacity: 0;
     transform: translateY(4px);
   }
 }
-@keyframes sway-enter-forward {
+@keyframes yovlo-enter-forward {
   from {
     opacity: 0;
-    transform: translateX(calc(12px * var(--sway-flip)));
+    transform: translateX(calc(12px * var(--yovlo-flip)));
   }
 }
-@keyframes sway-enter-back {
+@keyframes yovlo-enter-back {
   from {
     opacity: 0;
-    transform: translateX(calc(-12px * var(--sway-flip)));
+    transform: translateX(calc(-12px * var(--yovlo-flip)));
   }
 }
-.sway-screen[data-arrival="tab"] {
-  animation: sway-enter-tab var(--duration-micro) var(--motion-ease-out)
+.yovlo-screen[data-arrival="tab"] {
+  animation: yovlo-enter-tab var(--duration-micro) var(--motion-ease-out)
     backwards;
 }
-.sway-screen[data-arrival="forward"] {
-  animation: sway-enter-forward var(--duration-component) var(--motion-ease-out)
-    backwards;
+.yovlo-screen[data-arrival="forward"] {
+  animation: yovlo-enter-forward var(--duration-component)
+    var(--motion-ease-out) backwards;
 }
-.sway-screen[data-arrival="back"] {
-  animation: sway-enter-back var(--duration-component) var(--motion-ease-out)
+.yovlo-screen[data-arrival="back"] {
+  animation: yovlo-enter-back var(--duration-component) var(--motion-ease-out)
     backwards;
 }
 
 /* A replaced draft fades in. Two names, so a second replacement restarts it
    without remounting the box (focus and caret stay). */
-@keyframes sway-swap-a {
+@keyframes yovlo-swap-a {
   from {
     opacity: 0.4;
   }
 }
-@keyframes sway-swap-b {
+@keyframes yovlo-swap-b {
   from {
     opacity: 0.4;
   }
 }
-.sway-swap-a {
-  animation: sway-swap-a var(--duration-component) var(--motion-ease-out)
+.yovlo-swap-a {
+  animation: yovlo-swap-a var(--duration-component) var(--motion-ease-out)
     backwards;
 }
-.sway-swap-b {
-  animation: sway-swap-b var(--duration-component) var(--motion-ease-out)
+.yovlo-swap-b {
+  animation: yovlo-swap-b var(--duration-component) var(--motion-ease-out)
     backwards;
 }
 
 /* The sent check pops in once. */
-@keyframes sway-pop {
+@keyframes yovlo-pop {
   from {
     opacity: 0;
     transform: scale(0.8);
   }
 }
-.sway-pop {
-  animation: sway-pop var(--duration-component) var(--motion-ease-out) backwards;
+.yovlo-pop {
+  animation: yovlo-pop var(--duration-component) var(--motion-ease-out)
+    backwards;
 }
 
 /* Press feedback for tappable surfaces. */
-.sway-press {
+.yovlo-press {
   transition:
     transform var(--duration-instant) var(--motion-ease-out),
     background-color var(--duration-micro) var(--motion-ease-out);
 }
-.sway-press:active {
+.yovlo-press:active {
   transform: scale(0.985);
 }
 
 /* Reduced motion: the light stops travelling; the glow only breathes. */
 @media (prefers-reduced-motion: reduce) {
-  .sway-live::before,
-  .sway-live::after {
+  .yovlo-live::before,
+  .yovlo-live::after {
     animation: none;
   }
-  .sway-screen[data-arrival],
-  .sway-swap-a,
-  .sway-swap-b,
-  .sway-pop {
+  .yovlo-screen[data-arrival],
+  .yovlo-swap-a,
+  .yovlo-swap-b,
+  .yovlo-pop {
     animation: none;
   }
-  .sway-press {
+  .yovlo-press {
     transition: none;
   }
-  .sway-press:active {
+  .yovlo-press:active {
     transform: none;
   }
 }

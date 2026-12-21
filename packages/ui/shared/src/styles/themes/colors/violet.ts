@@ -3,7 +3,7 @@ import { ThemeMode } from "../../../types";
 import type { ThemeColors } from "../../../types";
 
 /**
- * SWAY brand theme — violet on warm white / deep midnight.
+ * YOVLO brand theme — violet on warm white / deep midnight.
  * Light: #FAFAF9 background, #111827 foreground, #8B5CF6 primary.
  * Dark: #111827 background, #FAFAF9 foreground, #A78BFA primary.
  * Regenerate variables.css via `pnpm -F @workspace/ui build` after edits.

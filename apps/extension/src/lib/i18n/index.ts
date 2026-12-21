@@ -16,7 +16,7 @@ interface StoredSettings {
 export const getLocale = async () => {
   const picked = await storage.getItem<string>(LOCALE_KEY).catch(() => null);
   if (picked) return picked;
-  // Before this key existed, SWAY mirrored the choice into its settings.
+  // Before this key existed, YOVLO mirrored the choice into its settings.
   const settings = await storage
     .getItem<StoredSettings>("local:settings")
     .catch(() => null);

@@ -47,7 +47,7 @@ const pathsConfig = {
   dashboard: {
     user: {
       index: DASHBOARD_PREFIX,
-      sway: `${DASHBOARD_PREFIX}/sway`,
+      yovlo: `${DASHBOARD_PREFIX}/sway`,
       settings: {
         index: `${DASHBOARD_PREFIX}/settings`,
         security: `${DASHBOARD_PREFIX}/settings/security`,

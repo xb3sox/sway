@@ -7,7 +7,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { validate } from "../../middleware";
 import { waitlistSchema } from "../../schema";
-import { isMissingTable } from "../sway/errors";
+import { isMissingTable } from "../yovlo/errors";
 import { clientKey } from "./client";
 import { addToWaitlist, admitWaitlistAttempt } from "./queries";
 

@@ -1,5 +1,5 @@
 export * from "./admin";
 export * from "./organization";
 export * from "./billing";
-export * from "./sway";
+export * from "./yovlo";
 export * from "./waitlist";

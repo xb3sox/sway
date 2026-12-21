@@ -26,12 +26,12 @@ Launch film (19.6 s): [`media/launch-film/renders/yovlo-launch.mp4`](./media/lau
 
 ## Repo
 
-| Path             | What                                                                                                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/extension` | **YOVLO**, the Chrome/Edge side panel. See [its README](./apps/extension/README.md), [PRD](./apps/extension/PRD.md) and [product summary](./PRODUCT.md).                       |
-| `apps/web`       | Next.js site: landing page, safety page, auth, billing and the YOVLO dashboard.                                                                                                |
-| `apps/mobile`    | Expo app; not part of YOVLO yet.                                                                                                                                               |
-| `packages/*`     | Shared packages: `api` (incl. the `sway` module), `auth`, `billing`, `db`, `i18n` (EN, AR, ES), `ui`, `email`, `analytics`, `monitoring`, `flags`, `cms`, `storage`, `shared`. |
+| Path             | What                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/extension` | **YOVLO**, the Chrome/Edge side panel. See [its README](./apps/extension/README.md), [PRD](./apps/extension/PRD.md) and [product summary](./PRODUCT.md).                        |
+| `apps/web`       | Next.js site: landing page, safety page, auth, billing and the YOVLO dashboard.                                                                                                 |
+| `apps/mobile`    | Expo app; not part of YOVLO yet.                                                                                                                                                |
+| `packages/*`     | Shared packages: `api` (incl. the `yovlo` module), `auth`, `billing`, `db`, `i18n` (EN, AR, ES), `ui`, `email`, `analytics`, `monitoring`, `flags`, `cms`, `storage`, `shared`. |
 
 ## Commands
 

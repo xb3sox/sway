@@ -3,7 +3,7 @@
 What YOVLO measures, which event feeds each number, and the targets that decide whether to keep going. Refs #198.
 
 - Event reference, privacy rules and the PostHog SQL queries: [`apps/extension/METRICS.md`](apps/extension/METRICS.md).
-- Extension event names: `SwayEvent` in `apps/extension/src/modules/sway/lib/telemetry.ts`. Web funnel events: `FunnelEvent` in `apps/web/src/modules/marketing/analytics/funnel.ts`.
+- Extension event names: `YovloEvent` in `apps/extension/src/modules/yovlo/lib/telemetry.ts`. Web funnel events: `FunnelEvent` in `apps/web/src/modules/marketing/analytics/funnel.ts`.
 - Everything here is opt-in: extension events need usage stats on, web events need the cookie banner's measurement consent. Counts, yes/no and fixed labels only.
 
 ## North star
@@ -31,7 +31,7 @@ What YOVLO measures, which event feeds each number, and the targets that decide 
 
 ## Gaps
 
-1. **Onboarding funnel is blind for new installs.** `sway_onboarding_step` and `sway_onboarded` send only with usage stats on, and the usage-stats switch lives in Settings only (`UsageConsent` in `apps/extension/src/modules/sway/components/panel/consent.tsx`). A fresh install cannot opt in during first run, so steps 3-4 only count returning testers who re-run it. Options: an opt-in on the first-run screen, or read the funnel from store installs to `sway_draft_sent` instead.
+1. **Onboarding funnel is blind for new installs.** `sway_onboarding_step` and `sway_onboarded` send only with usage stats on, and the usage-stats switch lives in Settings only (`UsageConsent` in `apps/extension/src/modules/yovlo/components/panel/consent.tsx`). A fresh install cannot opt in during first run, so steps 3-4 only count returning testers who re-run it. Options: an opt-in on the first-run screen, or read the funnel from store installs to `sway_draft_sent` instead.
 2. **Docs out of step with code.** `apps/extension/METRICS.md` lists 7 first-run steps (… prefs, style, privacy, mode) and says consent is turned on at `privacy`; `ONBOARDING_STEPS` has 4 (`welcome`, `disclosure`, `connect`, `mode`) and the PRD says 5. Fix the docs to match the code.
 3. **No install event.** By design (nothing is sent before consent), installs come from the Chrome Web Store and Edge Add-ons developer dashboards. Activation % is therefore a ratio of two sources: store installs (week N) ÷ distinct people with a first `sway_draft_sent` within 7 days. It undercounts by the share of testers without usage stats on.
 4. **No billing events.** No `paywall_viewed`, `checkout_started`, `trial_started`, `subscription_started` or `subscription_cancelled` reaches analytics. Trial → paid, MRR and churn come from the Stripe Billing dashboard. If the paywall → checkout step needs measuring, add a server-side event from the Stripe webhook (no personal data) in its own issue.

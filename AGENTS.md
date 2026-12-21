@@ -71,12 +71,13 @@ Keep the tracker small and scannable. Templates: `.github/ISSUE_TEMPLATE/` (Task
 - **Splits:** new work found while building gets its own issue linked from the PR; don't grow the open one.
 - UI changes on mobile: verify on a device or emulator too.
 
-## Product rules (SWAY / YOVLO)
+## Product rules (YOVLO)
 
-- MUST keep names, chats and places on the device; cloud sync sends only `toSnapshot` (`apps/extension/src/modules/sway/lib/storage.ts`), guarded by `storage.test.ts`.
+- MUST keep names, chats and places on the device; cloud sync sends only `toSnapshot` (`apps/extension/src/modules/yovlo/lib/storage.ts`), guarded by `storage.test.ts`.
 - MUST gate every automatic Tinder action on the user's `actions` setting (auto / ask / off).
 - MUST NOT send AI keys to the Tinder tab (`lib/secrets.ts`).
 - Product spec: `apps/extension/PRD.md`.
+- `sway` is the old code name. It stays only in names that live outside the code: DB tables, `sway_*` analytics events, `/api/sway`, `/dashboard/sway`, `SWAY_*` env vars, flag keys, the auth cookie prefix, and the extension's alarm and script ids. Don't rename those without a migration; use `yovlo` everywhere else.
 
 ## Where to look first
 
@@ -100,10 +101,10 @@ Keep the tracker small and scannable. Templates: `.github/ISSUE_TEMPLATE/` (Task
 apps/
   web/         Next.js App Router (src/app/[locale]/{(marketing),auth,dashboard,admin})
   mobile/      Expo Router (src/app/{(setup),dashboard}, src/modules/)
-  extension/   SWAY: WXT + React side panel for Tinder (src/app/{background,content,options,sidepanel}, src/modules/sway/)
+  extension/   YOVLO: WXT + React side panel for Tinder (src/app/{background,content,options,sidepanel}, src/modules/yovlo/)
 
 packages/
-  api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,storage,sway)
+  api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,storage,yovlo)
   auth/        @workspace/auth      Better Auth server + clients (src/client/{web,mobile}.ts)
   billing/     @workspace/billing   Shared + web (Stripe,LemonSqueezy,Polar) + mobile (RevenueCat,Superwall)
   flags/       @workspace/flags     OpenFeature helpers + flags-web / flags-mobile / flags-extension

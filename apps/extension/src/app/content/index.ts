@@ -10,38 +10,38 @@ import {
   followOpening,
   nextAutoChat,
   sendTick,
-} from "~/modules/sway/lib/auto-draft";
+} from "~/modules/yovlo/lib/auto-draft";
 import {
   CANARY_EVERY_MS,
   NO_CANARY,
   canaryTick,
-} from "~/modules/sway/lib/canary";
-import { mayReadPage } from "~/modules/sway/lib/disclosure";
-import { startAutoSwipe } from "~/modules/sway/lib/engine";
-import { removeGlow, setGlow } from "~/modules/sway/lib/glow";
+} from "~/modules/yovlo/lib/canary";
+import { mayReadPage } from "~/modules/yovlo/lib/disclosure";
+import { startAutoSwipe } from "~/modules/yovlo/lib/engine";
+import { removeGlow, setGlow } from "~/modules/yovlo/lib/glow";
 import {
   findHubButton,
   hubNameOf,
   isExplorePage,
   isHubPage,
-} from "~/modules/sway/lib/hubs";
+} from "~/modules/yovlo/lib/hubs";
 import {
   DEFAULT_PLATFORM,
   PLATFORMS,
   activePlatform,
   requiredSiteHosts,
   waitFor,
-} from "~/modules/sway/lib/platforms";
+} from "~/modules/yovlo/lib/platforms";
 import {
   isTinderSettingsPage,
   readTinderPrefs,
-} from "~/modules/sway/lib/prefs";
-import { hasAuto, storage } from "~/modules/sway/lib/storage";
-import { cardTraits } from "~/modules/sway/lib/taste";
-import { syncMatchList, syncOpenThread } from "~/modules/sway/lib/tinder-sync";
+} from "~/modules/yovlo/lib/prefs";
+import { hasAuto, storage } from "~/modules/yovlo/lib/storage";
+import { cardTraits } from "~/modules/yovlo/lib/taste";
+import { syncMatchList, syncOpenThread } from "~/modules/yovlo/lib/tinder-sync";
 
-import type { Platform } from "~/modules/sway/lib/platforms";
-import type { Signal } from "~/modules/sway/lib/taste";
+import type { Platform } from "~/modules/yovlo/lib/platforms";
+import type { Signal } from "~/modules/yovlo/lib/taste";
 
 /** Tinder's own swipe shortcuts and buttons → what the user meant. */
 const KEY_SIGNAL: Record<string, Signal> = {
@@ -105,7 +105,7 @@ const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
       pageReadable = await mayReadPage().catch(() => false);
       if (!pageReadable) continue;
       await tick().catch((error: unknown) => {
-        if (alive()) logger.warn(`[sway] ${name} failed`, error);
+        if (alive()) logger.warn(`[yovlo] ${name} failed`, error);
       });
     }
   })();
@@ -118,7 +118,7 @@ export default defineContentScript({
 
   main() {
     platform = activePlatform(location.href);
-    // The edge glow: on while SWAY acts by itself, off when paused.
+    // The edge glow: on while YOVLO acts by itself, off when paused.
     // Follows storage changes (no polling); gone once the extension reloads.
     const syncGlow = () => {
       if (!alive()) {
@@ -158,7 +158,7 @@ export default defineContentScript({
           await syncOpenThread(document, location.href);
           await sendTick(document);
         })().catch((error: unknown) =>
-          logger.warn("[sway] open send failed", error),
+          logger.warn("[yovlo] open send failed", error),
         );
       }
       return true;
@@ -250,8 +250,8 @@ export default defineContentScript({
     });
 
     // Mirror tinder's match/chat list. Tinder's own UI stays untouched:
-    // everything SWAY knows shows in the side panel, never on the page.
-    for (const el of document.querySelectorAll("[data-sway-badge]"))
+    // everything YOVLO knows shows in the side panel, never on the page.
+    for (const el of document.querySelectorAll("[data-yovlo-badge]"))
       el.remove();
     every(2000, "list", async () => {
       await followOpening(document);
@@ -298,7 +298,7 @@ export default defineContentScript({
       await storage.setTinderPrefs(read);
     });
 
-    // The user's own swipes teach SWAY their taste. SWAY's swipes are
+    // The user's own swipes teach YOVLO their taste. YOVLO's swipes are
     // synthetic (untrusted) events, so they never count.
     let opened = { text: "", at: 0 };
     every(800, "card watch", async () => {

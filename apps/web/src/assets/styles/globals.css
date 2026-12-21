@@ -30,7 +30,7 @@ html:root[data-theme] {
   --legal-links-text-decoration-hover: none;
 }
 
-/* SWAY: Arabic pages swap in the Arabic typeface and loosen leading. */
+/* YOVLO: Arabic pages swap in the Arabic typeface and loosen leading. */
 html[lang="ar"] {
   /* Latin text (brand, numbers) keeps the Latin face, which is already
      loaded: only the Arabic glyphs fetch the Arabic font (#290). */

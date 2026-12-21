@@ -4,7 +4,7 @@ Stage: Design. No code changes in this step.
 
 ## Problem
 
-`apps/extension/src/modules/sway/components/screens/dates.tsx` formats `date.when` with
+`apps/extension/src/modules/yovlo/components/screens/dates.tsx` formats `date.when` with
 `Intl.DateTimeFormat`. When `when` is text that is not a date-time (seen with "Sat 7 pm"),
 `format` throws and the whole panel shows "Something went wrong". The screen has no design
 for a date whose day is not known.

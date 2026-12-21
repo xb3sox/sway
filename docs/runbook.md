@@ -164,7 +164,7 @@ then run **CI / Publish / Web** for production.
 
 - The background re-reads both flags every minute (`chrome.alarms`, also with the panel closed) from `GET /api/sway/flags` (no cookies, no user data), and stores them. Every settings read, including the Tinder tab's next tick, applies them. The user's own settings are kept and come back when the flag is on again.
 - A failed fetch, or a flag missing from the answer, keeps its last value, so an Off stays off.
-- Code: `apps/extension/src/modules/sway/lib/kill-switches.ts`; tests: `kill-switch.test.ts`, `kill-switch-background.test.ts`, `remote-flags.test.ts`.
+- Code: `apps/extension/src/modules/yovlo/lib/kill-switches.ts`; tests: `kill-switch.test.ts`, `kill-switch-background.test.ts`, `remote-flags.test.ts`.
 
 **How to flip:** set `SWAY_AUTOMATION=off` (or `SWAY_PHOTO_OPENERS=off`) in
 the web app's environment and redeploy through `CI / Publish / Web`. The
@@ -214,10 +214,10 @@ There is no second on-call yet.
 
 ### Tinder changed its DOM
 
-Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (the DOM canary in `apps/extension/src/modules/sway/lib/canary.ts` paused auto after 3 failed checks in a row), `sway_selector_broken` events (`which` names the first failed selector), sync stops (empty Matches/Chats), sends not confirmed, swipes not landing, e2e or tester reports.
+Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (the DOM canary in `apps/extension/src/modules/yovlo/lib/canary.ts` paused auto after 3 failed checks in a row), `sway_selector_broken` events (`which` names the first failed selector), sync stops (empty Matches/Chats), sends not confirmed, swipes not landing, e2e or tester reports.
 
 1. Flip `sway-automation` off (stops auto-swipe and auto-send for everyone, and shows the same banner) so users whose canary has not fired yet stop too.
-2. Reproduce on tinder.com; fix the readers in `apps/extension/src/modules/sway/lib/tinder.ts` / `tinder-sync.ts`, with a test for the new markup.
+2. Reproduce on tinder.com; fix the readers in `apps/extension/src/modules/yovlo/lib/tinder.ts` / `tinder-sync.ts`, with a test for the new markup.
 3. Release the extension; flip the flag back on once the new version is live.
 
 ### AI provider outage
@@ -225,7 +225,7 @@ Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (th
 Drafts fail, nothing is sent: no AI, no draft. Auto tries the user's next provider in their saved order.
 
 1. Confirm on the provider's status page and in Sentry (draft errors).
-2. SWAY Cloud down: Premium users fall back to their other providers; nothing to ship. Post a status note if it lasts.
+2. YOVLO Cloud down: Premium users fall back to their other providers; nothing to ship. Post a status note if it lasts.
 3. Photo provider misbehaving (bad notes, leaks): flip `sway-photo-openers` off.
 
 ### Store takedown or rejection

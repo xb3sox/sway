@@ -12,9 +12,9 @@ import { authRouter } from "./modules/auth/router";
 import { billingRouter } from "./modules/billing/router";
 import { organizationRouter } from "./modules/organization/router";
 import { statusRouter } from "./modules/status/router";
-import { swayRouter } from "./modules/sway/router";
 import { userRouter } from "./modules/user/router";
 import { waitlistRouter } from "./modules/waitlist/router";
+import { yovloRouter } from "./modules/yovlo/router";
 import { onError } from "./utils/on-error";
 
 const appRouter = new Hono()
@@ -29,7 +29,7 @@ const appRouter = new Hono()
   .route("/auth", authRouter)
   .route("/billing", billingRouter)
   .route("/organizations", organizationRouter)
-  .route("/sway", swayRouter)
+  .route("/sway", yovloRouter)
   .route("/user", userRouter)
   .route("/waitlist", waitlistRouter)
   .onError(onError);

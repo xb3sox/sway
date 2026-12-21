@@ -1,4 +1,4 @@
-# Unit economics: SWAY Cloud drafts
+# Unit economics: YOVLO Cloud drafts
 
 What one Premium user can cost us in AI calls, and whether the caps keep that
 inside the price. Cloud drafts are the only per-use cost: local keys, Ollama
@@ -6,11 +6,11 @@ and Chrome's built-in model cost us nothing.
 
 ## Guards in code
 
-| Guard            | Value                                   | Where                                     |
-| ---------------- | --------------------------------------- | ----------------------------------------- |
-| Input per draft  | ≤ 8,000 chars system + 24,000 prompt    | `packages/api/src/schema/sway.ts`         |
-| Output per draft | ≤ `SWAY_DRAFT_MAX_OUTPUT_TOKENS` (512)  | `packages/api/src/modules/sway/router.ts` |
-| Drafts per user  | 60 / 10 min, 600 / day, 1,000 / 30 days | `packages/api/src/modules/sway/limits.ts` |
+| Guard            | Value                                   | Where                                      |
+| ---------------- | --------------------------------------- | ------------------------------------------ |
+| Input per draft  | ≤ 8,000 chars system + 24,000 prompt    | `packages/api/src/schema/yovlo.ts`         |
+| Output per draft | ≤ `SWAY_DRAFT_MAX_OUTPUT_TOKENS` (512)  | `packages/api/src/modules/yovlo/router.ts` |
+| Drafts per user  | 60 / 10 min, 600 / day, 1,000 / 30 days | `packages/api/src/modules/yovlo/limits.ts` |
 
 The caps are rolling windows in Postgres (`sway_draft_call`), shared by every
 server instance; a draft past any cap gets `429` and never reaches the model.

@@ -1,6 +1,6 @@
 # Product
 
-YOVLO (code name SWAY): an AI dating copilot in a Chrome/Edge side panel, starting with Tinder. Full spec: [apps/extension/PRD.md](apps/extension/PRD.md).
+YOVLO: an AI dating copilot in a Chrome/Edge side panel, starting with Tinder. Full spec: [apps/extension/PRD.md](apps/extension/PRD.md).
 
 - **Who it is for:** Tinder users on desktop Chrome/Edge who want dates without hours of chatting.
 - **Problem:** getting from match to date takes many messages, follow-ups and swipes; most chats die quietly.
