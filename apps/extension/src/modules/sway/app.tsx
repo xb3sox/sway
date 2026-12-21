@@ -8,7 +8,6 @@ import { AutoHoldBar } from "~/modules/sway/components/panel/auto-hold";
 import { AutoPausedBanner } from "~/modules/sway/components/panel/auto-paused";
 import { Disclosure } from "~/modules/sway/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/sway/components/panel/kit";
-import { Logo } from "~/modules/sway/components/panel/logo";
 import { SiteSwitcher } from "~/modules/sway/components/panel/sites";
 import { ChatScreen } from "~/modules/sway/components/screens/chat";
 import { Chats } from "~/modules/sway/components/screens/chats";
@@ -44,10 +43,8 @@ type Arrival = "none" | "tab" | "forward" | "back";
 
 const TABS = [
   ["today", Icons.Home],
-  ["matches", Icons.Heart],
   ["chats", Icons.MessagesSquare],
   ["dates", Icons.CalendarHeart],
-  ["insights", Icons.BarChart3],
 ] as const;
 
 /** The shell: first run, or header + one screen + bottom navigation. */
@@ -128,11 +125,16 @@ export const App = () => {
       : tab
   }`;
 
+  const screen = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (arrival !== "none") screen.current?.focus({ preventScroll: true });
+  }, [screenKey, arrival]);
+
   return (
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={locale}
-      className="bg-background text-foreground min-h-screen font-sans"
+      className="bg-background text-foreground from-peach/70 to-40 min-h-screen bg-linear-to-b to-transparent font-sans"
     >
       {!settings.onboarded ? (
         <FirstRun />
@@ -144,11 +146,9 @@ export const App = () => {
       ) : (
         <NavContext.Provider value={nav}>
           {detail ? null : (
-            <header className="flex items-center gap-2 px-4 pt-4 pb-3">
-              <Logo />
-              <span className="text-base font-semibold tracking-tight max-[359px]:sr-only">
-                {BRAND}
-              </span>
+            <header className="flex flex-wrap items-center gap-1 px-4 py-3">
+              <Icons.LogoText aria-hidden className="h-9 w-20 shrink-0" />
+              <span className="sr-only">{BRAND}</span>
               <SiteSwitcher />
               <HeaderControls />
               <Button
@@ -165,13 +165,21 @@ export const App = () => {
           )}
 
           <main className={cn("px-4 pb-24", detail && "pt-3")}>
-            {/* Today has its own title; other tabs get one for screen readers. */}
+            {/* Today has its own title; other destinations use their localized names. */}
             {!detail && tab !== "today" ? (
-              <h1 className="sr-only">{t(`tab.${tab}`)}</h1>
+              <h1 className="mb-4 text-2xl font-bold tracking-tight rtl:tracking-normal">
+                {t(`tab.${tab}`)}
+              </h1>
             ) : null}
             <AutoPausedBanner />
             <AutoHoldBar />
-            <div key={screenKey} data-arrival={arrival} className="sway-screen">
+            <div
+              ref={screen}
+              tabIndex={-1}
+              key={screenKey}
+              data-arrival={arrival}
+              className="sway-screen outline-none"
+            >
               {detail?.screen === "chat" ? (
                 <ChatScreen key={detail.matchId} matchId={detail.matchId} />
               ) : detail?.screen === "plan" ? (
@@ -194,10 +202,14 @@ export const App = () => {
 
           <nav
             aria-label={BRAND}
-            className="bg-background/95 fixed inset-x-0 bottom-0 grid h-16 grid-cols-5 border-t px-1 backdrop-blur"
+            className="bg-background/95 fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 gap-1 border-t p-2 backdrop-blur"
           >
             {TABS.map(([value, Icon]) => {
-              const on = !detail && tab === value;
+              const on =
+                !detail &&
+                (tab === value ||
+                  (value === "today" &&
+                    (tab === "matches" || tab === "insights")));
               return (
                 <button
                   key={value}
@@ -205,20 +217,13 @@ export const App = () => {
                   aria-current={on ? "page" : undefined}
                   onClick={() => nav.go(value)}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
+                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs font-semibold wrap-anywhere transition-colors",
                     on
-                      ? "text-primary"
+                      ? "bg-peach text-on-tint"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "rounded-full px-3 py-0.5",
-                      on && "bg-primary/10",
-                    )}
-                  >
-                    <Icon className="size-5" />
-                  </span>
+                  <Icon aria-hidden className="size-5" />
                   {t(`tab.${value}`)}
                 </button>
               );

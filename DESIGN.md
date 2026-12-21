@@ -9,10 +9,7 @@ disagree, the code wins and this file gets fixed.
 ## Direction
 
 - **Feel (3 words):** calm, warm, honest.
-- **Direction:** Modern chemistry hybrid (#269). Warm porcelain and persimmon with bold
-  contemporary type lead; editorial photography and one connecting line carry emotion on the
-  website only; dark mode is the precise, quiet version of the same system. Plan and coverage:
-  `docs/redesign/`.
+- **Direction** Use the hand-lettered wordmark, ink actions, a peach wash and candid photography. Keep photos out of dense controls.
 - **Product:** a dating assistant in a narrow browser side panel next to the dating site.
   It sorts chats, drafts replies in the user's voice and tracks dates. The user approves
   every action. Never pushy, never playful at the user's expense.
@@ -22,40 +19,35 @@ disagree, the code wins and this file gets fixed.
 
 - Side panel, 380 px wide, full height. Single column. No horizontal scroll.
 - 16 px page padding. 12 px gap between cards.
-- Header at the top (logo, site switcher, pause, theme, settings). The goal lives in
-  Settings, not the header: at 380 px a header chip truncated to two letters. Bottom tab bar with five
-  tabs: Today, Matches, Chats, Dates, Insights.
-- Light and dark. English (left to right) and Arabic (right to left).
+- Keep the site switcher, pause control and settings beside the wordmark.
+- Today, Chats and Dates stay in the bottom bar. Matches and Insights open from Today.
+- English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
 
 ## Tokens
 
-| Token            | Light       | Dark        | Use                                                                                                                                |
-| ---------------- | ----------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Primary          | `#BC3209`   | `#FF7043`   | One main action per card, active tab, links                                                                                        |
-| On primary       | `#FFF8F2`   | `#101012`   | Text on primary                                                                                                                    |
-| Primary tint     | primary 10% | primary 10% | Selected card and active tab fill. Never stack two tints under primary text: avatars and pills use the opaque `peach` fill instead |
-| Ring             | `#FA5425`   | `#FA5425`   | Focus ring; the brand persimmon                                                                                                    |
-| Background       | `#FAF8F5`   | `#101012`   | Page: porcelain / obsidian                                                                                                         |
-| Card             | `#FFFFFF`   | `#19191D`   | Cards                                                                                                                              |
-| Foreground       | `#251B19`   | `#F8F5F0`   | Titles and body text: espresso / warm white                                                                                        |
-| Muted            | `#F3EEE8`   | `#232328`   | Secondary buttons, segmented track                                                                                                 |
-| Muted foreground | `#6B5F5A`   | `#A9A29C`   | Meta lines: time, place, hints                                                                                                     |
-| Border           | `#E9E2DA`   | `#FFFFFF1A` | Card outline, dividers                                                                                                             |
-| Success          | `#236B46`   | `#80ED99`   | Confirmed state text and icon, on success 15% fill                                                                                 |
-| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                                                                           |
+| Token            | Light       | Dark        | Use                                                                                                                                        |
+| ---------------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Primary          | `#19181B`   | `#FFFAF5`   | One main action per card, active tab, links                                                                                                |
+| On primary       | `#FFFFFF`   | `#1B191D`   | Text on primary                                                                                                                            |
+| Primary tint     | primary 10% | primary 10% | Selected card fill. Active tabs use peach. Never stack two tints under primary text: avatars and pills use the opaque `peach` fill instead |
+| Ring             | `#236548`   | `#A0EBC4`   | Green keyboard focus ring                                                                                                                  |
+| Background       | `#FFFFFF`   | `#1B191D`   | Page: porcelain / obsidian                                                                                                                 |
+| Card             | `#FFFFFF`   | `#242126`   | Cards                                                                                                                                      |
+| Foreground       | `#19181B`   | `#FFFAF5`   | Titles and body text: espresso / warm white                                                                                                |
+| Muted            | `#F7F5F3`   | `#29262D`   | Secondary buttons, segmented track                                                                                                         |
+| Muted foreground | `#615D65`   | `#CAC4CE`   | Meta lines: time, place, hints                                                                                                             |
+| Border           | `#EAE6E3`   | `#403C41`   | Card outline, dividers                                                                                                                     |
+| Success          | `#236548`   | `#A0EBC4`   | Confirmed state text and icon, on success 15% fill                                                                                         |
+| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                                                                                   |
 
 - **Type:** Plus Jakarta Sans (variable), fallback system sans; IBM Plex Sans Arabic for
   Arabic, with no letter spacing. Card title 14 px / 600. Meta line 12 px / 400 in muted
   foreground with a 12 px leading icon. Button 14 px / 600. Pill 12 px / 500. Sentence case
   everywhere, no all caps. The website may set one word of a headline in Instrument Serif
   italic (`font-accent`); the panel never does.
-- **Brand extras:** persimmon `#FA5425` (`brand`), peach `#FFE1CC`, lavender `#EADCF8`, butter
-  `#FFF0BE` (dark: `#FF7043`, `#4A2A1C`, `#33293F`, `#40391F`). Fills and artwork only; text
-  on them is `on-tint`. Text and actions use the semantic pairs above, never `brand`: white on
-  `#FA5425` is 3.3:1.
-- **Radius:** card 16 px, button 10 px, pill and avatar fully round.
-- **Spacing:** 4 px base; 12 px card padding and card gap; 16 px page padding.
-- **Depth:** flat. 1 px borders. No gradients, no glass, no shadows on cards.
+- Use pale peach #FFE5D2 and dark peach #4B332B for selected destinations and the next action.
+- Use 16 px cards, round primary controls and a 16 px page inset.
+- Reserve the soft gradient for the top of the panel, next action and website hero.
 - **Motion:** tokens `--duration-instant` 100 ms, `-micro` 150, `-component` 220, `-layout` 300,
   `-story` 600; easing `ease-out-soft`. Opacity and transform only; none under reduced motion.
   Rules: `docs/redesign/motion.md`.
@@ -63,9 +55,7 @@ disagree, the code wins and this file gets fixed.
 Hex values above are the sRGB equivalents of the `orange` theme's `oklch` tokens in
 `packages/ui/shared/src/styles/themes/variables.css` (generated from
 `packages/ui/shared/src/styles/themes/colors/orange.ts`); `#RRGGBBAA` carries alpha. The
-panel's `VITE_THEME_COLOR` defaults to `orange` (`apps/extension/env.config.ts`). The light
-primary is a deeper persimmon than the brand `#FA5425` so white text on it (5.8:1), and it on
-porcelain (5.5:1) and on its own 10% tint (4.7:1), pass AA.
+panel's `VITE_THEME_COLOR` defaults to `orange` (`apps/extension/env.config.ts`). The existing theme key preserves the user’s saved selection.
 `apps/extension/src/modules/sway/design-md.test.ts` fails when a hex cell here drifts from
 the theme; tint rows are not checked.
 
@@ -73,10 +63,10 @@ the theme; tint rows are not checked.
 
 - **Segmented control:** muted track; the selected segment is a primary filled pill with a
   count ("Upcoming 1").
-- **Card:** avatar (40 px circle, primary tint, initial in primary), then a text column
+- **Card:** avatar (44 px circle, primary tint, initial in primary), then a text column
   (title, meta lines), then a state pill on the trailing edge. A button row sits under it.
 - **Pill tones:** muted (waiting), primary (needs the user), success (done), danger.
-- **Buttons:** primary (filled orange) for the one main action; secondary (muted fill) for
+- **Buttons:** primary (solid ink or white) for the one main action; secondary (muted fill) for
   everything else. Small size is 32 px tall. Buttons in a row share the width equally.
 - **Empty state** (`EmptyState` in the panel kit): dashed 1 px border, `rounded-xl` radius,
   32 px vertical / 16 px side padding, 12 px gap, centred. A 24 px icon in primary, then
@@ -95,7 +85,7 @@ list. Sentence case, short lines, no promises of matches or dates.
 - Every screen: empty, loading, error and success states.
 - WCAG 2.2 AA: contrast, focus ring, keyboard path, reduced motion.
 - One primary button per card at most.
-- Orange means action or "you are here". It is never a warning colour.
+- Use peach to show the active destination and reserve red for warnings.
 - Every state is told by words and an icon, never by colour alone.
 - Titles truncate before the pill does; meta lines truncate with an ellipsis.
 - No fake data. Avatars are initials. No photographs inside the panel.

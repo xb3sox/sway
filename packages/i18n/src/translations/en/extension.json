@@ -548,6 +548,7 @@
     "pickDesc": "When the main stack runs out, auto-swipe moves through the ones you pick, once a day each. ✨ = fits you."
   },
   "ask": {
+    "other": "Contact options",
     "title": "Take it further",
     "sub": "Pick your usual. YOVLO suggests the best one per match.",
     "date": "Ask out",

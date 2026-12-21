@@ -90,3 +90,47 @@ html[dir="rtl"] {
     padding-bottom: 18rem;
   }
 }
+
+.yovlo-hero {
+  display: grid;
+  width: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  border-radius: clamp(1.5rem, 3vw, 2.5rem);
+  background: color-mix(in srgb, var(--peach) 48%, var(--background));
+}
+.yovlo-scene {
+  grid-row: 1;
+  height: clamp(15rem, 66vw, 26rem);
+  position: relative;
+}
+.yovlo-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 24%;
+  mask-image: linear-gradient(black 74%, transparent);
+}
+@media (min-width: 64rem) {
+  .yovlo-hero {
+    grid-template-columns: 48% 52%;
+    min-height: clamp(34rem, 45vw, 44rem);
+  }
+  .yovlo-scene {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 68%;
+    height: auto;
+  }
+  .yovlo-photo {
+    mask-image: linear-gradient(to right, transparent, black 42%);
+  }
+}
+html[dir="rtl"] :is(h1, h2, h3) {
+  letter-spacing: normal;
+}
+html {
+  scroll-padding-top: 6rem;
+}

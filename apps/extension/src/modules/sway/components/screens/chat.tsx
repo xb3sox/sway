@@ -827,6 +827,7 @@ const TakeItFurther = ({
   const nav = useNav();
   const { askWay } = useSettings();
   const all = useConversations();
+  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState<AskWay | null>(null);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   const best = useMemo(() => bestWay(c, all, askWay), [c, all, askWay]);
@@ -874,7 +875,7 @@ const TakeItFurther = ({
         ) : null}
       </span>
       <div className="grid grid-cols-2 gap-1.5">
-        {ASK_WAYS.map((way) => {
+        {ASK_WAYS.filter((way) => expanded || way === "date").map((way) => {
           const Icon = WAY_ICON[way];
           const top = best.way === way;
           return (
@@ -885,7 +886,7 @@ const TakeItFurther = ({
               onClick={() => void pick(way)}
               className={cn(
                 "bg-card hover:border-primary/60 flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-start transition-colors disabled:opacity-60",
-                // Opaque peach, never a primary tint under primary text.
+                way === "date" && !expanded && "col-span-2", // Opaque peach, never a primary tint under primary text.
                 top && "bg-peach text-on-tint border-primary",
               )}
             >
@@ -910,6 +911,14 @@ const TakeItFurther = ({
           );
         })}
       </div>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {t("ask.other")}
+      </Button>
       {failed ? <p className="text-destructive text-xs">{t(failed)}</p> : null}
     </section>
   );

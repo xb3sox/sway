@@ -408,7 +408,10 @@ export const SettingsScreen = ({
               ) : (
                 <Button
                   variant="outline"
-                  className={cn(HIT, "text-destructive w-full")}
+                  className={cn(
+                    HIT,
+                    "text-destructive dark:bg-background dark:hover:bg-muted w-full",
+                  )}
                   onClick={() => setWipe(true)}
                 >
                   <Icons.Trash2 /> {t("settings.wipe")}

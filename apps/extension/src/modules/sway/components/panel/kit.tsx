@@ -102,7 +102,7 @@ export const Avatar = ({
     <span
       aria-hidden
       className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
+        "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
           ? "bg-destructive/15 text-destructive"
           : "bg-peach text-primary",
@@ -221,7 +221,7 @@ export const SwitchRow = ({
 );
 
 export const Card = ({ className, ...props }: React.ComponentProps<"div">) => (
-  <div className={cn("bg-card rounded-xl border p-3", className)} {...props} />
+  <div className={cn("bg-card rounded-2xl border p-4", className)} {...props} />
 );
 
 /** Never a blank screen: one line and (optionally) one way forward. */
@@ -272,7 +272,7 @@ export const Row = ({
     tabIndex={tabIndex}
     onFocus={onFocus}
     className={cn(
-      "sway-press bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start",
+      "sway-press bg-card hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border-transparent px-2 py-3 text-start",
       flagged && "border-destructive/40",
       className,
     )}
@@ -349,7 +349,7 @@ export const FilterChips = <V extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             HIT,
-            "flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
+            "flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
             on
               ? o.danger
                 ? "border-destructive bg-destructive text-white"
@@ -396,7 +396,7 @@ export const Segmented = <V extends string>({
         className={cn(
           // 36 px pill + the track's 4 px padding (covered by the tap area) = 44.
           HIT,
-          "flex min-h-9 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
+          "flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
           // Calm selected state: the screen's one orange button stays the
           // only filled primary (one primary action per screen).
           value === v

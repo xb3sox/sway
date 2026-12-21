@@ -24,8 +24,7 @@ export const Footer = async () => {
               className="focus-visible:ring-ring/50 -mx-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-2 outline-none focus-visible:ring-[3px]"
               aria-label={t("common:home")}
             >
-              <Icons.Logo className="text-primary h-7" />
-              <Icons.LogoText className="text-foreground h-3.5" />
+              <Icons.LogoText className="text-foreground h-10 w-[88px]" />
             </TurboLink>
 
             <p className="text-foreground text-pretty">{t("product.title")}</p>

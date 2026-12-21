@@ -35,17 +35,11 @@ import {
   useTinderLoggedOut,
   useTinderOpen,
 } from "~/modules/sway/lib/hooks";
-import {
-  chatsOf,
-  datesOf,
-  matchesOf,
-  whenOf,
-} from "~/modules/sway/lib/journey";
+import { datesOf, whenOf } from "~/modules/sway/lib/journey";
 import { nextMoves } from "~/modules/sway/lib/learn";
 import { hasAuto, modeOf } from "~/modules/sway/lib/storage";
 import { setPaused } from "~/modules/sway/lib/telemetry";
 
-import type { Tab } from "~/modules/sway/components/panel/kit";
 import type { ActivityKind } from "~/modules/sway/lib/storage";
 
 /** Today: what SWAY is doing, what needs you, what just happened. */
@@ -81,36 +75,32 @@ export const Today = () => {
         ? "today.afternoon"
         : "today.evening";
 
-  const stats: Array<[Tab, typeof Icons.Heart, number, string]> = [
-    [
-      "matches",
-      Icons.Heart,
-      matchesOf(conversations).length,
-      t("stat.matches"),
-    ],
-    [
-      "chats",
-      Icons.MessageCircle,
-      chatsOf(conversations).length,
-      t("stat.chats"),
-    ],
-    [
-      "dates",
-      Icons.CalendarHeart,
-      datesOf(conversations).upcoming.length,
-      t("stat.dates"),
-    ],
-  ];
-
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight rtl:tracking-normal">
         {t(greeting)}
         {profile?.name ? `, ${profile.name}` : ""}
       </h1>
 
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["matches", Icons.Heart],
+            ["insights", Icons.BarChart3],
+          ] as const
+        ).map(([key, Icon]) => (
+          <Button
+            key={key}
+            variant="outline"
+            className="h-auto min-h-11 min-w-0 rounded-full px-2 whitespace-normal"
+            onClick={() => nav.go(key)}
+          >
+            <Icon aria-hidden />
+            {t(`tab.${key}`)}
+          </Button>
+        ))}
+      </div>
       <StatusCard />
-      <TesterSurvey />
 
       {aiOk === false ? (
         <button
@@ -186,30 +176,13 @@ export const Today = () => {
         </Section>
       ) : null}
 
-      <div className="grid grid-cols-3 gap-2">
-        {stats.map(([tab, Icon, n, label]) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => nav.go(tab)}
-            className="bg-card hover:bg-accent/60 flex min-w-0 flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors"
-          >
-            <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
-              <Icon className="text-primary size-4" /> {n}
-            </span>
-            <span className="text-muted-foreground w-full truncate text-xs">
-              {label}
-            </span>
-          </button>
-        ))}
-      </div>
-
       {/* Tools for finding new people: useful, never urgent. */}
       <BoostTip />
       <FirstImpression />
       <HubSuggestions />
 
       <RecentActivity />
+      <TesterSurvey />
     </div>
   );
 };
@@ -222,7 +195,7 @@ const NextMove = ({ move }: { move: Move }) => {
   const open = () => nav.open({ screen: "chat", matchId: c.matchId });
 
   return (
-    <Card className="border-primary/30 bg-primary/5 flex flex-col gap-3">
+    <Card className="from-peach to-card flex flex-col gap-4 rounded-3xl border-transparent bg-linear-to-br p-5">
       <span className="text-primary text-xs font-semibold">
         {t("today.nextMove")}
       </span>
@@ -240,7 +213,7 @@ const NextMove = ({ move }: { move: Move }) => {
           </span>
         </span>
       </div>
-      <Button className="h-11 w-full" onClick={open}>
+      <Button className="h-12 w-full rounded-full" onClick={open}>
         <Icons.MessageCircle />
         {c.draft ? t("today.review") : t("today.openChat")}
       </Button>

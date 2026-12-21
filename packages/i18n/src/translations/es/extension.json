@@ -548,6 +548,7 @@
     "pickDesc": "Cuando se acaba la pila principal, el swipe automático pasa por las que elijas, una vez al día cada una. ✨ = encaja contigo."
   },
   "ask": {
+    "other": "Opciones de contacto",
     "title": "Dar el siguiente paso",
     "sub": "Elige tu forma habitual. YOVLO sugiere la mejor para cada match.",
     "date": "Invitar a salir",

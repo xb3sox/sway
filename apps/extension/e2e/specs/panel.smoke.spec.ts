@@ -146,12 +146,20 @@ for (const [locale, l] of Object.entries(LOCALES))
         page.getByRole("button", { name, exact: true }).click();
       const [matches, chats, dates, insights] = l.tabs;
 
+      const primary = page.getByRole("navigation").getByRole("button");
+      await expect(primary).toHaveCount(3);
+      await expect(primary.first()).toHaveAttribute("aria-current", "page");
       await tab(matches);
       await expect(page.getByText("Noa").first()).toBeVisible();
       await expectHealthy(page, errors, "matches");
 
       await tab(chats);
       await expect(page.getByText("Lea").first()).toBeVisible();
+      const search = page.getByRole("searchbox");
+      await search.fill("Lea");
+      await expect(page.getByText("Lea").first()).toBeVisible();
+      await search.press("Escape");
+      await expect(search).toHaveValue("");
       await expectHealthy(page, errors, "chats");
 
       // A chat: the thread and YOVLO's draft.
@@ -177,6 +185,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expect(page.getByText(l.dateWithMia)).toBeVisible();
       await expectHealthy(page, errors, "dates");
 
+      await primary.first().click();
       await tab(insights);
       // The seeded activity shows up: exactly one send in the last 7 days.
       await expect(page.getByText(l.sent).locator("..")).toHaveText(
