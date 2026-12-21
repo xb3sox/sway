@@ -137,8 +137,9 @@ describe("telemetry", () => {
     const plan = { when: "2031-05-10T16:00:00Z", place: PLACE };
     await storage.setOutbox({ matchId: "plan", text: TEXT, at: 2, plan });
     const date = async () =>
-      (await storage.getConversations()).find((x) => x.matchId === "plan")
-        ?.date;
+      (await storage.getConversations()).find(
+        (x) => x.matchId === thread.matchId,
+      )?.date;
     expect(await date()).toEqual(old);
     await storage.markSent(thread, false, "panel", undefined, plan);
     expect(await date()).toMatchObject({ ...plan, stage: "proposed" });
