@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { cn } from "@workspace/ui";
+import { ThemeMode } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@workspace/ui-web/tabs";
 
 import { appConfig } from "~/config/app";
+import { StorageKey, useStorage } from "~/lib/storage";
 import { AccountCard } from "~/modules/sway/components/panel/account";
 import { AiSetup } from "~/modules/sway/components/panel/ai-setup";
 import {
@@ -331,6 +333,8 @@ export const SettingsScreen = ({
             />
           </Section>
 
+          <AppearanceSection />
+
           <Section
             title={t("settings.privacy")}
             description={
@@ -458,5 +462,25 @@ const ReportRestriction = () => {
         <Icons.ShieldAlert /> {t("settings.restriction")}
       </Button>
     </>
+  );
+};
+
+/** Light, dark or follow the system (moved here from the panel header). */
+const AppearanceSection = () => {
+  const { t } = useT();
+  const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
+  return (
+    <Section title={t("theme.title")}>
+      <Segmented
+        label={t("theme.title")}
+        value={theme.mode}
+        onChange={(mode) => setTheme({ ...theme, mode })}
+        options={[
+          [ThemeMode.SYSTEM, t("theme.system")],
+          [ThemeMode.LIGHT, t("theme.light")],
+          [ThemeMode.DARK, t("theme.dark")],
+        ]}
+      />
+    </Section>
   );
 };

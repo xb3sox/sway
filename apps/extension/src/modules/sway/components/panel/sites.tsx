@@ -33,6 +33,9 @@ export const SiteSwitcher = () => {
     }
   }, [stored, view, access]);
 
+  // One site on: nothing to switch, so no chip (less header noise).
+  if (on.length < 2) return null;
+
   const current = view === "all" ? t("site.all") : SITES[view].name;
 
   // A native select over a compact chip: the globe alone means all sites.

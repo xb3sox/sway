@@ -9,11 +9,22 @@ jobs:
     secrets: inherit
     uses: ./.github/workflows/tests.yml
 
-  db:
-    name: 🗄️ Migrate
+  # Staging first: a bad migration fails here, before it reaches users.
+  db-staging:
+    name: 🗄️ Migrate staging
     needs: [tests]
     secrets: inherit
     uses: ./.github/workflows/publish-db.yml
+    with:
+      environment: Staging
+
+  db:
+    name: 🗄️ Migrate
+    needs: [tests, db-staging]
+    secrets: inherit
+    uses: ./.github/workflows/publish-db.yml
+    with:
+      environment: Production
 
   publish:
     name: 🚀 Publish

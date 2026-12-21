@@ -13,7 +13,7 @@ export const preset = {
     VITE_POSTHOG_HOST: z
       .string()
       .optional()
-      .default("https://us.i.posthog.com"),
+      .default("https://eu.i.posthog.com"),
   },
 } as const satisfies Preset;
 

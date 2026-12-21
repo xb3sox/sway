@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { ThemeMode, cn } from "@workspace/ui";
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { StorageKey, useStorage } from "~/lib/storage";
 import { AutoHoldBar } from "~/modules/sway/components/panel/auto-hold";
 import { AutoPausedBanner } from "~/modules/sway/components/panel/auto-paused";
 import { Disclosure } from "~/modules/sway/components/panel/disclosure";
@@ -231,49 +230,30 @@ export const App = () => {
   );
 };
 
-/** Pause / resume (when SWAY acts by itself) and light / dark, beside ⚙️. */
+/** Pause / resume, shown only while YOVLO acts by itself. */
 const HeaderControls = () => {
   const { t } = useT();
   const { actions } = useSettings();
   const { paused } = useAutomation();
-  const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
   const automated = Object.values(actions).some((a) => a !== "off");
-  const isDark =
-    theme.mode === ThemeMode.DARK ||
-    (theme.mode === ThemeMode.SYSTEM &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
   const pauseLabel = paused ? t("status.resume") : t("status.pause");
-  const themeLabel = isDark ? t("theme.light") : t("theme.dark");
 
   return (
     <div className="ms-auto flex items-center gap-1.5">
       {automated ? (
+        // Labelled, not a bare icon: the stop control for automation must be
+        // obvious at a glance (visible system state, one tap to stop).
         <Button
-          size="icon"
-          variant="ghost"
-          className={cn(HIT, "size-10", paused && "text-primary")}
-          aria-label={pauseLabel}
+          size="sm"
+          variant={paused ? "default" : "outline"}
+          className={cn(HIT, "h-9 gap-1.5 rounded-full px-3")}
           title={pauseLabel}
           onClick={() => void setPaused(!paused, "header")}
         >
           {paused ? <Icons.Play /> : <Icons.Pause />}
+          {pauseLabel}
         </Button>
       ) : null}
-      <Button
-        size="icon"
-        variant="ghost"
-        className={cn(HIT, "size-10")}
-        aria-label={themeLabel}
-        title={themeLabel}
-        onClick={() =>
-          setTheme({
-            ...theme,
-            mode: isDark ? ThemeMode.LIGHT : ThemeMode.DARK,
-          })
-        }
-      >
-        {isDark ? <Icons.Sun /> : <Icons.Moon />}
-      </Button>
     </div>
   );
 };

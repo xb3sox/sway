@@ -26,3 +26,7 @@ Sources: `apps/extension/STORE.md`, `apps/extension/PRD.md`, `apps/extension/sto
 | Email sequence             | `marketing/copy/emails.md`                   | Done: 5 emails in en/es/ar     |
 | Social posts (drafts only) | `marketing/copy/social.md`                   | Drafts, en and ar              |
 | Press kit                  | `marketing/PRESS.md`                         | Done                           |
+
+## Handles
+
+@yovloapp on X, TikTok, Instagram and Product Hunt (reserved by the owner, 2026-12-20). Use the same handle everywhere. Site: yovlo.co.

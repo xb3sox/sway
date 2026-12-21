@@ -154,7 +154,8 @@ export const Today = () => {
                 lastLine(m.conversation, t("common.you"))
               }
               right={
-                m.conversation.draft ? (
+                // "Reply to X is ready" already says it: no second "Ready".
+                m.conversation.draft && m.kind !== "send" ? (
                   <Pill tone="primary">{t("chat.ready")}</Pill>
                 ) : null
               }
@@ -264,15 +265,20 @@ const StatusCard = () => {
 
   if (tinder === false) {
     return (
-      <Card className="flex items-center gap-3">
+      <Card className="flex flex-wrap items-center gap-3">
         <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
-        <span className="flex flex-1 flex-col">
+        <span className="flex min-w-40 flex-1 flex-col">
           <span className="text-sm font-medium">{t("status.coaching")}</span>
           <span className="text-muted-foreground text-xs">
             {t("status.coachingDesc")}
           </span>
         </span>
-        <Button size="sm" className={HIT} onClick={() => openChat()}>
+        <Button
+          size="sm"
+          variant="outline"
+          className={cn(HIT, "ms-auto")}
+          onClick={() => openChat()}
+        >
           <Icons.ExternalLink /> {t("common.openTinder")}
         </Button>
       </Card>
@@ -281,15 +287,20 @@ const StatusCard = () => {
 
   if (tinder && loggedOut) {
     return (
-      <Card role="status" className="flex items-center gap-3">
+      <Card role="status" className="flex flex-wrap items-center gap-3">
         <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
-        <span className="flex flex-1 flex-col">
+        <span className="flex min-w-40 flex-1 flex-col">
           <span className="text-sm font-medium">{t("status.loggedOut")}</span>
           <span className="text-muted-foreground text-xs">
             {t("status.loggedOutDesc")}
           </span>
         </span>
-        <Button size="sm" className={HIT} onClick={() => openChat()}>
+        <Button
+          size="sm"
+          variant="outline"
+          className={cn(HIT, "ms-auto")}
+          onClick={() => openChat()}
+        >
           <Icons.ExternalLink /> {t("common.openTinder")}
         </Button>
       </Card>

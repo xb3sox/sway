@@ -649,8 +649,10 @@
     }
   },
   "theme": {
-    "light": "Tema claro",
-    "dark": "Tema oscuro"
+    "title": "Apariencia",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
   },
   "autoTo": {
     "both": "Todos",
