@@ -12,7 +12,7 @@ test suite first and waits for approval on the `Production` environment.
 3. It runs `🧪 Tests`, then `🗄️ Migrate staging` and `🗄️ Migrate` (`publish-db.yml`, the `Staging` then the `Production` database), then `🚀 Publish`
    (`vercel build --prod` + `vercel deploy --prebuilt --prod`).
 4. Approve the `Production` environment when asked.
-5. Check: site loads, sign-in works, `/dashboard/sway` loads.
+5. Check: site loads, sign-in works, `/dashboard` loads.
 
 Never deploy web from Vercel or the CLI directly: that skips the migration and
 the API can go live ahead of its schema.
@@ -76,7 +76,7 @@ connection or session pooler on a non-standard port).
 `too many connections` / `remaining connection slots` errors.
 
 ```bash
-npx autocannon -c 50 -d 30 https://<staging-host>/api/sway/flags
+npx autocannon -c 50 -d 30 https://<staging-host>/api/yovlo/flags
 # a route that hits the database, e.g. a signed-in API call:
 npx autocannon -c 50 -d 30 -H "cookie: <session cookie>" https://<staging-host>/api/<db-route>
 ```
@@ -157,18 +157,18 @@ then run **CI / Publish / Web** for production.
 
 ## Kill switches
 
-| Flag                 | Off means                                                                               |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| `sway-automation`    | Every **Auto** action becomes **Ask** (swipe becomes **Off**). Nothing runs on its own. |
-| `sway-photo-openers` | Photo-aware openers off; no photo is sent to an AI.                                     |
+| Flag                  | Off means                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `yovlo-automation`    | Every **Auto** action becomes **Ask** (swipe becomes **Off**). Nothing runs on its own. |
+| `yovlo-photo-openers` | Photo-aware openers off; no photo is sent to an AI.                                     |
 
-- The background re-reads both flags every minute (`chrome.alarms`, also with the panel closed) from `GET /api/sway/flags` (no cookies, no user data), and stores them. Every settings read, including the Tinder tab's next tick, applies them. The user's own settings are kept and come back when the flag is on again.
+- The background re-reads both flags every minute (`chrome.alarms`, also with the panel closed) from `GET /api/yovlo/flags` (no cookies, no user data), and stores them. Every settings read, including the Tinder tab's next tick, applies them. The user's own settings are kept and come back when the flag is on again.
 - A failed fetch, or a flag missing from the answer, keeps its last value, so an Off stays off.
 - Code: `apps/extension/src/modules/yovlo/lib/kill-switches.ts`; tests: `kill-switch.test.ts`, `kill-switch-background.test.ts`, `remote-flags.test.ts`.
 
-**How to flip:** set `SWAY_AUTOMATION=off` (or `SWAY_PHOTO_OPENERS=off`) in
+**How to flip:** set `YOVLO_AUTOMATION=off` (or `YOVLO_PHOTO_OPENERS=off`) in
 the web app's environment and redeploy through `CI / Publish / Web`. The
-public `GET /api/sway/flags` serves them (cached up to 60s); installs pick the
+public `GET /api/yovlo/flags` serves them (cached up to 60s); installs pick the
 change up within about 2 minutes, with no store review and no usage-stats
 opt-in needed. Set back to `on` (or remove) and redeploy to undo.
 
@@ -214,9 +214,9 @@ There is no second on-call yet.
 
 ### Tinder changed its DOM
 
-Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (the DOM canary in `apps/extension/src/modules/yovlo/lib/canary.ts` paused auto after 3 failed checks in a row), `sway_selector_broken` events (`which` names the first failed selector), sync stops (empty Matches/Chats), sends not confirmed, swipes not landing, e2e or tester reports.
+Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (the DOM canary in `apps/extension/src/modules/yovlo/lib/canary.ts` paused auto after 3 failed checks in a row), `yovlo_selector_broken` events (`which` names the first failed selector), sync stops (empty Matches/Chats), sends not confirmed, swipes not landing, e2e or tester reports.
 
-1. Flip `sway-automation` off (stops auto-swipe and auto-send for everyone, and shows the same banner) so users whose canary has not fired yet stop too.
+1. Flip `yovlo-automation` off (stops auto-swipe and auto-send for everyone, and shows the same banner) so users whose canary has not fired yet stop too.
 2. Reproduce on tinder.com; fix the readers in `apps/extension/src/modules/yovlo/lib/tinder.ts` / `tinder-sync.ts`, with a test for the new markup.
 3. Release the extension; flip the flag back on once the new version is live.
 
@@ -226,12 +226,12 @@ Drafts fail, nothing is sent: no AI, no draft. Auto tries the user's next provid
 
 1. Confirm on the provider's status page and in Sentry (draft errors).
 2. YOVLO Cloud down: Premium users fall back to their other providers; nothing to ship. Post a status note if it lasts.
-3. Photo provider misbehaving (bad notes, leaks): flip `sway-photo-openers` off.
+3. Photo provider misbehaving (bad notes, leaks): flip `yovlo-photo-openers` off.
 
 ### Store takedown or rejection
 
 1. Read the store's notice; do not resubmit blindly.
-2. Flip `sway-automation` off if the notice concerns automation, so installed copies stop acting.
+2. Flip `yovlo-automation` off if the notice concerns automation, so installed copies stop acting.
 3. Fix the cited policy (listing text, permissions, disclosures), bump the version, release, and answer the appeal with what changed.
 4. Tell testers (`apps/extension/TESTERS.md`) what happened and what still works.
 

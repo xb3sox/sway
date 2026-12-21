@@ -37,9 +37,9 @@ vi.mock("../queries", () => ({
 
 vi.mock("../../../env", () => ({
   env: {
-    SWAY_DRAFT_MODEL: "m",
-    SWAY_AUTOMATION: "on",
-    SWAY_PHOTO_OPENERS: "on",
+    YOVLO_DRAFT_MODEL: "m",
+    YOVLO_AUTOMATION: "on",
+    YOVLO_PHOTO_OPENERS: "on",
   },
 }));
 
@@ -65,7 +65,7 @@ vi.mock("ai", () => ({ generateText: mocks.generateText }));
 const { yovloRouter } = await import("../router");
 
 const app = new Hono()
-  .route("/sway", yovloRouter)
+  .route("/yovlo", yovloRouter)
   .onError((error, c) =>
     c.json(
       { message: error.message },
@@ -74,14 +74,14 @@ const app = new Hono()
   );
 
 const draft = () =>
-  app.request("/sway/draft", {
+  app.request("/yovlo/draft", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ system: "s", prompt: "p" }),
   });
 
 const cloud = async () =>
-  (await app.request("/sway/cloud")).json() as Promise<{ cloudAi: boolean }>;
+  (await app.request("/yovlo/cloud")).json() as Promise<{ cloudAi: boolean }>;
 
 const subscribed = (
   status: SubscriptionStatus,

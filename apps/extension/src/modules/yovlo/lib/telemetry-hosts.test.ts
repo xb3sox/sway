@@ -38,7 +38,7 @@ const { flags, monitoring, flagsClient } = vi.hoisted(() => {
     setPersonPropertiesForFlags: () => undefined,
     group: () => undefined,
     getFeatureFlagResult: (key: string) =>
-      key === "sway-automation" ? { key, enabled: false } : undefined,
+      key === "yovlo-automation" ? { key, enabled: false } : undefined,
   };
   return { flags, monitoring, flagsClient };
 });
@@ -76,7 +76,7 @@ const evaluate = async () => {
   return {
     syncContext: strategy.syncContext,
     automation: () =>
-      OpenFeature.getClient().getBooleanValue("sway-automation", true),
+      OpenFeature.getClient().getBooleanValue("yovlo-automation", true),
   };
 };
 

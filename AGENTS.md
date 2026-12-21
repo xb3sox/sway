@@ -77,7 +77,6 @@ Keep the tracker small and scannable. Templates: `.github/ISSUE_TEMPLATE/` (Task
 - MUST gate every automatic Tinder action on the user's `actions` setting (auto / ask / off).
 - MUST NOT send AI keys to the Tinder tab (`lib/secrets.ts`).
 - Product spec: `apps/extension/PRD.md`.
-- `sway` is the old code name. It stays only in names that live outside the code: DB tables, `sway_*` analytics events, `/api/sway`, `/dashboard/sway`, `SWAY_*` env vars, flag keys, the auth cookie prefix, and the extension's alarm and script ids. Don't rename those without a migration; use `yovlo` everywhere else.
 
 ## Where to look first
 

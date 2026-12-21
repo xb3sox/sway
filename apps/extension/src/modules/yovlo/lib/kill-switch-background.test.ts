@@ -52,7 +52,7 @@ const setup = (initial: Record<string, boolean | null>) => {
   };
 };
 
-const ON = { [Flag.SWAY_AUTOMATION]: true, [Flag.SWAY_PHOTO_OPENERS]: true };
+const ON = { [Flag.YOVLO_AUTOMATION]: true, [Flag.YOVLO_PHOTO_OPENERS]: true };
 
 describe("background kill switches", () => {
   beforeEach(async () => {
@@ -75,8 +75,8 @@ describe("background kill switches", () => {
     await vi.waitFor(() => expect(reads.count).toBe(2));
     expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
 
-    flags[Flag.SWAY_AUTOMATION] = false;
-    flags[Flag.SWAY_PHOTO_OPENERS] = false;
+    flags[Flag.YOVLO_AUTOMATION] = false;
+    flags[Flag.YOVLO_PHOTO_OPENERS] = false;
     tick();
 
     await vi.waitFor(async () => {
@@ -90,7 +90,7 @@ describe("background kill switches", () => {
   it("applies a pushed flag change without waiting for the alarm", async () => {
     const { flags, reads, change } = setup(ON);
     await vi.waitFor(() => expect(reads.count).toBe(2));
-    flags[Flag.SWAY_AUTOMATION] = false;
+    flags[Flag.YOVLO_AUTOMATION] = false;
     change();
 
     await vi.waitFor(async () =>

@@ -38,7 +38,7 @@ export interface YovloActivity {
  * YOVLO's opt-in cloud copy: one snapshot per user, last write wins. It holds
  * only what the web dashboard shows; chats, names and memory stay on device.
  */
-export const yovloSnapshot = pgTable("sway_snapshot", {
+export const yovloSnapshot = pgTable("yovlo_snapshot", {
   userId: text()
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -61,7 +61,7 @@ export type InsertYovloSnapshot = z.infer<typeof insertYovloSnapshotSchema>;
  * user (in small batches), not only the one drafting.
  */
 export const yovloDraftCall = pgTable(
-  "sway_draft_call",
+  "yovlo_draft_call",
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     userId: text()

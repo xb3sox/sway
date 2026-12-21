@@ -21,10 +21,10 @@ const mocks = vi.hoisted(() => ({
   admit: vi.fn<() => Promise<boolean>>(),
   responses: vi.fn<(model: string) => string>(),
   env: {
-    SWAY_DRAFT_MODEL: "model-from-env",
-    SWAY_DRAFT_MAX_OUTPUT_TOKENS: 321,
-    SWAY_AUTOMATION: "on",
-    SWAY_PHOTO_OPENERS: "on",
+    YOVLO_DRAFT_MODEL: "model-from-env",
+    YOVLO_DRAFT_MAX_OUTPUT_TOKENS: 321,
+    YOVLO_AUTOMATION: "on",
+    YOVLO_PHOTO_OPENERS: "on",
   },
 }));
 
@@ -70,7 +70,7 @@ vi.mock("ai", () => ({ generateText: mocks.generateText }));
 const { yovloRouter } = await import("../router");
 
 const app = new Hono()
-  .route("/sway", yovloRouter)
+  .route("/yovlo", yovloRouter)
   .onError((error, c) =>
     c.json(
       { message: error.message },
@@ -81,7 +81,7 @@ const app = new Hono()
   );
 
 const sync = (body: unknown) =>
-  app.request("/sway/sync", {
+  app.request("/yovlo/sync", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -94,7 +94,7 @@ const SNAPSHOT = {
 };
 
 const draft = () =>
-  app.request("/sway/draft", {
+  app.request("/yovlo/draft", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ system: "s", prompt: "p" }),
@@ -111,14 +111,14 @@ describe("yovlo router", () => {
 
   it("serves the kill switches to anyone, cacheable, no user data", async () => {
     mocks.user = null;
-    mocks.env.SWAY_AUTOMATION = "off";
-    const response = await app.request("/sway/flags");
-    mocks.env.SWAY_AUTOMATION = "on";
+    mocks.env.YOVLO_AUTOMATION = "off";
+    const response = await app.request("/yovlo/flags");
+    mocks.env.YOVLO_AUTOMATION = "on";
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toMatch(/public/);
     expect(await response.json()).toEqual({
-      "sway-automation": false,
-      "sway-photo-openers": true,
+      "yovlo-automation": false,
+      "yovlo-photo-openers": true,
     });
   });
 
@@ -155,7 +155,7 @@ describe("yovlo router", () => {
 
   it("does not charge the cap for an invalid draft body", async () => {
     mocks.plan = "premium";
-    const response = await app.request("/sway/draft", {
+    const response = await app.request("/yovlo/draft", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ system: "", prompt: "p" }),
@@ -204,7 +204,7 @@ describe("yovlo router", () => {
 
   it("reports cloud access per plan", async () => {
     mocks.plan = "premium";
-    const response = await app.request("/sway/cloud");
+    const response = await app.request("/yovlo/cloud");
     expect(await response.json()).toEqual({ plan: "premium", cloudAi: true });
   });
 });

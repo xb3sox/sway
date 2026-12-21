@@ -40,7 +40,7 @@ export default async function UserPage() {
   }
 
   const { t, i18n } = await getTranslation({ ns: ["dashboard", "common"] });
-  const snapshot = await handle(api.sway.sync.$get)();
+  const snapshot = await handle(api.yovlo.sync.$get)();
   const number = new Intl.NumberFormat(i18n.language);
 
   const header = (
@@ -64,7 +64,7 @@ export default async function UserPage() {
     );
   }
 
-  const cloud = await handle(api.sway.cloud.$get)();
+  const cloud = await handle(api.yovlo.cloud.$get)();
   const now = currentTime();
   const summary = summarize(snapshot, now);
   const dateTime = new Intl.DateTimeFormat(i18n.language, {

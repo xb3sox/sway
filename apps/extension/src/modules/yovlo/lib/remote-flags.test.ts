@@ -9,7 +9,7 @@ import { MODES, storage } from "./storage";
 // Settings here are written as the panel/background (extension pages).
 vi.mock("./secrets", () => import("./secrets.fake"));
 
-const URL = "https://yovlo.test/api/sway/flags";
+const URL = "https://yovlo.test/api/yovlo/flags";
 
 /** The API's answer, flipped between ticks (`null`: the API is down). */
 let remote: Record<string, unknown> | null = null;
@@ -42,7 +42,7 @@ describe("remote kill switches", () => {
     fakeBrowser.reset();
     fetchMock.mockClear();
     vi.stubGlobal("fetch", fetchMock);
-    remote = { "sway-automation": true, "sway-photo-openers": true };
+    remote = { "yovlo-automation": true, "yovlo-photo-openers": true };
     await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -52,7 +52,7 @@ describe("remote kill switches", () => {
     await settle();
     expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
 
-    remote = { "sway-automation": false, "sway-photo-openers": false };
+    remote = { "yovlo-automation": false, "yovlo-photo-openers": false };
     tick();
     await settle();
 
@@ -63,7 +63,7 @@ describe("remote kill switches", () => {
   });
 
   it("keep the last known value when the fetch fails", async () => {
-    remote = { "sway-automation": false, "sway-photo-openers": true };
+    remote = { "yovlo-automation": false, "yovlo-photo-openers": true };
     const tick = start();
     await settle();
 
@@ -81,8 +81,8 @@ describe("remote kill switches", () => {
 
   it("still read the switches when the answer gains other fields", async () => {
     remote = {
-      "sway-automation": false,
-      "sway-photo-openers": true,
+      "yovlo-automation": false,
+      "yovlo-photo-openers": true,
       version: 2,
     };
     start();

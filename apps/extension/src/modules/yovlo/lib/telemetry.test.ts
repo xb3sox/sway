@@ -81,7 +81,7 @@ describe("telemetry", () => {
     expect(safeData({ which: "div.msg span.text" })).toEqual({});
     expect(safeData({ which: NAME })).toEqual({});
     trackEvent(YovloEvent.SELECTOR_BROKEN, { which: "thread", text: TEXT });
-    expect(track).toHaveBeenCalledWith("sway_selector_broken", {
+    expect(track).toHaveBeenCalledWith("yovlo_selector_broken", {
       which: "thread",
     });
   });
@@ -92,7 +92,7 @@ describe("telemetry", () => {
     expect(safeData({ step: NAME })).toEqual({});
     expect(safeData({ step: 3 })).toEqual({});
     trackEvent(YovloEvent.ONBOARDING_STEP, { step: "mode", text: TEXT });
-    expect(track).toHaveBeenCalledWith("sway_onboarding_step", {
+    expect(track).toHaveBeenCalledWith("yovlo_onboarding_step", {
       step: "mode",
     });
   });

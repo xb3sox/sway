@@ -9,7 +9,7 @@ const { remove } = vi.hoisted(() => ({
   remove: vi.fn<() => Promise<Response>>(),
 }));
 // The cloud API, mocked: tests never call the real server.
-vi.mock("~/lib/api", () => ({ api: { sway: { sync: { $delete: remove } } } }));
+vi.mock("~/lib/api", () => ({ api: { yovlo: { sync: { $delete: remove } } } }));
 vi.mock("./account", () => ({ useAccount: () => ({}) }));
 vi.mock("./hooks", () => ({}));
 // The panel runs Delete all: an extension page, not the Tinder tab.

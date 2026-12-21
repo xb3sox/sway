@@ -86,8 +86,8 @@ export const yovloRouter = new Hono()
   .get("/flags", (c) => {
     c.header("Cache-Control", "public, max-age=30, s-maxage=60");
     return c.json({
-      "sway-automation": env.SWAY_AUTOMATION === "on",
-      "sway-photo-openers": env.SWAY_PHOTO_OPENERS === "on",
+      "yovlo-automation": env.YOVLO_AUTOMATION === "on",
+      "yovlo-photo-openers": env.YOVLO_PHOTO_OPENERS === "on",
     });
   })
   /** Plan check for the panel: may this user pick YOVLO Cloud? */
@@ -111,11 +111,11 @@ export const yovloRouter = new Hono()
     async (c) => {
       const { system, prompt, temperature } = c.req.valid("json");
       const { text } = await generateText({
-        model: openai.responses(env.SWAY_DRAFT_MODEL),
+        model: openai.responses(env.YOVLO_DRAFT_MODEL),
         system: `${SERVER_RULES}\n\n${system}`,
         prompt,
         temperature: temperature ?? 0.8,
-        maxOutputTokens: env.SWAY_DRAFT_MAX_OUTPUT_TOKENS,
+        maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
         // The privacy policy says drafts are not stored; the SDK defaults to storing.
         providerOptions: { openai: { store: false } },
       });

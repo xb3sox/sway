@@ -4,7 +4,7 @@ import type { Site } from "./sites";
 import type { PlatformId } from "./types";
 
 /** The content script's id when registered for an optional site. */
-const scriptId = (id: PlatformId) => `sway-site-${id}`;
+const scriptId = (id: PlatformId) => `yovlo-site-${id}`;
 /** WXT's output path for app/content. */
 const CONTENT_JS = "content-scripts/content.js";
 

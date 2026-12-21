@@ -35,7 +35,7 @@ const { state, put, remove } = vi.hoisted(() => ({
 }));
 // The cloud API, mocked: tests never call the real server.
 vi.mock("~/lib/api", () => ({
-  api: { sway: { sync: { $put: put, $delete: remove } } },
+  api: { yovlo: { sync: { $put: put, $delete: remove } } },
 }));
 vi.mock("./account", () => ({ useAccount: () => ({ user: state.user }) }));
 vi.mock("./hooks", () => ({

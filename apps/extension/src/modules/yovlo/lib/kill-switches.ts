@@ -4,10 +4,10 @@ import { logger } from "@workspace/shared/logger";
 import { storage } from "./storage";
 
 /** Public kill-switch endpoint on the site (no auth, no user data sent). */
-export const FLAGS_PATH = "/api/sway/flags";
+export const FLAGS_PATH = "/api/yovlo/flags";
 
 /** How often the kill switches are re-read with the panel closed. */
-export const FLAGS_ALARM = "sway-flags";
+export const FLAGS_ALARM = "yovlo-flags";
 export const FLAGS_EVERY_MINUTES = 1;
 
 interface KillSwitchDeps {
@@ -41,8 +41,8 @@ export const registerKillSwitches = ({
     // A failed fetch writes nothing: the stored values stay (an Off stays off).
     await refresh?.();
     const [automation, photos, known] = await Promise.all([
-      getBooleanFlag(Flag.SWAY_AUTOMATION, true),
-      getBooleanFlag(Flag.SWAY_PHOTO_OPENERS, true),
+      getBooleanFlag(Flag.YOVLO_AUTOMATION, true),
+      getBooleanFlag(Flag.YOVLO_PHOTO_OPENERS, true),
       storage.getKillSwitches(),
     ]);
     // A flag that failed to evaluate keeps its last value (an Off stays off).

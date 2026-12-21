@@ -29,7 +29,7 @@ const appRouter = new Hono()
   .route("/auth", authRouter)
   .route("/billing", billingRouter)
   .route("/organizations", organizationRouter)
-  .route("/sway", yovloRouter)
+  .route("/yovlo", yovloRouter)
   .route("/user", userRouter)
   .route("/waitlist", waitlistRouter)
   .onError(onError);

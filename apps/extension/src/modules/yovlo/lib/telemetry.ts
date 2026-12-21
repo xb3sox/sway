@@ -14,29 +14,29 @@ import type { Conversation, Mode, SentAs } from "./storage";
  * chat text or places. Metrics and queries: apps/extension/METRICS.md.
  */
 export const YovloEvent = {
-  ACTIVITY: "sway_activity",
-  ONBOARDED: "sway_onboarded",
+  ACTIVITY: "yovlo_activity",
+  ONBOARDED: "yovlo_onboarded",
   /** Funnel: a first-run step shown (`step`: its fixed label). */
-  ONBOARDING_STEP: "sway_onboarding_step",
-  MODE_CHANGED: "sway_mode_changed",
+  ONBOARDING_STEP: "yovlo_onboarding_step",
+  MODE_CHANGED: "yovlo_mode_changed",
   /** North star: a date the user confirmed. */
-  DATE_CONFIRMED: "sway_date_confirmed",
+  DATE_CONFIRMED: "yovlo_date_confirmed",
   /** Guardrail: a panel Send Tinder showed, as YOVLO wrote it or edited (`as`). */
-  DRAFT_SENT: "sway_draft_sent",
+  DRAFT_SENT: "yovlo_draft_sent",
   /** Guardrail: "Not like me" on a draft. */
-  NOT_LIKE_ME: "sway_not_like_me",
+  NOT_LIKE_ME: "yovlo_not_like_me",
   /** Guardrail: Pause tapped (`paused`: on or off, `from`: where). */
-  PAUSED: "sway_paused",
+  PAUSED: "yovlo_paused",
   /** Guardrail: the user left Autopilot. */
-  AUTOPILOT_OFF: "sway_autopilot_off",
+  AUTOPILOT_OFF: "yovlo_autopilot_off",
   /** Guardrail: the user reported a Tinder restriction. */
-  RESTRICTION_REPORTED: "sway_restriction_reported",
+  RESTRICTION_REPORTED: "yovlo_restriction_reported",
   /** Guardrail: the DOM canary paused auto (`which`: the first failed selector). */
-  SELECTOR_BROKEN: "sway_selector_broken",
+  SELECTOR_BROKEN: "yovlo_selector_broken",
   /** Tester survey answered (`score`: NPS 0-10, `reason`: a fixed label). */
-  SURVEY_ANSWERED: "sway_survey_answered",
+  SURVEY_ANSWERED: "yovlo_survey_answered",
   /** Tester survey closed without an answer. */
-  SURVEY_DISMISSED: "sway_survey_dismissed",
+  SURVEY_DISMISSED: "yovlo_survey_dismissed",
 } as const;
 
 export type YovloEvent = (typeof YovloEvent)[keyof typeof YovloEvent];

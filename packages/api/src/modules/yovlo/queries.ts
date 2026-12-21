@@ -75,7 +75,7 @@ export const admitDraft = async (
 ) => {
   const admitted = await db.transaction(async (tx) => {
     await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${"sway_draft:" + userId}))`,
+      sql`select pg_advisory_xact_lock(hashtext(${"yovlo_draft:" + userId}))`,
     );
     const now = at ?? (await databaseNow(tx));
     const longest = Math.max(...limits.map((limit) => limit.window));

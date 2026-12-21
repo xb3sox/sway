@@ -142,7 +142,7 @@ describe("analytics before opt-in", () => {
     for (let i = 0; i < 5; i += 1) await settle();
 
     resetAnalytics(); // signed out with PostHog already started
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     for (let i = 0; i < 5; i += 1) await settle();
 
     expect(order).toEqual(["reset", "capture"]);
@@ -192,7 +192,7 @@ describe("analytics before opt-in", () => {
     });
     const { track, reset: resetAnalytics } = await load();
 
-    track("sway_onboarded", {}); // starts PostHog first
+    track("yovlo_onboarded", {}); // starts PostHog first
     for (let i = 0; i < 5; i += 1) await settle();
     stored.set(identity, '{"distinct_id":"x","$user_state":"anonymous"}');
     resetAnalytics(); // then the session resolves signed out
@@ -208,7 +208,7 @@ describe("analytics before opt-in", () => {
   it("a panel resets when another panel's sign-out rotated its start id", async () => {
     await fakeBrowser.storage.local.set({ telemetryConsent: true });
     const { track, reset: resetAnalytics } = await load();
-    track("sway_onboarded", {}); // started from the shared install id
+    track("yovlo_onboarded", {}); // started from the shared install id
     for (let i = 0; i < 5; i += 1) await settle();
     // Another panel identified, then signed out: shared id and flag gone.
     await otherPanelSignsOut();
@@ -222,7 +222,7 @@ describe("analytics before opt-in", () => {
   it("an anonymous panel keeps its id on a signed-out reset", async () => {
     await fakeBrowser.storage.local.set({ telemetryConsent: true });
     const { track, reset: resetAnalytics } = await load();
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     for (let i = 0; i < 5; i += 1) await settle();
 
     resetAnalytics();
@@ -234,7 +234,7 @@ describe("analytics before opt-in", () => {
   it("another panel's sign-out resets this panel at once, no reset call here", async () => {
     await fakeBrowser.storage.local.set({ telemetryConsent: true });
     const { track } = await load();
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     for (let i = 0; i < 5; i += 1) await settle();
     expect(reset).not.toHaveBeenCalled();
 
@@ -260,7 +260,7 @@ describe("analytics before opt-in", () => {
     capture.mockImplementation(() => order.push("capture"));
     const { track } = await load();
 
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     for (let i = 0; i < 8; i += 1) await settle();
 
     expect(order.slice(0, 3)).toEqual(["init", "reset", "capture"]);
@@ -296,8 +296,8 @@ describe("analytics before opt-in", () => {
     capture.mockImplementation(() => order.push("capture"));
     const { track } = await load();
 
-    track("sway_onboarded", {});
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
+    track("yovlo_onboarded", {});
     for (let i = 0; i < 8; i += 1) await settle();
 
     expect(order).toEqual(["init", "reset", "capture", "capture"]);
@@ -349,7 +349,7 @@ describe("analytics before opt-in", () => {
     await fakeBrowser.storage.local.set({ telemetryConsent: true });
     const { track } = await load();
 
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     for (let i = 0; i < 5; i += 1) await settle();
 
     expect(init).toHaveBeenCalledWith(
@@ -377,7 +377,7 @@ describe("analytics before opt-in", () => {
     });
     const { track } = await load();
 
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     for (let i = 0; i < 8; i += 1) await settle();
 
     expect(init).toHaveBeenCalledTimes(1);
@@ -425,7 +425,7 @@ describe("analytics before opt-in", () => {
     const { track, reset: resetAnalytics } = await load();
 
     resetAnalytics(); // a sign-out reset start has to wait for
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     await fakeBrowser.storage.local.set({ telemetryConsent: false });
     for (let i = 0; i < 8; i += 1) await settle();
 
@@ -436,7 +436,7 @@ describe("analytics before opt-in", () => {
   it("tracking without consent never starts PostHog", async () => {
     const { track } = await load();
 
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     await settle();
 
     expect(init).not.toHaveBeenCalled();
@@ -447,7 +447,7 @@ describe("analytics before opt-in", () => {
     await fakeBrowser.storage.local.set({ telemetryConsent: true });
     const { track } = await load();
 
-    track("sway_onboarded", {});
+    track("yovlo_onboarded", {});
     await settle();
     await settle();
 

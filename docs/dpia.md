@@ -66,7 +66,7 @@ before drafting; sending on its own only when `settings.actions[...] ===
 - Device: until the user deletes it or uninstalls.
 - Our server: the draft text is not stored ("Text in, text out; nothing is
   stored", `yovlo/router.ts`). Only the user ID and call time go to
-  `sway_draft_call`, pruned after the longest limit window
+  `yovlo_draft_call`, pruned after the longest limit window
   (`packages/api/src/modules/yovlo/queries.ts`, `admitDraft`).
 - OpenAI: see R3.
 

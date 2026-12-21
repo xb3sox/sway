@@ -9,16 +9,16 @@ and Chrome's built-in model cost us nothing.
 | Guard            | Value                                   | Where                                      |
 | ---------------- | --------------------------------------- | ------------------------------------------ |
 | Input per draft  | ≤ 8,000 chars system + 24,000 prompt    | `packages/api/src/schema/yovlo.ts`         |
-| Output per draft | ≤ `SWAY_DRAFT_MAX_OUTPUT_TOKENS` (512)  | `packages/api/src/modules/yovlo/router.ts` |
+| Output per draft | ≤ `YOVLO_DRAFT_MAX_OUTPUT_TOKENS` (512) | `packages/api/src/modules/yovlo/router.ts` |
 | Drafts per user  | 60 / 10 min, 600 / day, 1,000 / 30 days | `packages/api/src/modules/yovlo/limits.ts` |
 
-The caps are rolling windows in Postgres (`sway_draft_call`), shared by every
+The caps are rolling windows in Postgres (`yovlo_draft_call`), shared by every
 server instance; a draft past any cap gets `429` and never reaches the model.
 
 ## Cost per draft
 
 With `P_in` and `P_out` the model's price in USD per 1M input and output
-tokens (`SWAY_DRAFT_MODEL`, default `gpt-6-luna`):
+tokens (`YOVLO_DRAFT_MODEL`, default `gpt-6-luna`):
 
 ```
 cost(draft) = in_tokens × P_in / 1e6 + out_tokens × P_out / 1e6
@@ -82,7 +82,7 @@ that row, or tighten the input caps.
 | $0.10 / $0.40                 | $0.32       | $1.82      | $3.43       | 625 (hostile)               |
 | $0.40 / $1.60                 | $1.28       | $7.30      | $13.74      | 294 (Arabic), 156 (hostile) |
 
-**Open (owner):** fill in the contracted price for `SWAY_DRAFT_MODEL` here and
+**Open (owner):** fill in the contracted price for `YOVLO_DRAFT_MODEL` here and
 rerun the check; this doc carries no provider price on purpose (none is
 verified in the repo). The lifetime plan has no monthly revenue: every
 lifetime Cloud user costs up to the cap forever, so either drop Cloud from

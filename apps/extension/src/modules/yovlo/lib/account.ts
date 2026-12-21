@@ -21,7 +21,7 @@ export const useAccount = () => {
 
   const cloud = useQuery({
     queryKey: ["yovlo", "cloud", user?.id],
-    queryFn: () => handle(api.sway.cloud.$get)(),
+    queryFn: () => handle(api.yovlo.cloud.$get)(),
     enabled: !!user,
     // Offline, fail (and keep the last plan) instead of pausing on a skeleton.
     networkMode: "always",

@@ -23,7 +23,7 @@ let epoch = 0;
 /** Deletes the cloud copy after any upload still in flight; true when it went. */
 const deleteCloudCopy = () => {
   epoch += 1;
-  const run = queue.then(() => handle(api.sway.sync.$delete)());
+  const run = queue.then(() => handle(api.yovlo.sync.$delete)());
   queue = run.catch((error: unknown) =>
     logger.warn("[yovlo] sync delete failed", error),
   );
@@ -92,7 +92,7 @@ export const useCloudSync = () => {
     const upload = () => {
       queue = queue.then(() =>
         at === epoch
-          ? handle(api.sway.sync.$put)({
+          ? handle(api.yovlo.sync.$put)({
               json: toSnapshot(goal, conversations, activity),
             })
               .then(syncStatus.ok)

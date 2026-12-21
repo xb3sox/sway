@@ -9,7 +9,7 @@ on:
         options: [Production, Staging]
         default: Production
   # Publish / Web runs this first: the API must never go live ahead of its
-  # schema (e.g. sway_draft_call for cloud draft limits).
+  # schema (e.g. yovlo_draft_call for cloud draft limits).
   workflow_call:
     inputs:
       environment:
