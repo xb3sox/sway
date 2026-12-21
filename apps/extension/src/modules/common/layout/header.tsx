@@ -17,7 +17,7 @@ export const Header = () => {
   const container = useElementById("main");
 
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex w-full max-w-170 items-center justify-end gap-2">
       <LocaleCustomizer
         onChange={change}
         variant="icon"
