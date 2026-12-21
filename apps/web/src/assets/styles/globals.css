@@ -125,7 +125,8 @@ html[dir="rtl"] {
     height: auto;
   }
   .yovlo-photo {
-    mask-image: linear-gradient(to right, transparent, black 42%);
+    /* The first 16% of the hero overlaps the copy column (16 / 68 of the photo). */
+    mask-image: linear-gradient(to right, transparent 24%, black 49%);
   }
 }
 html[dir="rtl"] :is(h1, h2, h3) {
