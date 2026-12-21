@@ -9,7 +9,7 @@ test suite first and waits for approval on the `Production` environment.
 
 1. Ship to staging first and check it (see **Staging** below).
 2. Actions → **CI / Publish / Web** → Run workflow on `main`.
-3. It runs `🧪 Tests`, then `🗄️ Migrate` (`publish-db.yml`), then `🚀 Publish`
+3. It runs `🧪 Tests`, then `🗄️ Migrate staging` and `🗄️ Migrate` (`publish-db.yml`, the `Staging` then the `Production` database), then `🚀 Publish`
    (`vercel build --prod` + `vercel deploy --prebuilt --prod`).
 4. Approve the `Production` environment when asked.
 5. Check: site loads, sign-in works, `/dashboard/sway` loads.
