@@ -58,10 +58,18 @@ No paid-API fallback; tests and CI never call real paid providers.
 
 **On the CI runner** (`.github/workflows/agent.yml`) the workflow prompt wins where it differs from the steps above: no worktree, no board updates, no auto-merge (the owner merges every PR), and the `code-reviewer` subagent stands in for `codex review`. Tools that live only on the owner's machine (CodeGraph, the `security-and-hardening` skill, `codex`) are skipped there; say so in the PR.
 
-## Project board
+## Issues and board
 
-- Board: GitHub Project "YOVLO" (users/xb3sox/projects/15). Epics are parent issues (label `epic`); tasks are sub-issues with Priority (P0 → P2), Size and Milestone (🧪 Tester beta → 🏪 Store launch → 💎 Premium → 🌍 More platforms).
-- Issue template: `.github/ISSUE_TEMPLATE/agent_task.yml`. UI changes on mobile: verify on a device or emulator too.
+Keep the tracker small and scannable. Templates: `.github/ISSUE_TEMPLATE/` (Task, Bug, Agent task), `.github/PULL_REQUEST_TEMPLATE.md`.
+
+- **One issue = one outcome = one PR.** Title `type(scope): verb + outcome`, ≤ 70 chars. Body: `### Goal` (1–3 lines), `### Done when` (testable checkboxes), `### Context` (files, links, out of scope). No repeated workflow rules, model names or bot footers.
+- **Labels:** one type (`type:feature|bug|chore|docs|decision`, or `epic`) plus `human` when only the owner can do it. Workflow labels: `agent` (owner only, starts the runner), `blocked`, `codex-fixed`; PR labels `e2e`, `e2e-web`, `e2e-extension`, `e2e-mobile` run end-to-end tests. Optional `area:*`.
+- **Board** (GitHub Project "YOVLO", users/xb3sox/projects/15): Status (Todo → In Progress → In Review → Done; Blocked), Priority (P0 → P2), Size, Epic. Every open task is a sub-issue of one epic (label `epic`).
+- **Milestone = scope:** 🧪 Tester beta → 🏪 Store launch → 💎 Premium → 🌍 More platforms. Every open task has one.
+- **Dependencies:** native "Blocked by" links, not text.
+- **Duplicates / obsolete:** close with a comment linking the surviving issue or the PR that made it moot (close as duplicate / not planned). Never delete issues.
+- **Splits:** new work found while building gets its own issue linked from the PR; don't grow the open one.
+- UI changes on mobile: verify on a device or emulator too.
 
 ## Product rules (SWAY / YOVLO)
 
