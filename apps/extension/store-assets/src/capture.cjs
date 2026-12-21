@@ -370,8 +370,17 @@ const matrix = async () => {
       const tag = `${locale}-${scheme}-${width}`;
       await shoot(scheme, locale, [
         [`today-${tag}`, async () => {}],
-        [`matches-${tag}`, (p) => p.locator("nav button").nth(1).click()],
-        [`dates-${tag}`, (p) => p.locator("nav button").nth(3).click()],
+        [
+          `matches-${tag}`,
+          (p) =>
+            p
+              .getByRole("button", {
+                name: words(locale).tab.matches,
+                exact: true,
+              })
+              .click(),
+        ],
+        [`dates-${tag}`, (p) => p.locator("nav button").nth(2).click()],
         [
           // From Dates, "Set day" on the undated date opens the plan screen.
           `plan-${tag}`,
@@ -382,11 +391,22 @@ const matrix = async () => {
               .first()
               .click(),
         ],
-        [`insights-${tag}`, (p) => p.locator("nav button").nth(4).click()],
+        [
+          `insights-${tag}`,
+          async (p) => {
+            await p.locator("nav button").first().click();
+            await p
+              .getByRole("button", {
+                name: words(locale).tab.insights,
+                exact: true,
+              })
+              .click();
+          },
+        ],
         [
           `chats-${tag}`,
           async (p) => {
-            await p.locator("nav button").nth(2).click();
+            await p.locator("nav button").nth(1).click();
             console.log("motion", tag, "tab", await running(p));
           },
         ],
@@ -518,12 +538,12 @@ void (async () => {
   }
   await shoot("light", "en", [
     ["today-en", async () => {}],
-    ["chats-en", (p) => p.locator("nav button").nth(2).click()],
+    ["chats-en", (p) => p.locator("nav button").nth(1).click()],
     ["chat-en", (p) => p.getByText("Lina").first().click()],
   ]);
   await shoot("light", "ar", [
     ["today-ar", async () => {}],
-    ["chats-ar", (p) => p.locator("nav button").nth(2).click()],
+    ["chats-ar", (p) => p.locator("nav button").nth(1).click()],
     ["chat-ar", (p) => p.getByText("لينا").first().click()],
   ]);
   console.log("ok", fs.readdirSync(out));

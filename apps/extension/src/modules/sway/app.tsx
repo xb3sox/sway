@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -125,10 +132,13 @@ export const App = () => {
       : tab
   }`;
 
-  const screen = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (arrival !== "none") screen.current?.focus({ preventScroll: true });
-  }, [screenKey, arrival]);
+  // Each keyed screen mounts once per navigation, including consecutive pushes.
+  const focusScreen = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (arrival !== "none") node?.focus({ preventScroll: true });
+    },
+    [arrival],
+  );
 
   return (
     <div
@@ -174,7 +184,7 @@ export const App = () => {
             <AutoPausedBanner />
             <AutoHoldBar />
             <div
-              ref={screen}
+              ref={focusScreen}
               tabIndex={-1}
               key={screenKey}
               data-arrival={arrival}
