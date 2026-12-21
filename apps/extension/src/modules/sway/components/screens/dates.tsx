@@ -144,7 +144,7 @@ export const Dates = () => {
                   <span className="text-xs font-semibold">
                     {t("dates.next")} · {rtf.format(groups.featuredDays, "day")}
                   </span>
-                  <span className="truncate text-sm font-medium">
+                  <span className="text-sm font-medium break-words">
                     {t("dates.with", { name: featured.name })}
                   </span>
                 </span>
@@ -242,7 +242,8 @@ const DateCard = ({
       <div className="flex items-center gap-3">
         <Avatar name={c.name} photo={c.photo} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">
+          {/* Wrap, never cut: the name is the point of the row. */}
+          <span className="text-sm font-medium break-words">
             {t("dates.with", { name: c.name })}
           </span>
           <span className="text-muted-foreground flex items-center gap-1 text-xs">

@@ -397,8 +397,10 @@ export const Segmented = <V extends string>({
           // 36 px pill + the track's 4 px padding (covered by the tap area) = 44.
           HIT,
           "flex min-h-9 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
+          // Calm selected state: the screen's one orange button stays the
+          // only filled primary (one primary action per screen).
           value === v
-            ? "bg-primary text-primary-foreground shadow-sm"
+            ? "bg-background text-foreground font-semibold shadow-sm"
             : "text-muted-foreground hover:text-foreground",
         )}
       >

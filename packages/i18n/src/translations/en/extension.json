@@ -649,8 +649,10 @@
     }
   },
   "theme": {
-    "light": "Light theme",
-    "dark": "Dark theme"
+    "title": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
   },
   "autoTo": {
     "both": "Everyone",
