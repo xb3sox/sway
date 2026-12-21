@@ -21,13 +21,13 @@ import {
   DashboardHeaderTitle,
 } from "~/modules/common/layout/dashboard/header";
 import { UserOrganizationInvitationsBanner } from "~/modules/organization/invitations/user/user-organization-invitations";
-import { SwayEmpty } from "~/modules/sway/empty";
-import { summarize, weeklyConfirmed } from "~/modules/sway/summary";
-import { SwayTrend } from "~/modules/sway/trend";
+import { YovloEmpty } from "~/modules/yovlo/empty";
+import { summarize, weeklyConfirmed } from "~/modules/yovlo/summary";
+import { YovloTrend } from "~/modules/yovlo/trend";
 
 export const generateMetadata = getMetadata({
   title: "common:home",
-  description: "dashboard:user.sway.description",
+  description: "dashboard:user.yovlo.description",
 });
 
 const currentTime = () => Date.now();
@@ -40,15 +40,15 @@ export default async function UserPage() {
   }
 
   const { t, i18n } = await getTranslation({ ns: ["dashboard", "common"] });
-  const snapshot = await handle(api.sway.sync.$get)();
+  const snapshot = await handle(api.yovlo.sync.$get)();
   const number = new Intl.NumberFormat(i18n.language);
 
   const header = (
     <DashboardHeader>
       <div className="flex flex-col gap-1">
-        <DashboardHeaderTitle>{t("user.sway.title")}</DashboardHeaderTitle>
+        <DashboardHeaderTitle>{t("user.yovlo.title")}</DashboardHeaderTitle>
         <DashboardHeaderDescription>
-          {t("user.sway.description")}
+          {t("user.yovlo.description")}
         </DashboardHeaderDescription>
       </div>
     </DashboardHeader>
@@ -59,12 +59,12 @@ export default async function UserPage() {
       <>
         <UserOrganizationInvitationsBanner />
         {header}
-        <SwayEmpty />
+        <YovloEmpty />
       </>
     );
   }
 
-  const cloud = await handle(api.sway.cloud.$get)();
+  const cloud = await handle(api.yovlo.cloud.$get)();
   const now = currentTime();
   const summary = summarize(snapshot, now);
   const dateTime = new Intl.DateTimeFormat(i18n.language, {
@@ -97,9 +97,9 @@ export default async function UserPage() {
           <li key={key}>
             <Card className="h-full justify-between">
               <CardHeader>
-                <CardTitle>{t(`user.sway.stats.${key}.title`)}</CardTitle>
+                <CardTitle>{t(`user.yovlo.stats.${key}.title`)}</CardTitle>
                 <CardDescription>
-                  {t(`user.sway.stats.${key}.description`)}
+                  {t(`user.yovlo.stats.${key}.description`)}
                 </CardDescription>
               </CardHeader>
               <CardFooter>
@@ -112,18 +112,18 @@ export default async function UserPage() {
         ))}
       </ul>
 
-      <SwayTrend
+      <YovloTrend
         weeks={weeklyConfirmed(snapshot.dates, now)}
         isPremium={cloud.cloudAi}
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("user.sway.upcoming.title")}</CardTitle>
+          <CardTitle>{t("user.yovlo.upcoming.title")}</CardTitle>
           <CardDescription>
             {summary.upcoming.length
-              ? t("user.sway.upcoming.description")
-              : t("user.sway.upcoming.empty")}
+              ? t("user.yovlo.upcoming.description")
+              : t("user.yovlo.upcoming.empty")}
           </CardDescription>
         </CardHeader>
         {summary.upcoming.length ? (
@@ -139,7 +139,7 @@ export default async function UserPage() {
                 </span>
                 {date.stage === "confirmed" ? (
                   <span className="text-success text-xs font-medium">
-                    {t("user.sway.upcoming.confirmed")}
+                    {t("user.yovlo.upcoming.confirmed")}
                   </span>
                 ) : null}
               </li>
@@ -149,7 +149,7 @@ export default async function UserPage() {
       </Card>
 
       <p className="text-muted-foreground text-xs">
-        {t("user.sway.syncedAt", {
+        {t("user.yovlo.syncedAt", {
           date: dateTime.format(new Date(snapshot.syncedAt)),
         })}
       </p>

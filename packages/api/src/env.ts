@@ -17,18 +17,18 @@ export const preset = {
   server: {
     OPENAI_API_KEY: z.string().optional(), // change it to your provider API key (e.g. ANTHROPIC_API_KEY if you use Anthropic)
     /** Cloud drafts: an OpenAI Responses model id (see @ai-sdk/openai). */
-    SWAY_DRAFT_MODEL: z.string().min(1).optional().default("gpt-6-luna"),
+    YOVLO_DRAFT_MODEL: z.string().min(1).optional().default("gpt-6-luna"),
     /** Output token cap per cloud draft (cost guard, docs/unit-economics.md). */
-    SWAY_DRAFT_MAX_OUTPUT_TOKENS: z.coerce
+    YOVLO_DRAFT_MAX_OUTPUT_TOKENS: z.coerce
       .number()
       .int()
       .min(64)
       .max(2_048)
       .optional()
       .default(512),
-    /** Remote kill switches (GET /api/sway/flags): "off" stops it in every install. */
-    SWAY_AUTOMATION: z.enum(["on", "off"]).optional().default("on"),
-    SWAY_PHOTO_OPENERS: z.enum(["on", "off"]).optional().default("on"),
+    /** Remote kill switches (GET /api/yovlo/flags): "off" stops it in every install. */
+    YOVLO_AUTOMATION: z.enum(["on", "off"]).optional().default("on"),
+    YOVLO_PHOTO_OPENERS: z.enum(["on", "off"]).optional().default("on"),
   },
   extends: [auth, billingWeb, billingMobile, db, email, storage, monitoring],
 } as const satisfies Preset;

@@ -6,8 +6,8 @@ The beta ends on evidence, not gut feel. The go/no-go numbers live in #198; this
 
 - **What:** two questions in the side panel's Today screen: how likely the tester is to recommend YOVLO (NPS, 0-10) and what almost made them quit (one fixed choice: setup, trust, drafts, speed, bugs, price, nothing, other).
 - **When:** once, 7 days after the tester first opens the panel after onboarding. Answering or tapping "No thanks" ends it for good.
-- **Privacy:** shown only with usage stats on (`telemetryConsent`). Fixed choices only, no free text, so no names, chats or places can be sent. Code: `apps/extension/src/modules/sway/lib/survey.ts`.
-- **Events:** `sway_survey_answered` (`score`, `reason`) and `sway_survey_dismissed` (see `apps/extension/METRICS.md`).
+- **Privacy:** shown only with usage stats on (`telemetryConsent`). Fixed choices only, no free text, so no names, chats or places can be sent. Code: `apps/extension/src/modules/yovlo/lib/survey.ts`.
+- **Events:** `yovlo_survey_answered` (`score`, `reason`) and `yovlo_survey_dismissed` (see `apps/extension/METRICS.md`).
 
 ### Reading the results (PostHog SQL)
 
@@ -18,7 +18,7 @@ WITH answers AS (
          argMax(toInt64(properties.score), timestamp) AS score,
          argMax(properties.reason, timestamp) AS reason
   FROM events
-  WHERE event = 'sway_survey_answered'
+  WHERE event = 'yovlo_survey_answered'
   GROUP BY person_id
 )
 SELECT
@@ -35,7 +35,7 @@ SELECT
 FROM answers
 ```
 
-Response rate: `sway_survey_answered` testers / (`sway_survey_answered` + `sway_survey_dismissed`) testers.
+Response rate: `yovlo_survey_answered` testers / (`yovlo_survey_answered` + `yovlo_survey_dismissed`) testers.
 
 ## Weekly review
 

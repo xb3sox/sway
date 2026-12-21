@@ -1,6 +1,6 @@
 # YOVLO: PRD
 
-One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English, Arabic and Spanish (drafts follow each chat's language). Code and packages still say SWAY.
+One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English, Arabic and Spanish (drafts follow each chat's language). Code and packages still say YOVLO.
 
 **For:** Tinder users on desktop Chrome/Edge who want dates without hours of chatting.
 
@@ -39,10 +39,10 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 ## How it works
 
 - **Sync**: the content script reads Tinder's list and open threads into `chrome.storage`. Triage and scam flags are deterministic and local.
-- **AI**: Auto tries only what you set up, in your saved order. Default order: hosted keys (OpenAI, Anthropic, Gemini, Groq, OpenRouter and others), Ollama, Chrome's built-in model, SWAY Cloud. Arabic moves built-in to the end. No AI, no draft.
-- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up. SWAY Cloud (SWAY's API and its AI provider) is used only for YOVLO Plus users who turn on "Use YOVLO Cloud for drafts" in Settings (off by default, per account; turning it off stops Cloud calls at once). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `sway_snapshot`; turning it off deletes the copy.
-- **Account** (optional): TurboStarter auth + billing. `SWAY_CLOUD_AI` is a YOVLO Plus feature (internal plan id `premium`) checked on the server (`/api/sway`). Free trial: 7 days monthly, 14 yearly (`PREMIUM_TRIAL_DAYS`); refunds per `/legal/refund-policy`. Dashboard at `/dashboard` (`/dashboard/sway` redirects there).
-- **Kill switches**: flags `sway-automation` and `sway-photo-openers`, served by the public `GET /api/sway/flags` (no auth, no cookies, no user data; set by the API env `SWAY_AUTOMATION` / `SWAY_PHOTO_OPENERS` = `on` | `off`, default `on`, cached up to 60s; flipping one is an env change plus a web redeploy via `CI / Publish / Web`) and fetched by the background every minute (alarm) even with the panel closed and without the usage-stats opt-in; the Tinder tab stops on its next tick. A failed fetch keeps the last stored values; a fresh install starts with both on.
+- **AI**: Auto tries only what you set up, in your saved order. Default order: hosted keys (OpenAI, Anthropic, Gemini, Groq, OpenRouter and others), Ollama, Chrome's built-in model, YOVLO Cloud. Arabic moves built-in to the end. No AI, no draft.
+- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up. YOVLO Cloud (YOVLO's API and its AI provider) is used only for YOVLO Plus users who turn on "Use YOVLO Cloud for drafts" in Settings (off by default, per account; turning it off stops Cloud calls at once). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `yovlo_snapshot`; turning it off deletes the copy.
+- **Account** (optional): TurboStarter auth + billing. `YOVLO_CLOUD_AI` is a YOVLO Plus feature (internal plan id `premium`) checked on the server (`/api/yovlo`). Free trial: 7 days monthly, 14 yearly (`PREMIUM_TRIAL_DAYS`); refunds per `/legal/refund-policy`. Dashboard at `/dashboard` (`/dashboard/yovlo` redirects there).
+- **Kill switches**: flags `yovlo-automation` and `yovlo-photo-openers`, served by the public `GET /api/yovlo/flags` (no auth, no cookies, no user data; set by the API env `YOVLO_AUTOMATION` / `YOVLO_PHOTO_OPENERS` = `on` | `off`, default `on`, cached up to 60s; flipping one is an env change plus a web redeploy via `CI / Publish / Web`) and fetched by the background every minute (alarm) even with the panel closed and without the usage-stats opt-in; the Tinder tab stops on its next tick. A failed fetch keeps the last stored values; a fresh install starts with both on.
 - **Analytics**: activity counts, onboarding and mode changes only, via `@workspace/analytics-extension`.
 
 ## Known gaps
@@ -55,4 +55,4 @@ Superseded by 2026-11-23. Local-first extension only, no backend. Ship to 30 to 
 
 ## Decision (2026-11-23)
 
-SWAY moved into the TurboStarter monorepo. Local-first stays the default; the account, SWAY Cloud, Sync and the web dashboard (`/dashboard`) are opt-in. Update the privacy policy before shipping Cloud or Sync.
+YOVLO moved into the TurboStarter monorepo. Local-first stays the default; the account, YOVLO Cloud, Sync and the web dashboard (`/dashboard`) are opt-in. Update the privacy policy before shipping Cloud or Sync.

@@ -37,7 +37,7 @@ describe("dashboard nav", () => {
       group.items.map((item) => item.title),
     );
     expect(titles).toEqual(["home", "settings"]);
-    expect(hrefs(dashboardMenu)).not.toContain("/dashboard/sway");
+    expect(hrefs(dashboardMenu)).not.toContain("/dashboard/yovlo");
   });
 
   it("renders a header without the starter discord.gg link", () => {

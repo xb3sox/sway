@@ -2,7 +2,7 @@ import * as z from "zod";
 
 export const MAX_FEEDBACK_LENGTH = 1000;
 
-/** Why someone removed SWAY; every field is optional. */
+/** Why someone removed YOVLO; every field is optional. */
 export const uninstallReasons = [
   "notUseful",
   "notWorking",
