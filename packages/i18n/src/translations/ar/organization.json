@@ -211,6 +211,7 @@
       "notFound": "تعذّر العثور على الدعوة.",
       "notRecipient": "أنت لست المستلم لهذه الدعوة.",
       "cannotCancel": "لا يمكنك إلغاء هذه الدعوة.",
+      "cannotList": "لا يمكنك عرض دعوات هذه المنظمة.",
       "inviterNoLongerMember": "صاحب الدعوة لم يعد عضوًا في المنظمة.",
       "cannotInviteUserWithRole": "لا يمكنك دعوة مستخدم بهذا الدور.",
       "emailVerificationRequired": "يلزم التحقق من البريد الإلكتروني قبل قبول الدعوة أو رفضها.",

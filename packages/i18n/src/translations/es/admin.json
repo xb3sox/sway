@@ -116,6 +116,7 @@
     "cannotRevokeUsersSessions": "No puedes revocar sesiones de usuarios.",
     "cannotSetUsersPassword": "No puedes establecer contraseñas de usuarios.",
     "cannotSetUsersEmail": "No puedes establecer el correo de usuarios.",
+    "cannotSetUsersPhoneNumber": "No tienes permiso para establecer el teléfono de los usuarios.",
     "cannotUpdateUsersPassword": "No puedes actualizar la contraseña de un usuario mediante actualizar usuario."
   }
 }
