@@ -337,7 +337,7 @@ const MORE = {
 /** Names of the animations running on the screen right now ("" under reduced motion). */
 const running = (p) =>
   p.evaluate(() =>
-    (document.querySelector(".sway-screen")?.getAnimations() ?? [])
+    (document.querySelector(".yovlo-screen")?.getAnimations() ?? [])
       .map((a) => a.animationName)
       .join(","),
   );
@@ -386,7 +386,7 @@ const matrix = async () => {
           `plan-${tag}`,
           (p) =>
             p
-              .locator("main .sway-screen button:has(svg)")
+              .locator("main .yovlo-screen button:has(svg)")
               .filter({ hasText: setDay[locale] })
               .first()
               .click(),

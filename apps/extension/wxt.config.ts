@@ -37,7 +37,7 @@ export default defineConfig({
   manifest: async () => {
     const { appConfig } = await import("./src/config/app");
     const { optionalSiteHosts, requiredSiteHosts } =
-      await import("./src/modules/sway/lib/platforms/sites");
+      await import("./src/modules/yovlo/lib/platforms/sites");
     // Sites turned on later: asked on enable (with `scripting`, to run there).
     const siteHosts = optionalSiteHosts();
     const site = URL.canParse(appConfig.url) ? new URL(appConfig.url) : null;

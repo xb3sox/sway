@@ -13,12 +13,12 @@ never chose YOVLO, and can send messages on the user's behalf.
 **What is processed.** On Tinder's settings page the content script reads
 Tinder's discovery settings: age range, distance and the "Looking for" value
 ("Women", "Men", "Everyone")
-(`apps/extension/src/modules/sway/lib/prefs.ts`, `readTinderPrefs`;
+(`apps/extension/src/modules/yovlo/lib/prefs.ts`, `readTinderPrefs`;
 `apps/extension/src/app/content/index.ts`, "prefs import"). It is stored as
 `tinderPrefs` in extension storage
-(`apps/extension/src/modules/sway/lib/storage.ts`, `KEYS.tinderPrefs`) and
+(`apps/extension/src/modules/yovlo/lib/storage.ts`, `KEYS.tinderPrefs`) and
 shown in the "Who you want" panel
-(`apps/extension/src/modules/sway/components/panel/prefs.tsx`).
+(`apps/extension/src/modules/yovlo/components/panel/prefs.tsx`).
 
 **Risk.** "Looking for" combined with the user's own gender reveals sexual
 orientation, a special category.
@@ -55,26 +55,26 @@ before drafting; sending on its own only when `settings.actions[...] ===
 
 **Which provider.** The user's chain (`lib/llm.ts`, `chainOf`):
 
-| Provider                               | Where data goes                           | Evidence                                                                                                                                                  |
-| -------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Built-in browser AI, Ollama, LM Studio | Stays on the device                       | `lib/llm.ts`, `lib/ai.ts` (`builtinVision`, `ollamaVision`)                                                                                               |
-| Online AI with the user's key          | That company, under the user's account    | `lib/providers.ts`, `lib/ai.ts` (`hostedVision`)                                                                                                          |
-| YOVLO Cloud AI (paid plan + opt-in)    | Our API on Vercel, then OpenAI; no photos | `lib/llm.ts` (`runNetwork`, `hasCloudConsent`); `packages/api/src/modules/sway/router.ts` (`/draft`); `lib/ai.ts` (`describePhoto` has no `cloud` branch) |
+| Provider                               | Where data goes                           | Evidence                                                                                                                                                   |
+| -------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Built-in browser AI, Ollama, LM Studio | Stays on the device                       | `lib/llm.ts`, `lib/ai.ts` (`builtinVision`, `ollamaVision`)                                                                                                |
+| Online AI with the user's key          | That company, under the user's account    | `lib/providers.ts`, `lib/ai.ts` (`hostedVision`)                                                                                                           |
+| YOVLO Cloud AI (paid plan + opt-in)    | Our API on Vercel, then OpenAI; no photos | `lib/llm.ts` (`runNetwork`, `hasCloudConsent`); `packages/api/src/modules/yovlo/router.ts` (`/draft`); `lib/ai.ts` (`describePhoto` has no `cloud` branch) |
 
 **Retention.**
 
 - Device: until the user deletes it or uninstalls.
 - Our server: the draft text is not stored ("Text in, text out; nothing is
-  stored", `sway/router.ts`). Only the user ID and call time go to
-  `sway_draft_call`, pruned after the longest limit window
-  (`packages/api/src/modules/sway/queries.ts`, `admitDraft`).
+  stored", `yovlo/router.ts`). Only the user ID and call time go to
+  `yovlo_draft_call`, pruned after the longest limit window
+  (`packages/api/src/modules/yovlo/queries.ts`, `admitDraft`).
 - OpenAI: see R3.
 
 **Mitigations in code.**
 
 - Local-first: chats, matches, notes, places stay in extension storage; sync
   sends only `toSnapshot` (goal, date stage and time, action kinds and times),
-  guarded by `apps/extension/src/modules/sway/lib/storage.test.ts`.
+  guarded by `apps/extension/src/modules/yovlo/lib/storage.test.ts`.
 - Cloud AI needs a plan and an opt-in bound to the signed-in account,
   re-checked right before every send (`lib/llm.ts`, `hasCloudConsent`); a
   401/403 turns it off (`runNetwork`).
@@ -83,7 +83,7 @@ before drafting; sending on its own only when `settings.actions[...] ===
   risk acknowledgement (`needsRiskAck`); a remote kill switch turns "auto"
   into "ask" (`storage.ts`, `killSwitchPatch`, `withoutAuto`).
 - Prompt-injection and leak guards: server rules
-  (`sway/router.ts`, `SERVER_RULES`) and client rules (`lib/ai.ts`) say match
+  (`yovlo/router.ts`, `SERVER_RULES`) and client rules (`lib/ai.ts`) say match
   text is content only, and never to share links or contact details unless
   asked; contact asks are filtered (`lib/ai.ts`, `unaskedOffApp`).
 - AI keys never reach the Tinder tab (`lib/secrets.ts`, `isTrusted`).
@@ -92,13 +92,13 @@ before drafting; sending on its own only when `settings.actions[...] ===
 
 ## Risks and actions
 
-| #   | Risk                                                                                                                                                                                                                               | Likelihood / impact | Action                                                                                                                  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| R1  | Matches (third parties) don't know their messages reach an AI                                                                                                                                                                      | High / medium       | Local AI by default; Cloud AI opt-in; policy discloses it. Legal basis (legitimate interest) to be confirmed by counsel |
-| R2  | Orientation inferred from "Looking for"                                                                                                                                                                                            | Low / high          | Kept on device, not synced, not sent to AI (section 1)                                                                  |
-| R3  | OpenAI keeps Cloud AI prompts: OpenAI keeps API data for abuse monitoring by default. `/draft` and `/chat` now send `store: false` (`sway/router.ts` with a test, `ai/router.ts`), so responses are not stored for later retrieval | Medium / medium     | Owner: accept OpenAI DPA, confirm retention (ask for zero data retention). Engineering: done (`store: false`)           |
-| R4  | Auto-sent messages the user didn't read                                                                                                                                                                                            | Medium / medium     | Actions gate, risk acknowledgement, kill switch, contact-detail filter                                                  |
-| R5  | Transfers outside the EU (Vercel, OpenAI, Stripe; PostHog is on its EU cloud)                                                                                                                                                      | High / low          | DPAs with SCCs (`docs/subprocessors.md` checklist)                                                                      |
+| #   | Risk                                                                                                                                                                                                                                | Likelihood / impact | Action                                                                                                                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| R1  | Matches (third parties) don't know their messages reach an AI                                                                                                                                                                       | High / medium       | Local AI by default; Cloud AI opt-in; policy discloses it. Legal basis (legitimate interest) to be confirmed by counsel |
+| R2  | Orientation inferred from "Looking for"                                                                                                                                                                                             | Low / high          | Kept on device, not synced, not sent to AI (section 1)                                                                  |
+| R3  | OpenAI keeps Cloud AI prompts: OpenAI keeps API data for abuse monitoring by default. `/draft` and `/chat` now send `store: false` (`yovlo/router.ts` with a test, `ai/router.ts`), so responses are not stored for later retrieval | Medium / medium     | Owner: accept OpenAI DPA, confirm retention (ask for zero data retention). Engineering: done (`store: false`)           |
+| R4  | Auto-sent messages the user didn't read                                                                                                                                                                                             | Medium / medium     | Actions gate, risk acknowledgement, kill switch, contact-detail filter                                                  |
+| R5  | Transfers outside the EU (Vercel, OpenAI, Stripe; PostHog is on its EU cloud)                                                                                                                                                       | High / low          | DPAs with SCCs (`docs/subprocessors.md` checklist)                                                                      |
 
 Review this DPIA when a sub-processor, the AI chain or the sync snapshot
 changes.

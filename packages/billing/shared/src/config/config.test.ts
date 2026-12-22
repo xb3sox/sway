@@ -51,8 +51,8 @@ describe("YOVLO billing config", () => {
     const { config } = await import(".");
     const [free, premium] = config.plans;
     expect(free?.features).toEqual(["OWN_AI", "ON_DEVICE", "SYNC"]);
-    expect(premium?.features).toContain("SWAY_CLOUD_AI");
-    expect(free?.features).not.toContain("SWAY_CLOUD_AI");
+    expect(premium?.features).toContain("YOVLO_CLOUD_AI");
+    expect(free?.features).not.toContain("YOVLO_CLOUD_AI");
   });
 
   it("offers flat monthly and yearly prices only", async () => {

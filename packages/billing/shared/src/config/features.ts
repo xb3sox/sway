@@ -14,7 +14,7 @@ const FREE_FEATURES = {
 const PREMIUM_FEATURES = {
   ...FREE_FEATURES,
   /** Drafts from YOVLO's hosted AI (no local model or key needed). */
-  SWAY_CLOUD_AI: "SWAY_CLOUD_AI",
+  YOVLO_CLOUD_AI: "YOVLO_CLOUD_AI",
 } as const;
 
 /**

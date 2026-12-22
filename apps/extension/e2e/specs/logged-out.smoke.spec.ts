@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOGIN_HTML = readFileSync(
   path.resolve(
     __dirname,
-    "../../src/modules/sway/lib/__fixtures__/tinder-login.html",
+    "../../src/modules/yovlo/lib/__fixtures__/tinder-login.html",
   ),
   "utf8",
 );

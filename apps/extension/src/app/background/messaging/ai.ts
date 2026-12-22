@@ -2,11 +2,11 @@ import { browser } from "wxt/browser";
 import { z } from "zod";
 
 import { Message, onMessage } from "~/lib/messaging";
-import { MAX_PROMPT, MAX_SYSTEM, runNetwork } from "~/modules/sway/lib/llm";
-import { DEFAULT_ORDER } from "~/modules/sway/lib/providers";
-import { storage } from "~/modules/sway/lib/storage";
+import { MAX_PROMPT, MAX_SYSTEM, runNetwork } from "~/modules/yovlo/lib/llm";
+import { DEFAULT_ORDER } from "~/modules/yovlo/lib/providers";
+import { storage } from "~/modules/yovlo/lib/storage";
 
-import type { Provider } from "~/modules/sway/lib/providers";
+import type { Provider } from "~/modules/yovlo/lib/providers";
 
 const aiChatRequest = z.object({
   provider: z.custom<Exclude<Provider, "builtin">>((p) =>

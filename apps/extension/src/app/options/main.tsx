@@ -1,10 +1,10 @@
 import "~/lib/jitless";
 import { Layout, render } from "~/modules/common/layout/layout";
-import { AccountCard } from "~/modules/sway/components/panel/account";
-import { Section } from "~/modules/sway/components/panel/kit";
-import { Logo } from "~/modules/sway/components/panel/logo";
-import { useT } from "~/modules/sway/lib/hooks";
-import { BRAND } from "~/modules/sway/lib/i18n";
+import { AccountCard } from "~/modules/yovlo/components/panel/account";
+import { Section } from "~/modules/yovlo/components/panel/kit";
+import { Logo } from "~/modules/yovlo/components/panel/logo";
+import { useT } from "~/modules/yovlo/lib/hooks";
+import { BRAND } from "~/modules/yovlo/lib/i18n";
 
 const Options = () => {
   const { t, locale, rtl } = useT();

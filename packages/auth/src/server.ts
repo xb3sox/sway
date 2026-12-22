@@ -172,7 +172,7 @@ export const auth = betterAuth({
     passkey(),
     twoFactor(),
     anonymous({
-      emailDomainName: "sway.app",
+      emailDomainName: "yovlo.co",
     }),
     admin(),
     organization({
@@ -240,7 +240,7 @@ export const auth = betterAuth({
     },
   },
   advanced: {
-    cookiePrefix: "sway",
+    cookiePrefix: "yovlo",
     database: {
       joins: true,
     },

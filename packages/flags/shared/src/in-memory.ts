@@ -1,7 +1,7 @@
 import { Flag } from "./keys";
 
 export const inMemoryConfig = {
-  [Flag.SWAY_AUTOMATION]: {
+  [Flag.YOVLO_AUTOMATION]: {
     disabled: false,
     variants: {
       on: true,
@@ -9,7 +9,7 @@ export const inMemoryConfig = {
     },
     defaultVariant: "on",
   },
-  [Flag.SWAY_PHOTO_OPENERS]: {
+  [Flag.YOVLO_PHOTO_OPENERS]: {
     disabled: false,
     variants: {
       on: true,

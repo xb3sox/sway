@@ -53,7 +53,7 @@ The user is someone dating on Tinder Web with the panel open beside it.
 
 **Threats**
 
-- Tinder changes its pages. Mitigations: the DOM canary pauses Auto, and the `sway-automation` kill switch can turn it off for everyone.
+- Tinder changes its pages. Mitigations: the DOM canary pauses Auto, and the `yovlo-automation` kill switch can turn it off for everyone.
 - Trust: a single surprise auto-send could lose the user. The default stays Copilot (the user taps Send), and the pause pill is always visible.
 - Long translated strings at 320 px (Spanish is the longest). Check every change in all three languages before release.
 

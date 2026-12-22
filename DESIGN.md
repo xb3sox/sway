@@ -3,7 +3,7 @@
 Single source for UI decisions in the YOVLO side panel (browser extension) and, in the
 `Web` section, the website and dashboard. The panel part is synced to a
 Stitch design system. Values come from the code: `packages/ui/shared/src/styles/` and
-`apps/extension/src/modules/sway/components/panel/kit.tsx`. If this file and the code
+`apps/extension/src/modules/yovlo/components/panel/kit.tsx`. If this file and the code
 disagree, the code wins and this file gets fixed.
 
 ## Direction
@@ -56,7 +56,7 @@ Hex values above are the sRGB equivalents of the `orange` theme's `oklch` tokens
 `packages/ui/shared/src/styles/themes/variables.css` (generated from
 `packages/ui/shared/src/styles/themes/colors/orange.ts`); `#RRGGBBAA` carries alpha. The
 panel's `VITE_THEME_COLOR` defaults to `orange` (`apps/extension/env.config.ts`). The existing theme key preserves the user’s saved selection.
-`apps/extension/src/modules/sway/design-md.test.ts` fails when a hex cell here drifts from
+`apps/extension/src/modules/yovlo/design-md.test.ts` fails when a hex cell here drifts from
 the theme; tint rows are not checked.
 
 ## Components
