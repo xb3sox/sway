@@ -1,20 +1,25 @@
 # Runbook: release, rollback, kill switches
 
-One page to ship YOVLO and to stop it safely. Every release job runs the full
-test suite first and waits for approval on the `Production` environment.
+One page to ship YOVLO and to stop it safely. Every release needs the full
+test suite to pass first and waits for approval on the `Production` environment.
 
 ## Release
 
 ### Web (site, API, dashboard)
 
-1. Ship to staging first and check it (see **Staging** below).
-2. Actions → **CI / Publish / Web** → Run workflow on `main`.
-3. It runs `🧪 Tests`, then `🗄️ Migrate staging`.
+1. Risky change? Try it on staging before you merge (see **Staging** below).
+2. Merge to `main`. When **CI / Tests** passes there, **CI / Publish / Web** starts by itself. To release without a merge, use Actions → **CI / Publish / Web** → Run workflow on `main`; that runs the tests first.
+3. It runs `🗄️ Migrate staging`, then cancels older releases nobody approved, so only the newest one waits.
 4. Approve the `Production` environment when asked (once). `🚀 Publish` then:
    1. builds on Vercel without going live (`vercel deploy --prod --skip-domain`);
    2. migrates the Production database;
    3. goes live (`vercel promote`) and checks the site answers.
 5. Check: sign-in works, `/dashboard` loads.
+
+Not ready to release? Leave it unapproved: the site and the Production database
+stay as they are, and the next merge replaces it. Only the newest commit on
+`main` can be released, so approving an older one fails without changing anything.
+A merge during a release doesn't stop it: it finishes, then the newer one follows.
 
 If the build fails, neither the database nor the site changed. If the migration
 fails, the site didn't change: fix forward with a new migration. Vercel does the
