@@ -42,15 +42,12 @@ receive nothing: Sentry (`packages/monitoring/*/src/providers/sentry`),
 Google Analytics, Mixpanel, Plausible, Umami, OpenPanel, Vemetric, PostHog on
 web, Lemon Squeezy, Polar, Dodo Payments, Mailgun, Postmark, Plunk, SendGrid,
 GrowthBook (flags use `in-memory`: `packages/flags/*/src/providers/index.ts`).
-`docs/runbook.md` still says to check "Sentry (draft errors)"; web errors go
-to Vercel logs today.
 
 ## Owner checklist
 
-- [ ] Fill brngt, LLC, `privacy@yovlo.co`, `[DATABASE PROVIDER]`,
-      `[STORAGE PROVIDER]` in the privacy policy (en, es, ar) and here (#184).
+- [x] Name the seller, contact, database and file storage providers in the
+      privacy policy (en, es, ar) and here (#184; owner, 2026-12-20).
 - [ ] Accept each DPA above (most are click-through in the provider's
       dashboard) and note the date here.
 - [ ] Confirm OpenAI API retention for Cloud AI (see `docs/dpia.md`, risk R3).
 - [x] Confirm PostHog region: EU cloud (owner, 2026-12-20)
-      section.

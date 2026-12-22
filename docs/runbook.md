@@ -46,11 +46,11 @@ Vercel's own deploy of `main`; branches still get previews.
 
 If the submit succeeded but the Release step failed, don't rerun the workflow (the store would reject the same version); create the tag and Release by hand from that commit.
 
-## Staging (do this before production)
+## Staging
 
-Every web release goes **staging first**: migrate staging → deploy staging →
-check → migrate production → deploy production. Staging has its own database,
-so a bad migration breaks staging, not users.
+Staging has its own database, so a bad migration breaks staging, not users.
+**CI / Publish / Web** migrates it before it asks for the Production approval;
+to look at a build there first, see [Try a build on staging](#try-a-build-on-staging).
 
 ### Owner setup (one time)
 
@@ -180,8 +180,8 @@ Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (th
 
 Drafts fail, nothing is sent: no AI, no draft. Auto tries the user's next provider in their saved order.
 
-1. Confirm on the provider's status page and in Sentry (draft errors).
-2. YOVLO Cloud down: Premium users fall back to their other providers; nothing to ship. Post a status note if it lasts.
+1. Confirm on the provider's status page and, for YOVLO Cloud, in the Vercel runtime logs.
+2. YOVLO Cloud down: YOVLO Plus users fall back to their other providers; nothing to ship. Post a status note if it lasts.
 3. Photo provider misbehaving (bad notes, leaks): flip `yovlo-photo-openers` off.
 
 ### Store takedown or rejection
