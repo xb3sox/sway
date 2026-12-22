@@ -53,6 +53,8 @@ jobs:
 
       - name: 🔍 Check database
         run: pnpm --filter @workspace/db db:check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       # Vercel builds it, because its secret variables can't be read here.
       # --skip-domain keeps it off the live domain until the last step.
