@@ -176,7 +176,7 @@ Response rate: `yovlo_survey_answered` testers / (`yovlo_survey_answered` + `yov
 
 ## Alert: `yovlo_restriction_reported > 0`
 
-Any Tinder restriction report is urgent: it can mean Tinder changed its detection, and the response is the `yovlo-automation` kill switch (PRD). Set up in PostHog (project for the extension):
+Any Tinder restriction report is urgent: it can mean Tinder changed its detection, and the response is the `yovlo-automation` kill switch (PRD). Live since 2026-12-22 on the [YOVLO beta dashboard](https://eu.posthog.com/project/113767/dashboard/1238703). How it is set up:
 
 1. **Insight:** Product analytics → New insight → Trends. Series: event `yovlo_restriction_reported`, Total count. Interval: Day. Date range: last 7 days. Save as "Tinder restriction reports".
 2. **Alert:** on the saved insight, Alerts → New alert. Name "Tinder restriction reported". Condition: series value **is above 0** (absolute value), checked **hourly**, for the current interval (today). Notify: the owner's email (and a Slack channel if connected under Settings → Integrations). Enable.
