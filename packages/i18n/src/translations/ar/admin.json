@@ -108,6 +108,7 @@
     "cannotRevokeUsersSessions": "You cannot revoke users sessions.",
     "cannotSetUsersPassword": "You cannot set users password.",
     "cannotSetUsersEmail": "You cannot set users email.",
+    "cannotSetUsersPhoneNumber": "غير مسموح لك بتعيين رقم هاتف المستخدمين.",
     "cannotUpdateUsersPassword": "You cannot update a user's password via update user."
   }
 }

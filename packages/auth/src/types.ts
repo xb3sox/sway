@@ -113,10 +113,13 @@ const ERROR_MESSAGES = {
   YOU_ARE_NOT_ALLOWED_TO_SET_USERS_PASSWORD:
     "admin:error.cannotSetUsersPassword",
   YOU_ARE_NOT_ALLOWED_TO_SET_USERS_EMAIL: "admin:error.cannotSetUsersEmail",
+  YOU_ARE_NOT_ALLOWED_TO_SET_USERS_PHONE_NUMBER:
+    "admin:error.cannotSetUsersPhoneNumber",
   PASSWORD_CANNOT_BE_UPDATED_VIA_UPDATE_USER:
     "admin:error.cannotUpdateUsersPassword",
   BANNED_USER: "auth:error.user.banned",
   NO_DATA_TO_UPDATE: "auth:error.noDataToUpdate",
+  USER_ID_CANNOT_BE_UPDATED: "auth:error.user.cannotChangeId",
   YOU_CANNOT_REMOVE_YOURSELF: "auth:error.user.cannotRemoveYourself",
   YOU_ARE_NOT_ALLOWED_TO_GET_USER: "auth:error.user.cannotGetUser",
   YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER:
@@ -175,6 +178,8 @@ const ERROR_MESSAGES = {
     "organization:error.invitation.cannotInviteUsers",
   YOU_ARE_NOT_ALLOWED_TO_CANCEL_THIS_INVITATION:
     "organization:error.invitation.cannotCancel",
+  YOU_ARE_NOT_ALLOWED_TO_LIST_INVITATIONS:
+    "organization:error.invitation.cannotList",
   INVITER_IS_NO_LONGER_A_MEMBER_OF_THE_ORGANIZATION:
     "organization:error.invitation.inviterNoLongerMember",
   YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE:
@@ -216,6 +221,7 @@ const ERROR_MESSAGES = {
   UNABLE_TO_CREATE_SESSION: "auth:error.session.creation",
   COULD_NOT_CREATE_SESSION: "auth:error.session.creation",
   CHALLENGE_NOT_FOUND: "auth:error.passkey.challengeNotFound",
+  ORIGIN_NOT_CONFIGURED: "auth:error.passkey.originNotConfigured",
   YOU_ARE_NOT_ALLOWED_TO_REGISTER_THIS_PASSKEY: "auth:error.passkey.notAllowed",
   FAILED_TO_VERIFY_REGISTRATION: "auth:error.passkey.verificationFailed",
   PASSKEY_NOT_FOUND: "auth:error.passkey.notFound",
