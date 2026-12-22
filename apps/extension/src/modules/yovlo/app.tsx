@@ -86,9 +86,11 @@ const DeliveryCheck = () => {
       <Button
         className="min-h-11"
         variant="outline"
-        onClick={() =>
-          void outboxOp({ kind: "replace", ref: entry, next: null })
-        }
+        onClick={() => {
+          // This card goes away: keep the keyboard on the screen under it.
+          document.querySelector<HTMLElement>(".yovlo-screen")?.focus();
+          void outboxOp({ kind: "replace", ref: entry, next: null });
+        }}
       >
         {t("chat.checked")}
       </Button>
@@ -245,7 +247,7 @@ export const App = () => {
               {detail?.screen === "chat" ? (
                 <ChatScreen key={detail.matchId} matchId={detail.matchId} />
               ) : detail?.screen === "plan" ? (
-                <PlanDate matchId={detail.matchId} />
+                <PlanDate matchId={detail.matchId} retry={detail.retry} />
               ) : detail?.screen === "settings" ? (
                 <SettingsScreen initialTab={detail.tab} />
               ) : tab === "today" ? (

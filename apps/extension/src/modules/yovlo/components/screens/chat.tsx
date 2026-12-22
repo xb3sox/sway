@@ -398,7 +398,11 @@ const SendState = ({ c }: { c: Conversation }) => {
           className="ms-auto h-8"
           onClick={() =>
             outbox.plan
-              ? nav.open({ screen: "plan", matchId: c.matchId })
+              ? nav.open({
+                  screen: "plan",
+                  matchId: c.matchId,
+                  retry: outbox,
+                })
               : void sendNow(c, outbox.text, undefined, outbox.as)
           }
         >

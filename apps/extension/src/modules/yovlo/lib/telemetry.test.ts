@@ -162,6 +162,46 @@ describe("telemetry", () => {
     ).toHaveLength(1);
   });
 
+  it("counts a rescheduled date once, and a new one after it", async () => {
+    await storage.setGoal({
+      text: "",
+      targetDates: 3,
+      deadline: "",
+      createdAt: 0,
+    });
+    const thread = {
+      matchId: "m3",
+      name: NAME,
+      messages: [],
+      updatedAt: 0,
+      date: { stage: "proposed" as const, at: 0 },
+    };
+    await storage.upsertConversation("m3", () => thread);
+    const plan = (when: string) =>
+      storage.markSent(thread, false, "panel", undefined, {
+        when,
+        place: PLACE,
+      });
+
+    await confirmDate("m3"); // "Yes, day open"
+    await plan("2031-05-10T16:00:00Z"); // sets the day
+    await plan("2031-05-11T16:00:00Z"); // moves it
+    await confirmDate("m3");
+    expect((await storage.getGoal())?.datesDone).toBe(1);
+
+    // That date has passed: the next one is new.
+    await storage.updateConversation("m3", (c) => ({
+      ...c,
+      date: { stage: "confirmed", at: 0, when: "2020-01-01T16:00:00Z" },
+    }));
+    await plan("2031-06-01T16:00:00Z");
+    await confirmDate("m3");
+    expect((await storage.getGoal())?.datesDone).toBe(2);
+    expect(
+      track.mock.calls.filter(([e]) => e === YovloEvent.DATE_CONFIRMED),
+    ).toHaveLength(2);
+  });
+
   it("tells a draft sent as written from an edited one and the user's own", () => {
     const draft = { text: "hey", at: 0, options: ["hey", "hi there", "yo"] };
     expect(sentAs(draft, "hey")).toBe("asis");

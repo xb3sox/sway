@@ -24,7 +24,7 @@ headlines.
 | Name stays YOVLO, logo untouched                                                | Brand rule; the boards use a concept name                          |
 | Action colour is a deeper persimmon (`#BC3209`), vivid `#FA5425` is for artwork | White on `#FA5425` is 3.3:1                                        |
 | One Latin family, one italic accent word on the website                         | Restraint; fewer font files                                        |
-| Panel keeps five tabs                                                           | Smoke tests and users rely on them; no evidence yet for four       |
+| Panel keeps five tabs (now three, see `DESIGN.md`)                              | Smoke tests and users rely on them; no evidence yet for four       |
 | Photos are generated illustrations, labelled in alt text                        | No real users or testimonials exist                                |
 | CTAs keep the store-or-waitlist logic                                           | No store listing is live                                           |
 | No "S" letterform                                                               | The product is YOVLO; the line stands for connection, not a letter |

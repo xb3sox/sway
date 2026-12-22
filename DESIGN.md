@@ -9,7 +9,7 @@ disagree, the code wins and this file gets fixed.
 ## Direction
 
 - **Feel (3 words):** calm, warm, honest.
-- **Direction** Use the hand-lettered wordmark, ink actions, a peach wash and candid photography. Keep photos out of dense controls.
+- **Direction:** use the hand-lettered wordmark, ink actions, a peach wash and candid photography. Keep photos out of dense controls.
 - **Product:** a dating assistant in a narrow browser side panel next to the dating site.
   It sorts chats, drafts replies in the user's voice and tracks dates. The user approves
   every action. Never pushy, never playful at the user's expense.
@@ -43,8 +43,7 @@ disagree, the code wins and this file gets fixed.
 - **Type:** Plus Jakarta Sans (variable), fallback system sans; IBM Plex Sans Arabic for
   Arabic, with no letter spacing. Card title 14 px / 600. Meta line 12 px / 400 in muted
   foreground with a 12 px leading icon. Button 14 px / 600. Pill 12 px / 500. Sentence case
-  everywhere, no all caps. The website may set one word of a headline in Instrument Serif
-  italic (`font-accent`); the panel never does.
+  everywhere, no all caps.
 - Use pale peach #FFE5D2 and dark peach #4B332B for selected destinations and the next action.
 - Use 16 px cards, round primary controls and a 16 px page inset.
 - Reserve the soft gradient for the top of the panel, next action and website hero.
@@ -61,7 +60,7 @@ the theme; tint rows are not checked.
 
 ## Components
 
-- **Segmented control:** muted track; the selected segment is a primary filled pill with a
+- **Segmented control:** muted track; the selected segment is a raised pill in the page background with a
   count ("Upcoming 1").
 - **Card:** avatar (44 px circle, primary tint, initial in primary), then a text column
   (title, meta lines), then a state pill on the trailing edge. A button row sits under it.
@@ -91,14 +90,14 @@ list. Sentence case, short lines, no promises of matches or dates.
 - No fake data. Avatars are initials. No photographs inside the panel.
 - Website only: editorial photographs of adults may set a mood (hero, date planning). They are
   generated illustrations, say so in their alt text, and never stand for users, results or
-  testimonials. One connecting line (`--brand`) may run through them; it stays out of the panel.
+  testimonials.
 
 ## Web
 
 Covers the marketing site (`apps/web/src/modules/marketing`) and the dashboard
 (`apps/web/src/app/[locale]/dashboard`). Tokens, voice and the rules above apply unchanged,
 except where this section names an exception for wide pages. There are two: the type scale
-below replaces the panel sizes, and the hero may carry one glow (see Depth and motion).
+below replaces the panel sizes, and the hero has its own depth (see Depth and motion).
 
 ### Canvas
 
@@ -112,7 +111,7 @@ below replaces the panel sizes, and the hero may carry one glow (see Depth and m
 
 | Role            | Size (desktop / mobile) | Weight | Tracking |
 | --------------- | ----------------------- | ------ | -------- |
-| Display (hero)  | 64 / 40 px              | 700    | -3%      |
+| Display (hero)  | 72 / 34 px, fluid       | 800    | -3%      |
 | Section heading | 40 / 28 px              | 600    | -2%      |
 | Card title      | 18 px                   | 600    | 0        |
 | Body            | 18 / 16 px              | 400    | 0        |
@@ -123,7 +122,7 @@ Plus Jakarta Sans throughout. Sentence case, also on badges and buttons. One dis
 ### Landing page order
 
 1. **Hero:** what it is in one line, one sentence of how, one primary button (install), one
-   quiet link. A real panel capture beside or under it.
+   quiet link. A photo beside or above it, with a small coded draft card on desktop.
 2. **How it works:** three steps, each with a real capture of that step.
 3. **Features:** a bento grid, four to six cells, two sizes at most. Each cell shows the
    feature working (a capture or a live component), not an icon with a paragraph.
@@ -138,7 +137,8 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 ### Depth and motion
 
 - Flat, as in the panel: 1 px borders, no glass, no card shadows.
-- One exception: a single soft primary glow behind the hero capture. No other gradients.
+- One exception, the hero: a flat peach panel, a photo that fades into it, and one raised
+  draft card (shadow and blur). No other gradients.
 - Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
   per element) or a product demo. No parallax, no scroll-linked animation, no auto-playing
   carousel other than the product demos below, no marquee, no cursor effects.
@@ -146,7 +146,7 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
   10-second window, the AI order). It shows real behaviour and the sample chat from the
   captures, runs only while on screen, has a pause button, and rests on a complete frame.
   Its stage may carry a 1 px dot grid.
-  The hero and How it works play real captures in turn the same way; picking a step stops
+  How it works plays real captures in turn the same way; picking a step stops
   the loop on it.
 - Under reduced motion every element renders in its end state and demos start paused.
 - Hover: border or background step, 150 ms. Nothing moves on hover except a 1 px lift on

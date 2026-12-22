@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -16,8 +16,10 @@ import {
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { draftFor } from "~/modules/yovlo/lib/ai";
+import { sentRecently } from "~/modules/yovlo/lib/auto-draft";
 import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
-import { useConversations, useT } from "~/modules/yovlo/lib/hooks";
+import { useActivity, useConversations, useT } from "~/modules/yovlo/lib/hooks";
+import { whenOf } from "~/modules/yovlo/lib/journey";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 import { planSummary, dayKey, slotError } from "~/modules/yovlo/lib/plan-view";
 import { storage } from "~/modules/yovlo/lib/storage";
@@ -25,7 +27,7 @@ import { storage } from "~/modules/yovlo/lib/storage";
 import { sendNow } from "./chat";
 
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
-import type { Conversation } from "~/modules/yovlo/lib/storage";
+import type { Conversation, Outbox } from "~/modules/yovlo/lib/storage";
 
 const KINDS = [
   ["coffee", Icons.Coffee],
@@ -34,26 +36,48 @@ const KINDS = [
 ] as const;
 const TIMES = ["13:00", "16:00", "19:00", "21:00"] as const;
 
-/** Next 7 days as [iso date, label]. */
-const days = (locale: string) =>
-  Array.from({ length: 7 }, (_, i) => {
+/** Next 7 days as [iso date, label], plus the planned day when it is later. */
+const days = (locale: string, planned: Date | null) => {
+  const list = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
-    return [
-      dayKey(d),
-      new Intl.DateTimeFormat(locale, {
-        weekday: "short",
-        day: "numeric",
-      }).format(d),
-    ] as const;
+    return d;
   });
+  if (planned && !list.some((d) => dayKey(d) === dayKey(planned)))
+    list.push(planned);
+  return list.map(
+    (d, i) =>
+      [
+        dayKey(d),
+        new Intl.DateTimeFormat(locale, {
+          weekday: "short",
+          day: "numeric",
+          ...(i > 6 && { month: "short" }),
+        }).format(d),
+      ] as const,
+  );
+};
+
+/** The time already planned, or null when there is none or it has passed. */
+const upcoming = (when: string | undefined) => {
+  const at = whenOf(when);
+  return at !== null && at > Date.now() ? new Date(at) : null;
+};
+
+const focusOnMount = (node: HTMLButtonElement | null) => node?.focus();
 
 /** Plan a date: what, where, when → an invitation to edit and send. */
-export const PlanDate = ({ matchId }: { matchId: string }) => {
+export const PlanDate = ({
+  matchId,
+  retry,
+}: {
+  matchId: string;
+  retry?: Outbox;
+}) => {
   const conversations = useConversations();
   const c = conversations.find((x) => x.matchId === matchId);
   return c ? (
-    <PlanForm key={matchId} c={c} conversations={conversations} />
+    <PlanForm key={matchId} c={c} conversations={conversations} retry={retry} />
   ) : (
     <ScreenHeader title="" />
   );
@@ -62,35 +86,32 @@ export const PlanDate = ({ matchId }: { matchId: string }) => {
 const PlanForm = ({
   c,
   conversations,
+  retry,
 }: {
   c: Conversation;
   conversations: Conversation[];
+  retry?: Outbox;
 }) => {
   const { t, locale } = useT();
   const nav = useNav();
   const matchId = c.matchId;
-  const week = useMemo(() => days(locale), [locale]);
+  const [planned] = useState(() => upcoming(retry?.plan?.when ?? c.date?.when));
+  const week = useMemo(() => days(locale, planned), [locale, planned]);
+  const plannedTime = planned?.toTimeString().slice(0, 5);
+  const times: string[] = [...TIMES];
+  if (plannedTime && !times.includes(plannedTime))
+    times.splice(0, times.length, ...[...times, plannedTime].toSorted());
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>("coffee");
   const [removing, setRemoving] = useState(false);
-  const [place, setPlace] = useState(c?.date?.place ?? "");
-  const existing = c?.date?.when ? new Date(c.date.when) : null;
-  const initialDay =
-    existing && Number.isFinite(existing.getTime()) ? dayKey(existing) : "";
-  const initialTime = existing?.toTimeString().slice(0, 5);
-  const inRange =
-    week.some(([d]) => d === initialDay) &&
-    TIMES.some((h) => h === initialTime);
-  const [day, setDay] = useState(inRange ? initialDay : week[1]![0]);
-  const [time, setTime] = useState(
-    inRange && initialTime ? initialTime : "19:00",
-  );
-  const [text, setText] = useState("");
-  /** The invitation as YOVLO wrote it, to tell a sent-as-is from an edited one. */
-  const [reviewed, setReviewed] = useState("");
+  const [place, setPlace] = useState(retry?.plan?.place ?? c.date?.place ?? "");
+  const [day, setDay] = useState(planned ? dayKey(planned) : week[1]![0]);
+  const [time, setTime] = useState(plannedTime ?? "19:00");
+  const [text, setText] = useState(retry?.text ?? "");
   const [issue, setIssue] = useState<
     "plan.future" | "plan.conflict" | "plan.busy" | null
   >(null);
-  const [written, setWritten] = useState("");
+  /** The invitation as YOVLO wrote it, to tell a sent-as-is from an edited one. */
+  const [written, setWritten] = useState(retry?.text ?? "");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   const placeId = useId();
@@ -102,6 +123,11 @@ const PlanForm = ({
   const summary = planSummary(when, place, locale);
 
   const details = JSON.stringify([kind, when, place.trim(), c.messages.length]);
+  /** What the invitation was last checked against: the plan and the chat. */
+  const [reviewed, setReviewed] = useState(retry ? details : "");
+  const stale = details !== reviewed;
+  const justSent = sentRecently(useActivity(), c.name);
+  const refocus = useRef(false);
   const check = (list: typeof conversations) =>
     slotError(
       when,
@@ -133,7 +159,7 @@ const PlanForm = ({
   };
 
   const send = async () => {
-    if (busy || details !== reviewed) return;
+    if (busy || stale || justSent) return;
     setBusy(true);
     try {
       const list = await storage.getConversations();
@@ -151,10 +177,14 @@ const PlanForm = ({
         setIssue("plan.busy");
         return;
       }
-      const queued = await sendNow(current, text.trim(), written, undefined, {
-        when,
-        place: place.trim(),
-      });
+      const body = text.trim();
+      const queued = await sendNow(
+        current,
+        body,
+        written,
+        body === retry?.text ? retry.as : undefined,
+        { when, place: place.trim() },
+      );
       if (queued) {
         nav.back();
       } else setIssue("plan.busy");
@@ -175,9 +205,13 @@ const PlanForm = ({
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
+                ref={focusOnMount}
                 variant="outline"
                 className="min-h-11"
-                onClick={() => setRemoving(false)}
+                onClick={() => {
+                  refocus.current = true;
+                  setRemoving(false);
+                }}
               >
                 {t("plan.keep")}
               </Button>
@@ -204,6 +238,10 @@ const PlanForm = ({
           </Card>
         ) : (
           <Button
+            ref={(node) => {
+              if (node && refocus.current) node.focus();
+              refocus.current = false;
+            }}
             variant="outline"
             className="min-h-11 self-start"
             onClick={() => setRemoving(true)}
@@ -265,7 +303,7 @@ const PlanForm = ({
           ))}
         </Chips>
         <Chips label={t("plan.time")}>
-          {TIMES.map((h) => (
+          {times.map((h) => (
             <Chip
               key={h}
               radio
@@ -275,9 +313,10 @@ const PlanForm = ({
                 setTime(h);
               }}
             >
-              {new Intl.DateTimeFormat(locale, { hour: "numeric" }).format(
-                new Date(`2000-01-01T${h}`),
-              )}
+              {new Intl.DateTimeFormat(locale, {
+                hour: "numeric",
+                ...(!h.endsWith(":00") && { minute: "2-digit" }),
+              }).format(new Date(`2000-01-01T${h}`))}
             </Chip>
           ))}
         </Chips>
@@ -338,7 +377,7 @@ const PlanForm = ({
           {t(problem)}
         </p>
       ) : null}
-      {text && details === reviewed ? (
+      {written ? (
         <Card className="flex flex-col gap-2">
           <label htmlFor={textId} className="text-sm font-medium">
             {t("plan.invitation")}
@@ -351,16 +390,52 @@ const PlanForm = ({
             dir="auto"
             className="border-input focus-visible:ring-ring/50 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
           />
-          <Button
-            size="lg"
-            className="h-11 w-full"
-            disabled={busy || !!invalid || !text.trim()}
-            onClick={() => void send()}
-          >
-            <Icons.SendHorizontal className="rtl:rotate-180" />{" "}
-            {t("chat.sendInvite")}
-          </Button>
-          <p className="text-muted-foreground text-xs">{t("chat.sendNote")}</p>
+          {stale ? (
+            <>
+              <p role="status" className="text-sm">
+                {t("plan.changed")}
+              </p>
+              <Button
+                size="lg"
+                className="h-11 w-full"
+                disabled={busy || !!invalid || !text.trim()}
+                onClick={() => setReviewed(details)}
+              >
+                {t("plan.useText")}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-11 w-full"
+                disabled={busy || !!invalid}
+                onClick={() => void write()}
+              >
+                {busy ? (
+                  <Icons.Loader2 className="animate-spin" />
+                ) : (
+                  <Icons.Sparkles />
+                )}
+                {busy ? t("chat.writing") : t("plan.rewrite")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="lg"
+                className="h-11 w-full"
+                disabled={busy || !!invalid || justSent || !text.trim()}
+                onClick={() => void send()}
+              >
+                <Icons.SendHorizontal className="rtl:rotate-180" />{" "}
+                {t("chat.sendInvite")}
+              </Button>
+              <p className="text-muted-foreground text-xs">
+                {justSent
+                  ? t("chat.justSent", { name: c.name })
+                  : t("chat.sendNote")}
+              </p>
+            </>
+          )}
         </Card>
       ) : (
         <Button

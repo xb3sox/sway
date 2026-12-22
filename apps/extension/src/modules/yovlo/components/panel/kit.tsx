@@ -28,6 +28,7 @@ import { ModeDemo } from "./mode-demo";
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { TranslationKey } from "~/modules/yovlo/lib/i18n";
+import type { Outbox } from "~/modules/yovlo/lib/storage";
 import type { Conversation, Mode } from "~/modules/yovlo/lib/storage";
 
 // ── Navigation: a tab plus at most one detail screen on top. ──────────────
@@ -35,7 +36,8 @@ import type { Conversation, Mode } from "~/modules/yovlo/lib/storage";
 export type Tab = "today" | "matches" | "chats" | "dates" | "insights";
 export type Detail =
   | { screen: "chat"; matchId: string }
-  | { screen: "plan"; matchId: string }
+  /** `retry`: an invitation that wasn't sent, to edit and send again. */
+  | { screen: "plan"; matchId: string; retry?: Outbox }
   | { screen: "settings"; tab?: "goal" | "me" | "safety" | "app" };
 
 export interface Nav {
@@ -272,7 +274,7 @@ export const Row = ({
     tabIndex={tabIndex}
     onFocus={onFocus}
     className={cn(
-      "yovlo-press bg-card hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border-transparent px-2 py-3 text-start",
+      "yovlo-press bg-card hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-3 text-start",
       flagged && "border-destructive/40",
       className,
     )}

@@ -180,6 +180,19 @@ export const holdLeft = (hold: AutoHold | null, now = Date.now()) =>
 /** A panel Send older than this is dropped, never sent late. */
 const OUTBOX_TTL = BUSY_MS;
 
+/**
+ * Whether a panel Send already shows in the thread. One that was typed can
+ * land late, so it is looked for until it is resolved, not just for a minute.
+ */
+export const hasLanded = (
+  outbox: Outbox,
+  thread: Conversation["messages"],
+  now = Date.now(),
+) =>
+  !outbox.failed &&
+  (awaitingDelivery(outbox) || now - outbox.at < OUTBOX_TTL) &&
+  thread.slice(-3).some((m) => m.role === "me" && m.content === outbox.text);
+
 /** unsure: submitted but never seen in the thread, so it may have landed. */
 export type SendStatus = "sending" | "sent" | "unsure" | "failed" | null;
 
@@ -246,12 +259,7 @@ const sendOnce = async (doc: Document) => {
   if (
     c &&
     outbox?.matchId === matchId &&
-    !outbox.failed &&
-    Date.now() - outbox.at < OUTBOX_TTL &&
-    site()
-      .extractThread(doc)
-      .slice(-3)
-      .some((m) => m.role === "me" && m.content === outbox.text)
+    hasLanded(outbox, site().extractThread(doc))
   ) {
     // Counted as a send only if this attempt was typed: an untried one may
     // just match an older message with the same text.
@@ -525,7 +533,10 @@ export const nextAutoChat = (
       autoTargets(c, settings.autoTo) &&
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
-      !(outbox?.matchId === c.matchId && outbox.text === c.draft.text) &&
+      !(
+        outbox?.matchId === c.matchId &&
+        (awaitingDelivery(outbox) || outbox.text === c.draft.text)
+      ) &&
       !sentRecently(activity, c.name, now)
     );
   }) ?? null;

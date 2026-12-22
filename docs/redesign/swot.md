@@ -30,7 +30,7 @@ The user is someone dating on Tinder Web with the panel open beside it.
   - 44 px tap targets;
   - Arabic is fully mirrored with its own typeface;
   - reduced motion is respected.
-- It uses one accent colour and a small type scale, and the five tabs have icons and labels.
+- It uses one accent colour and a small type scale, and the tabs have icons and labels.
 
 **Weaknesses (found, and fixed in this pass)**
 
