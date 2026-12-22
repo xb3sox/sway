@@ -15,6 +15,7 @@ import { AutoHoldBar } from "~/modules/yovlo/components/panel/auto-hold";
 import { AutoPausedBanner } from "~/modules/yovlo/components/panel/auto-paused";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
+import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
 import { Chats } from "~/modules/yovlo/components/screens/chats";
@@ -31,11 +32,18 @@ import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useFlagGuards } from "~/modules/yovlo/lib/flags";
 import {
   useAutomation,
+  useConversations,
   useLocaleMirror,
+  useOutbox,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
+import {
+  BUSY_MS,
+  awaitingDelivery,
+  outboxOp,
+} from "~/modules/yovlo/lib/outbox";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   setPaused,
@@ -44,6 +52,47 @@ import {
 } from "~/modules/yovlo/lib/telemetry";
 
 import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
+
+const DeliveryCheck = () => {
+  const { t } = useT();
+  const entry = useOutbox();
+  const conversations = useConversations();
+  const [, refresh] = useState(0);
+  const deadline = entry && awaitingDelivery(entry) ? entry.at + BUSY_MS : 0;
+  useEffect(() => {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return;
+    const timer = setTimeout(() => refresh((n) => n + 1), remaining + 10);
+    return () => clearTimeout(timer);
+  }, [deadline]);
+  if (!entry || !deadline || Date.now() < deadline) return null;
+  const chat = conversations.find((c) => c.matchId === entry.matchId);
+  return (
+    <section className="bg-muted mb-4 grid gap-2 rounded-xl p-3 text-sm">
+      <p role="status" className="break-words">
+        {chat && (
+          <strong>
+            <bdi>{chat.name}</bdi>
+            {" · "}
+          </strong>
+        )}
+        {t("chat.status.unsure")}
+      </p>
+      <Button className="min-h-11" onClick={() => openChat(entry.matchId)}>
+        <Icons.ExternalLink /> {t("common.openInTinder")}
+      </Button>
+      <Button
+        className="min-h-11"
+        variant="outline"
+        onClick={() =>
+          void outboxOp({ kind: "replace", ref: entry, next: null })
+        }
+      >
+        {t("chat.checked")}
+      </Button>
+    </section>
+  );
+};
 
 /** How the screen on show arrived: picks its enter animation. */
 type Arrival = "none" | "tab" | "forward" | "back";
@@ -182,6 +231,7 @@ export const App = () => {
               </h1>
             ) : null}
             <AutoPausedBanner />
+            <DeliveryCheck />
             <AutoHoldBar />
             <div
               ref={focusScreen}

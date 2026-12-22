@@ -1,7 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
-import { autoTriedBefore, outboxOp } from "./outbox";
+import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { storage } from "./storage";
 
@@ -178,7 +178,7 @@ export const holdLeft = (hold: AutoHold | null, now = Date.now()) =>
     : null;
 
 /** A panel Send older than this is dropped, never sent late. */
-const OUTBOX_TTL = 60_000;
+const OUTBOX_TTL = BUSY_MS;
 
 /** unsure: submitted but never seen in the thread, so it may have landed. */
 export type SendStatus = "sending" | "sent" | "unsure" | "failed" | null;
@@ -190,7 +190,10 @@ export const sendStatus = (
   c: Pick<Conversation, "matchId" | "name">,
   now = Date.now(),
 ): SendStatus => {
-  if (outbox?.matchId === c.matchId && now - outbox.at < SEND_GAP) {
+  if (
+    outbox?.matchId === c.matchId &&
+    (awaitingDelivery(outbox) || now - outbox.at < SEND_GAP)
+  ) {
     if (outbox.failed) return "failed";
     if (now - outbox.at < OUTBOX_TTL) return "sending";
     return outbox.tried ? "unsure" : "failed";
@@ -278,7 +281,11 @@ const sendOnce = async (doc: Document) => {
   const notSent =
     outbox?.matchId === matchId && outbox.failed ? outbox.text : null;
   const auto =
-    c && draft && draft !== notSent && !autoTriedBefore(c, draft)
+    c &&
+    draft &&
+    !(outbox?.matchId === matchId && awaitingDelivery(outbox)) &&
+    draft !== notSent &&
+    !autoTriedBefore(c, draft)
       ? draft
       : null;
   // Autopilot no longer sends this chat's held text now (Pause, hidden tab,

@@ -896,6 +896,9 @@ describe("sendStatus", () => {
     const expired = { matchId: "m", text: "hi", at: NOW - 70_000 };
     // Typed and submitted, never seen in the thread: it may have landed.
     expect(sendStatus({ ...expired, tried: true }, [], c, NOW)).toBe("unsure");
+    expect(
+      sendStatus({ ...expired, at: NOW - 660_000, tried: true }, [], c, NOW),
+    ).toBe("unsure");
     // Still inside the window: keeps watching the thread.
     expect(
       sendStatus({ ...expired, at: NOW - 5_000, tried: true }, [], c, NOW),

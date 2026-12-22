@@ -48,7 +48,7 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/yovlo/lib/learn";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
-import { outboxOp } from "~/modules/yovlo/lib/outbox";
+import { awaitingDelivery, outboxOp } from "~/modules/yovlo/lib/outbox";
 import { syncDraft } from "~/modules/yovlo/lib/reply-box";
 import { FLAVORS, cancelQueued, storage } from "~/modules/yovlo/lib/storage";
 import {
@@ -367,7 +367,7 @@ const SendState = ({ c }: { c: Conversation }) => {
     const id = setInterval(() => tick((n) => n + 1), 5000);
     return () => clearInterval(id);
   }, [status]);
-  if (!status) return null;
+  if (!status || status === "unsure") return null;
   return (
     <p
       role="status"
@@ -481,7 +481,8 @@ const Suggestion = ({
     }
   };
 
-  const canSend = Boolean(text.trim()) && !justSent && !busy;
+  const pending = awaitingDelivery(useOutbox());
+  const canSend = Boolean(text.trim()) && !justSent && !busy && !pending;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
   const send = () => {
     setPrevious(undefined);

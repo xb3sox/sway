@@ -10,8 +10,11 @@ import type {
   Outbox,
 } from "./storage";
 
-/** A Send in another chat blocks a new one for this long (then it's stale). */
+/** Only unclaimed sends may expire without a delivery check. */
 export const BUSY_MS = 60_000;
+
+export const awaitingDelivery = (entry: Outbox | null) =>
+  entry?.tried === true && !entry.failed;
 
 /** One Send, by chat and tap time: a claim or update names the one it means. */
 export interface OutboxRef {
@@ -103,7 +106,10 @@ export const canAutoClaim = (
   c !== undefined &&
   !holders.has(claimKey(claim)) &&
   !autoTriedBefore(c, claim.text) &&
-  !(outbox?.matchId === claim.matchId && outbox.text === claim.text);
+  !(
+    outbox?.matchId === claim.matchId &&
+    (awaitingDelivery(outbox) || outbox.text === claim.text)
+  );
 
 /** Whether `claim`'s tab holds it (only the holder types or releases). */
 export const holdsAutoClaim = (
@@ -143,10 +149,10 @@ export const applyOutbox = (
   if (op.kind === "enqueue") {
     const live =
       current !== null && !current.failed && op.now - current.at < BUSY_MS;
-    // Another chat's Send in flight, or this chat's being typed right now
-    // (its tab holds the claim: replacing it would let the old text go).
+    // A timeout cannot prove that the site rejected a submitted message.
     const busy =
-      live && (current.matchId !== op.entry.matchId || current.tried === true);
+      awaitingDelivery(current) ||
+      (live && current.matchId !== op.entry.matchId);
     return busy ? { next: current, ok: false } : { next: op.entry, ok: true };
   }
   if (!isSend(current, op.ref) || !current) return { next: current, ok: false };

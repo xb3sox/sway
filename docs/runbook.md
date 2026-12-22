@@ -15,7 +15,8 @@ test suite first and waits for approval on the `Production` environment.
 5. Check: site loads, sign-in works, `/dashboard` loads.
 
 Never deploy web from Vercel or the CLI directly: that skips the migration and
-the API can go live ahead of its schema.
+the API can go live ahead of its schema. `apps/web/vercel.json` turns off
+Vercel's own deploy of `main`; branches still get previews.
 
 ### Database migrations
 

@@ -236,3 +236,42 @@ for (const [locale, l] of Object.entries(LOCALES))
 
       await page.close();
     });
+
+test("checking an uncertain delivery unlocks Send without resending", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const outbox = {
+    matchId: "m-chat",
+    text: "Coffee?",
+    at: Date.now() - 660_000,
+    tried: true,
+  };
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    ...seed,
+    uiLocale: "en",
+    settings: { ...seed.settings, locale: "en" },
+    outbox,
+  });
+  await page.reload();
+  const check = page.getByRole("button", { name: "I checked the chat" });
+  await expect(check).toBeVisible();
+  await page.getByRole("button", { name: "Chats", exact: true }).click();
+  await page.getByRole("searchbox").fill("Lea");
+  await page.getByText("Lea", { exact: true }).last().click();
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await expect(send).toBeDisabled();
+  await page
+    .getByRole("textbox", { name: "Suggested reply" })
+    .press("Control+Enter");
+  const read = () =>
+    page.evaluate(
+      async () => (await chrome.storage.local.get("outbox")).outbox as unknown,
+    );
+  expect(await read()).toEqual(outbox);
+  await check.click();
+  await expect(send).toBeEnabled();
+  expect((await read()) ?? null).toBeNull();
+});

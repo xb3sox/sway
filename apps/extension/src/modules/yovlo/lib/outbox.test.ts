@@ -57,6 +57,18 @@ describe("applyOutbox", () => {
     ).toBe(false);
   });
 
+  it("keeps uncertain delivery until the exact attempt is checked", () => {
+    const pending = { ...a, tried: true, id: "first" };
+    for (const entry of [a, b, { ...b, matchId: "m2" }]) {
+      expect(
+        applyOutbox(pending, { kind: "enqueue", entry, now: now + 660_000 }),
+      ).toEqual({ next: pending, ok: false });
+    }
+    const checked = { kind: "replace", ref: pending, next: null } as const;
+    expect(applyOutbox({ ...pending, id: "second" }, checked).ok).toBe(false);
+    expect(applyOutbox(pending, checked)).toEqual({ next: null, ok: true });
+  });
+
   it("claims only the named, queued Send, once", () => {
     expect(applyOutbox(a, { kind: "claim", ref: a })).toEqual({
       next: { ...a, tried: true },
@@ -105,6 +117,14 @@ describe("Autopilot claims", () => {
       false,
     );
     expect(canAutoClaim(sam, a, new Map(), claim)).toBe(false);
+  });
+
+  it("blocks a different automatic reply in the unresolved chat", () => {
+    const pending = { ...a, tried: true, text: "different" };
+    expect(canAutoClaim(sam, pending, new Map(), claim)).toBe(false);
+    expect(
+      canAutoClaim(sam, { ...pending, failed: true }, new Map(), claim),
+    ).toBe(true);
   });
 
   it("only the holder holds it", () => {

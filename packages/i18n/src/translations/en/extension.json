@@ -281,6 +281,7 @@
     "agreed": "Yes · day open"
   },
   "chat": {
+    "checked": "I checked the chat",
     "undoChoice": "Restore previous reply",
     "chat": "Chat",
     "memory": "Memory",
