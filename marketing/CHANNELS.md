@@ -2,7 +2,7 @@
 
 Plan only; the owner decides spend and posts. Launch timeline: `marketing/LAUNCH.md`. Voice and banned words: `marketing/BRAND.md`.
 
-YOVLO Plus prices are TBD (`apps/extension/STORE.md`), so CAC is judged against a ceiling expressed as a share of the first year of a Plus subscription (LTV₁ = 12 × monthly price, or the yearly price). Working ceiling until real numbers exist: **CAC per Plus trial ≤ 25% of LTV₁; CAC per activated free user ≤ 5% of LTV₁.** Replace with real numbers at T+14.
+YOVLO Plus is $9.99/month or $59.99/year (`DECISIONS.md` 2026-12-16). CAC is judged against a ceiling expressed as a share of the first year of a Plus subscription (LTV₁ = 12 × monthly price, or the yearly price). Working ceiling until real numbers exist: **CAC per Plus trial ≤ 25% of LTV₁; CAC per activated free user ≤ 5% of LTV₁.** Replace with real numbers at T+14.
 
 ## Ranked channels
 
@@ -28,7 +28,7 @@ Ranked by expected cost per activated user for a niche, 18+, desktop-only, priva
 
 **Pilot fee:** flat fee of up to the owner's set amount per creator for one video, on top of commission, only for the 5-creator pilot. Amount: owner decides (TBD).
 
-**Tooling:** use the affiliate feature that matches the billing provider the owner picks (TBD; see STORE.md "YOVLO Plus (billing) — owner setup"): Lemon Squeezy or Polar affiliates if one of those is the provider; Rewardful or Tolt if Stripe. The tool must give each creator a unique link and code, track to the checkout, and export payouts. Install attribution: UTM `utm_medium=creator&utm_source=<handle>` on the store link.
+**Tooling:** billing runs on Stripe (`DECISIONS.md` 2026-12-16), so use Rewardful or Tolt. The tool must give each creator a unique link and code, track to the checkout, and export payouts. Install attribution: UTM `utm_medium=creator&utm_source=<handle>` on the store link.
 
 **Disclosure:** every post is marked as paid or affiliate (#ad, the platform's paid-partnership label, or "إعلان" in Arabic). No undisclosed posts.
 

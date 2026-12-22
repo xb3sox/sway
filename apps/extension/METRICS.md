@@ -1,6 +1,6 @@
 # YOVLO metrics
 
-How the PRD's north star and guardrails are measured during the tester beta.
+What YOVLO measures, which event feeds each number, how to read it, and the targets that decide whether to keep going. Event names in code: `YovloEvent` (`src/modules/yovlo/lib/telemetry.ts`) and, on the web, `FunnelEvent` (`apps/web/src/modules/marketing/analytics/funnel.ts`).
 
 ## Privacy
 
@@ -104,3 +104,90 @@ ORDER BY week DESC, step
 ```
 
 - **Drop-off:** `people` of a step divided by the step before it in the same week (step 3 rows in first-run order).
+
+## Business metrics
+
+These need a source outside PostHog, or combine two:
+
+| Metric                       | Formula                                                                      | Source                                      |
+| ---------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
+| Installs, uninstalls         | per week                                                                     | Chrome Web Store and Edge dashboards        |
+| Activation %                 | store installs that reach a first `yovlo_draft_sent` (asis/edited) in 7 days | Store installs ÷ distinct people in PostHog |
+| Trial starts, trial → paid % | paid subscriptions ÷ trials started, by cohort                               | Stripe Billing                              |
+| MRR, churn                   | Stripe MRR; cancelled ÷ active subscriptions per month                       | Stripe Billing                              |
+
+- **No install event, by design:** nothing is sent before consent. Activation therefore undercounts by the share of testers without usage stats on.
+- **No billing events:** if the paywall → checkout step needs measuring, add a server-side event from the Stripe webhook (no personal data) in its own issue.
+- **No uninstall event:** reasons come from the `/goodbye` feedback form.
+
+## Tester survey
+
+- **What:** two questions in the side panel's Today screen: how likely the tester is to recommend YOVLO (NPS, 0-10) and what almost made them quit (one fixed choice: setup, trust, drafts, speed, bugs, price, nothing, other).
+- **When:** once, 7 days after the tester first opens the panel after onboarding. Answering or tapping "No thanks" ends it for good.
+- **Privacy:** shown only with usage stats on (`telemetryConsent`). Fixed choices only, no free text, so no names, chats or places can be sent. Code: `apps/extension/src/modules/yovlo/lib/survey.ts`.
+- **Events:** `yovlo_survey_answered` (`score`, `reason`) and `yovlo_survey_dismissed`.
+
+```sql
+-- NPS and quit reasons, one answer per tester (their latest).
+WITH answers AS (
+  SELECT person_id,
+         argMax(toInt64(properties.score), timestamp) AS score,
+         argMax(properties.reason, timestamp) AS reason
+  FROM events
+  WHERE event = 'yovlo_survey_answered'
+  GROUP BY person_id
+)
+SELECT
+  count() AS answers,
+  round(100 * (countIf(score >= 9) - countIf(score <= 6)) / count()) AS nps,
+  countIf(reason = 'setup') AS setup,
+  countIf(reason = 'trust') AS trust,
+  countIf(reason = 'drafts') AS drafts,
+  countIf(reason = 'speed') AS speed,
+  countIf(reason = 'bugs') AS bugs,
+  countIf(reason = 'price') AS price,
+  countIf(reason = 'nothing') AS nothing,
+  countIf(reason = 'other') AS other
+FROM answers
+```
+
+Response rate: `yovlo_survey_answered` testers / (`yovlo_survey_answered` + `yovlo_survey_dismissed`) testers.
+
+## Targets
+
+**Proposed: owner to confirm.** Early-stage, solo founder, Chrome and Edge only, no paid ads at launch. The PRD sets north-star targets after the first tester cohort; these cover the business numbers and get revised with that baseline.
+
+| Metric                                        | 30 days after store launch | 90 days after store launch |
+| --------------------------------------------- | -------------------------- | -------------------------- |
+| Installs (cumulative, Chrome + Edge)          | 300                        | 1,500                      |
+| Weekly active (any non-activity `yovlo_*`)    | 60                         | 300                        |
+| Activation % (first draft sent within 7 days) | 30%                        | 40%                        |
+| Trial → paid % (YOVLO Plus)                   | 20%                        | 25%                        |
+| Paying users                                  | 10                         | 60                         |
+| MRR (at $9.99/mo, yearly counted as /12)      | $80                        | $450                       |
+| Monthly paid churn                            | under 15%                  | under 10%                  |
+| Confirmed dates / active tester / week        | baseline                   | baseline + 25%             |
+| Tinder restriction reports                    | 0                          | 0                          |
+
+**Kill / iterate threshold (Proposed: owner to confirm), checked at day 90:**
+
+- **Iterate** (change onboarding, drafts or pricing; re-check in 30 days) if any of: activation under 25%, trial → paid under 10%, monthly churn over 15%, or the north star flat against the beta baseline.
+- **Kill or pivot** if, after one iterate cycle, MRR is under $200 **and** weekly active is under 150; or at once if restriction reports keep coming after a fix (more than 2 in any 30 days), since that means the product puts users' Tinder accounts at risk.
+
+## Alert: `yovlo_restriction_reported > 0`
+
+Any Tinder restriction report is urgent: it can mean Tinder changed its detection, and the response is the `yovlo-automation` kill switch (PRD). Set up in PostHog (project for the extension):
+
+1. **Insight:** Product analytics → New insight → Trends. Series: event `yovlo_restriction_reported`, Total count. Interval: Day. Date range: last 7 days. Save as "Tinder restriction reports".
+2. **Alert:** on the saved insight, Alerts → New alert. Name "Tinder restriction reported". Condition: series value **is above 0** (absolute value), checked **hourly**, for the current interval (today). Notify: the owner's email (and a Slack channel if connected under Settings → Integrations). Enable.
+3. **Test:** with usage stats on in a dev build, Settings → Report a Tinder restriction once; the alert fires within the next hourly check. Prefer a dev build pointed at a separate PostHog project; if it goes to production, note the test so the weekly review does not count it.
+4. **On alert:** check the weekly per-tester query for `restrictions`, contact the tester, and if two or more arrive within 24 hours set `YOVLO_AUTOMATION=off` and redeploy via `CI / Publish / Web`.
+
+PostHog menu names change; if a step does not match, follow PostHog's Alerts docs for Trends insights with the same condition.
+
+## Weekly review
+
+- **When:** every Monday, 30 minutes, owner. The beta ends on evidence, not gut feel.
+- **Read, in order:** the weekly per-tester query, the funnel query, the survey query, then uninstall feedback from the goodbye page (#123).
+- **Write down:** one comment on the beta epic (#50) with the week's numbers, the top quit reason, and the one thing to fix next (opened as an issue).
+- **Decide:** compare against the go/no-go bar in #198. Once the bar holds, the beta ends.

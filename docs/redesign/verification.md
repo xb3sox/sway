@@ -131,4 +131,3 @@ predates this work.
   card holds a pill, were fixed by calculation (opaque pill fill) and not scanned locally.
 - Existing components still use literal durations instead of the motion tokens.
 - Store screenshots and promotional art are not re-rendered in the new palette.
-- `table.jpg` (date planning photograph) is in the repository but not yet used on a page.

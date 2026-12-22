@@ -37,13 +37,13 @@ unchanged, not individually reviewed unless noted), **none** (untouched by this 
 
 ## Auth, dashboard, admin
 
-| Routes                                                            | Status | Notes                                                                                                                                                      |
-| ----------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/auth/login`                                                     | done   | Flat panel, 44 px links (#289)                                                                                                                             |
-| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | done   | Register captured; the rest not captured (#289)                                                                                                            |
-| `/dashboard`, `/dashboard/sway`, `/dashboard/settings/*`          | done   | Viewed signed in on localhost (en 1280, ar 390); axe critical and serious 0 after fixes. `/dashboard/sway` redirected for the seed user, not viewed (#289) |
-| `/dashboard/[organization]/*`                                     | done   | Viewed signed in; empty state replaces template charts; org name field bug fixed; members page: 0 axe issues (tab trigger text contrast, #305)             |
-| `/admin/*`                                                        | done   | Viewed signed in; names on icon buttons and table headers. Sessions list pages server-side with rows-per-page; axe 0 (#305)                                |
+| Routes                                                            | Status | Notes                                                                                                                                                               |
+| ----------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/auth/login`                                                     | done   | Flat panel, 44 px links (#289)                                                                                                                                      |
+| `/auth/register`, `/auth/join`, `/auth/password/*`, `/auth/error` | done   | Register captured; the rest not captured (#289)                                                                                                                     |
+| `/dashboard`, `/dashboard/settings/*`                             | done   | Viewed signed in on localhost (en 1280, ar 390); axe critical and serious 0 after fixes. The old product dashboard route (#289) was not viewed; it no longer exists |
+| `/dashboard/[organization]/*`                                     | done   | Viewed signed in; empty state replaces template charts; org name field bug fixed; members page: 0 axe issues (tab trigger text contrast, #305)                      |
+| `/admin/*`                                                        | done   | Viewed signed in; names on icon buttons and table headers. Sessions list pages server-side with rows-per-page; axe 0 (#305)                                         |
 
 ## Email (`packages/email`)
 

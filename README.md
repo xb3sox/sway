@@ -2,51 +2,74 @@
 
 **Sort your chats, reply in your voice, plan real dates.**
 
-YOVLO is an AI dating assistant that sits in a Chrome or Edge side panel next to Tinder on the web. It shows who needs a reply and who went quiet, drafts openers, replies and date invitations in your voice (English, Arabic or Spanish), and helps you plan the date when a chat is ready. Copilot prepares and you send; Autopilot acts within the limits you set per action, and one Pause stops everything.
+YOVLO is an AI dating assistant in a Chrome or Edge side panel, next to Tinder on the web.
 
-Local-first: names, chats and places stay in your browser. No account needed. Bring your own AI (built-in browser AI, Ollama or LM Studio on your computer, or your own API key), or use YOVLO Cloud AI on Premium.
+- **Sorts your chats:** who needs a reply, who went quiet, who looks like a scam.
+- **Drafts in your voice:** openers, replies, follow-ups and date invitations in English, Arabic or Spanish.
+- **Plans the date** when a chat is ready for it.
+- **Leaves you in control:** Copilot (the default) prepares and you send. Autopilot is opt-in, acts within the limits you set, and one Pause stops everything.
+- **Local-first:** names, chats and places are stored in your browser, and no account is needed. Drafting sends the match's name, the chat, profile notes and any planned place to the AI you choose: one on your device (built-in browser AI, Ollama, LM Studio), your own API key, or YOVLO Cloud AI on YOVLO Plus.
 
-YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation; Autopilot is off by default.
+YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 
-## Install
+![Chat with reply drafts](./apps/extension/store-assets/screenshot-2-1280x800.png)
 
-- **Chrome Web Store / Edge Add-ons:** listings not live yet. Store copy and assets: [`apps/extension/STORE.md`](./apps/extension/STORE.md).
-- **Testers:** load the tester zip unpacked, as in the [tester guide](./apps/extension/TESTERS.md#1-install).
-- **From source:** `pnpm install && pnpm --filter extension dev`, then load `apps/extension/build/chrome-mv3-dev` unpacked ([extension README](./apps/extension/README.md)).
+## Platforms
 
-## Screenshots
+| Platform                        | Status                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| Chrome and Edge extension       | Tester beta, Tinder only. Not in the stores yet ([tester guide](./apps/extension/TESTERS.md)) |
+| Website, accounts and cloud API | Live                                                                                          |
+| Other dating sites              | Planned ([research](./docs/specs/platforms.md))                                               |
+| Mobile app                      | Not part of YOVLO: `apps/mobile` is still the starter template                                |
 
-| Chats                                                                  | Chat                                                                         |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| ![Chats list](./apps/extension/store-assets/screenshot-1-1280x800.png) | ![Chat with drafts](./apps/extension/store-assets/screenshot-2-1280x800.png) |
-| **Today**                                                              | **Arabic**                                                                   |
-| ![Today](./apps/extension/store-assets/screenshot-3-1280x800.png)      | ![Arabic panel](./apps/extension/store-assets/screenshot-4-1280x800.png)     |
+## Quick start
 
-Launch film (19.6 s): [`media/launch-film/renders/yovlo-launch.mp4`](./media/launch-film/renders/yovlo-launch.mp4). Press kit: [`marketing/PRESS.md`](./marketing/PRESS.md).
-
-## Repo
-
-| Path             | What                                                                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/extension` | **YOVLO**, the Chrome/Edge side panel. See [its README](./apps/extension/README.md), [PRD](./apps/extension/PRD.md) and [product summary](./PRODUCT.md).                        |
-| `apps/web`       | Next.js site: landing page, safety page, auth, billing and the YOVLO dashboard.                                                                                                 |
-| `apps/mobile`    | Expo app; not part of YOVLO yet.                                                                                                                                                |
-| `packages/*`     | Shared packages: `api` (incl. the `yovlo` module), `auth`, `billing`, `db`, `i18n` (EN, AR, ES), `ui`, `email`, `analytics`, `monitoring`, `flags`, `cms`, `storage`, `shared`. |
-
-## Commands
+Needs Node 24 or newer and the pnpm version in `package.json`. Run everything from the repo root.
 
 ```bash
 pnpm install
-pnpm --filter extension dev   # YOVLO extension
-pnpm dev                      # all apps (web needs .env and services)
-pnpm lint                     # oxlint with type checks, whole repo
-pnpm with-env pnpm test       # unit tests, whole repo
-pnpm format:fix               # oxfmt
-pnpm with-env pnpm -F @workspace/db db:migrate
+cp .env.example .env
 ```
 
-Copy `.env.example` to `.env` before running the web or mobile app. `pnpm services:setup` starts Postgres and the rest in Docker. YOVLO Cloud AI needs `OPENAI_API_KEY`. Contributor and agent rules: [`AGENTS.md`](./AGENTS.md).
+**Extension**
 
-## Credits
+```bash
+cp apps/extension/.env.example apps/extension/.env.local
+pnpm with-env pnpm --filter extension dev
+```
 
-Built on [TurboStarter](https://www.turbostarter.dev/docs/web) ([update guide](https://www.turbostarter.dev/docs/web/installation/update)).
+Then open `chrome://extensions` or `edge://extensions`, turn on Developer mode, and load `apps/extension/build/chrome-mv3-dev` unpacked. AI setup and store builds: [extension README](./apps/extension/README.md).
+
+**Website and API** (needs Docker for the local services)
+
+```bash
+cp apps/web/.env.example apps/web/.env.local
+pnpm services:setup
+pnpm with-env pnpm --filter web dev
+```
+
+YOVLO Cloud AI also needs `OPENAI_API_KEY`.
+
+## Commands
+
+| Task                   | Command                                          |
+| ---------------------- | ------------------------------------------------ |
+| Format, lint, types    | `pnpm format`, `pnpm lint`, `pnpm typecheck`     |
+| Unit tests             | `pnpm test`                                      |
+| Fix format and lint    | `pnpm format:fix`, `pnpm lint:fix`               |
+| Apply local migrations | `pnpm with-env pnpm -F @workspace/db db:migrate` |
+
+## Documentation
+
+| Topic                                   | Where                                                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Product: why, spec, metrics             | [PRODUCT.md](./PRODUCT.md), [PRD](./apps/extension/PRD.md), [metrics](./apps/extension/METRICS.md)      |
+| Contributing, architecture, conventions | [AGENTS.md](./AGENTS.md)                                                                                |
+| Design and quality limits               | [DESIGN.md](./DESIGN.md), [CONSTRAINTS.md](./CONSTRAINTS.md)                                            |
+| Decisions                               | [DECISIONS.md](./DECISIONS.md)                                                                          |
+| Release, rollback, incidents            | [Runbook](./docs/runbook.md), [support](./docs/support.md)                                              |
+| Privacy                                 | [DPIA](./docs/dpia.md), [sub-processors](./docs/subprocessors.md)                                       |
+| Store listings, brand, press            | [STORE.md](./apps/extension/STORE.md), [brand](./marketing/BRAND.md), [press kit](./marketing/PRESS.md) |
+
+Built on [TurboStarter](https://www.turbostarter.dev/docs/web).

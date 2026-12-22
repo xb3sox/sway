@@ -1,6 +1,10 @@
 # Unit economics: YOVLO Cloud drafts
 
-What one Premium user can cost us in AI calls, and whether the caps keep that
+**Prices here are out of date.** They predate the 2026-12-16 pricing decision
+($9.99/month, $59.99/year, regional $4.99/$29.99), so the $2.15 budget below and
+in `CONSTRAINTS.md` is too generous. Owner: recompute both before raising a cap.
+
+What one YOVLO Plus user (plan id `premium`) can cost us in AI calls, and whether the caps keep that
 inside the price. Cloud drafts are the only per-use cost: local keys, Ollama
 and Chrome's built-in model cost us nothing.
 

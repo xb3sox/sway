@@ -90,7 +90,7 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 >
 > 1. Install, open tinder.com and sign in, then click the YOVLO toolbar icon. The side panel opens.
 > 2. Confirm 18+, read "What YOVLO reads, and who gets it", tap "I understand, accept". Nothing is read before this.
-> 3. Finish the 5 setup steps; pick **Copilot** mode.
+> 3. Finish the setup steps; pick **Copilot** mode.
 > 4. Chats → open a chat → review the suggested reply → **Send**. YOVLO opens that chat in Tinder and types and sends only this message.
 > 5. Autopilot (off by default; needs a second tap and a risk tick): Today → **Autopilot**. Before each message it sends, the panel shows "Autopilot sends to <name> in 10s" for 10 seconds with **Cancel, keep as draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all swipes and messages. Asking someone out waits for the user's OK by default (Settings → Safety can change it), and YOVLO sends at most one message per chat every 10 minutes.
 > 6. Settings → App → **Delete all data** clears everything on the device.
@@ -117,7 +117,7 @@ Arabic as listing languages in each dashboard and paste their description.
 YOVLO sits in a side panel next to Tinder on the web and helps you turn matches into dates.
 
 - Today: who needs a reply, who went quiet, and what to do next
-- Drafts in your voice, in English or Arabic, ready to edit or send
+- Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
 - Copilot (you send) or Autopilot (YOVLO sends safe replies for you), and Pause at any time
 - Your own AI: built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or YOVLO Cloud AI on a paid plan.
@@ -161,7 +161,7 @@ YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede re
 يعمل YOVLO في لوحة جانبية بجانب Tinder على الويب، ويساعدك على تحويل المطابقات إلى مواعيد.
 
 - اليوم: من ينتظر ردك، ومن توقف عن الرد، وما الخطوة التالية
-- مسودات بأسلوبك، بالعربية أو الإنجليزية، جاهزة للتعديل أو الإرسال
+- مسودات بأسلوبك، بالعربية أو الإنجليزية أو الإسبانية، جاهزة للتعديل أو الإرسال
 - تخطيط الموعد عندما تكون المحادثة جاهزة له
 - الوضع المساعد (أنت ترسل) أو الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك)، مع إيقاف مؤقت في أي وقت
 - ذكاؤك الاصطناعي الخاص: ذكاء المتصفح المدمج، أو Ollama أو LM Studio على جهازك، أو مفتاح API الخاص بك. أو YOVLO Cloud AI في الخطة المدفوعة.
@@ -187,7 +187,7 @@ Free trial: 7 days monthly, 14 days yearly, set once in `PREMIUM_TRIAL_DAYS` (`p
 Before launch, in your billing provider (not done by code):
 
 1. Create the product "YOVLO Plus": monthly and yearly prices. The trial comes from `PREMIUM_TRIAL_DAYS` at checkout; for store products, set the same trial (7 days monthly, 14 yearly) in App Store Connect and Google Play.
-2. Replace the template price ids and costs in `packages/billing/shared/src/config/index.ts` (premium plan) with yours; drop the template variants you don't sell.
+2. Set the price ids in the web app env: `NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID` and `NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID` (regional ones are optional). Amounts are in `packages/billing/shared/src/config/index.ts`.
 3. Set the provider keys and webhook secret in the web app env; point the provider's webhook at the web app.
 4. Review the refund policy text (`packages/cms/src/collections/legal/content/refund-policy/`) before taking payments.
 5. Test: sign in from the panel → Get YOVLO Plus → checkout (test mode) → panel shows Plus and Cloud drafts work; cancel → panel falls back to Free.
