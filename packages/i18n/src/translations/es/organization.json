@@ -185,6 +185,7 @@
       "notFound": "No pudimos encontrar la invitación.",
       "notRecipient": "No eres el destinatario de esta invitación.",
       "cannotCancel": "No puedes cancelar esta invitación.",
+      "cannotList": "No puedes ver las invitaciones de esta organización.",
       "inviterNoLongerMember": "El invitador ya no es miembro de la organización.",
       "cannotInviteUserWithRole": "No puedes invitar a un usuario con este rol.",
       "emailVerificationRequired": "Se requiere verificación de correo antes de aceptar o rechazar una invitación.",

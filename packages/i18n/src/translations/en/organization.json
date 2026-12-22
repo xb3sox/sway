@@ -195,6 +195,7 @@
       "notFound": "We couldn't find the invitation.",
       "notRecipient": "You are not the recipient of this invitation.",
       "cannotCancel": "You cannot cancel this invitation.",
+      "cannotList": "You cannot view this organization's invitations.",
       "inviterNoLongerMember": "The inviter is no longer a member of the organization.",
       "cannotInviteUserWithRole": "You cannot invite a user with this role.",
       "emailVerificationRequired": "Email verification is required before accepting or rejecting an invitation.",
