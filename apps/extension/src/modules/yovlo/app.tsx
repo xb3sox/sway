@@ -57,15 +57,17 @@ const DeliveryCheck = () => {
   const { t } = useT();
   const entry = useOutbox();
   const conversations = useConversations();
-  const [, refresh] = useState(0);
+  const [expired, setExpired] = useState(0);
   const deadline = entry && awaitingDelivery(entry) ? entry.at + BUSY_MS : 0;
   useEffect(() => {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) return;
-    const timer = setTimeout(() => refresh((n) => n + 1), remaining + 10);
+    if (!deadline) return;
+    const timer = setTimeout(
+      () => setExpired(deadline),
+      Math.max(0, deadline - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [deadline]);
-  if (!entry || !deadline || Date.now() < deadline) return null;
+  if (!entry || !deadline || expired !== deadline) return null;
   const chat = conversations.find((c) => c.matchId === entry.matchId);
   return (
     <section className="bg-muted mb-4 grid gap-2 rounded-xl p-3 text-sm">

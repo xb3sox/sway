@@ -268,7 +268,7 @@ test("checking an uncertain delivery unlocks Send without resending", async ({
     .press("Control+Enter");
   const read = () =>
     page.evaluate(
-      async () => (await chrome.storage.local.get("outbox")).outbox as unknown,
+      async () => (await chrome.storage.local.get("outbox")).outbox,
     );
   expect(await read()).toEqual(outbox);
   await check.click();
