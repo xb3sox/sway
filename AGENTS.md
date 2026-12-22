@@ -1,16 +1,8 @@
 # AGENTS.md
 
-<!-- BEGIN:nextjs-agent-rules -->
+Guide for AI agents working on the YOVLO monorepo, built on TurboStarter. Setup: `README.md`.
 
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root — prefer `apps/web/node_modules/next/dist/docs/` or the workspace hoist) before writing any Next.js code. Heed deprecation notices.
-
-This block is written for Next.js 16.4. Verify patterns against bundled docs when upgrading.
-
-<!-- END:nextjs-agent-rules -->
-
-Guide for AI agents working on the YOVLO monorepo, built on TurboStarter.
+**Next.js 16.4 has breaking changes from your training data.** Before writing Next.js code, read the relevant guide in `node_modules/next/dist/docs/` (repo root) and heed deprecation notices.
 
 ## Agent rules
 
@@ -99,11 +91,11 @@ Keep the tracker small and scannable. Templates: `.github/ISSUE_TEMPLATE/` (Task
 ```
 apps/
   web/         Next.js App Router (src/app/[locale]/{(marketing),auth,dashboard,admin})
-  mobile/      Expo Router (src/app/{(setup),dashboard}, src/modules/)
+  mobile/      Starter template, not part of YOVLO yet. Expo Router (src/app/{(setup),dashboard}, src/modules/)
   extension/   YOVLO: WXT + React side panel for Tinder (src/app/{background,content,options,sidepanel}, src/modules/yovlo/)
 
 packages/
-  api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,storage,yovlo)
+  api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,status,user,waitlist,yovlo)
   auth/        @workspace/auth      Better Auth server + clients (src/client/{web,mobile}.ts)
   billing/     @workspace/billing   Shared + web (Stripe,LemonSqueezy,Polar) + mobile (RevenueCat,Superwall)
   flags/       @workspace/flags     OpenFeature helpers + flags-web / flags-mobile / flags-extension
@@ -122,23 +114,23 @@ tooling/       oxfmt, oxlint, typescript, vitest, github, scripts
 
 ## Commands
 
-| Task               | Command                                                    |
-| ------------------ | ---------------------------------------------------------- |
-| Install deps       | `pnpm install`                                             |
-| Dev (all/specific) | `pnpm dev` / `pnpm --filter <app> dev`                     |
-| Build              | `pnpm build` / `pnpm --filter <app> build`                 |
-| Mobile run         | `pnpm --filter mobile ios` / `android`                     |
-| Extension build    | `pnpm --filter extension build:chrome` / `build:edge`      |
-| Lint/Format        | `pnpm lint` / `pnpm format`                                |
-| Fix lint/format    | `pnpm lint:fix` / `pnpm format:fix`                        |
-| Test               | `pnpm test`                                                |
-| Clean              | `pnpm clean`                                               |
-| Services           | `pnpm services:setup` / `services:start` / `services:stop` |
-| DB migrate         | `pnpm with-env pnpm -F @workspace/db db:migrate`           |
-| DB generate        | `pnpm with-env pnpm -F @workspace/db db:generate`          |
-| DB studio          | `pnpm with-env pnpm -F @workspace/db db:studio`            |
+| Task               | Command                                                             |
+| ------------------ | ------------------------------------------------------------------- |
+| Install deps       | `pnpm install`                                                      |
+| Dev (all/specific) | `pnpm dev` / `pnpm --filter <app> dev`                              |
+| Build              | `pnpm build` / `pnpm --filter <app> build`                          |
+| Mobile run         | `pnpm --filter mobile ios` / `android`                              |
+| Extension build    | `pnpm with-env pnpm --filter extension build:chrome` / `build:edge` |
+| Lint/Format        | `pnpm lint` / `pnpm format`                                         |
+| Fix lint/format    | `pnpm lint:fix` / `pnpm format:fix`                                 |
+| Test               | `pnpm test`                                                         |
+| Clean              | `pnpm clean`                                                        |
+| Services           | `pnpm services:setup` / `services:start` / `services:stop`          |
+| DB migrate         | `pnpm with-env pnpm -F @workspace/db db:migrate`                    |
+| DB generate        | `pnpm with-env pnpm -F @workspace/db db:generate`                   |
+| DB studio          | `pnpm with-env pnpm -F @workspace/db db:studio`                     |
 
-Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME`, `URL`, `DEFAULT_LOCALE`.
+Environment: copy each `.env.example` you need (root to `.env`, `apps/web` and `apps/extension` to `.env.local`) and prefix commands with `pnpm with-env`.
 
 ## Code conventions
 
@@ -163,11 +155,11 @@ Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME
 | ---------------- | -------------------------------------------- |
 | Version mismatch | Check `package.json#packageManager`          |
 | Services refused | `pnpm services:start`, verify Docker running |
-| Env not loaded   | Create `.env` at root; use `pnpm with-env`   |
+| Env not loaded   | See Environment above                        |
 | Module issues    | `pnpm clean && pnpm install`                 |
 
 ## Docs
 
-- Code search: CodeGraph first when `.codegraph/` exists.
-- Stage outputs: `PRODUCT.md`, `docs/specs/`, `DESIGN.md`, `DECISIONS.md`, `marketing/`, `media/`.
+- One source per topic; link to it instead of copying. Product: `PRODUCT.md`, `apps/extension/PRD.md`. Metrics: `apps/extension/METRICS.md`. Design: `DESIGN.md`. Decisions: `DECISIONS.md`. Release and incidents: `docs/runbook.md`. Specs: `docs/specs/`. Brand: `marketing/BRAND.md`.
+- Delete a spec once it ships and its rules are in the PRD. Screenshots go in the PR, not the repo.
 - Quality bar: `CONSTRAINTS.md`. Never lower a limit to get to green.

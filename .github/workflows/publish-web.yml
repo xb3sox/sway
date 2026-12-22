@@ -1,11 +1,21 @@
 name: CI / Publish / Web
 
+# Starts by itself once CI / Tests passes on `main`, or by hand.
 on:
+  workflow_run:
+    workflows: ["CI / Tests"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  # By hand only: an automatic release was just tested.
   tests:
     name: 🧪 Tests
+    if: github.event_name == 'workflow_dispatch'
     secrets: inherit
     uses: ./.github/workflows/tests.yml
 
@@ -13,29 +23,89 @@ jobs:
   db-staging:
     name: 🗄️ Migrate staging
     needs: [tests]
+    # `github.sha` is the newest commit on `main` and the one every job checks
+    # out, so only release if it is the commit that passed. If `main` has moved
+    # on, the newer commit's own tests start its release.
+    if: >-
+      ${{ !cancelled() && (
+        needs.tests.result == 'success' || (
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_sha == github.sha
+        )
+      ) }}
+    concurrency:
+      group: publish-web-staging
+      cancel-in-progress: false
     secrets: inherit
     uses: ./.github/workflows/publish-db.yml
     with:
       environment: Staging
 
-  db:
-    name: 🗄️ Migrate
-    needs: [tests, db-staging]
-    secrets: inherit
-    uses: ./.github/workflows/publish-db.yml
-    with:
-      environment: Production
+  # Only the newest release should wait for approval. If one is approved in the
+  # same second it is cancelled, that is safe: `publish` spends its first
+  # minutes on setup and the build, before anything in production changes.
+  supersede:
+    name: 🧹 Drop older unapproved releases
+    runs-on: ubuntu-latest
+    needs: [db-staging]
+    if: ${{ !cancelled() && needs.db-staging.result == 'success' }}
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: 🕒 Still the newest commit on main
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::error::main has moved on. Release its newest commit instead."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
+      - name: 🧹 Cancel older waiting runs
+        shell: bash # with pipefail, so a failed lookup fails the job
+        run: |
+          gh run list --workflow publish-web.yml --status waiting --limit 100 \
+            --json databaseId --jq ".[].databaseId | select(. < $GITHUB_RUN_ID)" |
+            while read -r id; do
+              gh run cancel "$id" || echo "::warning::Could not cancel run $id"
+            done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  # One job, so one approval. The order matters: build, migrate, go live.
   publish:
     name: 🚀 Publish
     runs-on: ubuntu-latest
     environment: Production
-    needs: [tests, db]
+    needs: [db-staging, supersede]
+    # Spelled out because a skipped `tests` would otherwise skip this job too.
+    if: ${{ !cancelled() && needs.db-staging.result == 'success' && needs.supersede.result == 'success' }}
+    # One release at a time; never cancel one halfway through.
+    concurrency:
+      group: publish-web-production
+      cancel-in-progress: false
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
     steps:
+      # Again, because approval can come days later. Old code must never replace
+      # newer code; to go back, see Rollback in docs/runbook.md.
+      - name: 🕒 Still the newest commit on main
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::error::main has moved on. Release its newest commit instead."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: ✅ Checkout code
         uses: actions/checkout@v7
 
@@ -53,11 +123,34 @@ jobs:
         if: steps.vercel-cli-cache.outputs.cache-hit != 'true'
         run: pnpm install --global vercel@59.25.4
 
-      - name: 💪 Pull environment information
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - name: 🔍 Check database
+        run: pnpm --filter @workspace/db db:check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
-      - name: 📦 Build
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      # Vercel builds it, because its secret variables can't be read here.
+      # --skip-domain keeps it off the live domain until the last step.
+      - name: 📦 Build on Vercel (not live yet)
+        id: build
+        run: |
+          url=$(vercel deploy --prod --skip-domain --yes --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: 💨 Publish!
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - name: 🗄️ Migrate production
+        run: pnpm --filter @workspace/db db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: 💨 Go live
+        run: vercel promote "$DEPLOYMENT_URL" --yes --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
+
+      - name: 🩺 Check the live site
+        run: |
+          for path in / /api/status /api/yovlo/flags; do
+            curl --fail --silent --show-error --location --max-time 20 \
+              --retry 5 --retry-delay 5 --retry-all-errors \
+              --output /dev/null "https://yovlo.co$path"
+            echo "ok $path"
+          done

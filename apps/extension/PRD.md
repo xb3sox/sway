@@ -1,6 +1,6 @@
 # YOVLO: PRD
 
-One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English, Arabic and Spanish (drafts follow each chat's language). Code and packages still say YOVLO.
+One AI dating assistant in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English, Arabic and Spanish (drafts follow each chat's language).
 
 **For:** Tinder users on desktop Chrome/Edge who want dates without hours of chatting.
 
@@ -10,14 +10,14 @@ One AI dating copilot in your browser, starting with Tinder. Chrome/Edge side pa
 
 - **North star**: confirmed dates per active tester per week.
 - **Guardrails**: drafts sent as-is, "Not like me" rate, Pause and Autopilot-off rate, Tinder restriction reports.
-- Baselines come from the first tester cohort; targets are set after it.
+- Baselines come from the first tester cohort; business targets are in METRICS.md.
 - Events and the weekly per-tester query: [METRICS.md](METRICS.md).
 
 ## Product
 
-Panel: Today · Matches · Chats · Dates · Insights, plus Settings (goal, me, safety, app), a 5-step first run, chat detail and plan date.
+Panel: Today · Matches · Chats · Dates · Insights, plus Settings (goal, me, safety, app), a 4-step first run, chat detail and plan date.
 
-1. **Onboarding**: welcome and language, connect Tinder (imports your profile read-only), who you want and deal-breakers, chat style, mode. Taps only. The goal is one tap plus optional words; no counts or deadlines.
+1. **Onboarding**: welcome (language, 18+), data disclosure, connect (Tinder and AI), mode (with the optional usage-stats switch). The goal, deal-breakers and chat style live in Settings; the goal is one tap plus optional words, no counts or deadlines.
 2. **Modes**: Copilot (default) and Autopilot are presets of four actions: swipe (Auto or Off), chat, follow-up and ask out (each Auto, Ask or Off). Editing any action makes it Custom. Autopilot needs a second tap. One **Pause** in the header. Autopilot messages new matches, ongoing chats or both. Automatic drafting, swiping and chat rounds start only in a visible Tinder tab; auto-sends and swipes check again right before acting, so none lands in a background tab (your own Send taps still go).
 3. **Drafts in your voice**: openers, replies and one follow-up for quiet chats, with three options and a per-draft flavor. Edit, regenerate, or mark "Not like me"; the last 5 rejections and the last 5 edits steer later drafts.
 4. **Photos for openers** (opt-in, off by default): a match's main photo is noted once (places, activities, pets only; notes about the person are dropped). An opener waits at most 8 seconds for a note.
@@ -30,7 +30,7 @@ Panel: Today · Matches · Chats · Dates · Insights, plus Settings (goal, me, 
 11. **Auto-swipe** (Swipe = Auto): likes cards that fit, passes deal-breakers, scam bios and your learned taste. Human-paced, daily cap 25, 50 or 100, optional free Super Likes on top fits. Visits Explore categories when the stack runs out. Stops when Tinder's like limit hits and resumes after. Taste learns from the profile text of your own swipes (never photos, never auto-swipes) plus interests from long chats and confirmed dates, causes no pass before 30 of your swipes, and Settings shows your top traits so you can forget them.
 12. **Insights**: last 7 days of the activity log (swiped, sent, dates confirmed), plus openers answered, what works and your style from stored chats. No estimates. Today shows a Boost timing tip.
 13. **Sites**: a switcher in the header picks the site the panel shows; **All sites** (the default) lets Today and Insights cover every site. Each chat is stored with its site, so matches and chats stay apart. Tinder is granted at install; any later site is an optional host permission, asked only when you turn it on in Settings → Sites (and given back when you turn it off), never at install. Adding a site is one Platform module (`lib/platforms/`).
-14. **Your data**: Settings shows what YOVLO stores; **Delete all data** wipes everything on this device. The synced copy is deleted separately (best effort).
+14. **Your data**: Settings shows what YOVLO stores (counts only, never names, text or key values); **Delete all data** wipes everything on this device. The synced copy is deleted separately (best effort).
 
 ## Not doing
 
@@ -40,19 +40,14 @@ Judging people on looks, body or ethnicity; pushing chats off-app unasked (shari
 
 - **Sync**: the content script reads Tinder's list and open threads into `chrome.storage`. Triage and scam flags are deterministic and local.
 - **AI**: Auto tries only what you set up, in your saved order. Default order: hosted keys (OpenAI, Anthropic, Gemini, Groq, OpenRouter and others), Ollama, Chrome's built-in model, YOVLO Cloud. Arabic moves built-in to the end. No AI, no draft.
-- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Nothing leaves the device except AI calls: drafts send the prompt (names and recent chat text) to the AI you set up. YOVLO Cloud (YOVLO's API and its AI provider) is used only for YOVLO Plus users who turn on "Use YOVLO Cloud for drafts" in Settings (off by default, per account; turning it off stops Cloud calls at once). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `yovlo_snapshot`; turning it off deletes the copy.
-- **Account** (optional): TurboStarter auth + billing. `YOVLO_CLOUD_AI` is a YOVLO Plus feature (internal plan id `premium`) checked on the server (`/api/yovlo`). Free trial: 7 days monthly, 14 yearly (`PREMIUM_TRIAL_DAYS`); refunds per `/legal/refund-policy`. Dashboard at `/dashboard` (`/dashboard/yovlo` redirects there).
+- **Data**: `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. What leaves the device: draft prompts (the match's name, recent chat text, profile notes and any planned place), sent only to the AI you set up; with "Use photos for openers" on, a match's main photo, to that same AI; the kill-switch check (no user data); sign-in and plan checks if you use an account; and, only if you opt in, Sync and usage stats. YOVLO Cloud (YOVLO's API and its AI provider) is used only for YOVLO Plus users who turn on "Use YOVLO Cloud for drafts" in Settings (off by default, per account; turning it off stops Cloud calls at once). Sync is a separate opt-in: goal, dates and activity counts, never names, chats or places, to `yovlo_snapshot`; turning it off deletes the copy.
+- **Account** (optional): TurboStarter auth + billing. `YOVLO_CLOUD_AI` is a YOVLO Plus feature (internal plan id `premium`) checked on the server (`/api/yovlo`). Free trial: 7 days monthly, 14 yearly (`PREMIUM_TRIAL_DAYS`); refunds per `/legal/refund-policy`. Dashboard at `/dashboard`.
 - **Kill switches**: flags `yovlo-automation` and `yovlo-photo-openers`, served by the public `GET /api/yovlo/flags` (no auth, no cookies, no user data; set by the API env `YOVLO_AUTOMATION` / `YOVLO_PHOTO_OPENERS` = `on` | `off`, default `on`, cached up to 60s; flipping one is an env change plus a web redeploy via `CI / Publish / Web`) and fetched by the background every minute (alarm) even with the panel closed and without the usage-stats opt-in; the Tinder tab stops on its next tick. A failed fetch keeps the last stored values; a fresh install starts with both on.
-- **Analytics**: activity counts, onboarding and mode changes only, via `@workspace/analytics-extension`.
+- **Analytics**: opt-in, off by default: counts, yes/no and fixed labels only, via `@workspace/analytics-extension` (events: METRICS.md). The same switch covers crash reports (`@workspace/monitoring-extension`).
 
-## Known gaps
+## History
 
-- None known. The privacy policy covers Cloud and Sync.
+- **2026-11-22:** local-first extension only, no backend, for 30 to 50 testers. Superseded the next day.
+- **2026-11-23:** moved into the TurboStarter monorepo. Local-first stays the default; the account, YOVLO Cloud, Sync and the web dashboard are opt-in.
 
-## Decision (2026-11-22)
-
-Superseded by 2026-11-23. Local-first extension only, no backend. Ship to 30 to 50 testers (TESTERS.md); measure confirmed dates and trust. A paid tier may come later via TurboStarter (auth, Stripe, Postgres sync); no other infrastructure until a metric demands it. Autopilot stays opt-in and local.
-
-## Decision (2026-11-23)
-
-YOVLO moved into the TurboStarter monorepo. Local-first stays the default; the account, YOVLO Cloud, Sync and the web dashboard (`/dashboard`) are opt-in. Update the privacy policy before shipping Cloud or Sync.
+Later decisions: `DECISIONS.md`.

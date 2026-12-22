@@ -12,7 +12,7 @@ Facts here come from `apps/extension/STORE.md`, `apps/extension/PRD.md` and `mar
 
 **1 paragraph**
 
-> YOVLO is an AI dating assistant that sits in a Chrome or Edge side panel next to Tinder on the web. It shows who needs a reply and who went quiet, drafts openers, replies and date invitations in the user's own voice in English, Arabic or Spanish, and helps plan the date when a chat is ready. In Copilot mode YOVLO prepares and the user sends; Autopilot acts only within the per-action limits the user sets, and one Pause stops everything. YOVLO is local-first: names, chats and places stay in the browser, no account is needed, and users can bring their own AI (built-in browser AI, Ollama or LM Studio, or their own API key) or use YOVLO Cloud AI on Premium. YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+> YOVLO is an AI dating assistant that sits in a Chrome or Edge side panel next to Tinder on the web. It shows who needs a reply and who went quiet, drafts openers, replies and date invitations in the user's own voice in English, Arabic or Spanish, and helps plan the date when a chat is ready. In Copilot mode YOVLO prepares and the user sends; Autopilot acts only within the per-action limits the user sets, and one Pause stops everything. YOVLO is local-first: names, chats and places stay in the browser, no account is needed, and users can bring their own AI (built-in browser AI, Ollama or LM Studio, or their own API key) or use YOVLO Cloud AI on YOVLO Plus. YOVLO is not affiliated with or endorsed by Tinder or Match Group.
 
 ## Logo
 
@@ -22,7 +22,7 @@ Facts here come from `apps/extension/STORE.md`, `apps/extension/PRD.md` and `mar
 | Mark, small SVG     | [`apps/extension/store-assets/src/mark-small.svg`](../apps/extension/store-assets/src/mark-small.svg) |
 | Icon, PNG 1024×1024 | [`apps/extension/store-assets/icon-1024.png`](../apps/extension/store-assets/icon-1024.png)           |
 
-Use the mark as supplied; do not redraw it. Colours: primary `#F2490C`, ink `#0B0B0E`, light ground `#F3F1EE`. Type: Geist.
+Use the mark as supplied; do not redraw it. Colours and type: [`BRAND.md`](./BRAND.md).
 
 ## Screenshots (1280×800)
 

@@ -107,12 +107,12 @@ First reply (both): the not-affiliated line.
 
 **en**
 
-> Three drafts, in your words, in English or Arabic. Pick one, change it, send it. Your chats stay in your browser. Link in bio.
+> Three drafts, in your words, in English, Arabic or Spanish. Pick one, change it, send it. Your chats stay in your browser. Link in bio.
 > Not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 
 **ar**
 
-> ثلاث مسودات، بكلماتك، بالعربية أو الإنجليزية. اختر واحدة، عدّلها، أرسلها. محادثاتك تبقى في متصفحك. الرابط في البايو.
+> ثلاث مسودات، بكلماتك، بالعربية أو الإنجليزية أو الإسبانية. اختر واحدة، عدّلها، أرسلها. محادثاتك تبقى في متصفحك. الرابط في البايو.
 > غير تابع لـ Tinder أو Match Group ولا معتمد منهما. قد يقيّد Tinder الأتمتة.
 
 ## 8. TikTok / Shorts clip 3 caption — "Plan real dates" — T+3
@@ -157,7 +157,7 @@ Check the sidebar first (LAUNCH.md, Reddit). Post text only, link in a comment i
 
 **Maker comment (en)**
 
-> Hi PH. Most matches don't end, they stall: replies wait, chats go quiet, dates never get planned. YOVLO is a side panel for dating on the web that shows who needs you now, drafts replies in your voice (English or Arabic), and helps plan the date. You press send.
+> Hi PH. Most matches don't end, they stall: replies wait, chats go quiet, dates never get planned. YOVLO is a side panel for dating on the web that shows who needs you now, drafts replies in your voice (English, Arabic or Spanish), and helps plan the date. You press send.
 >
 > What it will not do: judge people on looks, push chats off the app unasked, or sync names, chats or places to our cloud. Bring your own AI, or use YOVLO Cloud on Plus.
 >
@@ -165,7 +165,7 @@ Check the sidebar first (LAUNCH.md, Reddit). Post text only, link in a comment i
 
 **Maker comment (ar)**, for the Arabic share post
 
-> معظم المطابقات لا تنتهي، بل تتوقف: الردود تتأخر، والمحادثات تصمت، والمواعيد لا تُخطَّط. YOVLO لوحة جانبية للمواعدة على الويب تعرض من يحتاجك الآن، وتكتب ردودًا بأسلوبك (بالعربية أو الإنجليزية)، وتساعدك على تخطيط الموعد. أنت من يضغط إرسال.
+> معظم المطابقات لا تنتهي، بل تتوقف: الردود تتأخر، والمحادثات تصمت، والمواعيد لا تُخطَّط. YOVLO لوحة جانبية للمواعدة على الويب تعرض من يحتاجك الآن، وتكتب ردودًا بأسلوبك (بالعربية أو الإنجليزية أو الإسبانية)، وتساعدك على تخطيط الموعد. أنت من يضغط إرسال.
 >
 > ما لا يفعله: الحكم على الناس من مظهرهم، أو نقل المحادثات خارج التطبيق دون طلبك، أو مزامنة الأسماء أو المحادثات أو الأماكن إلى سحابتنا.
 >

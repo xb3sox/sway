@@ -84,7 +84,7 @@ Post as a person with a history in the subreddit, never a brand-new account. Rea
 
 ## Targets
 
-Targets are first-launch guesses to judge the channel against, not forecasts; replace them after T+7. "Install" means a store install with that channel's UTM or referrer; "activated" means the user finished the 5 setup steps.
+Targets are first-launch guesses to judge the channel against, not forecasts; replace them after T+7. "Install" means a store install with that channel's UTM or referrer; "activated" means the user finished the first run.
 
 | Channel            | Metric                                             | Target by T+14 |
 | ------------------ | -------------------------------------------------- | -------------- |

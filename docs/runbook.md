@@ -1,18 +1,29 @@
 # Runbook: release, rollback, kill switches
 
-One page to ship YOVLO and to stop it safely. Every release job runs the full
-test suite first and waits for approval on the `Production` environment.
+One page to ship YOVLO and to stop it safely. Every release needs the full
+test suite to pass first and waits for approval on the `Production` environment.
 
 ## Release
 
 ### Web (site, API, dashboard)
 
-1. Ship to staging first and check it (see **Staging** below).
-2. Actions → **CI / Publish / Web** → Run workflow on `main`.
-3. It runs `🧪 Tests`, then `🗄️ Migrate staging` and `🗄️ Migrate` (`publish-db.yml`, the `Staging` then the `Production` database), then `🚀 Publish`
-   (`vercel build --prod` + `vercel deploy --prebuilt --prod`).
-4. Approve the `Production` environment when asked.
-5. Check: site loads, sign-in works, `/dashboard` loads.
+1. Risky change? Try it on staging before you merge (see **Staging** below).
+2. Merge to `main`. When **CI / Tests** passes there, **CI / Publish / Web** starts by itself. To release without a merge, use Actions → **CI / Publish / Web** → Run workflow on `main`; that runs the tests first.
+3. It runs `🗄️ Migrate staging`, then cancels older releases nobody approved, so only the newest one waits.
+4. Approve the `Production` environment when asked (once). `🚀 Publish` then:
+   1. builds on Vercel without going live (`vercel deploy --prod --skip-domain`);
+   2. migrates the Production database;
+   3. goes live (`vercel promote`) and checks the site answers.
+5. Check: sign-in works, `/dashboard` loads.
+
+Not ready to release? Leave it unapproved: the site and the Production database
+stay as they are, and the next merge replaces it. Only the newest commit on
+`main` can be released, so approving an older one fails without changing anything.
+A merge during a release doesn't stop it: it finishes, then the newer one follows.
+
+If the build fails, neither the database nor the site changed. If the migration
+fails, the site didn't change: fix forward with a new migration. Vercel does the
+build because its secret variables can't be read in GitHub Actions.
 
 Never deploy web from Vercel or the CLI directly: that skips the migration and
 the API can go live ahead of its schema. `apps/web/vercel.json` turns off
@@ -21,8 +32,8 @@ Vercel's own deploy of `main`; branches still get previews.
 ### Database migrations
 
 - Generate locally: `pnpm with-env pnpm -F @workspace/db db:generate`, commit the SQL in the same PR as the schema change.
-- Applied only by `publish-db.yml` (`db:check`, then `db:migrate`), which Publish / Web calls first. Run **CI / Publish db** on its own only to migrate without a deploy.
-- Write migrations additive (new nullable columns, new tables). The running web build must work on both the old and the new schema.
+- Applied only by CI (`db:check`, then `db:migrate`): `publish-db.yml` for Staging, then Publish / Web for Production just before going live. Run **CI / Publish db** on its own only to migrate without a deploy.
+- Write migrations additive (new nullable columns, new tables). The running web build must work on both the old and the new schema. Rename or drop in a later release, once no live build uses the old name.
 
 ### Extension (Chrome Web Store, Edge Add-ons)
 
@@ -35,11 +46,11 @@ Vercel's own deploy of `main`; branches still get previews.
 
 If the submit succeeded but the Release step failed, don't rerun the workflow (the store would reject the same version); create the tag and Release by hand from that commit.
 
-## Staging (do this before production)
+## Staging
 
-Every web release goes **staging first**: migrate staging → deploy staging →
-check → migrate production → deploy production. Staging has its own database,
-so a bad migration breaks staging, not users.
+Staging has its own database, so a bad migration breaks staging, not users.
+**CI / Publish / Web** migrates it before it asks for the Production approval;
+to look at a build there first, see [Try a build on staging](#try-a-build-on-staging).
 
 ### Owner setup (one time)
 
@@ -85,68 +96,12 @@ npx autocannon -c 50 -d 30 -H "cookie: <session cookie>" https://<staging-host>/
 Pass: `0` non-2xx/errors in the autocannon summary, and no connection errors
 in Vercel runtime logs or the database dashboard.
 
-### Proposed workflow change (owner merges)
+### Try a build on staging
 
-Today `publish-web.yml` migrates and deploys production only. Proposal: make
-`publish-db.yml` take the environment as an input and add staging jobs ahead
-of production. Not applied; CI changes are owner-merged.
-
-```yaml
-# publish-db.yml
-on:
-  workflow_dispatch:
-    inputs:
-      environment:
-        type: choice
-        options: [Staging, Production]
-        default: Production
-  workflow_call:
-    inputs:
-      environment:
-        type: string
-        required: true
-
-jobs:
-  db:
-    environment: ${{ inputs.environment }}
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }} # resolved per environment
-    # steps unchanged
-```
-
-```yaml
-# publish-web.yml
-jobs:
-  tests: # unchanged
-  db-staging:
-    name: 🗄️ Migrate staging
-    needs: [tests]
-    secrets: inherit
-    uses: ./.github/workflows/publish-db.yml
-    with: { environment: Staging }
-  staging:
-    name: 🧪 Deploy staging
-    runs-on: ubuntu-latest
-    environment: Staging
-    needs: [db-staging]
-    # same steps as publish, but:
-    #   vercel pull --yes --environment=preview
-    #   vercel build
-    #   vercel deploy --prebuilt   (prints the preview URL)
-  db:
-    name: 🗄️ Migrate production
-    needs: [staging]
-    secrets: inherit
-    uses: ./.github/workflows/publish-db.yml
-    with: { environment: Production }
-  publish:
-    needs: [db] # unchanged otherwise
-```
-
-Until that lands, do staging by hand: migrate it from your machine with
-`DATABASE_URL=<staging url> pnpm -F @workspace/db db:migrate`, push to a
-branch so Vercel builds a preview (Preview env = staging database), check it,
-then run **CI / Publish / Web** for production.
+Publish / Web migrates the Staging database by itself. To try a build on
+staging first: run **CI / Publish db** for `Staging`, push to a branch so Vercel
+builds a preview (Preview env = staging database), check it, then run
+**CI / Publish / Web** for production.
 
 ## Rollback
 
@@ -225,8 +180,8 @@ Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (th
 
 Drafts fail, nothing is sent: no AI, no draft. Auto tries the user's next provider in their saved order.
 
-1. Confirm on the provider's status page and in Sentry (draft errors).
-2. YOVLO Cloud down: Premium users fall back to their other providers; nothing to ship. Post a status note if it lasts.
+1. Confirm on the provider's status page and, for YOVLO Cloud, in the Vercel runtime logs.
+2. YOVLO Cloud down: YOVLO Plus users fall back to their other providers; nothing to ship. Post a status note if it lasts.
 3. Photo provider misbehaving (bad notes, leaks): flip `yovlo-photo-openers` off.
 
 ### Store takedown or rejection

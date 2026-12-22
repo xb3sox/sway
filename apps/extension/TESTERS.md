@@ -9,15 +9,15 @@ Goal: more real dates, less effort. You stay in control.
 1. Unzip `yovlo-0.4.0-chrome.zip` (Chrome) or `yovlo-0.4.0-edge.zip` (Edge).
 2. Chrome → `chrome://extensions`, or Edge → `edge://extensions` → **Developer mode** on → **Load unpacked** → pick the folder.
 3. Log in to tinder.com, then click the YOVLO icon.
-4. Set up an AI (README, "AI setup"). Settings → AI → **Test AI** must pass.
 
-## 2. First run (5 steps)
+## 2. First run (4 steps)
 
-1. **Welcome**: language.
-2. **Connect**: tap **Open my Tinder profile** once; YOVLO imports it read-only.
-3. **Looking for**: goal and deal-breakers.
-4. **Chat style**: **My style** learns from the messages you send.
-5. **Mode**: **Copilot** (recommended: YOVLO prepares, you approve), **Autopilot** (also swipes and sends replies and follow-ups; asking out still needs your OK; needs a second tap), **Manual** (only when you ask).
+1. **Welcome**: language, and confirm you are 18 or older.
+2. **What YOVLO reads**: read it and accept. Nothing is read before this.
+3. **Connect**: open your Tinder profile once (YOVLO imports it read-only) and set up an AI; its test must pass (help: README, "AI setup").
+4. **Mode**: **Copilot** (recommended: YOVLO prepares, you approve), **Autopilot** (also swipes and sends replies and follow-ups; asking out still needs your OK; needs a second tap). Turn on usage stats here if you want to help.
+
+Your goal, deal-breakers and chat style are in Settings. **My style** learns from the messages you send.
 
 ## 3. Walk the journey
 

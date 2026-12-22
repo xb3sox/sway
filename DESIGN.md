@@ -118,7 +118,7 @@ below replaces the panel sizes, and the hero may carry one glow (see Depth and m
 | Body            | 18 / 16 px              | 400    | 0        |
 | Meta, captions  | 14 px                   | 400    | 0        |
 
-Geist throughout. Sentence case, also on badges and buttons. One display heading per page.
+Plus Jakarta Sans throughout. Sentence case, also on badges and buttons. One display heading per page.
 
 ### Landing page order
 
