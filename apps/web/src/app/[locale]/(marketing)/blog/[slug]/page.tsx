@@ -127,7 +127,7 @@ export default async function Page({
         </div>
       </SectionHeader>
 
-      <Mdx mdx={item.mdx} />
+      <Mdx mdx={item.mdx} title={item.title} />
     </Section>
   );
 }

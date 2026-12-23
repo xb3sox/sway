@@ -1,13 +1,11 @@
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { hasAdminPermission } from "@workspace/auth";
 import { Icons } from "@workspace/ui-web/icons";
 import { SidebarInset, SidebarProvider } from "@workspace/ui-web/sidebar";
 
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
-import { getSession } from "~/lib/auth/server";
+import { requireAdmin } from "~/lib/auth/server";
 import { AppProviders } from "~/lib/providers/app-providers";
 import { DASHBOARD_NAMESPACES, RouteI18n } from "~/lib/providers/route-i18n";
 import { getSidebarDefaultOpen } from "~/lib/sidebar";
@@ -71,17 +69,7 @@ export default async function AdminLayout({
 }
 
 async function AuthenticatedAdminSidebar() {
-  const session = await getSession();
-
-  if (!session?.user) {
-    return redirect(pathsConfig.auth.login);
-  }
-
-  const { user } = session;
-
-  if (!hasAdminPermission(user)) {
-    return redirect(pathsConfig.dashboard.user.index);
-  }
+  const user = await requireAdmin();
 
   return (
     <DashboardSidebar

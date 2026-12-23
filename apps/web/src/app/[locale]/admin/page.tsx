@@ -13,6 +13,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
 import { api } from "~/lib/api/server";
+import { requireAdmin } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import { PageHeader } from "~/modules/common/layout/dashboard/page-header";
@@ -24,6 +25,7 @@ export const generateMetadata = getMetadata({
 });
 
 export default async function AdminPage() {
+  await requireAdmin();
   const { t, i18n } = await getTranslation({ ns: ["common", "admin"] });
 
   const adminSummarySchema = z.object({
@@ -52,7 +54,7 @@ export default async function AdminPage() {
                 href={pathsConfig.admin[key].index}
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "text-muted-foreground h-full w-full flex-col items-start justify-between gap-3 p-0",
+                  "text-muted-foreground h-full w-full flex-col items-start justify-between gap-3 rounded-2xl p-0",
                 )}
               >
                 <CardHeader className="w-full">

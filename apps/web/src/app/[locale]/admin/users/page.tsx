@@ -13,6 +13,7 @@ import { UserRole } from "@workspace/auth";
 import { pickBy } from "@workspace/shared/utils";
 
 import { api } from "~/lib/api/server";
+import { requireAdmin } from "~/lib/auth/server";
 import { getMetadata } from "~/lib/metadata";
 import { UsersDataTable } from "~/modules/admin/users/data-table/users-data-table";
 import { getSortingStateParser } from "~/modules/common/hooks/use-data-table/common";
@@ -37,6 +38,7 @@ export const generateMetadata = getMetadata({
 export default async function UsersPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const searchParams = await props.searchParams;
   const { page, perPage, sort, ...rest } =
     searchParamsCache.parse(searchParams);

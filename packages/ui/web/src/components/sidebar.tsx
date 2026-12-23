@@ -155,7 +155,11 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offExamples" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { state, openMobile, setOpenMobile } = useSidebar();
+  // Its own reading, not the provider's: inside a Suspense boundary this can
+  // hydrate after the provider already switched to mobile, and the first
+  // render must still match the server's (React error #418).
+  const isMobile = useBreakpoint("md", "max");
 
   if (collapsible === "none") {
     return (

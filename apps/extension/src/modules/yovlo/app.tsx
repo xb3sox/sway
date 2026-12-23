@@ -50,6 +50,7 @@ import {
   useActivityTracking,
   useSelectorBrokenTracking,
 } from "~/modules/yovlo/lib/telemetry";
+import { forgetUnsent } from "~/modules/yovlo/lib/unsent";
 
 import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
 
@@ -125,6 +126,8 @@ export const App = () => {
   const scrolls = useRef<number[]>([]);
   const restore = useRef<number | null>(null);
   const retry = useRef(0);
+  /** The match just left with Back: its row gets the keyboard focus again. */
+  const cameFrom = useRef<string | null>(null);
 
   const nav = useMemo<Nav>(
     () => ({
@@ -133,6 +136,7 @@ export const App = () => {
       go: (next) => {
         scrolls.current = [];
         restore.current = null;
+        cameFrom.current = null;
         cancelAnimationFrame(retry.current);
         setArrival("tab");
         setStack([]);
@@ -141,6 +145,7 @@ export const App = () => {
       },
       open: (next) => {
         cancelAnimationFrame(retry.current);
+        cameFrom.current = null;
         scrolls.current.push(window.scrollY);
         setArrival("forward");
         // Coming back to a chat is not a new "Write a reply" tap.
@@ -152,6 +157,8 @@ export const App = () => {
       },
       back: () => {
         restore.current = scrolls.current.pop() ?? null;
+        cameFrom.current =
+          detail && "matchId" in detail ? detail.matchId : null;
         setArrival("back");
         setStack((s) => s.slice(0, -1));
       },
@@ -166,21 +173,36 @@ export const App = () => {
     if (target === null) return;
     restore.current = null;
     let tries = 30;
+    let isThere = false;
     const step = () => {
-      window.scrollTo(0, target);
+      // Once there, leave scrolling to the user while the row still loads.
+      if (!isThere) window.scrollTo(0, target);
+      isThere ||= Math.abs(window.scrollY - target) <= 1;
       tries -= 1;
+      const row =
+        cameFrom.current &&
+        document.querySelector<HTMLElement>(
+          `[data-match="${CSS.escape(cameFrom.current)}"]`,
+        );
+      if (row) {
+        cameFrom.current = null;
+        row.focus({ preventScroll: true });
+      }
       retry.current =
-        tries > 0 && Math.abs(window.scrollY - target) > 1
+        tries > 0 && (cameFrom.current || !isThere)
           ? requestAnimationFrame(step)
           : 0;
     };
     step();
   });
 
-  // Delete all data returns here without a reload: forget the chat search too.
+  // Delete all data returns here without a reload: forget the chat search and
+  // anything typed but not sent too.
   const { onboarded } = settings;
   useEffect(() => {
-    if (!onboarded) chatListStore.reset();
+    if (onboarded) return;
+    chatListStore.reset();
+    forgetUnsent();
   }, [onboarded]);
 
   const screenKey = `${stack.length}:${
@@ -234,7 +256,7 @@ export const App = () => {
           <main className={cn("px-4 pb-24", detail && "pt-3")}>
             {/* Today has its own title; other destinations use their localized names. */}
             {!detail && tab !== "today" ? (
-              <h1 className="mb-4 text-2xl font-bold tracking-tight rtl:tracking-normal">
+              <h1 className="mb-4 text-3xl leading-tight font-extrabold tracking-tight rtl:tracking-normal">
                 {t(`tab.${tab}`)}
               </h1>
             ) : null}

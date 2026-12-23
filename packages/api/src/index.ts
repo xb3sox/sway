@@ -7,7 +7,6 @@ import { logger } from "@workspace/shared/logger";
 import { originGuards } from "./lib/origins";
 import { localize, delay } from "./middleware";
 import { adminRouter } from "./modules/admin/router";
-import { aiRouter } from "./modules/ai/router";
 import { authRouter } from "./modules/auth/router";
 import { billingRouter } from "./modules/billing/router";
 import { organizationRouter } from "./modules/organization/router";
@@ -25,7 +24,6 @@ const appRouter = new Hono()
   .use(localize)
   .route("/status", statusRouter)
   .route("/admin", adminRouter)
-  .route("/ai", aiRouter)
   .route("/auth", authRouter)
   .route("/billing", billingRouter)
   .route("/organizations", organizationRouter)

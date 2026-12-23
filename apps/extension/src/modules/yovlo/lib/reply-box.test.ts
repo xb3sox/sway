@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { onNewDraft, syncDraft } from "./reply-box";
+import {
+  hasArrived,
+  onNewDraft,
+  openBox,
+  sentWords,
+  syncDraft,
+  wordsToRestore,
+} from "./reply-box";
 
 describe("onNewDraft", () => {
   it("keeps the user's edit when a draft arrives by itself", () => {
@@ -124,5 +131,76 @@ describe("syncDraft", () => {
       { next: "Tea, actually.", request: null },
     );
     expect(box.text).toBe("my own words");
+  });
+});
+
+describe("openBox", () => {
+  const draft = { text: "Coffee?", options: ["Coffee?", "Saturday?"] };
+
+  it("brings back the words the user left", () => {
+    expect(openBox(draft, { text: "Tea?", base: "Coffee?" })).toEqual({
+      text: "Tea?",
+      base: "Coffee?",
+    });
+  });
+
+  it("brings back words typed with no draft at all", () => {
+    expect(openBox(undefined, { text: "hey" }).text).toBe("hey");
+  });
+
+  it("keeps the option the user picked", () => {
+    const picked = { text: "Saturday?", base: "Saturday?" };
+    expect(openBox(draft, picked)).toEqual(picked);
+  });
+
+  it("drops an untouched suggestion that is no longer offered", () => {
+    expect(openBox(draft, { text: "Old?", base: "Old?" }).text).toBe("Coffee?");
+  });
+
+  it("starts from the draft, or empty", () => {
+    expect(openBox(draft).text).toBe("Coffee?");
+    expect(openBox(undefined)).toEqual({ text: "", base: undefined });
+  });
+});
+
+describe("wordsToRestore", () => {
+  const mine = { text: "Tea?", base: "Coffee?" };
+
+  it("offers back an edit that gets replaced", () => {
+    expect(wordsToRestore(mine)).toEqual(mine);
+  });
+
+  it("still offers it after a second new draft", () => {
+    expect(wordsToRestore({ text: "Draft", base: "Draft" }, mine)).toEqual(
+      mine,
+    );
+  });
+
+  it("offers nothing for an untouched or sent text", () => {
+    expect(wordsToRestore({ text: "Coffee?", base: "Coffee?" })).toBe(
+      undefined,
+    );
+    expect(wordsToRestore(mine, undefined, "Tea?")).toBe(undefined);
+  });
+});
+
+describe("hasArrived", () => {
+  const thread = [{ role: "me", content: "hey" }];
+
+  it("waits for the thread to show the words", () => {
+    const sent = sentWords(thread, "Tea?");
+    expect(hasArrived(thread, sent)).toBe(false);
+    expect(
+      hasArrived([...thread, { role: "them", content: "Tea?" }], sent),
+    ).toBe(false);
+    expect(hasArrived([...thread, { role: "me", content: "Tea?" }], sent)).toBe(
+      true,
+    );
+  });
+
+  it("does not take an older message with the same words for it", () => {
+    const sent = sentWords(thread, "hey");
+    expect(hasArrived(thread, sent)).toBe(false);
+    expect(hasArrived([...thread, ...thread], sent)).toBe(true);
   });
 });

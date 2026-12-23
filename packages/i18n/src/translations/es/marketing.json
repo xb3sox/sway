@@ -258,18 +258,6 @@
       "launch": "Lanzamiento"
     }
   },
-  "ai": {
-    "description": "Libera productividad e innovación con el asistente de IA de YOVLO. Obtén respuestas al instante, automatiza tareas y potencia tu flujo de trabajo con inteligencia artificial avanzada, segura, confiable y diseñada para equipos modernos.",
-    "prompt": {
-      "history": "Cuenta la historia de internet",
-      "capitals": "Hazme un cuestionario sobre las capitales del mundo",
-      "quantum": "Explica la computación cuántica",
-      "realWorld": "Describe un caso real de IA"
-    },
-    "placeholder": "Haz una pregunta...",
-    "cta": "Enviar",
-    "thinking": "Pensando..."
-  },
   "setup": {
     "steps": {
       "step": {

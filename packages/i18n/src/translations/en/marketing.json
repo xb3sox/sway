@@ -258,18 +258,6 @@
       "launch": "Launch"
     }
   },
-  "ai": {
-    "description": "Unlock productivity and innovation with YOVLO's AI assistant. Get instant answers, automate tasks, and boost your workflow using advanced artificial intelligence—secure, reliable, and designed for modern teams.",
-    "prompt": {
-      "history": "Tell the history of the internet",
-      "capitals": "Quiz me on the world capitals",
-      "quantum": "Explain quantum computing",
-      "realWorld": "Describe a real-world AI case"
-    },
-    "placeholder": "Ask a question...",
-    "cta": "Submit",
-    "thinking": "Thinking..."
-  },
   "setup": {
     "steps": {
       "step": {

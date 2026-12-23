@@ -68,7 +68,7 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
             render={<TurboLink href={pathsConfig.dashboard.user.index} />}
           >
             <Avatar className="size-8">
-              <AvatarImage src={user.image ?? undefined} alt={user.name} />
+              <AvatarImage src={user.image ?? undefined} alt="" />
               <AvatarFallback>
                 <Icons.UserRound className="size-5" />
               </AvatarFallback>
@@ -106,20 +106,20 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
                     <>
                       <AvatarImage
                         src={activeOrganization.logo ?? undefined}
-                        alt={activeOrganization.name}
+                        alt=""
                       />
                       <AvatarFallback>
-                        <span className="text-muted-foreground text-sm uppercase">
+                        <span
+                          aria-hidden
+                          className="text-muted-foreground text-sm uppercase"
+                        >
                           {activeOrganization.name.charAt(0)}
                         </span>
                       </AvatarFallback>
                     </>
                   ) : (
                     <>
-                      <AvatarImage
-                        src={user.image ?? undefined}
-                        alt={user.name}
-                      />
+                      <AvatarImage src={user.image ?? undefined} alt="" />
                       <AvatarFallback>
                         <Icons.UserRound className="w-5" />
                       </AvatarFallback>
@@ -127,7 +127,7 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
                   )}
                 </Avatar>
 
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate font-medium">
                     {activeOrganization
                       ? activeOrganization.name
@@ -142,7 +142,7 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
                   )}
                 </div>
 
-                <Icons.ChevronsUpDown className="ml-auto" />
+                <Icons.ChevronsUpDown className="ms-auto" />
               </SidebarMenuButton>
             }
           />
@@ -170,17 +170,14 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
                   >
                     <TurboLink href={pathsConfig.dashboard.user.index}>
                       <Avatar className="size-6">
-                        <AvatarImage
-                          src={user.image ?? undefined}
-                          alt={user.name}
-                        />
+                        <AvatarImage src={user.image ?? undefined} alt="" />
                         <AvatarFallback>
                           <Icons.UserRound className="size-3.5" />
                         </AvatarFallback>
                       </Avatar>
                       {t("account.personal")}
                       {!activeOrganization && (
-                        <Icons.Check className="ml-auto" />
+                        <Icons.Check className="ms-auto" />
                       )}
                     </TurboLink>
                   </CommandItem>
@@ -227,7 +224,7 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
                             {organization.name}
 
                             {activeOrganization?.slug === organization.slug && (
-                              <Icons.Check className="ml-auto" />
+                              <Icons.Check className="ms-auto" />
                             )}
                           </TurboLink>
                         </CommandItem>

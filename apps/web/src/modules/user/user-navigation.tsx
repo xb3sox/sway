@@ -57,7 +57,8 @@ export const UserNavigation = memo<UserNavigationProps>(
           render={
             <SidebarMenuButton
               size="lg"
-              aria-label={user.name ?? user.email}
+              // Icon only when compact; else the visible name and email name it.
+              aria-label={compact ? (user.name ?? user.email) : undefined}
               className={
                 compact
                   ? "h-10 justify-center px-0"
@@ -65,7 +66,7 @@ export const UserNavigation = memo<UserNavigationProps>(
               }
             >
               <Avatar className="size-8">
-                <AvatarImage src={user.image ?? undefined} alt={user.name} />
+                <AvatarImage src={user.image ?? undefined} alt="" />
                 <AvatarFallback>
                   <Icons.UserRound className="w-5" />
                 </AvatarFallback>
@@ -101,7 +102,7 @@ export const UserNavigation = memo<UserNavigationProps>(
           <DropdownMenuGroup>
             <DropdownMenuLabel className="flex items-center gap-2 font-normal">
               <Avatar className="size-8">
-                <AvatarImage src={user.image ?? undefined} alt={user.name} />
+                <AvatarImage src={user.image ?? undefined} alt="" />
                 <AvatarFallback>
                   <Icons.UserRound className="w-5" />
                 </AvatarFallback>

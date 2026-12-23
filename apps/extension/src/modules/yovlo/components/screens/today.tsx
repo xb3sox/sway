@@ -74,7 +74,7 @@ export const Today = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold tracking-tight rtl:tracking-normal">
+      <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
         {t(greeting)}
         {profile?.name ? `, ${profile.name}` : ""}
       </h1>
@@ -85,7 +85,7 @@ export const Today = () => {
         <button
           type="button"
           onClick={() => nav.open({ screen: "settings" })}
-          className="bg-primary/10 text-primary flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
+          className="bg-peach text-on-tint flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
         >
           <span className="flex items-center gap-2">
             <Icons.Zap className="size-4" /> {t("ai.banner")}
@@ -115,6 +115,7 @@ export const Today = () => {
           {later.map((m) => (
             <Row
               key={m.conversation.matchId}
+              matchId={m.conversation.matchId}
               name={m.conversation.name}
               photo={m.conversation.photo}
               title={t(`move.${m.kind}`, { name: m.conversation.name })}
@@ -206,25 +207,26 @@ const NextMove = ({ move }: { move: Move }) => {
     );
 
   return (
-    <Card className="from-peach to-card flex flex-col gap-4 rounded-3xl border-transparent bg-linear-to-br p-5">
-      <span className="text-primary text-xs font-semibold">
+    // The one ink card on the screen: nothing else competes with the next step.
+    <Card className="bg-primary text-primary-foreground flex flex-col gap-4 rounded-3xl border-transparent p-5">
+      <span className="text-xs font-semibold opacity-80">
         {t("today.nextMove")}
       </span>
       <div className="flex items-center gap-3">
         <Avatar name={c.name} photo={c.photo} className="size-12" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-base font-semibold wrap-anywhere">
+          <span className="text-lg leading-snug font-bold wrap-anywhere">
             {t(`move.${move.kind}`, { name: c.name })}
           </span>
-          <span
-            dir="auto"
-            className="text-muted-foreground line-clamp-2 text-sm"
-          >
+          <span dir="auto" className="line-clamp-2 text-sm opacity-80">
             {c.draft?.text ?? lastLine(c, t("common.you"))}
           </span>
         </span>
       </div>
-      <Button className="h-12 w-full rounded-full" onClick={open}>
+      <Button
+        className="bg-peach text-on-tint hover:bg-peach/90 dark:hover:bg-peach/90 h-12 w-full rounded-full"
+        onClick={open}
+      >
         {cta === "date" || cta === "confirm" ? (
           <Icons.CalendarHeart />
         ) : (
@@ -333,7 +335,7 @@ const StatusCard = () => {
         </span>
       </span>
       {/* Pause lives in the header; paused, Resume is the one next step.
-          The mode itself is changed in one place: Settings > Safety. */}
+          The mode itself is changed in one place: Settings > Control. */}
       {paused ? (
         <Button
           className="h-11 shrink-0 rounded-full px-4"

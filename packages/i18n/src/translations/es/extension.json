@@ -273,6 +273,9 @@
     "find": "Conoce a alguien nuevo"
   },
   "chats": {
+    "allHandled": "Autopilot lleva estos chats",
+    "mostHandled": "Autopilot lleva estos chats, menos los marcados",
+    "own": "Tú llevas este chat",
     "all": "Todos",
     "yourTurn": "Te toca",
     "waiting": "Esperando",
@@ -302,6 +305,9 @@
     "newMatch": "Match nuevo: aún no hay mensajes.",
     "stub": "Abre este chat en Tinder una vez para que YOVLO pueda leerlo.",
     "suggested": "Respuesta sugerida",
+    "gone": "Este chat ya no está en tu lista.",
+    "yourMessage": "Tu mensaje",
+    "typeOwn": "Escribe tu propio mensaje",
     "inviteSuggested": "Invitación sugerida",
     "write": "Escribir una respuesta",
     "writeOpener": "Escribir un primer mensaje",
@@ -484,7 +490,7 @@
     "tab": {
       "goal": "Meta",
       "me": "Yo",
-      "safety": "Seguridad",
+      "safety": "Control",
       "app": "App"
     },
     "superLikes": "Super Likes al día",

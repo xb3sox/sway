@@ -106,12 +106,24 @@ export const Chats = () => {
     e.preventDefault();
     target.focus();
   };
-  // YOVLO sends in this chat on its own (the action due here is set to auto).
-  const handled = (c: Conversation) => {
+  // Who acts next here: YOVLO on its own, or the user. Null: nothing is due,
+  // or a flagged chat, which says so itself.
+  const whoActs = (c: Conversation) => {
+    if (c.flags?.length) return null;
+    if (c.excluded) return "own";
     const action = actionFor(c);
-    return (
-      !c.excluded && !c.flags?.length && action && actions[action] === "auto"
-    );
+    return action && (actions[action] === "auto" ? "auto" : "own");
+  };
+
+  // The same icon on nearly every row says nothing: when YOVLO handles most of
+  // the list, one line says so and only the user's own chats are marked.
+  const acting = visible.map(whoActs);
+  const own = acting.filter((who) => who === "own").length;
+  const auto = acting.filter((who) => who === "auto").length;
+  const isMostlyHandled = auto > 1 && own < auto;
+  const markOf = (c: Conversation) => {
+    const who = whoActs(c);
+    return who === (isMostlyHandled ? "own" : "auto") ? who : null;
   };
 
   return (
@@ -172,6 +184,12 @@ export const Chats = () => {
             ),
           }))}
       />
+      {isMostlyHandled ? (
+        <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <Icons.Bot aria-hidden className="size-3.5 shrink-0" />
+          {t(own ? "chats.mostHandled" : "chats.allHandled")}
+        </p>
+      ) : null}
       <p role="status" aria-live="polite" className="sr-only">
         {trimmed ? t("chats.results", { count: visible.length }) : ""}
       </p>
@@ -206,22 +224,14 @@ export const Chats = () => {
                 className="scroll-mt-4 scroll-mb-20"
                 tabIndex={c.matchId === stop ? 0 : -1}
                 onFocus={() => setActive(c.matchId)}
+                matchId={c.matchId}
                 name={c.name}
                 photo={c.photo}
                 flagged={Boolean(c.flags?.length)}
                 title={
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                     <span className="min-w-[4ch] truncate">{c.name}</span>
-                    {handled(c) ? (
-                      <span
-                        role="img"
-                        aria-label={t("chat.autoBadge")}
-                        title={t("chat.autoBadge")}
-                        className="text-primary shrink-0"
-                      >
-                        <Icons.Bot className="size-3.5" aria-hidden />
-                      </span>
-                    ) : null}
+                    <HandledBy mark={markOf(c)} />
                     {c.date ? (
                       <Pill tone={DATE_TONE[dateLabel(c.date)]}>
                         {dateLabel(c.date) === "confirmed" ? (
@@ -257,5 +267,23 @@ export const Chats = () => {
         </ul>
       ) : null}
     </div>
+  );
+};
+
+/** Who answers in this chat, only where it differs from the rest. */
+const HandledBy = ({ mark }: { mark: "own" | "auto" | null }) => {
+  const { t } = useT();
+  if (!mark) return null;
+  const label = t(mark === "own" ? "chats.own" : "chat.autoBadge");
+  const Icon = mark === "own" ? Icons.UserRound : Icons.Bot;
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="text-primary shrink-0"
+    >
+      <Icon className="size-3.5" aria-hidden />
+    </span>
   );
 };

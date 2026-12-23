@@ -95,7 +95,7 @@ apps/
   extension/   YOVLO: WXT + React side panel for Tinder (src/app/{background,content,options,sidepanel}, src/modules/yovlo/)
 
 packages/
-  api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,status,user,waitlist,yovlo)
+  api/         @workspace/api       Hono modules (admin,auth,billing,organization,status,user,waitlist,yovlo)
   auth/        @workspace/auth      Better Auth server + clients (src/client/{web,mobile}.ts)
   billing/     @workspace/billing   Shared + web (Stripe,LemonSqueezy,Polar) + mobile (RevenueCat,Superwall)
   flags/       @workspace/flags     OpenFeature helpers + flags-web / flags-mobile / flags-extension

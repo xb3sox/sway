@@ -45,7 +45,7 @@ export default async function Page({ params }: PageParams) {
         <SectionTitle as="h1">{item.title}</SectionTitle>
         <SectionDescription>{item.description}</SectionDescription>
       </SectionHeader>
-      <Mdx mdx={item.mdx} />
+      <Mdx mdx={item.mdx} title={item.title} />
     </Section>
   );
 }

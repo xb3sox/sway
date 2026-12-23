@@ -74,7 +74,8 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
   const reduce = useReducedMotion();
   const items = SCRIPT[mode];
   const last = Math.max(...items.map((i) => i.from));
-  const [frame, setFrame] = useState(1);
+  // Opens on the finished chat, never on an empty box; the replay follows.
+  const [frame, setFrame] = useState(last);
 
   useEffect(() => {
     const id = setInterval(
@@ -96,7 +97,7 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
     >
       {/* A tiny chat header, so it reads as a phone at a glance. */}
       <div className="bg-background/70 flex items-center gap-2 border-b px-3 py-2">
-        <span className="bg-primary/10 text-primary flex size-6 items-center justify-center rounded-full text-[11px] font-semibold">
+        <span className="bg-peach text-on-tint flex size-6 items-center justify-center rounded-full text-[11px] font-semibold">
           {t("demo.name").slice(0, 1)}
         </span>
         <span className="text-xs font-medium">{t("demo.name")}</span>

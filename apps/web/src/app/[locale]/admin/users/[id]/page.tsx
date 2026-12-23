@@ -1,7 +1,7 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
 
-import { getUser } from "~/lib/auth/server";
+import { getUser, requireAdmin } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import { getQueryClient } from "~/lib/query/server";
@@ -20,6 +20,7 @@ export const generateMetadata = async ({
 }: {
   params: Promise<{ id: string; locale: string }>;
 }) => {
+  await requireAdmin();
   const { id } = await params;
   const user = await getUser({ id });
 
@@ -37,6 +38,7 @@ export default async function UserPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { t } = await getTranslation({ ns: "common" });
   const { id } = await params;
   const user = await getUser({ id });

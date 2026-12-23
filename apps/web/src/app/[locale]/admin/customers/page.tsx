@@ -6,6 +6,7 @@ import { handle } from "@workspace/api/utils";
 import { pickBy } from "@workspace/shared/utils";
 
 import { api } from "~/lib/api/server";
+import { requireAdmin } from "~/lib/auth/server";
 import { getMetadata } from "~/lib/metadata";
 import { CustomersDataTable } from "~/modules/admin/customers/data-table/customers-data-table";
 import { getSortingStateParser } from "~/modules/common/hooks/use-data-table/common";
@@ -30,6 +31,7 @@ const searchParamsCache = createSearchParamsCache({
 export default async function CustomersPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const searchParams = await props.searchParams;
   const { page, perPage, sort, ...rest } =
     searchParamsCache.parse(searchParams);
