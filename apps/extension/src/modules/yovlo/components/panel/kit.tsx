@@ -288,7 +288,7 @@ export const Row = ({
         <span
           dir="auto"
           className={cn(
-            "truncate text-xs rtl:text-right",
+            "truncate text-left text-xs [[dir=rtl]_&]:text-right",
             flagged ? "text-destructive" : "text-muted-foreground",
           )}
         >

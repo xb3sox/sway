@@ -143,7 +143,11 @@ export const App = () => {
         cancelAnimationFrame(retry.current);
         scrolls.current.push(window.scrollY);
         setArrival("forward");
-        setStack((s) => [...s, next]);
+        // Coming back to a chat is not a new "Write a reply" tap.
+        setStack((s) => [
+          ...s.map((d) => (d.screen === "chat" ? { ...d, write: false } : d)),
+          next,
+        ]);
         window.scrollTo(0, 0);
       },
       back: () => {

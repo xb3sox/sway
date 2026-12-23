@@ -116,6 +116,14 @@ export const ChatScreen = ({
   const conversations = useConversations();
   const found = conversations.find((c) => c.matchId === matchId);
   const [view, setView] = useState<"chat" | "memory">("chat");
+  // Lives here, not in the reply card, which remounts on every Chat/Notes
+  // switch: one tap starts one draft.
+  const autoWrite = useRef(write);
+  const takeAutoWrite = () => {
+    const wanted = autoWrite.current;
+    autoWrite.current = false;
+    return wanted;
+  };
 
   if (!found) return <ScreenHeader title="" />;
   const c = withTriage(found);
@@ -141,9 +149,8 @@ export const ChatScreen = ({
                 <span className="text-destructive max-w-full truncate text-xs leading-tight font-medium">
                   {flagText(c, t)}
                 </span>
-              ) : (
-                <AccountAge c={c} ids={conversations.map((x) => x.matchId)} />
-              )}
+              ) : null}
+              <AccountAge c={c} ids={conversations.map((x) => x.matchId)} />
             </span>
           </span>
         }
@@ -183,7 +190,11 @@ export const ChatScreen = ({
           ["memory", t("chat.memory")],
         ]}
       />
-      {view === "chat" ? <Thread c={c} write={write} /> : <Memory c={c} />}
+      {view === "chat" ? (
+        <Thread c={c} takeAutoWrite={takeAutoWrite} />
+      ) : (
+        <Memory c={c} />
+      )}
     </div>
   );
 };
@@ -220,7 +231,13 @@ const AccountAge = ({ c, ids }: { c: Conversation; ids: string[] }) => {
 /** Enough to answer well; the rest is one tap away, so the reply stays in view. */
 const RECENT = 4;
 
-const Thread = ({ c, write }: { c: Conversation; write: boolean }) => {
+const Thread = ({
+  c,
+  takeAutoWrite,
+}: {
+  c: Conversation;
+  takeAutoWrite: () => boolean;
+}) => {
   const { t } = useT();
   const { actions } = useSettings();
   const flagged = Boolean(c.flags?.length);
@@ -321,7 +338,12 @@ const Thread = ({ c, write }: { c: Conversation; write: boolean }) => {
       ) : flagged ? null : (
         <>
           <SendState c={c} />
-          <Suggestion c={c} asked={asked} onAsked={setAsked} write={write} />
+          <Suggestion
+            c={c}
+            asked={asked}
+            onAsked={setAsked}
+            takeAutoWrite={takeAutoWrite}
+          />
         </>
       )}
 
@@ -432,11 +454,11 @@ const Suggestion = ({
   c,
   asked,
   onAsked,
-  write,
+  takeAutoWrite,
 }: {
   c: Conversation;
-  /** Opened to write: draft at once when there is nothing yet. */
-  write: boolean;
+  /** True once when opened to write: draft at once if there is nothing yet. */
+  takeAutoWrite: () => boolean;
   /** The user asked for the next draft (here or under Take it further). */
   asked: DraftRequest | null;
   onAsked: (asked: DraftRequest | null) => void;
@@ -447,7 +469,8 @@ const Suggestion = ({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   // This chat's mood: starts at the user's default, one tap to re-draft.
-  const [flavor, setFlavor] = useState<Flavor>(tone);
+  const [picked, setFlavor] = useState<Flavor | null>(null);
+  const flavor = picked ?? tone;
   const [text, setText] = useState(c.draft?.text ?? "");
   // The option the user started from, so edits are learned against it.
   const [base, setBase] = useState(c.draft?.text);
@@ -477,12 +500,19 @@ const Suggestion = ({
   // The box already shows one option; list only the others.
   const others = (c.draft?.options ?? []).filter((option) => option !== text);
 
-  const draft = async (mood: Flavor = flavor) => {
+  const draft = async (mood: Flavor | null = picked) => {
     setBusy(true);
     onAsked({ way: "auto" });
     setFailed(null);
     try {
-      const result = await draftFor(c, "auto", undefined, true, mood);
+      const result = await draftFor(
+        c,
+        "auto",
+        undefined,
+        true,
+        // None picked: the saved default, read when drafting.
+        mood ?? undefined,
+      );
       if (result.text)
         await storage.setDraft(
           c.matchId,
@@ -503,11 +533,11 @@ const Suggestion = ({
   };
 
   // "Write a reply" was the tap: start on it, once.
-  const started = useRef(false);
   useEffect(() => {
-    if (!write || started.current || c.draft) return;
-    started.current = true;
-    void draft();
+    const start = setTimeout(() => {
+      if (takeAutoWrite() && !c.draft) void draft();
+    });
+    return () => clearTimeout(start);
   });
 
   const pending = awaitingDelivery(useOutbox());

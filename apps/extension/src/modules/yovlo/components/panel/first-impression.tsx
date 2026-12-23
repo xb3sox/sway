@@ -169,7 +169,7 @@ export const FirstImpression = () => {
           {state.step === "busy" ? t("chat.writing") : t("impression.write")}
         </Button>
       )}
-      <p role="status" className="text-muted-foreground text-xs empty:hidden">
+      <p role="status" className="text-muted-foreground text-xs empty:-mt-3">
         {state.step === "noCard"
           ? t("impression.noCard")
           : state.step === "noAi"

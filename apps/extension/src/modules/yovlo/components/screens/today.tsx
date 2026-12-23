@@ -186,13 +186,14 @@ const NextMove = ({ move }: { move: Move }) => {
   const nav = useNav();
   const c = move.conversation;
   // The button does what it says: planning opens the planner, writing starts.
-  const cta = c.draft
-    ? c.draft.kind === "date"
-      ? "reviewInvite"
-      : "review"
-    : move.kind === "send"
-      ? "review"
-      : move.kind;
+  const cta =
+    move.kind !== "confirm" && c.draft
+      ? c.draft.kind === "date"
+        ? "reviewInvite"
+        : "review"
+      : move.kind === "send"
+        ? "review"
+        : move.kind;
   const open = () =>
     nav.open(
       cta === "date"
