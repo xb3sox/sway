@@ -1,4 +1,4 @@
-import { WAY_FLAG, detectFlags } from "./analyze";
+import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import {
   DIALECT_EXAMPLES,
   DIALECT_NAME,
@@ -212,8 +212,10 @@ export const prefetchPhotoNotes = async (matches: Conversation[]) => {
   }
 };
 
-/** A draft YOVLO must not show: AI words, looks, made-up photos, off-app. */
+/** A draft YOVLO must not show: a copied placeholder, AI words, looks,
+ * made-up photos, off-app. */
 export const isSlop = (text: string) =>
+  isPlaceholder(text) ||
   [
     // Reads like AI.
     /\b(delve|vibes?|journey|resonates?|genuinely|absolutely|certainly|i'?d love to|hey there|i hope)\b/i,
@@ -488,9 +490,12 @@ export const momentOf = (c: Conversation, now = new Date()) => {
     .join(" ");
 };
 
-/** Three angles for "give me options": a direct answer, playful, warm. */
+/**
+ * Three angles for "give me options": a direct answer, playful, warm. Written
+ * as prose: small models copy numbers and sample answers back as the reply.
+ */
 const ANGLES =
-  "1) answers them directly and asks one easy question back; 2) playful or light teasing; 3) warm and sincere. Each one short and different from the others.";
+  "in this order, one that answers them directly and asks one easy question back, one that is playful or lightly teasing, and one that is warm and sincere. Each is short and different from the others.";
 
 /**
  * The next message in the user's voice. New matches get an opener, quiet
@@ -581,7 +586,7 @@ export const draftFor = async (
             : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder."
         } ${
           count === 3
-            ? 'Output only JSON: {"options": ["first", "second", "third"]}.'
+            ? 'Output only a JSON object with one key, "options": an array of the three messages, each written out in full and ready to send.'
             : "Output only the message text — no quotes, no explanation."
         }`,
         language,
@@ -650,9 +655,11 @@ export const draftFor = async (
   const risky = risks(text);
   if (risky.length) console.warn("[yovlo] draft dropped:", risky, text);
   else if (!text) console.warn("[yovlo] no usable draft for", c.name);
+  const usable = risky.length ? "" : text;
   return {
-    text: risky.length ? "" : text,
-    error: text ? undefined : error,
+    text: usable,
+    // The AI answered, but with nothing to show: not the same as no AI.
+    error: usable ? undefined : (error ?? "unusable"),
     kind:
       c.messages.length === 0
         ? undefined

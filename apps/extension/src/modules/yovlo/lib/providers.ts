@@ -221,6 +221,7 @@ export type AiErrorCode =
   | "unavailable"
   | "plan"
   | "empty"
+  | "unusable"
   | "setup"
   | "unknown";
 
