@@ -1,7 +1,29 @@
+import { useEffect, useState } from "react";
+
 import { Icons } from "@workspace/ui-web/icons";
 
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import { useT, useTinderChanged } from "~/modules/yovlo/lib/hooks";
+
+/**
+ * Longer than the canary's own check: a pause it is about to lift (left over
+ * from an earlier page or tab) never flashes. Auto itself stops at once.
+ */
+const SHOW_AFTER_MS = 8000;
+
+/** True once `on` has held for `ms` without a break. */
+const useLasting = (on: boolean, ms: number) => {
+  const [hasLasted, setHasLasted] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setHasLasted(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setHasLasted(false);
+    };
+  }, [on, ms]);
+  return on && hasLasted;
+};
 
 /**
  * Auto is paused for the user, not by them: Tinder's markup changed (DOM
@@ -10,7 +32,7 @@ import { useT, useTinderChanged } from "~/modules/yovlo/lib/hooks";
 export const AutoPausedBanner = () => {
   const { t } = useT();
   const { automation } = useYovloFlags();
-  const changed = useTinderChanged();
+  const changed = useLasting(Boolean(useTinderChanged()), SHOW_AFTER_MS);
 
   return (
     // Always mounted, so screen readers announce the text when it appears.

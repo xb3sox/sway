@@ -1,5 +1,10 @@
 import { storage } from "./storage";
-import { composerValue, isConversationPage, isLoggedOutPage } from "./tinder";
+import {
+  composerValue,
+  isConversationPage,
+  isLoggedOutPage,
+  wait,
+} from "./tinder";
 
 import type { BrokenSelector } from "./storage";
 
@@ -10,8 +15,8 @@ import type { BrokenSelector } from "./storage";
  */
 
 /**
- * Failed ticks in a row before auto pauses. At one tick every 5s that is
- * ~15s of a broken page: longer than a slow page load, short enough that
+ * Failed ticks in a row before auto pauses. At one tick every 5s, plus the
+ * second look, that is ~18s of a broken page: longer than a slow page load, short enough that
  * at most one auto action (they run every 45s+) could fall in between.
  */
 export const CANARY_FAILS = 3;
@@ -46,17 +51,29 @@ export const selectorHealth = (
 /** More list items than an empty chat's "You matched" note: real messages. */
 const EMPTY_CHAT_ITEMS = 2;
 
+/** A photo, GIF or voice note with no words (an avatar beside text is not one). */
+const isMediaOnly = (article: Element) => {
+  if (!article.querySelector("img, video, audio")) return false;
+  const copy = article.cloneNode(true) as Element;
+  for (const el of copy.querySelectorAll("time, .Hidden")) el.remove();
+  return !copy.textContent?.trim();
+};
+
 /**
  * Can `extractThread` read this chat? Its list (`ol[aria-label]`), and when
  * messages show, at least one `div[role="article"]` with `div.msg span.text`.
- * A new match's list holds no messages yet and passes.
+ * A new match's list holds no messages yet and passes. Only photos, GIFs or
+ * voice notes on show: there is no text to judge by, so it says nothing.
  */
 const threadReadable = (doc: Document) => {
   const list = doc.querySelector("ol[aria-label]");
   if (!list) return false;
   const articles = list.querySelectorAll('div[role="article"]');
-  if (articles.length)
-    return [...articles].some((a) => a.querySelector("div.msg span.text"));
+  if (articles.length) {
+    if ([...articles].some((a) => a.querySelector("div.msg span.text")))
+      return true;
+    return [...articles].every(isMediaOnly) ? undefined : false;
+  }
   return list.querySelectorAll(":scope > *").length <= EMPTY_CHAT_ITEMS;
 };
 
@@ -114,4 +131,37 @@ export const canaryTick = async (
       : null,
   );
   return next;
+};
+
+/** Before the second look: time for a page the user just opened to render. */
+const SETTLE_MS = 1000;
+
+interface RoundDeps {
+  url?: () => string;
+  settle?: () => Promise<unknown>;
+  hidden?: () => boolean;
+}
+
+/**
+ * One tick. A page that looks broken may only be loading, so it is read again
+ * a moment later: it counts only if it is still the same page, still broken.
+ * A hidden tab has no say: auto never acts there, and one Tinder put to sleep
+ * would switch the pause on and off against the tab in view.
+ */
+export const canaryRound = async (
+  doc: Document,
+  prev: Canary,
+  {
+    url = () => doc.location.href,
+    settle = () => wait(SETTLE_MS),
+    hidden = () => doc.hidden,
+  }: RoundDeps = {},
+): Promise<Canary> => {
+  if (hidden()) return prev;
+  const at = url();
+  if (Object.values(selectorHealth(doc, at)).includes(false)) {
+    await settle();
+    if (hidden() || url() !== at) return prev;
+  }
+  return canaryTick(doc, prev, at);
 };

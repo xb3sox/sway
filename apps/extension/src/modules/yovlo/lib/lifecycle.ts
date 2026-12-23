@@ -6,6 +6,27 @@ export const LifecyclePage = {
 
 type LifecyclePage = (typeof LifecyclePage)[keyof typeof LifecyclePage];
 
+/**
+ * A development build's site is localhost, where another project (or nothing)
+ * may be running: it opens no site pages by itself.
+ */
+export const isLocalSite = (url: string) =>
+  ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
+
+/**
+ * After the first run, does Tinder need its swipe page? Yes with no Tinder tab
+ * (`url` undefined), a Tinder help page, or when the profile import left it on
+ * the user's profile.
+ */
+export const needsSwipePage = (url: string | undefined) => {
+  if (!url) return true;
+  const { hostname, pathname } = new URL(url);
+  return (
+    !/^(www\.)?tinder\.com$/.test(hostname) ||
+    /^\/app\/(profile|settings)/.test(pathname)
+  );
+};
+
 interface LifecycleDeps {
   runtime: {
     onInstalled: {
@@ -52,6 +73,9 @@ export const registerLifecycle = ({
 }: LifecycleDeps) => {
   const url = (page: LifecyclePage) =>
     `${base}${lifecyclePath(page, lang, locales)}`;
+
+  // Browsers keep the last uninstall page: clear one an older build set.
+  if (isLocalSite(base)) return runtime.setUninstallURL("");
 
   runtime.onInstalled.addListener(({ reason }) => {
     if (reason !== "install") return;

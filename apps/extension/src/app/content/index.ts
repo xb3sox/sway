@@ -14,7 +14,7 @@ import {
 import {
   CANARY_EVERY_MS,
   NO_CANARY,
-  canaryTick,
+  canaryRound,
 } from "~/modules/yovlo/lib/canary";
 import { mayReadPage } from "~/modules/yovlo/lib/disclosure";
 import { startAutoSwipe } from "~/modules/yovlo/lib/engine";
@@ -246,7 +246,7 @@ export default defineContentScript({
     let canary = NO_CANARY;
     every(CANARY_EVERY_MS, "canary", async () => {
       if (platform.id !== "tinder") return;
-      canary = await canaryTick(document, canary);
+      canary = await canaryRound(document, canary);
     });
 
     // Mirror tinder's match/chat list. Tinder's own UI stays untouched:

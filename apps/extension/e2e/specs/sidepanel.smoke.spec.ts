@@ -167,3 +167,26 @@ test("a data-practice change asks an onboarded user to accept again", async ({
   await expect(accept).toBeHidden();
   await page.close();
 });
+
+test("finishing the first run takes Tinder off the profile page", async ({
+  context,
+  extensionId,
+}) => {
+  // No live call: a bare page stands in for Tinder.
+  await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<main>Tinder</main>" }),
+  );
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const tinder = await context.newPage();
+  await tinder.goto("https://tinder.com/app/profile");
+
+  await page.getByRole("checkbox", { name: LOCALES.en.adult }).click();
+  for (const name of [LOCALES.en.start, LOCALES.en.accept, "Next", "Finish"])
+    await page.getByRole("button", { name, exact: true }).click();
+
+  await expect(tinder).toHaveURL("https://tinder.com/app/recs", {
+    timeout: 15_000, // waits for a profile import first
+  });
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+});
