@@ -1,5 +1,6 @@
 import { Message, sendMessage } from "~/lib/messaging";
 
+import { slotError } from "./plan-view";
 import { storage } from "./storage";
 
 import type {
@@ -9,8 +10,11 @@ import type {
   Outbox,
 } from "./storage";
 
-/** A Send in another chat blocks a new one for this long (then it's stale). */
+/** Only unclaimed sends may expire without a delivery check. */
 export const BUSY_MS = 60_000;
+
+export const awaitingDelivery = (entry: Outbox | null) =>
+  entry?.tried === true && !entry.failed;
 
 /** One Send, by chat and tap time: a claim or update names the one it means. */
 export interface OutboxRef {
@@ -102,7 +106,10 @@ export const canAutoClaim = (
   c !== undefined &&
   !holders.has(claimKey(claim)) &&
   !autoTriedBefore(c, claim.text) &&
-  !(outbox?.matchId === claim.matchId && outbox.text === claim.text);
+  !(
+    outbox?.matchId === claim.matchId &&
+    (awaitingDelivery(outbox) || outbox.text === claim.text)
+  );
 
 /** Whether `claim`'s tab holds it (only the holder types or releases). */
 export const holdsAutoClaim = (
@@ -142,10 +149,10 @@ export const applyOutbox = (
   if (op.kind === "enqueue") {
     const live =
       current !== null && !current.failed && op.now - current.at < BUSY_MS;
-    // Another chat's Send in flight, or this chat's being typed right now
-    // (its tab holds the claim: replacing it would let the old text go).
+    // A timeout cannot prove that the site rejected a submitted message.
     const busy =
-      live && (current.matchId !== op.entry.matchId || current.tried === true);
+      awaitingDelivery(current) ||
+      (live && current.matchId !== op.entry.matchId);
     return busy ? { next: current, ok: false } : { next: op.entry, ok: true };
   }
   if (!isSend(current, op.ref) || !current) return { next: current, ok: false };
@@ -223,8 +230,26 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
         await storage.setAutoHold(null);
       return true;
     }
-    const { next, ok } = applyOutbox(await storage.getOutbox(), op);
+    const current = await storage.getOutbox();
+    const { next, ok } = applyOutbox(current, op);
     if (!ok) return false;
+    // Recheck delayed invitations and manual retries in the serialized writer.
+    if ((op.kind === "enqueue" || op.kind === "claim") && next?.plan) {
+      const list = await storage.getConversations();
+      const thread = list.find((c) => c.matchId === next.matchId);
+      const others = list
+        .filter((c) => c.matchId !== next.matchId)
+        .map((c) => c.date?.when);
+      if (
+        !thread ||
+        thread.flags?.length ||
+        slotError(next.plan.when, others)
+      ) {
+        if (op.kind === "claim")
+          await storage.setOutbox({ ...next, tried: false, failed: true });
+        return false;
+      }
+    }
     // A text the user tapped Send on stays theirs for good: if Pause cancels
     // it or it ends "not sent", autopilot never sends it on its own later.
     // Saved first: if it fails, nothing is queued.

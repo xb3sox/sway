@@ -58,6 +58,16 @@ export const Dates = () => {
     nav.open({ screen: "chat", matchId: c.matchId });
   const { featured, needsStep, confirmed, undated } = groups;
   const featuredAt = featured ? whenOf(featured.date?.when) : null;
+  const edit = (c: Conversation) => (
+    <Button
+      size="sm"
+      variant="outline"
+      className="min-h-11 flex-1"
+      onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
+    >
+      {t("plan.edit")}
+    </Button>
+  );
   const stepCard = (c: Conversation) => (
     <DateCard
       key={c.matchId}
@@ -65,6 +75,7 @@ export const Dates = () => {
       fmt={fmt}
       actions={
         <>
+          {whenOf(c.date?.when) !== null ? edit(c) : null}
           {whenOf(c.date?.when) === null ? (
             <Button
               size="sm"
@@ -166,9 +177,12 @@ export const Dates = () => {
                   </span>
                 ) : null}
               </span>
-              <Button className="h-11 w-full" onClick={() => open(featured)}>
-                <Icons.MessageCircle /> {t("dates.openChat")}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {edit(featured)}
+                <Button className="h-11 flex-1" onClick={() => open(featured)}>
+                  <Icons.MessageCircle /> {t("dates.openChat")}
+                </Button>
+              </div>
             </Card>
           ) : null}
           {needsStep.length ? (
@@ -184,14 +198,18 @@ export const Dates = () => {
                   c={c}
                   fmt={fmt}
                   actions={
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className={cn(HIT, "flex-1")}
-                      onClick={() => open(c)}
-                    >
-                      {t("dates.openChat")}
-                    </Button>
+                    <>
+                      {" "}
+                      {edit(c)}
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className={cn(HIT, "flex-1")}
+                        onClick={() => open(c)}
+                      >
+                        {t("dates.openChat")}
+                      </Button>
+                    </>
                   }
                 />
               ))}
@@ -268,7 +286,7 @@ const DateCard = ({
           {t(`date.${label}`)}
         </Pill>
       </div>
-      <div className="flex gap-2">{actions}</div>
+      <div className="flex flex-wrap gap-2">{actions}</div>
     </Card>
   );
 };

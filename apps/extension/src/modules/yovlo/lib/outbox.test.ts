@@ -57,6 +57,18 @@ describe("applyOutbox", () => {
     ).toBe(false);
   });
 
+  it("keeps uncertain delivery until the exact attempt is checked", () => {
+    const pending = { ...a, tried: true, id: "first" };
+    for (const entry of [a, b, { ...b, matchId: "m2" }]) {
+      expect(
+        applyOutbox(pending, { kind: "enqueue", entry, now: now + 660_000 }),
+      ).toEqual({ next: pending, ok: false });
+    }
+    const checked = { kind: "replace", ref: pending, next: null } as const;
+    expect(applyOutbox({ ...pending, id: "second" }, checked).ok).toBe(false);
+    expect(applyOutbox(pending, checked)).toEqual({ next: null, ok: true });
+  });
+
   it("claims only the named, queued Send, once", () => {
     expect(applyOutbox(a, { kind: "claim", ref: a })).toEqual({
       next: { ...a, tried: true },
@@ -107,6 +119,14 @@ describe("Autopilot claims", () => {
     expect(canAutoClaim(sam, a, new Map(), claim)).toBe(false);
   });
 
+  it("blocks a different automatic reply in the unresolved chat", () => {
+    const pending = { ...a, tried: true, text: "different" };
+    expect(canAutoClaim(sam, pending, new Map(), claim)).toBe(false);
+    expect(
+      canAutoClaim(sam, { ...pending, failed: true }, new Map(), claim),
+    ).toBe(true);
+  });
+
   it("only the holder holds it", () => {
     expect(holdsAutoClaim(held, claim)).toBe(true);
     expect(holdsAutoClaim(held, { ...claim, tab: "two" })).toBe(false);
@@ -116,6 +136,28 @@ describe("Autopilot claims", () => {
 
 describe("the one outbox writer", () => {
   beforeEach(() => fakeBrowser.reset());
+
+  it("blocks a scheduling conflict that appears between queue and delivery", async () => {
+    const when = new Date(Date.now() + 3600000).toISOString();
+    const entry = { ...a, at: Date.now(), plan: { when, place: "Cafe" } };
+    await storage.upsertConversation("m1", () => sam);
+    expect(await runOutboxOp({ kind: "enqueue", entry, now: entry.at })).toBe(
+      true,
+    );
+    await storage.upsertConversation("m2", () => ({
+      ...sam,
+      matchId: "m2",
+      date: { stage: "confirmed", at: now, when },
+    }));
+    expect(await runOutboxOp({ kind: "claim", ref: entry })).toBe(false);
+    expect(await storage.getOutbox()).toMatchObject({
+      failed: true,
+      tried: false,
+    });
+    expect(await runOutboxOp({ kind: "enqueue", entry, now: entry.at })).toBe(
+      false,
+    );
+  });
 
   it("never lets a stale claim replace a newer Send", async () => {
     await runOutboxOp({ kind: "enqueue", entry: a, now });

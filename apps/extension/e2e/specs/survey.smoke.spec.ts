@@ -17,6 +17,7 @@ const WIDTHS = [390, 1440] as const;
 /** Onboarded a week ago with usage stats on: the survey is due. */
 const seed = (locale: string, consent: boolean) => ({
   settings: { onboarded: true, disclosureAccepted: 1, locale },
+  uiLocale: locale,
   telemetryConsent: consent,
   survey: { firstUsedAt: Date.now() - 8 * DAY },
 });

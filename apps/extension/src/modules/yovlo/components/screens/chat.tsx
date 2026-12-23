@@ -16,6 +16,7 @@ import {
   Avatar,
   Card,
   EmptyState,
+  HIT,
   ScreenHeader,
   Section,
   Segmented,
@@ -48,7 +49,7 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/yovlo/lib/learn";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
-import { outboxOp } from "~/modules/yovlo/lib/outbox";
+import { awaitingDelivery, outboxOp } from "~/modules/yovlo/lib/outbox";
 import { syncDraft } from "~/modules/yovlo/lib/reply-box";
 import { FLAVORS, cancelQueued, storage } from "~/modules/yovlo/lib/storage";
 import {
@@ -62,7 +63,12 @@ import type { AskWay } from "~/modules/yovlo/lib/ask";
 import type { DateReadiness } from "~/modules/yovlo/lib/learn";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { DraftRequest } from "~/modules/yovlo/lib/reply-box";
-import type { Conversation, Flavor, SentAs } from "~/modules/yovlo/lib/storage";
+import type {
+  Conversation,
+  Flavor,
+  Outbox,
+  SentAs,
+} from "~/modules/yovlo/lib/storage";
 
 /** Send = hand the text to the tinder tab (outbox), which opens the chat and sends. */
 export const sendNow = async (
@@ -71,6 +77,7 @@ export const sendNow = async (
   base?: string,
   /** A retry keeps the first try's label (the draft may have changed since). */
   as?: SentAs,
+  plan?: Outbox["plan"],
 ) => {
   // Stamped at the tap, so a Pause tapped while this saves still cancels it.
   const at = Date.now();
@@ -80,6 +87,7 @@ export const sendNow = async (
   const queued = await outboxOp({
     kind: "enqueue",
     entry: {
+      ...(plan && { plan }),
       id: crypto.randomUUID(),
       matchId: c.matchId,
       text,
@@ -91,16 +99,31 @@ export const sendNow = async (
   });
   // The background also marked the text as the user's (never autopilot's)
   // and learned from the edit, in the same step.
-  if (!queued) return;
-  openChat(c.matchId);
+  if (queued) openChat(c.matchId);
+  return queued;
 };
 
 /** One chat: the thread, YOVLO's suggestion to approve, and what YOVLO knows. */
-export const ChatScreen = ({ matchId }: { matchId: string }) => {
+export const ChatScreen = ({
+  matchId,
+  write = false,
+}: {
+  matchId: string;
+  /** Opened by "Write a reply": start on it, no second tap. */
+  write?: boolean;
+}) => {
   const { t } = useT();
   const conversations = useConversations();
   const found = conversations.find((c) => c.matchId === matchId);
   const [view, setView] = useState<"chat" | "memory">("chat");
+  // Lives here, not in the reply card, which remounts on every Chat/Notes
+  // switch: one tap starts one draft.
+  const autoWrite = useRef(write);
+  const takeAutoWrite = () => {
+    const wanted = autoWrite.current;
+    autoWrite.current = false;
+    return wanted;
+  };
 
   if (!found) return <ScreenHeader title="" />;
   const c = withTriage(found);
@@ -127,23 +150,37 @@ export const ChatScreen = ({ matchId }: { matchId: string }) => {
                   {flagText(c, t)}
                 </span>
               ) : null}
+              <AccountAge c={c} ids={conversations.map((x) => x.matchId)} />
             </span>
           </span>
         }
         right={
-          <Button
-            size="icon"
-            variant="ghost"
-            className="size-11 shrink-0"
-            onClick={() => openChat(c.matchId)}
-            aria-label={t("common.openInTinder")}
-            title={t("common.openInTinder")}
-          >
-            <Icons.ExternalLink />
-          </Button>
+          <span className="flex shrink-0">
+            {c.photo ? (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-11"
+                onClick={() => checkPhoto(c.photo!)}
+                aria-label={t("check.photo")}
+                title={t("check.photoDesc")}
+              >
+                <Icons.ScanSearch />
+              </Button>
+            ) : null}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-11"
+              onClick={() => openChat(c.matchId)}
+              aria-label={t("common.openInTinder")}
+              title={t("common.openInTinder")}
+            >
+              <Icons.ExternalLink />
+            </Button>
+          </span>
         }
       />
-      <ProfileCheck c={c} ids={conversations.map((x) => x.matchId)} />
       <Segmented
         label={c.name}
         value={view}
@@ -153,65 +190,54 @@ export const ChatScreen = ({ matchId }: { matchId: string }) => {
           ["memory", t("chat.memory")],
         ]}
       />
-      {view === "chat" ? <Thread c={c} /> : <Memory c={c} />}
+      {view === "chat" ? (
+        <Thread c={c} takeAutoWrite={takeAutoWrite} />
+      ) : (
+        <Memory c={c} />
+      )}
     </div>
   );
 };
 
-/**
- * Is this person real? How old their Tinder account is (fresh accounts are
- * often fakes) and a reverse image search of their photo.
- */
-const ProfileCheck = ({ c, ids }: { c: Conversation; ids: string[] }) => {
+/** How old their Tinder account is: fresh accounts are often fakes. */
+const AccountAge = ({ c, ids }: { c: Conversation; ids: string[] }) => {
   const { t } = useT();
   const { locale } = useSettings();
   const created = accountCreated(c.matchId, ids);
-  if (!created && !c.photo) return null;
-  const days = created ? ageInDays(created) : null;
-  const fresh = days !== null && days < NEW_ACCOUNT_DAYS;
+  if (!created) return null;
+  const days = ageInDays(created);
+  const fresh = days < NEW_ACCOUNT_DAYS;
 
   return (
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 text-xs">
-      {created ? (
-        <span
-          className={cn(
-            "flex min-w-0 items-center gap-1.5",
-            fresh ? "text-destructive font-medium" : "text-muted-foreground",
-          )}
-        >
-          {fresh ? (
-            <Icons.TriangleAlert className="size-3.5 shrink-0" />
-          ) : (
-            <Icons.Calendar className="size-3.5 shrink-0" />
-          )}
-          {fresh
-            ? t("check.fresh", { count: Math.max(days, 1) })
-            : t("check.since", {
-                when: new Date(created).toLocaleDateString(locale, {
-                  month: "short",
-                  year: "numeric",
-                }),
-              })}
-        </span>
-      ) : (
-        <span />
+    <span
+      className={cn(
+        "flex items-start gap-1 text-xs leading-tight font-normal whitespace-normal",
+        fresh ? "text-destructive font-medium" : "text-muted-foreground",
       )}
-      {c.photo ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-11 shrink-0"
-          onClick={() => checkPhoto(c.photo!)}
-          title={t("check.photoDesc")}
-        >
-          <Icons.ScanSearch /> {t("check.photo")}
-        </Button>
-      ) : null}
-    </div>
+    >
+      {fresh ? <Icons.TriangleAlert className="size-3.5 shrink-0" /> : null}
+      {fresh
+        ? t("check.fresh", { count: Math.max(days, 1) })
+        : t("check.since", {
+            when: new Date(created).toLocaleDateString(locale, {
+              month: "short",
+              year: "numeric",
+            }),
+          })}
+    </span>
   );
 };
 
-const Thread = ({ c }: { c: Conversation }) => {
+/** Enough to answer well; the rest is one tap away, so the reply stays in view. */
+const RECENT = 4;
+
+const Thread = ({
+  c,
+  takeAutoWrite,
+}: {
+  c: Conversation;
+  takeAutoWrite: () => boolean;
+}) => {
   const { t } = useT();
   const { actions } = useSettings();
   const flagged = Boolean(c.flags?.length);
@@ -220,6 +246,11 @@ const Thread = ({ c }: { c: Conversation }) => {
   const readiness = dateReadiness(c);
   // The user asked for the next draft, from the reply box or an ask below it.
   const [asked, setAsked] = useState<DraftRequest | null>(null);
+  const [showsEarlier, setShowsEarlier] = useState(false);
+  const thread = (
+    c.messages.length ? c.messages : c.preview ? [c.preview] : []
+  ).slice(-10);
+  const recent = showsEarlier ? thread : thread.slice(-RECENT);
 
   return (
     <>
@@ -249,37 +280,45 @@ const Thread = ({ c }: { c: Conversation }) => {
         </Card>
       ) : null}
 
+      {recent.length < thread.length ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-muted-foreground h-11 self-center"
+          onClick={() => setShowsEarlier(true)}
+        >
+          {t("chat.earlier")}
+        </Button>
+      ) : null}
       <ol className="flex flex-col" aria-label={t("chat.chat")}>
-        {(c.messages.length ? c.messages : c.preview ? [c.preview] : [])
-          .slice(-10)
-          .map((m, i, shown) => {
-            // A run of one speaker reads as one block: tight inside the run,
-            // a wider gap at a change, and the tail on the run's last bubble.
-            const startsRun = shown[i - 1]?.role !== m.role;
-            const endsRun = shown[i + 1]?.role !== m.role;
-            return (
-              <li
-                key={i}
-                className={cn(
-                  "max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-sm leading-relaxed break-words",
-                  i > 0 && (startsRun ? "mt-3" : "mt-0.5"),
-                  m.role === "me"
-                    ? "bg-primary text-primary-foreground self-end"
-                    : "bg-muted text-foreground self-start",
-                  endsRun &&
-                    (m.role === "me" ? "rounded-ee-md" : "rounded-es-md"),
-                )}
-              >
-                <span className="sr-only">
-                  {m.role === "me" ? t("common.you") : `${c.name}:`}{" "}
-                </span>
-                {/* Its own direction: the label above must not flip it. */}
-                <span dir="auto" className="block whitespace-pre-line">
-                  {m.content}
-                </span>
-              </li>
-            );
-          })}
+        {recent.map((m, i, shown) => {
+          // A run of one speaker reads as one block: tight inside the run,
+          // a wider gap at a change, and the tail on the run's last bubble.
+          const startsRun = shown[i - 1]?.role !== m.role;
+          const endsRun = shown[i + 1]?.role !== m.role;
+          return (
+            <li
+              key={i}
+              className={cn(
+                "max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-sm leading-relaxed break-words",
+                i > 0 && (startsRun ? "mt-3" : "mt-0.5"),
+                m.role === "me"
+                  ? "bg-primary text-primary-foreground self-end"
+                  : "bg-muted text-foreground self-start",
+                endsRun &&
+                  (m.role === "me" ? "rounded-ee-md" : "rounded-es-md"),
+              )}
+            >
+              <span className="sr-only">
+                {m.role === "me" ? t("common.you") : `${c.name}:`}{" "}
+              </span>
+              {/* Its own direction: the label above must not flip it. */}
+              <span dir="auto" className="block whitespace-pre-line">
+                {m.content}
+              </span>
+            </li>
+          );
+        })}
       </ol>
       {!c.messages.length && !c.preview ? (
         <p className="text-muted-foreground py-2 text-center text-xs text-balance">
@@ -299,7 +338,12 @@ const Thread = ({ c }: { c: Conversation }) => {
       ) : flagged ? null : (
         <>
           <SendState c={c} />
-          <Suggestion c={c} asked={asked} onAsked={setAsked} />
+          <Suggestion
+            c={c}
+            asked={asked}
+            onAsked={setAsked}
+            takeAutoWrite={takeAutoWrite}
+          />
         </>
       )}
 
@@ -350,6 +394,7 @@ const SendState = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const { pausedAt } = useAutomation();
   const outbox = cancelQueued(useOutbox(), pausedAt);
+  const nav = useNav();
   const status = sendStatus(outbox, useActivity(), c);
   const [, tick] = useState(0);
   // Re-check while sending, so an expired send turns into "not sent" or
@@ -359,7 +404,7 @@ const SendState = ({ c }: { c: Conversation }) => {
     const id = setInterval(() => tick((n) => n + 1), 5000);
     return () => clearInterval(id);
   }, [status]);
-  if (!status) return null;
+  if (!status || status === "unsure") return null;
   return (
     <p
       role="status"
@@ -388,9 +433,17 @@ const SendState = ({ c }: { c: Conversation }) => {
           size="sm"
           variant="outline"
           className="ms-auto h-8"
-          onClick={() => void sendNow(c, outbox.text, undefined, outbox.as)}
+          onClick={() =>
+            outbox.plan
+              ? nav.open({
+                  screen: "plan",
+                  matchId: c.matchId,
+                  retry: outbox,
+                })
+              : void sendNow(c, outbox.text, undefined, outbox.as)
+          }
         >
-          <Icons.RotateCcw /> {t("chat.retry")}
+          <Icons.RotateCcw /> {outbox.plan ? t("plan.edit") : t("chat.retry")}
         </Button>
       ) : null}
     </p>
@@ -401,8 +454,11 @@ const Suggestion = ({
   c,
   asked,
   onAsked,
+  takeAutoWrite,
 }: {
   c: Conversation;
+  /** True once when opened to write: draft at once if there is nothing yet. */
+  takeAutoWrite: () => boolean;
   /** The user asked for the next draft (here or under Take it further). */
   asked: DraftRequest | null;
   onAsked: (asked: DraftRequest | null) => void;
@@ -413,7 +469,8 @@ const Suggestion = ({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   // This chat's mood: starts at the user's default, one tap to re-draft.
-  const [flavor, setFlavor] = useState<Flavor>(tone);
+  const [picked, setFlavor] = useState<Flavor | null>(null);
+  const flavor = picked ?? tone;
   const [text, setText] = useState(c.draft?.text ?? "");
   // The option the user started from, so edits are learned against it.
   const [base, setBase] = useState(c.draft?.text);
@@ -422,7 +479,7 @@ const Suggestion = ({
   const [sent, setSent] = useState<string>();
   // The request this box has already answered: each one replaces once.
   const [spent, setSpent] = useState<DraftRequest | null>(null);
-  const [showsOthers, setShowsOthers] = useState(false);
+  const [previous, setPrevious] = useState<{ text: string; base?: string }>();
   // Counts replacements (not typing); its parity picks the fade's keyframe name.
   const [swaps, setSwaps] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -435,6 +492,7 @@ const Suggestion = ({
     );
     setSynced(c.draft?.text);
     if (next.text !== text) setSwaps((n) => n + 1);
+    setPrevious(undefined);
     setText(next.text);
     setBase(next.base);
     setSpent(next.spent);
@@ -442,12 +500,19 @@ const Suggestion = ({
   // The box already shows one option; list only the others.
   const others = (c.draft?.options ?? []).filter((option) => option !== text);
 
-  const draft = async (mood: Flavor = flavor) => {
+  const draft = async (mood: Flavor | null = picked) => {
     setBusy(true);
     onAsked({ way: "auto" });
     setFailed(null);
     try {
-      const result = await draftFor(c, "auto", undefined, true, mood);
+      const result = await draftFor(
+        c,
+        "auto",
+        undefined,
+        true,
+        // None picked: the saved default, read when drafting.
+        mood ?? undefined,
+      );
       if (result.text)
         await storage.setDraft(
           c.matchId,
@@ -467,9 +532,19 @@ const Suggestion = ({
     }
   };
 
-  const canSend = Boolean(text.trim()) && !justSent && !busy;
+  // "Write a reply" was the tap: start on it, once.
+  useEffect(() => {
+    const start = setTimeout(() => {
+      if (takeAutoWrite() && !c.draft) void draft();
+    });
+    return () => clearTimeout(start);
+  });
+
+  const pending = awaitingDelivery(useOutbox());
+  const canSend = Boolean(text.trim()) && !justSent && !busy && !pending;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
   const send = () => {
+    setPrevious(undefined);
     setSent(text.trim());
     void sendNow(c, text.trim(), base);
   };
@@ -477,12 +552,7 @@ const Suggestion = ({
   if (!c.draft) {
     return (
       <div className="flex flex-col gap-1">
-        <Button
-          size="lg"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => void draft()}
-        >
+        <Button size="lg" disabled={busy} onClick={() => void draft()}>
           {busy ? (
             <Icons.Loader2 className="animate-spin" />
           ) : (
@@ -495,90 +565,25 @@ const Suggestion = ({
               : t("chat.writeOpener")}
         </Button>
         {failed ? (
-          <p className="text-destructive text-xs">{t(failed)}</p>
+          <p role="alert" className="text-destructive text-xs">
+            {t(failed)}
+          </p>
         ) : null}
       </div>
     );
   }
 
   return (
-    <Card className="border-primary/40 flex flex-col gap-2">
-      <span className="text-primary flex items-center gap-1.5 text-xs font-medium">
-        <Icons.Sparkles className="size-3.5" />
-        {c.draft.kind === "date"
-          ? t("chat.inviteSuggested")
-          : c.draft.kind
-            ? t("ask.suggested")
-            : t("chat.suggested")}
-      </span>
-      <textarea
-        ref={box}
-        dir="auto"
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setSent(undefined);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
-            e.preventDefault();
-            send();
-          }
-        }}
-        rows={2}
-        aria-label={t("chat.suggested")}
-        aria-busy={busy}
-        aria-describedby={`send-note-${c.matchId}`}
-        className={cn(
-          "border-input focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
-          busy && "opacity-50",
-          swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
-        )}
-      />
-      {others.length ? (
-        <>
-          <button
-            type="button"
-            aria-expanded={showsOthers}
-            onClick={() => setShowsOthers(!showsOthers)}
-            className="text-muted-foreground hover:text-foreground flex min-h-8 items-center gap-1 self-start text-xs font-medium transition-colors"
-          >
-            <Icons.ChevronDown
-              className={cn(
-                "size-3.5 transition-transform duration-150",
-                showsOthers && "rotate-180",
-              )}
-            />
-            {t("chat.otherOptions", { count: others.length })}
-          </button>
-          {showsOthers ? (
-            <ul
-              aria-label={t("chat.options")}
-              className="flex flex-col gap-1.5"
-            >
-              {others.map((option) => (
-                <li key={option} className="flex">
-                  <button
-                    type="button"
-                    dir="auto"
-                    onClick={() => {
-                      setText(option);
-                      setSwaps((n) => n + 1);
-                      setBase(option);
-                      // The picked option leaves this list: focus follows it.
-                      box.current?.focus();
-                    }}
-                    className="hover:border-primary/60 flex-1 rounded-lg border px-3 py-2 text-start text-sm transition-colors"
-                  >
-                    <span className="line-clamp-2">{option}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-1">
+    <Card className="border-primary/40 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Icons.Sparkles aria-hidden className="size-4" />
+          {c.draft.kind === "date"
+            ? t("chat.inviteSuggested")
+            : c.draft.kind
+              ? t("ask.suggested")
+              : t("chat.suggested")}
+        </h2>
         <Select
           value={flavor}
           items={FLAVORS.map((f) => ({
@@ -593,7 +598,10 @@ const Suggestion = ({
         >
           <SelectTrigger
             size="sm"
-            className="h-10 w-auto gap-1 border-0 px-2 shadow-none"
+            className={cn(
+              HIT,
+              "bg-muted dark:bg-muted h-9 w-auto gap-1 rounded-full border-0 px-3 text-xs font-medium shadow-none",
+            )}
             aria-label={t("style.flavor")}
             title={t("style.flavor")}
             disabled={busy}
@@ -608,21 +616,81 @@ const Suggestion = ({
             ))}
           </SelectContent>
         </Select>
+      </div>
+      <textarea
+        ref={box}
+        dir="auto"
+        value={text}
+        onChange={(e) => {
+          setPrevious(undefined);
+          setText(e.target.value);
+          setSent(undefined);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
+            e.preventDefault();
+            send();
+          }
+        }}
+        rows={2}
+        aria-label={t("chat.suggested")}
+        aria-busy={busy}
+        aria-describedby={`send-note-${c.matchId}`}
+        className={cn(
+          "border-input focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-xl border bg-transparent px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+          busy && "opacity-50",
+          swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
+        )}
+      />
+      {failed ? (
+        <p role="alert" className="text-destructive text-xs">
+          {t(failed)}
+        </p>
+      ) : null}
+      {/* Only the user's own words need this: a replaced option is back in
+          the list below. */}
+      {previous && !c.draft.options?.includes(previous.text) ? (
         <Button
-          size="icon"
+          size="sm"
+          variant="outline"
+          className="h-11 self-start"
+          onClick={() => {
+            setText(previous.text);
+            setBase(previous.base);
+            setPrevious(undefined);
+            box.current?.focus();
+          }}
+        >
+          <Icons.RotateCcw /> {t("chat.undoChoice")}
+        </Button>
+      ) : null}
+      <div className="flex flex-col gap-1.5">
+        <Button size="lg" disabled={!canSend} onClick={send}>
+          <Icons.SendHorizontal className="rtl:rotate-180" />
+          {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}
+        </Button>
+        <p
+          id={`send-note-${c.matchId}`}
+          className="text-muted-foreground text-center text-xs"
+        >
+          {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
+        </p>
+      </div>
+      <div className="flex flex-wrap justify-between gap-x-1">
+        <Button
+          size="sm"
           variant="ghost"
-          className="size-10"
+          className="h-11 px-2"
           disabled={busy}
           onClick={() => void draft()}
-          aria-label={t("chat.redo")}
-          title={t("chat.redo")}
         >
           <Icons.RefreshCw className={cn(busy && "animate-spin")} />
+          {busy ? t("chat.writing") : t("chat.redo")}
         </Button>
         <Button
-          size="icon"
+          size="sm"
           variant="ghost"
-          className="size-10"
+          className="text-muted-foreground h-11 px-2"
           disabled={busy}
           onClick={() =>
             void storage.dislikeDraft(c.matchId, c.draft!.text).then(() => {
@@ -630,27 +698,48 @@ const Suggestion = ({
               return draft();
             })
           }
-          aria-label={t("chat.dislike")}
-          title={t("chat.dislike")}
         >
-          <Icons.ThumbsDown />
-        </Button>
-        <Button
-          className="h-10 min-w-28 flex-1"
-          disabled={!canSend}
-          onClick={send}
-        >
-          <Icons.SendHorizontal className="rtl:rotate-180" />
-          {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}
+          <Icons.ThumbsDown /> {t("chat.dislike")}
         </Button>
       </div>
-      <p
-        id={`send-note-${c.matchId}`}
-        className="text-muted-foreground text-xs"
-      >
-        {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
-      </p>
-      {failed ? <p className="text-destructive text-xs">{t(failed)}</p> : null}
+      {others.length ? (
+        <div className="flex flex-col gap-1 border-t pt-3">
+          <h3
+            id={`options-${c.matchId}`}
+            className="text-muted-foreground text-xs font-medium"
+          >
+            {t("chat.options")}
+          </h3>
+          <ul
+            aria-labelledby={`options-${c.matchId}`}
+            className={cn(
+              "divide-border flex flex-col divide-y transition-opacity",
+              busy && "opacity-50",
+            )}
+          >
+            {others.map((option) => (
+              <li key={option} className="flex">
+                <button
+                  type="button"
+                  dir="auto"
+                  disabled={busy}
+                  onClick={() => {
+                    setPrevious({ text, base });
+                    setText(option);
+                    setSwaps((n) => n + 1);
+                    setBase(option);
+                    // The picked option leaves this list: focus follows it.
+                    box.current?.focus();
+                  }}
+                  className="hover:bg-accent/60 min-h-11 flex-1 rounded-lg py-2.5 text-start text-sm leading-snug break-words transition-colors"
+                >
+                  {option}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </Card>
   );
 };
@@ -876,7 +965,11 @@ const TakeItFurther = ({
       <div className="grid grid-cols-2 gap-1.5">
         {ASK_WAYS.map((way) => {
           const Icon = WAY_ICON[way];
-          const top = best.way === way;
+          // Marked only with a reason: a date once the chat is warm enough, a
+          // contact when they hinted at it or it works for the user.
+          const top =
+            best.way === way &&
+            (way === "date" ? readiness === "ready" : best.why !== "default");
           return (
             <button
               key={way}
@@ -900,7 +993,7 @@ const TakeItFurther = ({
                 <span className="text-sm font-medium break-words">
                   {t(`ask.${way}`)}
                 </span>
-                {top ? (
+                {top && best.why !== "default" ? (
                   <span className="text-primary text-xs leading-tight break-words">
                     {t(`ask.why.${best.why}`, { name: c.name })}
                   </span>
@@ -910,7 +1003,11 @@ const TakeItFurther = ({
           );
         })}
       </div>
-      {failed ? <p className="text-destructive text-xs">{t(failed)}</p> : null}
+      {failed ? (
+        <p role="alert" className="text-destructive text-xs">
+          {t(failed)}
+        </p>
+      ) : null}
     </section>
   );
 };

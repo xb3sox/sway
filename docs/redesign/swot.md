@@ -20,7 +20,7 @@ The user is someone dating on Tinder Web with the panel open beside it.
 **Strengths**
 
 - Today leads with "Your next move" and one large button. The next action comes before stats.
-- The reply card shows one editable draft, with other options hidden. Regenerate, tone and a thumbs-down are close by, and the user always sends.
+- The reply card shows one editable draft in a fixed order: text, Send, quiet tools (tone, Write another, Not like me), then the other options. The user always sends.
 - Privacy is stated in context:
   - first-run "What YOVLO reads" step;
   - "Opens the chat in Tinder and sends it";
@@ -30,7 +30,7 @@ The user is someone dating on Tinder Web with the panel open beside it.
   - 44 px tap targets;
   - Arabic is fully mirrored with its own typeface;
   - reduced motion is respected.
-- It uses one accent colour and a small type scale, and the five tabs have icons and labels.
+- It uses one accent colour and a small type scale, and the tabs have icons and labels.
 
 **Weaknesses (found, and fixed in this pass)**
 

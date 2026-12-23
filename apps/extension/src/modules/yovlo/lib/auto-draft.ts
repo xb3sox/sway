@@ -2,7 +2,7 @@ import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
-import { autoTriedBefore, outboxOp } from "./outbox";
+import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { isAllOff, storage } from "./storage";
 
@@ -190,7 +190,20 @@ export const holdLeft = (hold: AutoHold | null, now = Date.now()) =>
     : null;
 
 /** A panel Send older than this is dropped, never sent late. */
-const OUTBOX_TTL = 60_000;
+const OUTBOX_TTL = BUSY_MS;
+
+/**
+ * Whether a panel Send already shows in the thread. One that was typed can
+ * land late, so it is looked for until it is resolved, not just for a minute.
+ */
+export const hasLanded = (
+  outbox: Outbox,
+  thread: Conversation["messages"],
+  now = Date.now(),
+) =>
+  !outbox.failed &&
+  (awaitingDelivery(outbox) || now - outbox.at < OUTBOX_TTL) &&
+  thread.slice(-3).some((m) => m.role === "me" && m.content === outbox.text);
 
 /** unsure: submitted but never seen in the thread, so it may have landed. */
 export type SendStatus = "sending" | "sent" | "unsure" | "failed" | null;
@@ -202,7 +215,10 @@ export const sendStatus = (
   c: Pick<Conversation, "matchId" | "name">,
   now = Date.now(),
 ): SendStatus => {
-  if (outbox?.matchId === c.matchId && now - outbox.at < SEND_GAP) {
+  if (
+    outbox?.matchId === c.matchId &&
+    (awaitingDelivery(outbox) || now - outbox.at < SEND_GAP)
+  ) {
     if (outbox.failed) return "failed";
     if (now - outbox.at < OUTBOX_TTL) return "sending";
     return outbox.tried ? "unsure" : "failed";
@@ -255,12 +271,7 @@ const sendOnce = async (doc: Document) => {
   if (
     c &&
     outbox?.matchId === matchId &&
-    !outbox.failed &&
-    Date.now() - outbox.at < OUTBOX_TTL &&
-    site()
-      .extractThread(doc)
-      .slice(-3)
-      .some((m) => m.role === "me" && m.content === outbox.text)
+    hasLanded(outbox, site().extractThread(doc))
   ) {
     // Counted as a send only if this attempt was typed: an untried one may
     // just match an older message with the same text.
@@ -269,6 +280,7 @@ const sendOnce = async (doc: Document) => {
       false,
       "panel",
       outbox.tried ? outbox.as : undefined,
+      outbox.tried ? outbox.plan : undefined,
     );
     await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
@@ -289,7 +301,11 @@ const sendOnce = async (doc: Document) => {
   const notSent =
     outbox?.matchId === matchId && outbox.failed ? outbox.text : null;
   const auto =
-    c && draft && draft !== notSent && !autoTriedBefore(c, draft)
+    c &&
+    draft &&
+    !(outbox?.matchId === matchId && awaitingDelivery(outbox)) &&
+    draft !== notSent &&
+    !autoTriedBefore(c, draft)
       ? draft
       : null;
   // Autopilot no longer sends this chat's held text now (Pause, hidden tab,
@@ -454,6 +470,7 @@ const sendOnce = async (doc: Document) => {
       followUp,
       asked ? "panel" : "auto",
       asked ? outbox?.as : undefined,
+      asked ? outbox?.plan : undefined,
     );
     if (asked && outbox)
       await outboxOp({ kind: "replace", ref: outbox, next: null });
@@ -528,7 +545,10 @@ export const nextAutoChat = (
       autoTargets(c, settings.autoTo) &&
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
-      !(outbox?.matchId === c.matchId && outbox.text === c.draft.text) &&
+      !(
+        outbox?.matchId === c.matchId &&
+        (awaitingDelivery(outbox) || outbox.text === c.draft.text)
+      ) &&
       !sentRecently(activity, c.name, now)
     );
   }) ?? null;

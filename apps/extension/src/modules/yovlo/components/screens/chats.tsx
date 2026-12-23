@@ -37,8 +37,6 @@ import type { KeyboardEvent } from "react";
 import type { Filter } from "~/modules/yovlo/lib/chat-list";
 import type { Conversation } from "~/modules/yovlo/lib/storage";
 
-const SEARCH_FROM = 6;
-
 /** Every chat, scams first, then whose turn it is. */
 export const Chats = () => {
   const { t, locale } = useT();
@@ -84,7 +82,6 @@ export const Chats = () => {
   const counts = countByFilter(chats, query);
   const visible = filterChats(chats, { filter, query });
   const trimmed = query.trim();
-  const showSearch = chats.length >= SEARCH_FROM || query !== "";
   const clear = () => {
     chatListStore.set({ query: "" });
     inputRef.current?.focus();
@@ -119,44 +116,42 @@ export const Chats = () => {
 
   return (
     <div className="flex flex-col gap-3">
-      {showSearch ? (
-        <div className="relative">
-          <Icons.Search
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
-          />
-          <Input
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(e) => chatListStore.set({ query: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && query) {
-                e.preventDefault();
-                chatListStore.set({ query: "" });
-              }
-              // Down from the search goes into the list (not while an IME is composing).
-              if (e.key === "ArrowDown" && !e.nativeEvent.isComposing)
-                moveFocus(e);
-            }}
-            aria-label={t("chats.search")}
-            placeholder={t("chats.searchPlaceholder")}
-            autoComplete="off"
-            enterKeyHint="search"
-            className="h-11 ps-9 pe-11 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query ? (
-            <button
-              type="button"
-              onClick={clear}
-              aria-label={t("chats.clearSearch")}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute end-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]"
-            >
-              <Icons.X aria-hidden className="size-4" />
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      <div className="relative">
+        <Icons.Search
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
+        />
+        <Input
+          ref={inputRef}
+          type="search"
+          value={query}
+          onChange={(e) => chatListStore.set({ query: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && query) {
+              e.preventDefault();
+              chatListStore.set({ query: "" });
+            }
+            // Down from the search goes into the list (not while an IME is composing).
+            if (e.key === "ArrowDown" && !e.nativeEvent.isComposing)
+              moveFocus(e);
+          }}
+          aria-label={t("chats.search")}
+          placeholder={t("chats.searchPlaceholder")}
+          autoComplete="off"
+          enterKeyHint="search"
+          className="bg-muted h-12 rounded-full ps-9 pe-11 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {query ? (
+          <button
+            type="button"
+            onClick={clear}
+            aria-label={t("chats.clearSearch")}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute end-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md outline-none focus-visible:ring-[3px]"
+          >
+            <Icons.X aria-hidden className="size-4" />
+          </button>
+        ) : null}
+      </div>
       <FilterChips
         label={t("tab.chats")}
         value={filter}

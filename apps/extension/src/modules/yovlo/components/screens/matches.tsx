@@ -4,6 +4,9 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { BoostTip } from "~/modules/yovlo/components/panel/boost";
+import { FirstImpression } from "~/modules/yovlo/components/panel/first-impression";
+import { HubSuggestions } from "~/modules/yovlo/components/panel/hubs";
 import {
   Avatar,
   Card,
@@ -30,15 +33,18 @@ export const Matches = () => {
 
   if (!matches.length) {
     return (
-      <EmptyState
-        icon={<Icons.Heart />}
-        text={t("matches.empty")}
-        action={
-          <Button size="sm" className={HIT} onClick={() => openChat()}>
-            <Icons.ExternalLink /> {t("common.openTinder")}
-          </Button>
-        }
-      />
+      <div className="flex flex-col gap-6">
+        <EmptyState
+          icon={<Icons.Heart />}
+          text={t("matches.empty")}
+          action={
+            <Button size="sm" className={HIT} onClick={() => openChat()}>
+              <Icons.ExternalLink /> {t("common.openTinder")}
+            </Button>
+          }
+        />
+        <FindPeople />
+      </div>
     );
   }
 
@@ -96,6 +102,19 @@ export const Matches = () => {
           ))}
         </Section>
       ) : null}
+      <FindPeople />
     </div>
+  );
+};
+
+/** Tools for meeting someone new, next to the matches they lead to. */
+const FindPeople = () => {
+  const { t } = useT();
+  return (
+    <Section title={t("matches.find")}>
+      <FirstImpression />
+      <BoostTip />
+      <HubSuggestions />
+    </Section>
   );
 };

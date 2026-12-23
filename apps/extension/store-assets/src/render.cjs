@@ -21,7 +21,7 @@ const ICONS = [
   ["mark.svg", 128, "public/icons/128.png"],
   ["mark.svg", 1024, "store-assets/icon-1024.png"],
   // iOS masks its own corners and turns transparency black: fill the tile.
-  ["mark.svg", 180, "../web/src/app/apple-icon.png", "#F2490C"],
+  ["mark.svg", 180, "../web/src/app/apple-icon.png", "#19181B"],
 ];
 const ART = [
   ["small", 440, 280, "promo-small-440x280.png"],

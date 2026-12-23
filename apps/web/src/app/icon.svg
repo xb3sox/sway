@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <!-- Same mark, drawn for 16-32px: full tile, bigger bubble, heavier Y. -->
-  <rect width="128" height="128" rx="30" fill="#F2490C"/>
-  <g transform="translate(64 64) scale(1.42) translate(-64 -64)">
-    <path fill="#FFFFFF" d="M50 30h28c13.25 0 24 10.75 24 24v6c0 13.25-10.75 24-24 24H58l-17.5 13.6c-1.97 1.53-4.8-.2-4.33-2.65L38.9 82.2C31.13 78.25 26 70.2 26 60v-6c0-13.25 10.75-24 24-24z"/>
-    <path fill="none" stroke="#F2490C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M51 45l13 13 13-13M64 58v13"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="135 107 742 742"><rect x="135" y="107" width="742" height="742" rx="182" fill="#19181b"/><path fill="#ffe5d2" fill-rule="evenodd" d="M420 275 C439 235 503 235 486 292 C464 364 439 444 518 414 C567 395 589 339 620 272 C642 225 704 234 693 287 C624 632 546 717 428 717 C266 717 286 543 446 513 C484 506 523 505 557 505 L578 443 C492 522 381 495 389 388 C391 351 406 309 420 275Z M538 550 C352 552 359 685 448 657 C484 645 517 601 538 550Z"/></svg>

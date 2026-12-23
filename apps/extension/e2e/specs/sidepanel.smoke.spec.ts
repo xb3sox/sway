@@ -120,6 +120,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       // The shipped theme, set explicitly: a checked-in default may differ.
       await page.evaluate((data) => chrome.storage.local.set(data), {
         settings: { locale },
+        uiLocale: locale,
         theme: brandTheme(mode),
       });
       await page.reload();

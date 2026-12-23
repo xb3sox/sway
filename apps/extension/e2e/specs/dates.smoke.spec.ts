@@ -60,9 +60,79 @@ test("Dates shows confirmed, proposed and day-not-set cards", async ({
   await page.setViewportSize({ width: 380, height: 760 });
   await page.screenshot({ path: "e2e/test-results/dates-states.png" });
 
+  await page.getByRole("button", { name: "Edit date" }).first().click();
+  await expect(page.getByPlaceholder("Place (optional)")).toHaveValue(
+    "Café Sol",
+  );
+  const remove = page.getByRole("button", { name: "Remove date" });
+  await remove.click();
+  await page.getByRole("button", { name: "Keep date" }).click();
+  await remove.click();
+  await remove.click();
+  await expect(page.getByText("Date with Ana")).toHaveCount(0);
+  await expect(page.getByText("Date with Bea")).toBeVisible();
   await page.getByRole("button", { name: "Set day" }).click();
   await expect(page.getByText("When")).toBeVisible();
   expect(errors).toEqual([]);
 
+  await page.close();
+});
+
+test("An invitation that wasn't sent keeps its text, day and time", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  // Later than the seven days on offer, at a time that isn't a preset.
+  const when = new Date();
+  when.setDate(when.getDate() + 10);
+  when.setHours(20, 30, 0, 0);
+  await page.evaluate(
+    async ({ conversations, outbox }) => {
+      await chrome.storage.local.set({
+        settings: { onboarded: true, disclosureAccepted: 1, locale: "en" },
+        conversations,
+        outbox,
+      });
+    },
+    {
+      conversations: [thread("a", "Ana", { stage: "proposed" })],
+      outbox: {
+        id: "1",
+        matchId: "a",
+        text: "Dinner at Sol?",
+        at: Date.now(),
+        failed: true,
+        plan: { when: when.toISOString(), place: "Café Sol" },
+      },
+    },
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Chats", exact: true }).click();
+  await page.getByRole("button", { name: /Ana/ }).first().click();
+  await page.getByRole("button", { name: "Edit date" }).click();
+
+  const text = page.getByLabel("Invitation (edit if you like)");
+  await expect(text).toHaveValue("Dinner at Sol?");
+  await expect(page.getByPlaceholder("Place (optional)")).toHaveValue(
+    "Café Sol",
+  );
+  await expect(page.getByRole("radio", { name: /8:30/ })).toBeChecked();
+  const send = page.getByRole("button", { name: "Send invitation" });
+  await expect(send).toBeEnabled();
+
+  // Changing the plan asks for another look and keeps the user's words.
+  await page.getByRole("radio", { name: /^4\sPM$/ }).click();
+  await expect(send).toHaveCount(0);
+  await expect(text).toHaveValue("Dinner at Sol?");
+  await page.getByRole("button", { name: "Use this text" }).click();
+  await expect(send).toBeEnabled();
+
+  await page.setViewportSize({ width: 380, height: 1100 });
+  await page.screenshot({
+    path: "e2e/test-results/plan-retry.png",
+    fullPage: true,
+  });
   await page.close();
 });

@@ -32,7 +32,14 @@ const seed = {
         { role: "them", content: "Lazy one, lots of coffee :)" },
       ],
       updatedAt: now - 60_000,
-      draft: { text: "Coffee sounds perfect, any favorite spot?", at: now },
+      draft: {
+        text: "Coffee sounds perfect, any favorite spot?",
+        at: now,
+        options: [
+          "Coffee sounds perfect, any favorite spot?",
+          "How about Saturday?",
+        ],
+      },
     },
     {
       matchId: "m-date",
@@ -63,6 +70,7 @@ const LOCALES = {
     when: "When",
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
+    undo: "Restore previous reply",
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
     help: "Help & report a bug",
@@ -75,6 +83,7 @@ const LOCALES = {
     when: "متى",
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
+    undo: "استرجاع النص السابق",
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
     help: "المساعدة والإبلاغ عن خطأ",
@@ -87,6 +96,7 @@ const LOCALES = {
     when: "Cuándo",
     sent: "Mensajes enviados",
     dateWithMia: "Cita con Mia",
+    undo: "Recuperar respuesta anterior",
     suggested: "Respuesta sugerida",
     openTinder: "Abrir Tinder",
     help: "Ayuda e informar de un error",
@@ -121,6 +131,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       // The shipped theme, set explicitly: a checked-in default may differ.
       await page.evaluate((data) => chrome.storage.local.set(data), {
         ...seed,
+        uiLocale: locale,
         settings: { ...seed.settings, locale },
         theme: brandTheme(mode),
       });
@@ -146,12 +157,20 @@ for (const [locale, l] of Object.entries(LOCALES))
         page.getByRole("button", { name, exact: true }).click();
       const [matches, chats, dates, insights] = l.tabs;
 
+      const primary = page.getByRole("navigation").getByRole("button");
+      await expect(primary).toHaveCount(3);
+      await expect(primary.first()).toHaveAttribute("aria-current", "page");
       await tab(matches);
       await expect(page.getByText("Noa").first()).toBeVisible();
       await expectHealthy(page, errors, "matches");
 
       await tab(chats);
       await expect(page.getByText("Lea").first()).toBeVisible();
+      const search = page.getByRole("searchbox");
+      await search.fill("Lea");
+      await expect(page.getByText("Lea").first()).toBeVisible();
+      await search.press("Escape");
+      await expect(search).toHaveValue("");
       await expectHealthy(page, errors, "chats");
 
       // A chat: the thread and YOVLO's draft.
@@ -162,6 +181,11 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expect(draft).toHaveValue(
         "Coffee sounds perfect, any favorite spot?",
       );
+      await draft.fill("My unfinished reply");
+      await page.getByRole("button", { name: "How about Saturday?" }).click();
+      await expect(draft).toHaveValue("How about Saturday?");
+      await page.getByRole("button", { name: l.undo }).click();
+      await expect(draft).toHaveValue("My unfinished reply");
       await expectHealthy(page, errors, "chat");
 
       // Plan a date, from the chat's Ask out.
@@ -177,6 +201,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expect(page.getByText(l.dateWithMia)).toBeVisible();
       await expectHealthy(page, errors, "dates");
 
+      await primary.first().click();
       await tab(insights);
       // The seeded activity shows up: exactly one send in the last 7 days.
       await expect(page.getByText(l.sent).locator("..")).toHaveText(
@@ -207,3 +232,42 @@ for (const [locale, l] of Object.entries(LOCALES))
 
       await page.close();
     });
+
+test("checking an uncertain delivery unlocks Send without resending", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const outbox = {
+    matchId: "m-chat",
+    text: "Coffee?",
+    at: Date.now() - 660_000,
+    tried: true,
+  };
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    ...seed,
+    uiLocale: "en",
+    settings: { ...seed.settings, locale: "en" },
+    outbox,
+  });
+  await page.reload();
+  const check = page.getByRole("button", { name: "I checked the chat" });
+  await expect(check).toBeVisible();
+  await page.getByRole("button", { name: "Chats", exact: true }).click();
+  await page.getByRole("searchbox").fill("Lea");
+  await page.getByText("Lea", { exact: true }).last().click();
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await expect(send).toBeDisabled();
+  await page
+    .getByRole("textbox", { name: "Suggested reply" })
+    .press("Control+Enter");
+  const read = () =>
+    page.evaluate(
+      async () => (await chrome.storage.local.get("outbox")).outbox,
+    );
+  expect(await read()).toEqual(outbox);
+  await check.click();
+  await expect(send).toBeEnabled();
+  expect((await read()) ?? null).toBeNull();
+});

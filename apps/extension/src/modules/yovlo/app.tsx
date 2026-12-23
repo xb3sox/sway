@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -8,7 +15,7 @@ import { AutoHoldBar } from "~/modules/yovlo/components/panel/auto-hold";
 import { AutoPausedBanner } from "~/modules/yovlo/components/panel/auto-paused";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
-import { Logo } from "~/modules/yovlo/components/panel/logo";
+import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
 import { Chats } from "~/modules/yovlo/components/screens/chats";
@@ -25,11 +32,18 @@ import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useFlagGuards } from "~/modules/yovlo/lib/flags";
 import {
   useAutomation,
+  useConversations,
   useLocaleMirror,
+  useOutbox,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
+import {
+  BUSY_MS,
+  awaitingDelivery,
+  outboxOp,
+} from "~/modules/yovlo/lib/outbox";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   setPaused,
@@ -39,15 +53,58 @@ import {
 
 import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
 
+const DeliveryCheck = () => {
+  const { t } = useT();
+  const entry = useOutbox();
+  const conversations = useConversations();
+  const [expired, setExpired] = useState(0);
+  const deadline = entry && awaitingDelivery(entry) ? entry.at + BUSY_MS : 0;
+  useEffect(() => {
+    if (!deadline) return;
+    const timer = setTimeout(
+      () => setExpired(deadline),
+      Math.max(0, deadline - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [deadline]);
+  if (!entry || !deadline || expired !== deadline) return null;
+  const chat = conversations.find((c) => c.matchId === entry.matchId);
+  return (
+    <section className="bg-muted mb-4 grid gap-2 rounded-xl p-3 text-sm">
+      <p role="status" className="break-words">
+        {chat && (
+          <strong>
+            <bdi>{chat.name}</bdi>
+            {" · "}
+          </strong>
+        )}
+        {t("chat.status.unsure")}
+      </p>
+      <Button className="min-h-11" onClick={() => openChat(entry.matchId)}>
+        <Icons.ExternalLink /> {t("common.openInTinder")}
+      </Button>
+      <Button
+        className="min-h-11"
+        variant="outline"
+        onClick={() => {
+          // This card goes away: keep the keyboard on the screen under it.
+          document.querySelector<HTMLElement>(".yovlo-screen")?.focus();
+          void outboxOp({ kind: "replace", ref: entry, next: null });
+        }}
+      >
+        {t("chat.checked")}
+      </Button>
+    </section>
+  );
+};
+
 /** How the screen on show arrived: picks its enter animation. */
 type Arrival = "none" | "tab" | "forward" | "back";
 
 const TABS = [
   ["today", Icons.Home],
-  ["matches", Icons.Heart],
   ["chats", Icons.MessagesSquare],
   ["dates", Icons.CalendarHeart],
-  ["insights", Icons.BarChart3],
 ] as const;
 
 /** The shell: first run, or header + one screen + bottom navigation. */
@@ -86,7 +143,11 @@ export const App = () => {
         cancelAnimationFrame(retry.current);
         scrolls.current.push(window.scrollY);
         setArrival("forward");
-        setStack((s) => [...s, next]);
+        // Coming back to a chat is not a new "Write a reply" tap.
+        setStack((s) => [
+          ...s.map((d) => (d.screen === "chat" ? { ...d, write: false } : d)),
+          next,
+        ]);
         window.scrollTo(0, 0);
       },
       back: () => {
@@ -128,11 +189,19 @@ export const App = () => {
       : tab
   }`;
 
+  // Each keyed screen mounts once per navigation, including consecutive pushes.
+  const focusScreen = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (arrival !== "none") node?.focus({ preventScroll: true });
+    },
+    [arrival],
+  );
+
   return (
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={locale}
-      className="bg-background text-foreground min-h-screen font-sans"
+      className="bg-background text-foreground from-peach/70 to-40 min-h-screen bg-linear-to-b to-transparent font-sans"
     >
       {!settings.onboarded ? (
         <FirstRun />
@@ -144,11 +213,9 @@ export const App = () => {
       ) : (
         <NavContext.Provider value={nav}>
           {detail ? null : (
-            <header className="flex items-center gap-2 px-4 pt-4 pb-3">
-              <Logo />
-              <span className="text-base font-semibold tracking-tight max-[359px]:sr-only">
-                {BRAND}
-              </span>
+            <header className="flex flex-wrap items-center gap-1 px-4 py-3">
+              <Icons.LogoText aria-hidden className="h-9 w-20 shrink-0" />
+              <span className="sr-only">{BRAND}</span>
               <SiteSwitcher />
               <HeaderControls />
               <Button
@@ -165,21 +232,30 @@ export const App = () => {
           )}
 
           <main className={cn("px-4 pb-24", detail && "pt-3")}>
-            {/* Today has its own title; other tabs get one for screen readers. */}
+            {/* Today has its own title; other destinations use their localized names. */}
             {!detail && tab !== "today" ? (
-              <h1 className="sr-only">{t(`tab.${tab}`)}</h1>
+              <h1 className="mb-4 text-2xl font-bold tracking-tight rtl:tracking-normal">
+                {t(`tab.${tab}`)}
+              </h1>
             ) : null}
             <AutoPausedBanner />
+            <DeliveryCheck />
             <AutoHoldBar />
             <div
+              ref={focusScreen}
+              tabIndex={-1}
               key={screenKey}
               data-arrival={arrival}
-              className="yovlo-screen"
+              className="yovlo-screen outline-none"
             >
               {detail?.screen === "chat" ? (
-                <ChatScreen key={detail.matchId} matchId={detail.matchId} />
+                <ChatScreen
+                  key={detail.matchId}
+                  matchId={detail.matchId}
+                  write={detail.write}
+                />
               ) : detail?.screen === "plan" ? (
-                <PlanDate matchId={detail.matchId} />
+                <PlanDate matchId={detail.matchId} retry={detail.retry} />
               ) : detail?.screen === "settings" ? (
                 <SettingsScreen initialTab={detail.tab} />
               ) : tab === "today" ? (
@@ -198,10 +274,14 @@ export const App = () => {
 
           <nav
             aria-label={BRAND}
-            className="bg-background/95 fixed inset-x-0 bottom-0 grid h-16 grid-cols-5 border-t px-1 backdrop-blur"
+            className="bg-background/95 fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 gap-1 border-t p-2 backdrop-blur"
           >
             {TABS.map(([value, Icon]) => {
-              const on = !detail && tab === value;
+              const on =
+                !detail &&
+                (tab === value ||
+                  (value === "today" &&
+                    (tab === "matches" || tab === "insights")));
               return (
                 <button
                   key={value}
@@ -209,20 +289,13 @@ export const App = () => {
                   aria-current={on ? "page" : undefined}
                   onClick={() => nav.go(value)}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
+                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs font-semibold wrap-anywhere transition-colors",
                     on
-                      ? "text-primary"
+                      ? "bg-peach text-on-tint"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "rounded-full px-3 py-0.5",
-                      on && "bg-primary/10",
-                    )}
-                  >
-                    <Icon className="size-5" />
-                  </span>
+                  <Icon aria-hidden className="size-5" />
                   {t(`tab.${value}`)}
                 </button>
               );

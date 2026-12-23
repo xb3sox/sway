@@ -93,8 +93,8 @@ async function AuthenticatedAdminSidebar() {
           aria-label={appConfig.name}
           className="flex items-center gap-3 p-2 transition-[padding] group-data-[collapsible=icon]:p-0.5"
         >
-          <Icons.Logo className="text-primary h-8 transition-[width,height]" />
-          <Icons.LogoText className="text-foreground h-4 group-data-[collapsible=icon]:hidden" />
+          <Icons.Logo className="text-primary hidden size-8 group-data-[collapsible=icon]:block" />
+          <Icons.LogoText className="text-foreground h-10 w-[88px] group-data-[collapsible=icon]:hidden" />
         </TurboLink>
       }
     />

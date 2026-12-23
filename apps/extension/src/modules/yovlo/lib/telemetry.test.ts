@@ -120,6 +120,31 @@ describe("telemetry", () => {
       expect(sent()).not.toContain(secret);
   });
 
+  it("keeps an existing confirmation until the new invitation lands", async () => {
+    const old = {
+      stage: "confirmed" as const,
+      at: 1,
+      when: "2031-05-09T16:00:00Z",
+    };
+    const thread = {
+      matchId: "plan",
+      name: NAME,
+      messages: [],
+      updatedAt: 0,
+      date: old,
+    };
+    await storage.upsertConversation("plan", () => thread);
+    const plan = { when: "2031-05-10T16:00:00Z", place: PLACE };
+    await storage.setOutbox({ matchId: "plan", text: TEXT, at: 2, plan });
+    const date = async () =>
+      (await storage.getConversations()).find(
+        (x) => x.matchId === thread.matchId,
+      )?.date;
+    expect(await date()).toEqual(old);
+    await storage.markSent(thread, false, "panel", undefined, plan);
+    expect(await date()).toMatchObject({ ...plan, stage: "proposed" });
+  });
+
   it("counts a confirmed date once, however many taps", async () => {
     await storage.upsertConversation("m2", () => ({
       matchId: "m2",
@@ -135,6 +160,46 @@ describe("telemetry", () => {
     expect(
       track.mock.calls.filter(([e]) => e === YovloEvent.DATE_CONFIRMED),
     ).toHaveLength(1);
+  });
+
+  it("counts a rescheduled date once, and a new one after it", async () => {
+    await storage.setGoal({
+      text: "",
+      targetDates: 3,
+      deadline: "",
+      createdAt: 0,
+    });
+    const thread = {
+      matchId: "m3",
+      name: NAME,
+      messages: [],
+      updatedAt: 0,
+      date: { stage: "proposed" as const, at: 0 },
+    };
+    await storage.upsertConversation("m3", () => thread);
+    const plan = (when: string) =>
+      storage.markSent(thread, false, "panel", undefined, {
+        when,
+        place: PLACE,
+      });
+
+    await confirmDate("m3"); // "Yes, day open"
+    await plan("2031-05-10T16:00:00Z"); // sets the day
+    await plan("2031-05-11T16:00:00Z"); // moves it
+    await confirmDate("m3");
+    expect((await storage.getGoal())?.datesDone).toBe(1);
+
+    // That date has passed: the next one is new.
+    await storage.updateConversation("m3", (c) => ({
+      ...c,
+      date: { stage: "confirmed", at: 0, when: "2020-01-01T16:00:00Z" },
+    }));
+    await plan("2031-06-01T16:00:00Z");
+    await confirmDate("m3");
+    expect((await storage.getGoal())?.datesDone).toBe(2);
+    expect(
+      track.mock.calls.filter(([e]) => e === YovloEvent.DATE_CONFIRMED),
+    ).toHaveLength(2);
   });
 
   it("tells a draft sent as written from an edited one and the user's own", () => {

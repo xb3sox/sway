@@ -267,6 +267,8 @@ export interface Conversation {
     /** Planned day + time (ISO) and place, when planned in YOVLO. */
     when?: string;
     place?: string;
+    /** A new time for a date already counted toward the goal. */
+    counted?: boolean;
   };
   /** The user asked for a date or a contact (number, Snapchat, Instagram). */
   askedFor?: { way: AskWay; at: number };
@@ -470,6 +472,12 @@ export const toSnapshot = (
   })),
 });
 
+/** A new plan moves a counted date that hasn't happened yet; after it, it's a new date. */
+const isRescheduled = (date: Conversation["date"], now: number) =>
+  date?.stage === "confirmed"
+    ? !(date.when && Date.parse(date.when) <= now)
+    : date?.counted === true;
+
 export const DEFAULT_AUTOMATION: AutomationState = { paused: false };
 
 /** Usage-sharing opt-in, read by the analytics and crash-report packages. */
@@ -547,6 +555,8 @@ export interface SurveyState {
 }
 
 export interface Outbox {
+  /** A planned invitation only becomes a proposal once delivery is observed. */
+  plan?: { when: string; place: string };
   /** Unique per Send: two Sends at the same millisecond stay apart. */
   id?: string;
   matchId: string;
@@ -705,8 +715,9 @@ export const storage = {
     followUp: boolean,
     via: "panel" | "auto",
     as?: SentAs,
+    plan?: Outbox["plan"],
   ) => {
-    const way = c.draft?.kind;
+    const way = plan ? "date" : c.draft?.kind;
     const invite = way === "date";
     await storage.logActivity(
       invite ? "invite" : followUp ? "followUp" : "sent",
@@ -719,8 +730,14 @@ export const storage = {
       ...x,
       followedUp: followUp || x.followedUp,
       askedFor: way ? { way, at } : x.askedFor,
-      date:
-        invite && x.date?.stage !== "confirmed"
+      date: plan
+        ? {
+            ...plan,
+            stage: "proposed",
+            at,
+            ...(isRescheduled(x.date, at) && { counted: true }),
+          }
+        : invite && x.date?.stage !== "confirmed"
           ? { ...x.date, stage: "proposed", at }
           : x.date,
     }));
@@ -744,14 +761,6 @@ export const storage = {
         }),
       ),
     ),
-  /** The user planned a date in YOVLO (day, time, place) — kept on the thread. */
-  planDate: (matchId: string, when: string, place: string) => {
-    const at = Date.now();
-    return storage.updateConversation(matchId, (c) => ({
-      ...c,
-      date: { stage: c.date?.stage ?? "proposed", at, when, place },
-    }));
-  },
   /** Wipes everything YOVLO stored; the panel returns to first run. */
   clearAll: async () => {
     await clearKeys();
@@ -798,14 +807,16 @@ export const storage = {
           : stats.edits,
       });
     }),
-  /** Date confirmed: advance the thread and count it toward the goal. */
-  /** True only when this call confirmed it (a second tap changes nothing). */
+  /**
+   * Date confirmed: advance the thread and count it toward the goal. True only
+   * when this call counted it (a second tap or a new time doesn't count again).
+   */
   confirmDate: async (matchId: string): Promise<boolean> => {
     let name = "";
     const at = Date.now();
     await storage.updateConversation(matchId, (c) => {
       if (c.date?.stage === "confirmed") return c; // counted once
-      name = c.name;
+      if (!c.date?.counted) name = c.name;
       return { ...c, date: { ...c.date, stage: "confirmed", at } };
     });
     if (!name) return false;

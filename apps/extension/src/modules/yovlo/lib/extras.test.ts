@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { autoTargets, nextAutoChat, safeToAutoSend } from "./auto-draft";
+import {
+  autoTargets,
+  hasLanded,
+  nextAutoChat,
+  safeToAutoSend,
+} from "./auto-draft";
 import { boostTime } from "./boost";
 import { decideSwipe, nextHub, starredToday, swipedToday } from "./engine";
 import { accountCreated } from "./fake";
@@ -215,6 +220,24 @@ describe("who autopilot messages", () => {
         },
       ),
     ).toBeNull();
+    // A send still unconfirmed holds its chat, whatever draft it has now, and
+    // the round moves on to the next chat.
+    const pending = {
+      matchId: ongoing.matchId,
+      text: "another text",
+      at: 0,
+      tried: true,
+    };
+    const next = { ...ongoing, matchId: "next", name: "Next" };
+    expect(
+      nextAutoChat(
+        [ongoing, next],
+        { actions: auto, autoTo: "both" },
+        [],
+        Date.now(),
+        pending,
+      )?.matchId,
+    ).toBe("next");
     // An unsafe draft stays for the user.
     expect(
       nextAutoChat(
@@ -223,6 +246,25 @@ describe("who autopilot messages", () => {
         [],
       ),
     ).toBeNull();
+  });
+});
+
+describe("a panel send that shows in the thread", () => {
+  const outbox = { matchId: "m1", text: "Coffee?", at: 0 };
+  const thread = [{ role: "me" as const, content: "Coffee?" }];
+  const late = 60 * 60_000;
+
+  it("is recognised however late, once it was typed", () => {
+    expect(hasLanded({ ...outbox, tried: true }, thread, late)).toBe(true);
+    expect(hasLanded({ ...outbox, tried: true }, [], late)).toBe(false);
+  });
+
+  it("is not claimed for a send that expired untyped or failed", () => {
+    expect(hasLanded(outbox, thread, late)).toBe(false);
+    expect(hasLanded(outbox, thread, 1000)).toBe(true);
+    expect(
+      hasLanded({ ...outbox, tried: true, failed: true }, thread, late),
+    ).toBe(false);
   });
 });
 

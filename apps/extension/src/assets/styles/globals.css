@@ -219,3 +219,22 @@
     transform: none;
   }
 }
+
+/* Keep focused rows clear of the persistent three-item navigation. */
+html {
+  scroll-padding-block-end: 6rem;
+}
+.yovlo-screen {
+  overflow-wrap: anywhere;
+}
+:lang(ar) :is(h1, h2, h3, button) {
+  letter-spacing: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yovlo-screen,
+  .yovlo-live,
+  .yovlo-live::before,
+  .yovlo-live::after {
+    animation: none;
+  }
+}

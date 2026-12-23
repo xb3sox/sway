@@ -27,6 +27,7 @@ const WIDTHS = [320, 400] as const;
 /** A chat, Tinder's markup flagged as changed, and autopilot about to send. */
 const seed = (locale: string, mode: "light" | "dark") => ({
   settings: { onboarded: true, disclosureAccepted: 1, locale },
+  uiLocale: locale,
   theme: brandTheme(mode),
   conversations: [
     {

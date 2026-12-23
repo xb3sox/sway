@@ -8,11 +8,11 @@
   --radius: 0.75rem;
 
   /* Brand extras: fills and artwork only. Text uses the semantic pairs. */
-  --brand: #fa5425;
-  --peach: #ffe1cc;
+  --brand: #236548;
+  --peach: #ffe5d2;
   --lavender: #eadcf8;
   --butter: #fff0be;
-  --on-tint: #251b19;
+  --on-tint: #19181b;
 
   /* Motion: one scale for every surface (DESIGN.md, "Motion"). */
   --duration-instant: 100ms;
@@ -25,8 +25,8 @@
 }
 
 .dark {
-  --brand: #ff7043;
-  --peach: #4a2a1c;
+  --brand: #a0ebc4;
+  --peach: #4b332b;
   --lavender: #33293f;
   --butter: #40391f;
   --on-tint: #f8f5f0;

@@ -145,7 +145,7 @@
       "questions": "pregunta de vuelta"
     },
     "base": "Siempre suena como tú (aprende de tus chats)",
-    "flavor": "Toque",
+    "flavor": "Tono",
     "playful": "Juguetón",
     "flirty": "Coqueto",
     "spicy": "Picante",
@@ -195,13 +195,19 @@
     "evening": "Buenas noches",
     "needsYou": "Te necesita",
     "caughtUp": "Todo al día",
-    "empty": "Abre Tinder: YOVLO lee tus matches y chats.",
+    "empty": "Abre Tinder para que YOVLO lea tus matches y chats.",
     "activity": "Actividad reciente",
     "nextMove": "Tu siguiente paso",
-    "review": "Revisar respuesta",
-    "openChat": "Abrir chat",
     "alsoNeedsYou": "También te esperan",
-    "comingUp": "Próximamente"
+    "comingUp": "Próximamente",
+    "cta": {
+      "review": "Revisar respuesta",
+      "reviewInvite": "Revisar invitación",
+      "confirm": "Revisar y confirmar",
+      "date": "Planear la cita",
+      "reply": "Escribir una respuesta",
+      "revive": "Escribir un mensaje"
+    }
   },
   "status": {
     "on": "{{mode}} activado",
@@ -212,10 +218,10 @@
     "autopilotLine": "Haciendo swipes, chateando y dando seguimiento dentro de tus límites.",
     "copilotLine": "Prepara mensajes. Tú apruebas cada uno.",
     "customLine": "Funcionando con tus ajustes por acción.",
-    "coaching": "Solo consejos",
-    "coachingDesc": "Abre Tinder para que YOVLO pueda actuar.",
+    "coaching": "Tinder está cerrado",
+    "coachingDesc": "Ábrelo para que YOVLO pueda leer y enviar.",
     "loggedOut": "Inicia sesión en Tinder",
-    "loggedOutDesc": "YOVLO podrá actuar cuando inicies sesión.",
+    "loggedOutDesc": "Así YOVLO puede leer y enviar.",
     "running": "En marcha",
     "off": "Todo está apagado",
     "offLine": "Nada funciona solo. Aún puedes pedir una respuesta.",
@@ -237,8 +243,8 @@
     "dates": "Citas"
   },
   "move": {
-    "confirm": "{{name}} dijo que sí: confirma",
-    "send": "La respuesta a {{name}} está lista",
+    "confirm": "Confirma la cita con {{name}}",
+    "send": "Tu respuesta a {{name}} está lista",
     "date": "Invita a salir a {{name}}",
     "reply": "Responde a {{name}}",
     "revive": "Retoma con {{name}}"
@@ -254,13 +260,14 @@
   },
   "matches": {
     "count": "{{n}} matches nuevos esperan un primer mensaje",
-    "empty": "No hay matches nuevos. Abre los Matches de Tinder: YOVLO los lee.",
+    "empty": "No hay matches nuevos. Abre los Matches de Tinder para que YOVLO los lea.",
     "sayHi": "Match {{when}} · saluda",
     "matchedAt": "Match {{when}}",
     "readyTitle": "Mensaje listo ({{n}})",
     "sayHiTitle": "Saluda ({{n}})",
     "review": "Revisar y enviar",
-    "reviewFor": "Revisar y enviar: {{name}}"
+    "reviewFor": "Revisar y enviar: {{name}}",
+    "find": "Conoce a alguien nuevo"
   },
   "chats": {
     "all": "Todos",
@@ -268,7 +275,7 @@
     "waiting": "Esperando",
     "quiet": "Callado",
     "scam": "¿Estafa?",
-    "empty": "Aún no hay chats. Abre los Mensajes de Tinder: YOVLO los lee.",
+    "empty": "Aún no hay chats. Abre los Mensajes de Tinder para que YOVLO los lea.",
     "search": "Buscar por nombre",
     "searchPlaceholder": "Buscar por nombre",
     "clearSearch": "Borrar búsqueda",
@@ -284,8 +291,10 @@
     "agreed": "Sí · día abierto"
   },
   "chat": {
+    "checked": "Ya revisé el chat",
+    "undoChoice": "Recuperar respuesta anterior",
     "chat": "Chat",
-    "memory": "Memoria",
+    "memory": "Notas",
     "ready": "Listo",
     "newMatch": "Match nuevo: aún no hay mensajes.",
     "stub": "Abre este chat en Tinder una vez para que YOVLO pueda leerlo.",
@@ -319,7 +328,7 @@
       "oneSided": "llevas tú la charla, deja que {{name}} se ponga al día",
       "lowEnergy": "hay poca energía, anímala primero"
     },
-    "options": "Elige una, edítala, envía",
+    "options": "O elige una",
     "retry": "Reintentar",
     "autoBadge": "Autopilot lleva este chat",
     "autoHold": {
@@ -327,8 +336,7 @@
       "title": "Autopilot envía a {{name}} en {{seconds}} s",
       "cancel": "Cancelar, dejar como borrador"
     },
-    "otherOptions_one": "{{count}} opción más",
-    "otherOptions_other": "{{count}} opciones más"
+    "earlier": "Ver mensajes anteriores"
   },
   "memory": {
     "none": "YOVLO aún no ha leído a {{name}}.",
@@ -337,7 +345,7 @@
     "interests": "Intereses",
     "dateIdeas": "Ideas de cita",
     "redFlags": "Ojo con esto",
-    "refresh": "Leer de nuevo",
+    "refresh": "Actualizar notas",
     "unreadable": "La IA respondió, pero las notas no salieron bien. Inténtalo de nuevo o elige una IA más potente en Ajustes."
   },
   "flag": {
@@ -353,6 +361,13 @@
     "link": "Envía un enlace"
   },
   "plan": {
+    "edit": "Editar cita",
+    "remove": "Eliminar cita",
+    "removeHint": "¿Eliminar esta cita de YOVLO? No se enviará ningún mensaje.",
+    "keep": "Conservar cita",
+    "future": "Elige una hora futura.",
+    "conflict": "Ya tienes una cita a esa hora.",
+    "busy": "No se ha puesto la invitación en cola. Revisa el chat antes de volver a intentarlo.",
     "title": "Cita con {{name}}",
     "what": "Qué",
     "coffee": "Café",
@@ -361,8 +376,11 @@
     "where": "Dónde",
     "placeHint": "Lugar (opcional)",
     "when": "Cuándo",
+    "changed": "El plan o el chat ha cambiado. Comprueba que esto aún encaje.",
+    "useText": "Usar este texto",
+    "rewrite": "Escribir otra",
     "write": "Escribir invitación",
-    "invitation": "Invitación: edítala si quieres",
+    "invitation": "Invitación (edítala si quieres)",
     "who": "Con",
     "day": "Día",
     "time": "Hora",
@@ -545,7 +563,7 @@
     }
   },
   "hubs": {
-    "title": "Haz swipe donde está tu tipo",
+    "title": "Secciones de Explore para ti",
     "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses. El swipe automático también funciona ahí.",
     "pick": "Categorías de Explore",
     "pickDesc": "Cuando se acaba la pila principal, el swipe automático pasa por las que elijas, una vez al día cada una. ✨ = encaja contigo."
@@ -663,9 +681,9 @@
     "replies": "Chats en curso"
   },
   "impression": {
-    "title": "Primera impresión",
-    "desc": "Escribe a alguien antes del match. YOVLO lo escribe para el perfil en pantalla; tú lo envías en Tinder.",
-    "write": "Escribir una para este perfil",
+    "title": "Escribe antes del match",
+    "desc": "Una First Impression para el perfil en pantalla. Tú la envías en Tinder.",
+    "write": "Escribir una First Impression",
     "fill": "Ponerla en Tinder",
     "copy": "Copiar",
     "them": "esa persona",

@@ -28,14 +28,17 @@ import { ModeDemo } from "./mode-demo";
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { TranslationKey } from "~/modules/yovlo/lib/i18n";
+import type { Outbox } from "~/modules/yovlo/lib/storage";
 import type { Conversation, Mode } from "~/modules/yovlo/lib/storage";
 
 // ── Navigation: a tab plus at most one detail screen on top. ──────────────
 
 export type Tab = "today" | "matches" | "chats" | "dates" | "insights";
 export type Detail =
-  | { screen: "chat"; matchId: string }
-  | { screen: "plan"; matchId: string }
+  /** `write`: the tap already asked for a reply, so start on it. */
+  | { screen: "chat"; matchId: string; write?: boolean }
+  /** `retry`: an invitation that wasn't sent, to edit and send again. */
+  | { screen: "plan"; matchId: string; retry?: Outbox }
   | { screen: "settings"; tab?: "goal" | "me" | "safety" | "app" };
 
 export interface Nav {
@@ -102,7 +105,7 @@ export const Avatar = ({
     <span
       aria-hidden
       className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
+        "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
           ? "bg-destructive/15 text-destructive"
           : "bg-peach text-primary",
@@ -221,7 +224,7 @@ export const SwitchRow = ({
 );
 
 export const Card = ({ className, ...props }: React.ComponentProps<"div">) => (
-  <div className={cn("bg-card rounded-xl border p-3", className)} {...props} />
+  <div className={cn("bg-card rounded-2xl border p-4", className)} {...props} />
 );
 
 /** Never a blank screen: one line and (optionally) one way forward. */
@@ -272,7 +275,7 @@ export const Row = ({
     tabIndex={tabIndex}
     onFocus={onFocus}
     className={cn(
-      "yovlo-press bg-card hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start",
+      "yovlo-press bg-card hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-3 text-start",
       flagged && "border-destructive/40",
       className,
     )}
@@ -281,9 +284,11 @@ export const Row = ({
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="truncate text-sm font-medium">{title}</span>
       {subtitle ? (
+        // Its own direction, so a long message is cut at its end, not its start.
         <span
+          dir="auto"
           className={cn(
-            "truncate text-xs",
+            "truncate text-left text-xs [[dir=rtl]_&]:text-right",
             flagged ? "text-destructive" : "text-muted-foreground",
           )}
         >
@@ -349,7 +354,7 @@ export const FilterChips = <V extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             HIT,
-            "flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
+            "flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
             on
               ? o.danger
                 ? "border-destructive bg-destructive text-white"
@@ -396,7 +401,7 @@ export const Segmented = <V extends string>({
         className={cn(
           // 36 px pill + the track's 4 px padding (covered by the tap area) = 44.
           HIT,
-          "flex min-h-9 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
+          "flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
           // Calm selected state: the screen's one orange button stays the
           // only filled primary (one primary action per screen).
           value === v

@@ -15,7 +15,6 @@ import {
   ModePicker,
   Segmented,
 } from "~/modules/yovlo/components/panel/kit";
-import { Logo } from "~/modules/yovlo/components/panel/logo";
 import {
   openChat,
   openTinderProfile,
@@ -176,8 +175,8 @@ const Welcome = ({
   return (
     <div className="flex flex-1 flex-col justify-center gap-6">
       <div className="flex flex-col items-center gap-3 text-center">
-        <Logo className="size-16" />
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <Icons.LogoText className="h-14 w-32" aria-hidden />
+        <h1 className="text-3xl font-bold tracking-tight rtl:tracking-normal">
           {t("onb.welcome")}
         </h1>
         <p className="text-muted-foreground text-sm">{t("onb.sub")}</p>

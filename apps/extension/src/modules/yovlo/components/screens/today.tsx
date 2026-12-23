@@ -4,9 +4,6 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { BoostTip } from "~/modules/yovlo/components/panel/boost";
-import { FirstImpression } from "~/modules/yovlo/components/panel/first-impression";
-import { HubSuggestions } from "~/modules/yovlo/components/panel/hubs";
 import {
   Avatar,
   Card,
@@ -35,17 +32,11 @@ import {
   useTinderLoggedOut,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import {
-  chatsOf,
-  datesOf,
-  matchesOf,
-  whenOf,
-} from "~/modules/yovlo/lib/journey";
+import { datesOf, whenOf } from "~/modules/yovlo/lib/journey";
 import { nextMoves } from "~/modules/yovlo/lib/learn";
 import { hasAuto, isAllOff, modeOf } from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
-import type { Tab } from "~/modules/yovlo/components/panel/kit";
 import type { ActivityKind } from "~/modules/yovlo/lib/storage";
 
 /** Today: what YOVLO is doing, what needs you, what just happened. */
@@ -81,36 +72,14 @@ export const Today = () => {
         ? "today.afternoon"
         : "today.evening";
 
-  const stats: Array<[Tab, typeof Icons.Heart, number, string]> = [
-    [
-      "matches",
-      Icons.Heart,
-      matchesOf(conversations).length,
-      t("stat.matches"),
-    ],
-    [
-      "chats",
-      Icons.MessageCircle,
-      chatsOf(conversations).length,
-      t("stat.chats"),
-    ],
-    [
-      "dates",
-      Icons.CalendarHeart,
-      datesOf(conversations).upcoming.length,
-      t("stat.dates"),
-    ],
-  ];
-
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight rtl:tracking-normal">
         {t(greeting)}
         {profile?.name ? `, ${profile.name}` : ""}
       </h1>
 
       <StatusCard />
-      <TesterSurvey />
 
       {aiOk === false ? (
         <button
@@ -186,30 +155,27 @@ export const Today = () => {
         </Section>
       ) : null}
 
-      <div className="grid grid-cols-3 gap-2">
-        {stats.map(([tab, Icon, n, label]) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => nav.go(tab)}
-            className="bg-card hover:bg-accent/60 flex min-w-0 flex-col items-start gap-1 rounded-xl border p-3 text-start transition-colors"
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["matches", Icons.Heart],
+            ["insights", Icons.BarChart3],
+          ] as const
+        ).map(([key, Icon]) => (
+          <Button
+            key={key}
+            variant="outline"
+            className="h-auto min-h-11 min-w-0 rounded-full px-2 whitespace-normal"
+            onClick={() => nav.go(key)}
           >
-            <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
-              <Icon className="text-primary size-4" /> {n}
-            </span>
-            <span className="text-muted-foreground w-full truncate text-xs">
-              {label}
-            </span>
-          </button>
+            <Icon aria-hidden />
+            {t(`tab.${key}`)}
+          </Button>
         ))}
       </div>
 
-      {/* Tools for finding new people: useful, never urgent. */}
-      <BoostTip />
-      <FirstImpression />
-      <HubSuggestions />
-
       <RecentActivity />
+      <TesterSurvey />
     </div>
   );
 };
@@ -219,10 +185,28 @@ const NextMove = ({ move }: { move: Move }) => {
   const { t } = useT();
   const nav = useNav();
   const c = move.conversation;
-  const open = () => nav.open({ screen: "chat", matchId: c.matchId });
+  // The button does what it says: planning opens the planner, writing starts.
+  const cta =
+    move.kind !== "confirm" && c.draft
+      ? c.draft.kind === "date"
+        ? "reviewInvite"
+        : "review"
+      : move.kind === "send"
+        ? "review"
+        : move.kind;
+  const open = () =>
+    nav.open(
+      cta === "date"
+        ? { screen: "plan", matchId: c.matchId }
+        : {
+            screen: "chat",
+            matchId: c.matchId,
+            write: cta === "reply" || cta === "revive",
+          },
+    );
 
   return (
-    <Card className="border-primary/30 bg-primary/5 flex flex-col gap-3">
+    <Card className="from-peach to-card flex flex-col gap-4 rounded-3xl border-transparent bg-linear-to-br p-5">
       <span className="text-primary text-xs font-semibold">
         {t("today.nextMove")}
       </span>
@@ -240,9 +224,13 @@ const NextMove = ({ move }: { move: Move }) => {
           </span>
         </span>
       </div>
-      <Button className="h-11 w-full" onClick={open}>
-        <Icons.MessageCircle />
-        {c.draft ? t("today.review") : t("today.openChat")}
+      <Button className="h-12 w-full rounded-full" onClick={open}>
+        {cta === "date" || cta === "confirm" ? (
+          <Icons.CalendarHeart />
+        ) : (
+          <Icons.MessageCircle />
+        )}
+        {t(`today.cta.${cta}`)}
       </Button>
     </Card>
   );
@@ -263,45 +251,31 @@ const StatusCard = () => {
   const automated = !isAllOff(actions);
   const running = automated && !paused && tinder !== false;
 
-  if (tinder === false) {
-    return (
-      <Card className="flex flex-wrap items-center gap-3">
-        <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
-        <span className="flex min-w-40 flex-1 flex-col">
-          <span className="text-sm font-medium">{t("status.coaching")}</span>
-          <span className="text-muted-foreground text-xs">
-            {t("status.coachingDesc")}
-          </span>
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          className={cn(HIT, "ms-auto")}
-          onClick={() => openChat()}
-        >
-          <Icons.ExternalLink /> {t("common.openTinder")}
-        </Button>
-      </Card>
-    );
-  }
+  const away = tinder === false ? "coaching" : loggedOut ? "loggedOut" : null;
 
-  if (tinder && loggedOut) {
+  if (away) {
     return (
       <Card role="status" className="flex flex-wrap items-center gap-3">
-        <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
-        <span className="flex min-w-40 flex-1 flex-col">
-          <span className="text-sm font-medium">{t("status.loggedOut")}</span>
+        <span
+          aria-hidden
+          className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-xl"
+        >
+          <Icons.Flame className="size-5" />
+        </span>
+        {/* Under this width the button drops to its own line, not the words. */}
+        <span className="flex min-w-34 flex-1 flex-col gap-0.5">
+          <span className="text-sm font-semibold">{t(`status.${away}`)}</span>
           <span className="text-muted-foreground text-xs">
-            {t("status.loggedOutDesc")}
+            {t(`status.${away}Desc`)}
           </span>
         </span>
         <Button
           size="sm"
-          variant="outline"
-          className={cn(HIT, "ms-auto")}
+          variant="secondary"
+          className={cn(HIT, "ms-auto shrink-0")}
           onClick={() => openChat()}
         >
-          <Icons.ExternalLink /> {t("common.openTinder")}
+          {t("common.openTinder")}
         </Button>
       </Card>
     );
