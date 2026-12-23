@@ -21,6 +21,9 @@ disagree, the code wins and this file gets fixed.
 - 16 px page padding. 12 px gap between cards.
 - Keep the site switcher, pause control and settings beside the wordmark.
 - Today, Chats and Dates stay in the bottom bar. Matches and Insights open from Today.
+- Today leads with one next step. Its button names the step and starts it: "Write a reply" writes,
+  "Plan the date" opens the planner. Tools for meeting people sit under Matches.
+- The reply card has one order: tone, text, Send, Write another / Not like me, other options.
 - English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
 
 ## Tokens
@@ -66,7 +69,8 @@ the theme; tint rows are not checked.
   (title, meta lines), then a state pill on the trailing edge. A button row sits under it.
 - **Pill tones:** muted (waiting), primary (needs the user), success (done), danger.
 - **Buttons:** primary (solid ink or white) for the one main action; secondary (muted fill) for
-  everything else. Small size is 32 px tall. Buttons in a row share the width equally.
+  everything else. Small size is 32 px tall. Every size is a pill with 16 px icons.
+  Buttons in a row share the width equally.
 - **Empty state** (`EmptyState` in the panel kit): dashed 1 px border, `rounded-xl` radius,
   32 px vertical / 16 px side padding, 12 px gap, centred. A 24 px icon in primary, then
   one line of 14 px text in muted foreground that says what will show here, then at most
