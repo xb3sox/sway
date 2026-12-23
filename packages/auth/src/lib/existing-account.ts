@@ -1,44 +1,50 @@
-import { lt } from "@workspace/db";
-import { verification } from "@workspace/db/schema";
+import { and, eq, inArray } from "@workspace/db";
+import { account, user as users } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { getLocaleFromRequest } from "@workspace/i18n/server";
 
+import { claimEmail } from "./email-limit";
+
 const NOTICE_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
- * True at most once an hour per account, so sign-up can't be used to flood
- * someone's inbox. One upsert, so concurrent sign-ups can't both win.
+ * Nobody has proven they own an unconfirmed email, so its password may belong
+ * to someone who signed up with a stranger's address. Without this, the real
+ * owner confirming the email would hand them the account. The owner sets a
+ * password through the reset link.
  */
-const claimNotice = async (userId: string) => {
-  const key = `existing-account:${userId}`;
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + NOTICE_INTERVAL_MS);
-
-  const claimed = await db
-    .insert(verification)
-    .values({ id: key, identifier: key, value: "sent", expiresAt })
-    .onConflictDoUpdate({
-      target: verification.id,
-      set: { expiresAt },
-      setWhere: lt(verification.expiresAt, now),
-    })
-    .returning({ id: verification.id });
-
-  return claimed.length > 0;
-};
+const dropUnprovenPassword = (userId: string) =>
+  db.delete(account).where(
+    and(
+      eq(account.providerId, "credential"),
+      inArray(
+        account.userId,
+        db
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.id, userId), eq(users.emailVerified, false))),
+      ),
+    ),
+  );
 
 /**
  * Sign-up answers the same whether or not the email is taken; only the
- * owner's inbox says it is. The links carry no token: an unverified account
- * may have been opened by someone else with a password they know.
+ * owner's inbox says it is.
  */
 export const notifyExistingAccount = async (
-  { user }: { user: { id: string; email: string } },
+  { user }: { user: { id: string; email: string; emailVerified: boolean } },
   request?: Request,
 ) => {
-  if (!request || !(await claimNotice(user.id))) {
+  if (!user.emailVerified) {
+    await dropUnprovenPassword(user.id);
+  }
+
+  if (
+    !request ||
+    !(await claimEmail(`existing-account:${user.id}`, NOTICE_INTERVAL_MS))
+  ) {
     return;
   }
 

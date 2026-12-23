@@ -27,6 +27,7 @@ import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
+import { sendConfirmEmail } from "./lib/confirm-email";
 import { notifyExistingAccount } from "./lib/existing-account";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
@@ -97,19 +98,7 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }, request) =>
-      sendEmail({
-        to: user.email,
-        template: EmailTemplate.CONFIRM_EMAIL,
-        locale: getLocaleFromRequest(request),
-        variables: {
-          url: getUrl({
-            request,
-            url,
-            type: VerificationType.CONFIRM_EMAIL,
-          }).toString(),
-        },
-      }),
+    sendVerificationEmail: sendConfirmEmail,
   },
   database: drizzleAdapter(db, {
     provider: "pg",

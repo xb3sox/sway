@@ -5,6 +5,8 @@ const sendEmail = vi.hoisted(() =>
   vi.fn<(params: Record<string, unknown>) => Promise<void>>(),
 );
 
+const dropPassword = vi.hoisted(() => vi.fn<() => Promise<void>>());
+
 vi.mock("@workspace/db/server", () => ({
   db: {
     insert: () => ({
@@ -12,13 +14,15 @@ vi.mock("@workspace/db/server", () => ({
         onConflictDoUpdate: () => ({ returning: claim }),
       }),
     }),
+    select: () => ({ from: () => ({ where: () => [] }) }),
+    delete: () => ({ where: dropPassword }),
   },
 }));
 vi.mock("@workspace/email/server", () => ({ sendEmail }));
 
 const { notifyExistingAccount } = await import("../existing-account");
 
-const user = { id: "user-1", email: "sam@example.com" };
+const user = { id: "user-1", email: "sam@example.com", emailVerified: true };
 const request = new Request(
   "https://www.yovlo.co/api/auth/sign-up/email?email=sam@example.com",
   { headers: { "x-url": "https://evil.example/auth/register" } },
@@ -27,6 +31,7 @@ const request = new Request(
 describe("notifyExistingAccount", () => {
   beforeEach(() => {
     sendEmail.mockReset().mockResolvedValue();
+    dropPassword.mockReset().mockResolvedValue();
     claim.mockReset().mockResolvedValue([{ id: "claimed" }]);
   });
 
@@ -57,5 +62,19 @@ describe("notifyExistingAccount", () => {
       "connection refused",
     );
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("drops the password of an unconfirmed account, even without an email", async () => {
+    claim.mockResolvedValue([]);
+    await notifyExistingAccount(
+      { user: { ...user, emailVerified: false } },
+      request,
+    );
+    expect(dropPassword).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the password of a confirmed account", async () => {
+    await notifyExistingAccount({ user }, request);
+    expect(dropPassword).not.toHaveBeenCalled();
   });
 });
