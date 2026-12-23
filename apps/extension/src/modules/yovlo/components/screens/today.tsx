@@ -42,7 +42,7 @@ import {
   whenOf,
 } from "~/modules/yovlo/lib/journey";
 import { nextMoves } from "~/modules/yovlo/lib/learn";
-import { hasAuto, modeOf } from "~/modules/yovlo/lib/storage";
+import { hasAuto, isAllOff, modeOf } from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
 import type { Tab } from "~/modules/yovlo/components/panel/kit";
@@ -260,7 +260,7 @@ const StatusCard = () => {
   const tinder = useTinderOpen();
   const loggedOut = useTinderLoggedOut();
   const mode = modeOf(actions);
-  const automated = Object.values(actions).some((a) => a !== "off");
+  const automated = !isAllOff(actions);
   const running = automated && !paused && tinder !== false;
 
   if (tinder === false) {
@@ -307,13 +307,12 @@ const StatusCard = () => {
     );
   }
 
-  const isPaused = paused && automated;
-  const line = isPaused
+  const line = paused
     ? t("status.pausedLine")
     : actions.swipe === "auto" && swipe.status !== "idle"
       ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipe.lastAction}` : ""}`
-      : t(`status.${mode}Line`);
-  const Icon = isPaused
+      : t(automated ? `status.${mode}Line` : "status.offLine");
+  const Icon = paused
     ? Icons.Pause
     : mode === "custom"
       ? Icons.Settings2
@@ -326,7 +325,7 @@ const StatusCard = () => {
         "flex items-center gap-3 transition-colors duration-300",
         // The breathing edge, like on the Tinder tab: YOVLO acts by itself.
         running && hasAuto(actions) && "yovlo-live border-primary/30",
-        isPaused && "bg-muted/40",
+        paused && "bg-muted/40",
       )}
     >
       {/* Mode icon; a live dot on its corner while YOVLO is working. */}
@@ -349,9 +348,11 @@ const StatusCard = () => {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-semibold">
-          {isPaused
+          {paused
             ? t("status.paused")
-            : t("status.runningOn", { mode: t(`mode.${mode}`) })}
+            : automated
+              ? t("status.runningOn", { mode: t(`mode.${mode}`) })
+              : t("status.off")}
         </span>
         <span className="text-muted-foreground line-clamp-2 text-xs">
           {line}
@@ -359,7 +360,7 @@ const StatusCard = () => {
       </span>
       {/* Pause lives in the header; paused, Resume is the one next step.
           The mode itself is changed in one place: Settings > Safety. */}
-      {isPaused ? (
+      {paused ? (
         <Button
           className="h-11 shrink-0 rounded-full px-4"
           onClick={() => void setPaused(false, "today")}

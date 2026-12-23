@@ -234,7 +234,7 @@ export const App = () => {
   );
 };
 
-/** Pause / resume, shown only while YOVLO acts by itself. */
+/** Pause / resume, shown while YOVLO acts by itself or is paused (Pause holds Send too). */
 const HeaderControls = () => {
   const { t } = useT();
   const { actions } = useSettings();
@@ -244,7 +244,7 @@ const HeaderControls = () => {
 
   return (
     <div className="ms-auto flex items-center gap-1.5">
-      {automated ? (
+      {automated || paused ? (
         // Labelled, not a bare icon: the stop control for automation must be
         // obvious at a glance (visible system state, one tap to stop).
         <Button

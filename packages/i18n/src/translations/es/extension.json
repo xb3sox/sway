@@ -216,6 +216,8 @@
     "loggedOut": "Inicia sesión en Tinder",
     "loggedOutDesc": "YOVLO podrá actuar cuando inicies sesión.",
     "running": "En marcha",
+    "off": "Todo está apagado",
+    "offLine": "Nada funciona solo. Aún puedes pedir una respuesta.",
     "runningOn": "{{mode}} en marcha",
     "autoPausedTitle": "El modo auto está en pausa",
     "autoPausedDesc": "Tinder cambió, así que YOVLO dejó de actuar por su cuenta. Los borradores siguen funcionando."

@@ -16,7 +16,7 @@ import {
   postJson,
 } from "./llm";
 import { baseUrlOf, isPreset } from "./providers";
-import { flavorOf, storage } from "./storage";
+import { flavorOf, isAllOff, storage } from "./storage";
 
 import type { AskWay } from "./ask";
 import type { ChatLanguage, Dialect } from "./language";
@@ -196,14 +196,17 @@ let prefetching = false;
 /** Opt-in: describes the newest matches' photos in the background (one at a
  * time, only the 5 newest), so their first opener already knows the photo. */
 export const prefetchPhotoNotes = async (matches: Conversation[]) => {
-  if (prefetching || !(await storage.getSettings()).usePhotos) return;
+  if (prefetching) return;
   prefetching = true;
   try {
     for (const c of matches
       .filter((x) => x.photo)
       .slice(0, 5)
-      .filter((x) => !x.photoNote))
+      .filter((x) => !x.photoNote)) {
+      const { usePhotos, actions } = await storage.getSettings();
+      if (!usePhotos || isAllOff(actions)) return;
       await notePhoto(c.matchId, c.photo!);
+    }
   } finally {
     prefetching = false;
   }
