@@ -1,32 +1,17 @@
 import type { YovloSyncInput } from "@workspace/api/schema";
 
-type YovloActivity = YovloSyncInput["activity"][number];
 type YovloDate = YovloSyncInput["dates"][number];
 
 const WEEK = 7 * 86_400_000;
 
-/** Dashboard numbers from a synced snapshot: last 7 days + upcoming dates. */
-export const summarize = (
-  { goal, dates, activity }: YovloSyncInput,
-  now: number,
-) => {
-  const week = activity.filter((a) => a.at > now - WEEK && a.at <= now);
-  const count = (...kinds: YovloActivity["kind"][]) =>
-    week.filter((a) => kinds.includes(a.kind)).length;
-
-  return {
-    goal,
-    week: {
-      likes: count("like"),
-      sent: count("sent", "followUp", "invite"),
-      dates: count("date"),
-    },
-    upcoming: dates
-      .filter((d) => d.when && Date.parse(d.when) >= now)
-      .sort((a, b) => Date.parse(a.when ?? "") - Date.parse(b.when ?? "")),
-    confirmed: dates.filter((d) => d.stage === "confirmed").length,
-  };
-};
+/** Dashboard numbers from a synced snapshot: goal, upcoming, confirmed. */
+export const summarize = ({ goal, dates }: YovloSyncInput, now: number) => ({
+  goal,
+  upcoming: dates
+    .filter((d) => d.when && Date.parse(d.when) >= now)
+    .sort((a, b) => Date.parse(a.when ?? "") - Date.parse(b.when ?? "")),
+  confirmed: dates.filter((d) => d.stage === "confirmed").length,
+});
 
 /** Weeks shown in the premium trend (the newest is the last 7 days). */
 export const TREND_WEEKS = 8;

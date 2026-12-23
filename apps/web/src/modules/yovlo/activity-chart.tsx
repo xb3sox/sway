@@ -40,15 +40,19 @@ export function ActivityChart({
   title,
   filterLabel,
   mode = "bar",
+  timeZone: fixedTimeZone,
 }: {
   data: PlotPoint[];
   series: Series[];
   title: string;
   filterLabel?: string;
   mode?: "bar" | "area";
+  /** Zone for the day labels. The browser's own when left out. */
+  timeZone?: string;
 }) {
   const { i18n } = useTranslation("dashboard");
-  const timeZone = useBrowserTimeZone();
+  const browserTimeZone = useBrowserTimeZone();
+  const timeZone = fixedTimeZone ?? browserTimeZone;
   const day = new Intl.DateTimeFormat(i18n.language, {
     day: "numeric",
     month: "short",

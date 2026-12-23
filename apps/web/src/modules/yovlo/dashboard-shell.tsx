@@ -134,8 +134,10 @@ export function PersonalDashboardShell({
     password: "clean",
   });
   const draftsRef = useRef(drafts);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const pendingDestination = useRef<URL | null>(null);
+  // Set while "Discard unsaved changes?" shows, with where to go afterwards.
+  const [discardPrompt, setDiscardPrompt] = useState<{
+    destination: URL | null;
+  } | null>(null);
   const dirty = Object.values(drafts).some((state) => state === "dirty");
   const saving = Object.values(drafts).some((state) => state === "saving");
   const onDraftChange = useCallback<OnDraftChange>((field, state) => {
@@ -160,18 +162,12 @@ export function PersonalDashboardShell({
   }, [open]);
   const requestNavigation = (destination: URL) => {
     if (!hasDraft()) return false;
-    pendingDestination.current = destination;
-    setConfirmDiscard(true);
+    setDiscardPrompt({ destination });
     return true;
-  };
-  const keepEditing = () => {
-    pendingDestination.current = null;
-    setConfirmDiscard(false);
   };
   const closeSettings = () => {
     if (Object.values(draftsRef.current).includes("saving")) return;
-    const destination = pendingDestination.current;
-    pendingDestination.current = null;
+    const destination = discardPrompt?.destination;
     const clean: Record<DraftField, DraftState> = {
       name: "clean",
       email: "clean",
@@ -179,7 +175,7 @@ export function PersonalDashboardShell({
     };
     draftsRef.current = clean;
     setDrafts(clean);
-    setConfirmDiscard(false);
+    setDiscardPrompt(null);
     setOpen(false);
     if (destination) {
       if (destination.origin === window.location.origin) {
@@ -195,13 +191,10 @@ export function PersonalDashboardShell({
   const summary = useQuery(billing.queries.summary.get(user.id));
   const activePlan = getActivePlan(summary.data);
   const onSettings = path.startsWith(paths.settings.index);
-  useEffect(() => {
-    if (onSettings) {
-      setOpen(false);
-      pendingDestination.current = null;
-      setConfirmDiscard(false);
-    }
-  }, [onSettings]);
+  // The settings pages replace the dialog, also after the browser's back button.
+  if (onSettings && open) setOpen(false);
+  // Nothing left to discard (saved, or typed back): the question goes away.
+  if (discardPrompt && !dirty && !saving) setDiscardPrompt(null);
   const handleSettings = onSettings ? undefined : () => setOpen(true);
 
   return (
@@ -210,12 +203,9 @@ export function PersonalDashboardShell({
       onOpenChange={(next, details) => {
         if (!next && hasDraft()) {
           details.cancel();
-          pendingDestination.current = null;
-          setConfirmDiscard(true);
+          setDiscardPrompt({ destination: null });
           return;
         }
-        pendingDestination.current = null;
-        setConfirmDiscard(false);
         setOpen(next);
       }}
     >
@@ -289,8 +279,8 @@ export function PersonalDashboardShell({
           onDraftChange={onDraftChange}
           dirty={dirty}
           saving={saving}
-          confirmDiscard={confirmDiscard}
-          onKeepEditing={keepEditing}
+          confirmDiscard={discardPrompt !== null}
+          onKeepEditing={() => setDiscardPrompt(null)}
           onNavigationAttempt={requestNavigation}
           onDiscard={closeSettings}
         />

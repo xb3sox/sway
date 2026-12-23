@@ -24,12 +24,11 @@ import {
   DashboardHeaderTitle,
 } from "~/modules/common/layout/dashboard/header";
 import { UserOrganizationInvitationsBanner } from "~/modules/organization/invitations/user/user-organization-invitations";
-import { ActivityChart } from "~/modules/yovlo/activity-chart";
-import { dailyActivity } from "~/modules/yovlo/daily-activity";
 import { YovloEmpty } from "~/modules/yovlo/empty";
 import { LocalTime } from "~/modules/yovlo/local-time";
 import { summarize, weeklyConfirmed } from "~/modules/yovlo/summary";
 import { YovloTrend } from "~/modules/yovlo/trend";
+import { WeekChart, WeekRange, WeekTotal } from "~/modules/yovlo/week-activity";
 
 export const generateMetadata = getMetadata({
   title: "common:home",
@@ -99,24 +98,20 @@ export default async function UserPage() {
   const stats = [
     {
       key: "sent",
-      value: summary.week.sent,
       Icon: Icons.MessageCircle,
       color: "bg-peach text-on-tint",
     },
     {
       key: "likes",
-      value: summary.week.likes,
       Icon: Icons.Heart,
       color: "bg-muted text-foreground",
     },
     {
       key: "dates",
-      value: summary.week.dates,
       Icon: Icons.CalendarCheck,
       color: "bg-success/10 text-success",
     },
   ] as const;
-  const activity = dailyActivity(snapshot.activity, now);
   return (
     <>
       <UserOrganizationInvitationsBanner />
@@ -129,12 +124,11 @@ export default async function UserPage() {
               {t("user.yovlo.activity.period")}
             </CardTitle>
             <Badge variant="secondary" className="rounded-md font-normal">
-              <LocalTime value={now - 6 * 86_400_000} kind="day" /> –{" "}
-              <LocalTime value={now} kind="day" />
+              <WeekRange now={now} />
             </Badge>
           </CardHeader>
           <ul className="grid grid-cols-3 divide-x border-b rtl:divide-x-reverse">
-            {stats.map(({ key, value, Icon, color }) => (
+            {stats.map(({ key, Icon, color }) => (
               <li key={key} className="min-w-0 p-3 sm:px-6 sm:py-4">
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-muted-foreground text-xs leading-tight font-medium sm:text-sm">
@@ -147,7 +141,11 @@ export default async function UserPage() {
                   </span>
                 </div>
                 <span className="mt-2 block text-[26px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[34px]">
-                  {number.format(value)}
+                  <WeekTotal
+                    activity={snapshot.activity}
+                    now={now}
+                    kind={key}
+                  />
                 </span>
                 <span className="sr-only">
                   {t(`user.yovlo.stats.${key}.description`)}
@@ -164,9 +162,10 @@ export default async function UserPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="min-w-0 px-3 pb-4 sm:px-6 sm:pb-6">
-            <ActivityChart
+            <WeekChart
               title={t("user.yovlo.activity.chart")}
-              data={activity}
+              activity={snapshot.activity}
+              now={now}
               filterLabel={t("user.yovlo.activity.all")}
               series={[
                 {

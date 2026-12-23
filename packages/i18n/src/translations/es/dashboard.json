@@ -10,7 +10,7 @@
         "title": "Tu objetivo de citas",
         "total": "Citas confirmadas",
         "deadline": "Objetivo para el {{date}}",
-        "noGoal": "Define un objetivo en la extensión para seguir tu progreso."
+        "noGoal": "Aquí se cuenta cada cita que confirmas en YOVLO."
       },
       "settingsSections": {
         "unsaved": "¿Descartar los cambios sin guardar?",

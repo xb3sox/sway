@@ -10,7 +10,7 @@
         "title": "Your date goal",
         "total": "Confirmed dates",
         "deadline": "Target by {{date}}",
-        "noGoal": "Set a goal in the extension to track your progress."
+        "noGoal": "Every date you confirm in YOVLO is counted here."
       },
       "settingsSections": {
         "unsaved": "Discard unsaved changes?",

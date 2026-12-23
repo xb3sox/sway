@@ -36,6 +36,12 @@ test("settings protects unsaved edits across tab switches and dismissal", async 
     animations: "disabled",
     path: testInfo.outputPath("discard-warning.png"),
   });
+  // Nothing left to discard once the old name is typed back.
+  await name.fill(originalName);
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await name.fill("Temporary draft");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await dialog.getByRole("button", { name: "Keep editing" }).click();
   await expect(name).toHaveValue("Temporary draft");
   await dialog
