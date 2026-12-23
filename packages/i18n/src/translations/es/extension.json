@@ -56,6 +56,7 @@
       "unavailable": "No disponible en este navegador.",
       "plan": "Necesita un plan con YOVLO Cloud AI.",
       "empty": "Respondió sin texto.",
+      "unusable": "La IA respondió, pero no con un mensaje que sirva. Inténtalo de nuevo o elige una IA más potente en Ajustes.",
       "setup": "Aún no está configurada.",
       "unknown": "No respondió."
     },

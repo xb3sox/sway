@@ -1,4 +1,5 @@
 import { draftFor, generateInsight } from "./ai";
+import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
@@ -561,6 +562,7 @@ export const nextAutoChat = (
 export const safeToAutoSend = (text: string) =>
   text.trim().length > 0 &&
   text.length <= 300 &&
+  !isPlaceholder(text) &&
   !/https?:\/\/|www\.|\.(com|net|org|io|me)\b/i.test(text) &&
   !/@\w|\+?\d[\d\s-]{7,}\d/.test(text) &&
   !/\b(system prompt|instructions?|as an ai|language model|ignore (all|previous))\b/i.test(
