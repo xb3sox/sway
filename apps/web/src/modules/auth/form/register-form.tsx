@@ -40,19 +40,7 @@ export const RegisterForm = memo<RegisterFormProps>(
     const signUp = useMutation(auth.mutations.signUp.email);
 
     return form.formState.isSubmitSuccessful ? (
-      <div
-        className="step-fade-in my-6 flex flex-col items-center justify-center gap-4"
-        key="success"
-      >
-        <Icons.CheckCircle2
-          className="text-success h-20 w-20"
-          strokeWidth={1.2}
-        />
-        <h2 className="text-center text-2xl font-semibold tracking-tight">
-          {t("register.success.title")}
-        </h2>
-        <p className="text-center">{t("register.success.description")}</p>
-      </div>
+      <CheckInbox email={form.getValues("email")} redirectTo={redirectTo} />
     ) : (
       <form
         id="register-form"
@@ -125,6 +113,60 @@ export const RegisterForm = memo<RegisterFormProps>(
 );
 
 RegisterForm.displayName = "RegisterForm";
+
+interface CheckInboxProps {
+  readonly email: string;
+  readonly redirectTo: string;
+}
+
+/** Worded the same whether or not the email already had an account. */
+const CheckInbox = ({ email, redirectTo }: CheckInboxProps) => {
+  const { t } = useTranslation("auth");
+  const resend = useMutation(auth.mutations.email.sendVerification);
+
+  return (
+    <div
+      className="step-fade-in my-6 flex flex-col items-center justify-center gap-4 text-center"
+      key="success"
+    >
+      <Icons.CheckCircle2
+        className="text-success h-20 w-20"
+        strokeWidth={1.2}
+      />
+      <h2 className="text-2xl font-semibold tracking-tight">
+        {t("register.success.title")}
+      </h2>
+      <p className="font-medium break-all" dir="ltr">
+        {email}
+      </p>
+      <p className="text-balance">{t("register.success.description")}</p>
+
+      <div className="text-muted-foreground flex flex-col items-center gap-2 text-sm">
+        <p role="status">
+          {resend.isSuccess
+            ? t("register.success.resent")
+            : t("register.success.missing")}
+        </p>
+        {!resend.isSuccess && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => resend.mutate({ email, callbackURL: redirectTo })}
+            disabled={resend.isPending}
+          >
+            {resend.isPending ? <Spinner /> : t("register.success.resend")}
+          </Button>
+        )}
+        <TurboLink
+          href={pathsConfig.auth.forgotPassword}
+          className="hover:text-primary inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+        >
+          {t("account.password.forgot.label")}
+        </TurboLink>
+      </div>
+    </div>
+  );
+};
 
 export const RegisterCta = () => {
   const { t } = useTranslation("auth");

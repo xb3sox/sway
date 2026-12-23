@@ -2,6 +2,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { expo } from "@better-auth/expo";
 import { i18n, locales, TranslationDictionary } from "@better-auth/i18n";
 import { passkey } from "@better-auth/passkey";
+import { waitUntil } from "@vercel/functions";
 import { createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { nextCookies } from "better-auth/next-js";
@@ -26,6 +27,8 @@ import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
+import { sendConfirmEmail } from "./lib/confirm-email";
+import { notifyExistingAccount } from "./lib/existing-account";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
 import { ac, roles } from "./rbac";
@@ -80,6 +83,7 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
+    onExistingUserSignUp: notifyExistingAccount,
     sendResetPassword: async ({ user, url }, request) =>
       sendEmail({
         to: user.email,
@@ -92,20 +96,9 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
+    sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }, request) =>
-      sendEmail({
-        to: user.email,
-        template: EmailTemplate.CONFIRM_EMAIL,
-        locale: getLocaleFromRequest(request),
-        variables: {
-          url: getUrl({
-            request,
-            url,
-            type: VerificationType.CONFIRM_EMAIL,
-          }).toString(),
-        },
-      }),
+    sendVerificationEmail: sendConfirmEmail,
   },
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -241,6 +234,9 @@ export const auth = betterAuth({
   },
   advanced: {
     cookiePrefix: "yovlo",
+    // Emails go out after the response, so its timing says nothing about who
+    // has an account. Outside Vercel the promise just keeps running.
+    backgroundTasks: { handler: waitUntil },
     database: {
       joins: true,
     },
