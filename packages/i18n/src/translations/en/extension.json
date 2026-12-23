@@ -216,6 +216,8 @@
     "loggedOut": "Log in to Tinder",
     "loggedOutDesc": "YOVLO can act once you're logged in.",
     "running": "Running",
+    "off": "Everything is off",
+    "offLine": "Nothing runs by itself. You can still ask for a reply.",
     "runningOn": "{{mode}} is running",
     "autoPausedTitle": "Auto is paused",
     "autoPausedDesc": "Tinder changed, so YOVLO stopped acting on its own. Drafts still work."
