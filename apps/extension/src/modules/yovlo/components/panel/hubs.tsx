@@ -17,8 +17,7 @@ import {
   withChats,
 } from "~/modules/yovlo/lib/taste";
 
-import { HIT } from "./kit";
-import { Section } from "./kit";
+import { Card, HIT } from "./kit";
 import { openHub } from "./shared";
 
 /** Explore hubs that fit the user's goal and type: one tap opens one in Tinder. */
@@ -30,8 +29,14 @@ export const HubSuggestions = () => {
   const hubs = exploreHubs.length ? exploreHubs : suggested;
 
   return (
-    <Section title={t("hubs.title")}>
-      <span className="text-muted-foreground text-xs">{t("hubs.sub")}</span>
+    <Card className="flex flex-col gap-3">
+      <span className="flex flex-col gap-0.5">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <Icons.Search className="text-primary size-4" aria-hidden />
+          {t("hubs.title")}
+        </span>
+        <span className="text-muted-foreground text-xs">{t("hubs.sub")}</span>
+      </span>
       <div className="flex flex-wrap gap-2">
         {hubs.map((hub) => (
           <button
@@ -48,7 +53,7 @@ export const HubSuggestions = () => {
           </button>
         ))}
       </div>
-    </Section>
+    </Card>
   );
 };
 

@@ -352,7 +352,6 @@ const matrix = async () => {
   const lina = { en: "Lina", ar: "لينا" };
   const last = { en: "Omar", ar: "نور" };
   const sara = { en: "Sara", ar: "سارة" };
-  const memory = { en: "Memory", ar: "الذاكرة" };
   const chatTab = { en: "Chat", ar: "المحادثة" };
   // Button text read from the translations, so a copy change does not break the run.
   const words = (l) =>
@@ -362,6 +361,7 @@ const matrix = async () => {
         `../../../../packages/i18n/src/translations/${l}/extension.json`,
       ),
     );
+  const memory = { en: words("en").chat.memory, ar: words("ar").chat.memory };
   const setDay = { en: words("en").dates.setDay, ar: words("ar").dates.setDay };
   // Typed without accent or hamza: the search still finds the name.
   const find = { en: ["jose", "José"], ar: ["امل", "أمل"] };

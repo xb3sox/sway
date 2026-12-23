@@ -91,11 +91,12 @@ export const FirstImpression = () => {
   };
 
   return (
-    <Card className="flex flex-col gap-2">
-      <span className="flex items-center gap-2 text-sm font-medium">
+    <Card className="flex flex-col gap-3">
+      <span className="-mb-2 flex items-center gap-2 text-sm font-medium">
         <Icons.MessageCircle className="text-primary size-4" aria-hidden />
         {t("impression.title")}
       </span>
+      <p className="text-muted-foreground text-xs">{t("impression.desc")}</p>
       {"options" in state ? (
         <>
           <RadioGroup
@@ -168,7 +169,7 @@ export const FirstImpression = () => {
           {state.step === "busy" ? t("chat.writing") : t("impression.write")}
         </Button>
       )}
-      <p role="status" className="text-muted-foreground text-xs">
+      <p role="status" className="text-muted-foreground text-xs empty:hidden">
         {state.step === "noCard"
           ? t("impression.noCard")
           : state.step === "noAi"
@@ -179,7 +180,7 @@ export const FirstImpression = () => {
                 ? t("impression.notOpen")
                 : state.step === "copied"
                   ? t("impression.copied")
-                  : t("impression.desc")}
+                  : null}
       </p>
     </Card>
   );

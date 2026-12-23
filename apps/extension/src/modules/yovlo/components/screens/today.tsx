@@ -4,9 +4,6 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { BoostTip } from "~/modules/yovlo/components/panel/boost";
-import { FirstImpression } from "~/modules/yovlo/components/panel/first-impression";
-import { HubSuggestions } from "~/modules/yovlo/components/panel/hubs";
 import {
   Avatar,
   Card,
@@ -82,24 +79,6 @@ export const Today = () => {
         {profile?.name ? `, ${profile.name}` : ""}
       </h1>
 
-      <div className="grid grid-cols-2 gap-2">
-        {(
-          [
-            ["matches", Icons.Heart],
-            ["insights", Icons.BarChart3],
-          ] as const
-        ).map(([key, Icon]) => (
-          <Button
-            key={key}
-            variant="outline"
-            className="h-auto min-h-11 min-w-0 rounded-full px-2 whitespace-normal"
-            onClick={() => nav.go(key)}
-          >
-            <Icon aria-hidden />
-            {t(`tab.${key}`)}
-          </Button>
-        ))}
-      </div>
       <StatusCard />
 
       {aiOk === false ? (
@@ -176,10 +155,24 @@ export const Today = () => {
         </Section>
       ) : null}
 
-      {/* Tools for finding new people: useful, never urgent. */}
-      <BoostTip />
-      <FirstImpression />
-      <HubSuggestions />
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["matches", Icons.Heart],
+            ["insights", Icons.BarChart3],
+          ] as const
+        ).map(([key, Icon]) => (
+          <Button
+            key={key}
+            variant="outline"
+            className="h-auto min-h-11 min-w-0 rounded-full px-2 whitespace-normal"
+            onClick={() => nav.go(key)}
+          >
+            <Icon aria-hidden />
+            {t(`tab.${key}`)}
+          </Button>
+        ))}
+      </div>
 
       <RecentActivity />
       <TesterSurvey />
@@ -192,7 +185,24 @@ const NextMove = ({ move }: { move: Move }) => {
   const { t } = useT();
   const nav = useNav();
   const c = move.conversation;
-  const open = () => nav.open({ screen: "chat", matchId: c.matchId });
+  // The button does what it says: planning opens the planner, writing starts.
+  const cta = c.draft
+    ? c.draft.kind === "date"
+      ? "reviewInvite"
+      : "review"
+    : move.kind === "send"
+      ? "review"
+      : move.kind;
+  const open = () =>
+    nav.open(
+      cta === "date"
+        ? { screen: "plan", matchId: c.matchId }
+        : {
+            screen: "chat",
+            matchId: c.matchId,
+            write: cta === "reply" || cta === "revive",
+          },
+    );
 
   return (
     <Card className="from-peach to-card flex flex-col gap-4 rounded-3xl border-transparent bg-linear-to-br p-5">
@@ -214,8 +224,12 @@ const NextMove = ({ move }: { move: Move }) => {
         </span>
       </div>
       <Button className="h-12 w-full rounded-full" onClick={open}>
-        <Icons.MessageCircle />
-        {c.draft ? t("today.review") : t("today.openChat")}
+        {cta === "date" || cta === "confirm" ? (
+          <Icons.CalendarHeart />
+        ) : (
+          <Icons.MessageCircle />
+        )}
+        {t(`today.cta.${cta}`)}
       </Button>
     </Card>
   );
@@ -236,45 +250,31 @@ const StatusCard = () => {
   const automated = !isAllOff(actions);
   const running = automated && !paused && tinder !== false;
 
-  if (tinder === false) {
-    return (
-      <Card className="flex flex-wrap items-center gap-3">
-        <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
-        <span className="flex min-w-40 flex-1 flex-col">
-          <span className="text-sm font-medium">{t("status.coaching")}</span>
-          <span className="text-muted-foreground text-xs">
-            {t("status.coachingDesc")}
-          </span>
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          className={cn(HIT, "ms-auto")}
-          onClick={() => openChat()}
-        >
-          <Icons.ExternalLink /> {t("common.openTinder")}
-        </Button>
-      </Card>
-    );
-  }
+  const away = tinder === false ? "coaching" : loggedOut ? "loggedOut" : null;
 
-  if (tinder && loggedOut) {
+  if (away) {
     return (
       <Card role="status" className="flex flex-wrap items-center gap-3">
-        <span className="bg-muted-foreground size-2.5 shrink-0 rounded-full" />
-        <span className="flex min-w-40 flex-1 flex-col">
-          <span className="text-sm font-medium">{t("status.loggedOut")}</span>
+        <span
+          aria-hidden
+          className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-xl"
+        >
+          <Icons.Flame className="size-5" />
+        </span>
+        {/* Under this width the button drops to its own line, not the words. */}
+        <span className="flex min-w-34 flex-1 flex-col gap-0.5">
+          <span className="text-sm font-semibold">{t(`status.${away}`)}</span>
           <span className="text-muted-foreground text-xs">
-            {t("status.loggedOutDesc")}
+            {t(`status.${away}Desc`)}
           </span>
         </span>
         <Button
           size="sm"
-          variant="outline"
-          className={cn(HIT, "ms-auto")}
+          variant="secondary"
+          className={cn(HIT, "ms-auto shrink-0")}
           onClick={() => openChat()}
         >
-          <Icons.ExternalLink /> {t("common.openTinder")}
+          {t("common.openTinder")}
         </Button>
       </Card>
     );

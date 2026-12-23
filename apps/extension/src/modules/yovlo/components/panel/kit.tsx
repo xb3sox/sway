@@ -35,7 +35,8 @@ import type { Conversation, Mode } from "~/modules/yovlo/lib/storage";
 
 export type Tab = "today" | "matches" | "chats" | "dates" | "insights";
 export type Detail =
-  | { screen: "chat"; matchId: string }
+  /** `write`: the tap already asked for a reply, so start on it. */
+  | { screen: "chat"; matchId: string; write?: boolean }
   /** `retry`: an invitation that wasn't sent, to edit and send again. */
   | { screen: "plan"; matchId: string; retry?: Outbox }
   | { screen: "settings"; tab?: "goal" | "me" | "safety" | "app" };
@@ -283,9 +284,11 @@ export const Row = ({
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="truncate text-sm font-medium">{title}</span>
       {subtitle ? (
+        // Its own direction, so a long message is cut at its end, not its start.
         <span
+          dir="auto"
           className={cn(
-            "truncate text-xs",
+            "truncate text-xs rtl:text-right",
             flagged ? "text-destructive" : "text-muted-foreground",
           )}
         >

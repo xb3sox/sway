@@ -20,7 +20,7 @@ The user is someone dating on Tinder Web with the panel open beside it.
 **Strengths**
 
 - Today leads with "Your next move" and one large button. The next action comes before stats.
-- The reply card shows one editable draft, with other options hidden. Regenerate, tone and a thumbs-down are close by, and the user always sends.
+- The reply card shows one editable draft in a fixed order: text, Send, quiet tools (tone, Write another, Not like me), then the other options. The user always sends.
 - Privacy is stated in context:
   - first-run "What YOVLO reads" step;
   - "Opens the chat in Tinder and sends it";

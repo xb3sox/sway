@@ -245,7 +245,11 @@ export const App = () => {
               className="yovlo-screen outline-none"
             >
               {detail?.screen === "chat" ? (
-                <ChatScreen key={detail.matchId} matchId={detail.matchId} />
+                <ChatScreen
+                  key={detail.matchId}
+                  matchId={detail.matchId}
+                  write={detail.write}
+                />
               ) : detail?.screen === "plan" ? (
                 <PlanDate matchId={detail.matchId} retry={detail.retry} />
               ) : detail?.screen === "settings" ? (

@@ -70,7 +70,6 @@ const LOCALES = {
     when: "When",
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
-    options: "other options",
     undo: "Restore previous reply",
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
@@ -84,7 +83,6 @@ const LOCALES = {
     when: "متى",
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
-    options: "خياران آخران",
     undo: "استرجاع النص السابق",
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
@@ -98,7 +96,6 @@ const LOCALES = {
     when: "Cuándo",
     sent: "Mensajes enviados",
     dateWithMia: "Cita con Mia",
-    options: "opciones más",
     undo: "Recuperar respuesta anterior",
     suggested: "Respuesta sugerida",
     openTinder: "Abrir Tinder",
@@ -185,7 +182,6 @@ for (const [locale, l] of Object.entries(LOCALES))
         "Coffee sounds perfect, any favorite spot?",
       );
       await draft.fill("My unfinished reply");
-      await page.getByRole("button", { name: l.options }).click();
       await page.getByRole("button", { name: "How about Saturday?" }).click();
       await expect(draft).toHaveValue("How about Saturday?");
       await page.getByRole("button", { name: l.undo }).click();
