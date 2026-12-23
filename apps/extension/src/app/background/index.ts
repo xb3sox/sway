@@ -22,6 +22,8 @@ import "./messaging/ai";
 import "./messaging/outbox";
 import "./messaging/settings";
 
+import type { Conversation } from "~/modules/yovlo/lib/storage";
+
 /** Toolbar badge = chats that need the user now (opened chats only). */
 const updateBadge = async () => {
   const conversations = (await storage.getConversations()).map((c) =>
@@ -33,6 +35,10 @@ const updateBadge = async () => {
   await chrome.action.setBadgeBackgroundColor({ color: "#8b5cf6" });
   await chrome.action.setBadgeText({ text: n ? String(n) : "" });
 };
+
+/** Saved by an older build, but it (or an option) breaks today's rules. */
+const hasBadDraft = ({ draft }: Conversation) =>
+  Boolean(draft && [draft.text, ...(draft.options ?? [])].some(isSlop));
 
 const syncSites = () =>
   void syncSiteScripts().catch((error: unknown) =>
@@ -63,14 +69,12 @@ const main = () => {
   }).catch((error: unknown) => logger.error("[yovlo] uninstall url", error));
 
   // Drafts saved by older builds can break today's rules (looks, made-up
-  // photos, AI words): drop them on update so they're drafted again.
+  // photos, AI words, copied placeholders): drop them on update so they're drafted again.
   chrome.runtime.onInstalled.addListener(() => {
     storage
       .updateConversations((list) =>
-        list.some((c) => c.draft && isSlop(c.draft.text))
-          ? list.map((c) =>
-              c.draft && isSlop(c.draft.text) ? { ...c, draft: undefined } : c,
-            )
+        list.some(hasBadDraft)
+          ? list.map((c) => (hasBadDraft(c) ? { ...c, draft: undefined } : c))
           : list,
       )
       .then(updateBadge)
