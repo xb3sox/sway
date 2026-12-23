@@ -84,6 +84,13 @@ describe("placeholder replies", () => {
     "primero",
     "الأول",
     "الخيار 2",
+    "١",
+    "الخيار ٢",
+    "الخيار الأول",
+    "First option",
+    "second reply",
+    "one",
+    "primera opción",
   ])("%s is not a message", (text) => {
     expect(isSlop(text)).toBe(true);
     expect(safeToAutoSend(text)).toBe(false);
@@ -100,6 +107,9 @@ describe("placeholder replies", () => {
     "أول مرة تجربها؟",
     "claro",
     "😂",
+    "🇪🇸",
+    "8pm",
+    "one more?",
   ])("%s is a message", (text) => {
     expect(isSlop(text)).toBe(false);
     expect(safeToAutoSend(text)).toBe(true);

@@ -197,6 +197,16 @@ export const withTriage = (
   };
 };
 
+const ORDINAL =
+  "first|second|third|primer[oa]?|segund[oa]|tercer[oa]?|الأول|الثاني|الثالث";
+const COUNT = "\\p{Nd}+|one|two|three|[abc]";
+const LABEL =
+  "option|reply|message|opción|respuesta|mensaje|الخيار|خيار|الرد|رد";
+const PLACEHOLDER = new RegExp(
+  `^(|${COUNT}|${ORDINAL}|direct|playful|warm|text|string|(${LABEL}) ?(${COUNT}|${ORDINAL})|(${ORDINAL}) (${LABEL}))$`,
+  "u",
+);
+
 /**
  * Not a message at all: a bare number, a label or punctuation that a model
  * copied from the answer format ("first", "2)", "Option 3", "الأول").
@@ -205,15 +215,10 @@ export const isPlaceholder = (text: string) => {
   if (!text.trim()) return false; // no reply at all, not a copied one
   const words = text
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\p{Extended_Pictographic}]+/gu, " ")
-    .trim();
-  return (
-    /^\d*$/.test(words) ||
-    /^(first|second|third|direct|playful|warm|text|string|primer[oa]?|segund[oa]|tercer[oa]?|الأول|الثاني|الثالث)$/.test(
-      words,
-    ) ||
-    /^(option|reply|message|opción|respuesta|mensaje|الخيار|خيار|الرد|رد) ?(\d+|one|two|three|[abc])$/.test(
-      words,
+    .replace(
+      /[^\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]+/gu,
+      " ",
     )
-  );
+    .trim();
+  return PLACEHOLDER.test(words);
 };
