@@ -15,10 +15,17 @@ export const isLocalSite = (url: string) =>
 
 /**
  * After the first run, does Tinder need its swipe page? Yes with no Tinder tab
- * (`url` undefined), or when the profile import left it on the user's profile.
+ * (`url` undefined), a Tinder help page, or when the profile import left it on
+ * the user's profile.
  */
-export const needsSwipePage = (url: string | undefined) =>
-  !url || /^\/app\/(profile|settings)/.test(new URL(url).pathname);
+export const needsSwipePage = (url: string | undefined) => {
+  if (!url) return true;
+  const { hostname, pathname } = new URL(url);
+  return (
+    !/^(www\.)?tinder\.com$/.test(hostname) ||
+    /^\/app\/(profile|settings)/.test(pathname)
+  );
+};
 
 interface LifecycleDeps {
   runtime: {
@@ -66,6 +73,9 @@ export const registerLifecycle = ({
 }: LifecycleDeps) => {
   const url = (page: LifecyclePage) =>
     `${base}${lifecyclePath(page, lang, locales)}`;
+
+  // Browsers keep the last uninstall page: clear one an older build set.
+  if (isLocalSite(base)) return runtime.setUninstallURL("");
 
   runtime.onInstalled.addListener(({ reason }) => {
     if (reason !== "install") return;

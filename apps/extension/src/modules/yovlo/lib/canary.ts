@@ -15,8 +15,8 @@ import type { BrokenSelector } from "./storage";
  */
 
 /**
- * Failed ticks in a row before auto pauses. At one tick every 5s that is
- * ~15s of a broken page: longer than a slow page load, short enough that
+ * Failed ticks in a row before auto pauses. At one tick every 5s, plus the
+ * second look, that is ~18s of a broken page: longer than a slow page load, short enough that
  * at most one auto action (they run every 45s+) could fall in between.
  */
 export const CANARY_FAILS = 3;
@@ -133,17 +133,20 @@ export const canaryTick = async (
   return next;
 };
 
-/** A slow chat has rendered by then; a chat-round visit lasts longer. */
-const SETTLE_MS = 2500;
+/** Before the second look: time for a page the user just opened to render. */
+const SETTLE_MS = 1000;
 
 interface RoundDeps {
   url?: () => string;
   settle?: () => Promise<unknown>;
+  hidden?: () => boolean;
 }
 
 /**
  * One tick. A page that looks broken may only be loading, so it is read again
  * a moment later: it counts only if it is still the same page, still broken.
+ * A hidden tab has no say: auto never acts there, and one Tinder put to sleep
+ * would switch the pause on and off against the tab in view.
  */
 export const canaryRound = async (
   doc: Document,
@@ -151,12 +154,14 @@ export const canaryRound = async (
   {
     url = () => doc.location.href,
     settle = () => wait(SETTLE_MS),
+    hidden = () => doc.hidden,
   }: RoundDeps = {},
 ): Promise<Canary> => {
+  if (hidden()) return prev;
   const at = url();
   if (Object.values(selectorHealth(doc, at)).includes(false)) {
     await settle();
-    if (url() !== at) return prev;
+    if (hidden() || url() !== at) return prev;
   }
   return canaryTick(doc, prev, at);
 };

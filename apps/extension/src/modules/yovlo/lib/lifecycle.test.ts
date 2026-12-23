@@ -12,7 +12,7 @@ const LOCALES = { all: ["en", "ar", "es"], fallback: "en" };
 
 type Listener = (details: { reason: string }) => void;
 
-const setup = (lang = "en-US") => {
+const setup = (lang = "en-US", base = BASE) => {
   const listeners: Listener[] = [];
   const runtime = {
     onInstalled: {
@@ -29,7 +29,7 @@ const setup = (lang = "en-US") => {
       Promise.resolve(),
     ),
   };
-  void registerLifecycle({ runtime, tabs, base: BASE, lang, locales: LOCALES });
+  void registerLifecycle({ runtime, tabs, base, lang, locales: LOCALES });
   const install = (reason: string) => {
     for (const listener of listeners) listener({ reason });
   };
@@ -77,6 +77,13 @@ describe("local builds", () => {
   });
 });
 
+it("a local build opens no page and clears an older uninstall page", () => {
+  const { runtime, tabs, install } = setup("en-US", "http://localhost:3000");
+  install("install");
+  expect(tabs.create).not.toHaveBeenCalled();
+  expect(runtime.setUninstallURL).toHaveBeenCalledExactlyOnceWith("");
+});
+
 describe("where Tinder goes after the first run", () => {
   it.each([
     [undefined, true],
@@ -85,6 +92,7 @@ describe("where Tinder goes after the first run", () => {
     ["https://tinder.com/app/recs", false],
     ["https://tinder.com/app/messages/0123456789abcdef01234567", false],
     ["https://tinder.com/", false],
+    ["https://www.help.tinder.com/hc/en-us", true],
   ])("%s opens the swipe page: %s", (url, opens) => {
     expect(needsSwipePage(url)).toBe(opens);
   });

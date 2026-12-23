@@ -14,7 +14,7 @@ import {
   registerKillSwitches,
 } from "~/modules/yovlo/lib/kill-switches";
 import { nextMoves } from "~/modules/yovlo/lib/learn";
-import { isLocalSite, registerLifecycle } from "~/modules/yovlo/lib/lifecycle";
+import { registerLifecycle } from "~/modules/yovlo/lib/lifecycle";
 import { syncSiteScripts } from "~/modules/yovlo/lib/platforms/access";
 import { KEYS, storage } from "~/modules/yovlo/lib/storage";
 
@@ -60,14 +60,13 @@ const main = () => {
   updateBadge().catch((error: unknown) => logger.error("[yovlo] badge", error));
 
   // Install opens the welcome page; uninstall opens goodbye (feedback form).
-  if (!isLocalSite(appConfig.url))
-    registerLifecycle({
-      runtime: chrome.runtime,
-      tabs: chrome.tabs,
-      base: appConfig.url,
-      lang: chrome.i18n.getUILanguage(),
-      locales: { all: i18nConfig.locales, fallback: appConfig.locale },
-    }).catch((error: unknown) => logger.error("[yovlo] uninstall url", error));
+  registerLifecycle({
+    runtime: chrome.runtime,
+    tabs: chrome.tabs,
+    base: appConfig.url,
+    lang: chrome.i18n.getUILanguage(),
+    locales: { all: i18nConfig.locales, fallback: appConfig.locale },
+  }).catch((error: unknown) => logger.error("[yovlo] uninstall url", error));
 
   // Drafts saved by older builds can break today's rules (looks, made-up
   // photos, AI words, copied placeholders): drop them on update so they're drafted again.

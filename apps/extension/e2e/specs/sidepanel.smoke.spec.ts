@@ -185,6 +185,8 @@ test("finishing the first run takes Tinder off the profile page", async ({
   for (const name of [LOCALES.en.start, LOCALES.en.accept, "Next", "Finish"])
     await page.getByRole("button", { name, exact: true }).click();
 
-  await expect(tinder).toHaveURL("https://tinder.com/app/recs");
+  await expect(tinder).toHaveURL("https://tinder.com/app/recs", {
+    timeout: 15_000, // waits for a profile import first
+  });
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
 });

@@ -53,8 +53,13 @@ export const openSwipe = () => void openTinder(platform.paths.recs);
 /** First run done: on to Tinder, off the profile page the import opened. */
 export const openAfterFirstRun = async () => {
   const tab = await tinderTab();
-  if (tab?.id === undefined || needsSwipePage(tab.url))
+  if (tab?.id === undefined || needsSwipePage(tab.url)) {
+    // A profile import still reading its page: let it finish first.
+    if (tab?.url && platform.isOwnProfilePage(tab.url))
+      for (let i = 0; i < 12 && !(await storage.getProfile()); i++)
+        await new Promise((r) => setTimeout(r, 500));
     return openTinder(platform.paths.recs);
+  }
   await chrome.tabs.update(tab.id, { active: true });
   await chrome.windows.update(tab.windowId, { focused: true });
 };

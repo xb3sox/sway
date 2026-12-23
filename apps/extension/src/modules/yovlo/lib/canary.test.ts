@@ -244,6 +244,23 @@ describe("canaryRound", () => {
     expect(await storage.getTinderChanged()).toBeNull();
   });
 
+  it("a hidden tab neither pauses nor lifts: only the one in view counts", async () => {
+    const deps = {
+      url: () => CHAT,
+      settle: () => Promise.resolve(),
+      hidden: () => true,
+    };
+    let canary = NO_CANARY;
+    for (let i = 0; i < CANARY_FAILS + 1; i++)
+      canary = await canaryRound(page(MUTATED_HTML), canary, deps);
+    expect(await storage.getTinderChanged()).toBeNull();
+
+    const paused = { which: "main", at: 1, failing: ["main"] } as const;
+    await storage.setTinderChanged({ ...paused, failing: ["main"] });
+    await canaryRound(page(CHAT_HTML), NO_CANARY, deps);
+    expect(await storage.getTinderChanged()).toEqual(paused);
+  });
+
   it("still pauses when the page stays broken", async () => {
     let canary = NO_CANARY;
     for (let i = 0; i < CANARY_FAILS; i++)
