@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { nextAutoChat } from "./auto-draft";
-import { CANARY_FAILS, NO_CANARY, canaryTick, selectorHealth } from "./canary";
+import {
+  CANARY_FAILS,
+  NO_CANARY,
+  canaryRound,
+  canaryTick,
+  selectorHealth,
+} from "./canary";
 import { swipeAllowed } from "./engine";
 import { MODES, storage } from "./storage";
 
@@ -86,6 +92,26 @@ describe("selectorHealth", () => {
         <form><textarea></textarea><button type="submit">Send</button></form>
       </main>`;
     expect(selectorHealth(page(empty), CHAT).thread).toBe(true);
+  });
+
+  it("says nothing about a chat of photos and GIFs only", () => {
+    const media = CHAT_HTML.replace(
+      '<div class="msg"><span class="text">hey</span></div>',
+      '<div><img src="data:," alt=""></div>',
+    );
+    expect(selectorHealth(page(media), CHAT)).toEqual({
+      main: true,
+      composer: true,
+      thread: undefined,
+    });
+  });
+
+  it("still fails changed text markup that sits beside an avatar", () => {
+    const changed = CHAT_HTML.replace(
+      '<div class="msg"><span class="text">hey</span></div>',
+      '<img src="data:," alt=""><p>hey</p>',
+    );
+    expect(selectorHealth(page(changed), CHAT).thread).toBe(false);
   });
 
   it("checks only the app shell on the swipe stack", () => {
@@ -187,5 +213,44 @@ describe("canaryTick", () => {
     expect(settings.actions.chat).toBe("ask");
     // The user's own choice is kept for when Tinder is readable again.
     expect((await storage.getSavedSettings()).actions).toEqual(MODES.autopilot);
+  });
+});
+
+describe("canaryRound", () => {
+  beforeEach(() => fakeBrowser.reset());
+  const OTHER = `${CHAT}ab`;
+
+  it("never pauses for pages it only caught loading", async () => {
+    let canary = NO_CANARY;
+    for (let i = 0; i < CANARY_FAILS + 1; i++) {
+      page("<div>Loading</div>");
+      canary = await canaryRound(document, canary, {
+        url: () => CHAT,
+        settle: async () => void page(CHAT_HTML),
+      });
+    }
+    expect(await storage.getTinderChanged()).toBeNull();
+  });
+
+  it("ignores a page the user already left", async () => {
+    let canary = NO_CANARY;
+    for (let i = 0; i < CANARY_FAILS + 1; i++) {
+      let url = CHAT;
+      canary = await canaryRound(page("<div>Loading</div>"), canary, {
+        url: () => url,
+        settle: async () => void (url = OTHER),
+      });
+    }
+    expect(await storage.getTinderChanged()).toBeNull();
+  });
+
+  it("still pauses when the page stays broken", async () => {
+    let canary = NO_CANARY;
+    for (let i = 0; i < CANARY_FAILS; i++)
+      canary = await canaryRound(page(MUTATED_HTML), canary, {
+        url: () => CHAT,
+        settle: () => Promise.resolve(),
+      });
+    expect((await storage.getTinderChanged())?.which).toBe("main");
   });
 });

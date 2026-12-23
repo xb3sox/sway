@@ -16,6 +16,7 @@ import {
   Segmented,
 } from "~/modules/yovlo/components/panel/kit";
 import {
+  openAfterFirstRun,
   openChat,
   openTinderProfile,
 } from "~/modules/yovlo/components/panel/shared";
@@ -59,6 +60,7 @@ export const FirstRun = () => {
     if (!last) return setStep(step + 1);
     void storage.setSettings({ onboarded: true });
     trackEvent(YovloEvent.ONBOARDED);
+    void openAfterFirstRun();
   };
 
   return (

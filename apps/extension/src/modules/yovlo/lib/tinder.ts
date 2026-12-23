@@ -336,7 +336,7 @@ export const dispatchSwipe = (
 export const composerValue = (doc: Document) =>
   findComposer(doc)?.value ?? null;
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Polls `test` every 100 ms for up to `ms`; true once it passes. */
 export const waitFor = async (test: () => boolean, ms: number) => {

@@ -87,3 +87,30 @@ for (const [locale, l] of Object.entries(LOCALES))
       expect(errors).toEqual([]);
       await page.close();
     });
+
+test("a pause that lifts by itself never flashes its banner", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await page.evaluate(
+    (data) => chrome.storage.local.set(data),
+    seed("en", "dark"),
+  );
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+
+  const seen = page
+    .getByText(LOCALES.en.paused)
+    .waitFor({ timeout: 11_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  // The next check of the Tinder tab finds it readable again.
+  await page.waitForTimeout(4000);
+  await page.evaluate(() => chrome.storage.local.remove("tinderChanged"));
+  expect(await seen).toBe(false);
+  await page.close();
+});

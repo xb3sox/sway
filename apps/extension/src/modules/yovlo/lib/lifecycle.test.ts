@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { lifecyclePath, registerLifecycle } from "./lifecycle";
+import {
+  isLocalSite,
+  lifecyclePath,
+  needsSwipePage,
+  registerLifecycle,
+} from "./lifecycle";
 
 const BASE = "https://yovlo.test";
 const LOCALES = { all: ["en", "ar", "es"], fallback: "en" };
@@ -59,5 +64,28 @@ describe("install and uninstall pages", () => {
     expect(lifecyclePath("/welcome", "es-MX", LOCALES)).toBe("/es/welcome");
     expect(lifecyclePath("/welcome", "en-GB", LOCALES)).toBe("/welcome");
     expect(lifecyclePath("/goodbye", "fr", LOCALES)).toBe("/goodbye");
+  });
+});
+
+describe("local builds", () => {
+  it.each([
+    ["http://localhost:3000", true],
+    ["http://127.0.0.1:3000", true],
+    ["https://www.yovlo.co", false],
+  ])("%s is local: %s", (url, local) => {
+    expect(isLocalSite(url)).toBe(local);
+  });
+});
+
+describe("where Tinder goes after the first run", () => {
+  it.each([
+    [undefined, true],
+    ["https://tinder.com/app/profile", true],
+    ["https://tinder.com/app/settings", true],
+    ["https://tinder.com/app/recs", false],
+    ["https://tinder.com/app/messages/0123456789abcdef01234567", false],
+    ["https://tinder.com/", false],
+  ])("%s opens the swipe page: %s", (url, opens) => {
+    expect(needsSwipePage(url)).toBe(opens);
   });
 });
