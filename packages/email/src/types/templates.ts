@@ -7,6 +7,7 @@ const AuthEmailTemplate = {
   MAGIC_LINK: "magic-link",
   SIGN_IN_OTP: "sign-in-otp",
   CONFIRM_EMAIL: "confirm-email",
+  EXISTING_ACCOUNT: "existing-account",
   DELETE_ACCOUNT: "delete-account",
   CHANGE_EMAIL: "change-email",
   ORGANIZATION_INVITATION: "organization-invitation",
@@ -28,6 +29,7 @@ type AuthEmailVariables = Record<
     url: string;
     newEmail: string;
   };
+  [AuthEmailTemplate.EXISTING_ACCOUNT]: { url: string; resetUrl: string };
   [AuthEmailTemplate.ORGANIZATION_INVITATION]: {
     url: string;
     inviter: string;

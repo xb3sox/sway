@@ -4,6 +4,7 @@ import { EmailTemplate } from "../types";
 import { ChangeEmail } from "./auth/change-email";
 import { ConfirmEmail } from "./auth/confirm-email";
 import { DeleteAccount } from "./auth/delete-account";
+import { ExistingAccount } from "./auth/existing-account";
 import { MagicLink } from "./auth/magic-link";
 import { OrganizationInvitation } from "./auth/organization-invitation";
 import { ResetPassword } from "./auth/reset-password";
@@ -37,6 +38,7 @@ export const templates: {
   [EmailTemplate.MAGIC_LINK]: MagicLink,
   [EmailTemplate.SIGN_IN_OTP]: SignInOtp,
   [EmailTemplate.CONFIRM_EMAIL]: ConfirmEmail,
+  [EmailTemplate.EXISTING_ACCOUNT]: ExistingAccount,
   [EmailTemplate.DELETE_ACCOUNT]: DeleteAccount,
   [EmailTemplate.CHANGE_EMAIL]: ChangeEmail,
   [EmailTemplate.ORGANIZATION_INVITATION]: OrganizationInvitation,
