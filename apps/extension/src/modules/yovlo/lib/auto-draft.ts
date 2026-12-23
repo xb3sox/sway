@@ -3,7 +3,7 @@ import { bestWay } from "./ask";
 import { dateReady } from "./learn";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
-import { storage } from "./storage";
+import { isAllOff, storage } from "./storage";
 
 import type {
   Actions,
@@ -65,23 +65,29 @@ export const needsInsight = (c: Conversation) =>
   (!c.insight ||
     c.messages.length - (c.insight.messages ?? 0) >= REFRESH_AFTER);
 
-/**
- * One drafting pass (tinder pages, every 20s, visible tab, not paused):
- * learns about matches, then drafts every thread whose action is allowed.
- */
-export const autoDraftTick = async () => {
-  const [{ paused }, { actions, askWay }] = await Promise.all([
+/** The settings while YOVLO may work by itself; null when paused, hidden or all off. */
+const settingsToRun = async () => {
+  const [{ paused }, settings] = await Promise.all([
     storage.getAutomation(),
     storage.getSettings(),
   ]);
+  return paused || document.hidden || isAllOff(settings.actions)
+    ? null
+    : settings;
+};
 
-  if (paused || document.hidden) {
-    return;
-  }
-
+/**
+ * One drafting pass (tinder pages, every 20s, visible tab, not paused):
+ * learns about matches, then drafts every thread whose action is allowed.
+ * Asked again before each AI call: Pause or Off stops a pass midway.
+ */
+export const autoDraftTick = async () => {
+  const start = await settingsToRun();
+  if (!start) return;
   const conversations = await storage.getConversations();
 
   for (const c of conversations.filter(needsInsight).slice(0, 2)) {
+    if (!(await settingsToRun())) return;
     const result = await generateInsight(c);
     if ("error" in result) {
       if (result.error === "noAi") return; // try again next tick
@@ -94,11 +100,16 @@ export const autoDraftTick = async () => {
   }
 
   const fresh = await storage.getConversations();
-  for (const c of fresh.filter((x) => needsDraft(x, actions))) {
+  for (const c of fresh.filter((x) => needsDraft(x, start.actions))) {
+    const settings = await settingsToRun();
+    if (!settings) return;
+    if (!needsDraft(c, settings.actions)) continue; // turned off meanwhile
     // Asking out: the way that suits this match (their hints, what worked).
     const { text, kind } = await draftFor(
       c,
-      actionFor(c) === "askOut" ? bestWay(c, fresh, askWay).way : "auto",
+      actionFor(c) === "askOut"
+        ? bestWay(c, fresh, settings.askWay).way
+        : "auto",
     );
     if (!text) return;
     await storage.setDraft(c.matchId, text, c.messages.length, kind);

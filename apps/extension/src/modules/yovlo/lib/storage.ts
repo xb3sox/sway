@@ -62,6 +62,10 @@ export const MODES: Record<Mode, Actions> = {
 export const needsRiskAck = (riskAccepted: boolean, actions: Actions) =>
   !riskAccepted && Object.values(actions).includes("auto");
 
+/** The user turned every action off: YOVLO does nothing by itself. */
+export const isAllOff = (actions: Actions) =>
+  Object.values(actions).every((level) => level === "off");
+
 /** Automation switched off remotely: nothing runs on its own, "auto" becomes "ask". */
 export const withoutAuto = (actions: Actions): Actions => ({
   swipe: "off",
@@ -1151,17 +1155,14 @@ const LEGACY_KEYS = new Set(["openaiKey", "openaiBaseUrl", "openaiModel"]);
 
 /** Providers added in later versions join the end of a saved order; a pin
  * to a provider that no longer exists falls back to auto. */
-/** Settings as the app reads them: valid AI order, and no retired mode. */
+/** Settings as the app reads them: valid AI order, and a value for every pick. */
 export const normalizeSettings = (settings: Settings): Settings => {
   const ai = normalizeAi(settings);
-  // 0.4's Manual mode (everything off) is gone: Copilot only drafts, never sends.
-  const allOff = Object.values(ai.actions).every((level) => level === "off");
   return {
     ...ai,
     // Settings saved before a pick existed get its default.
     prefs: { ...DEFAULT_PREFS, ...ai.prefs },
     tone: flavorOf(ai.tone),
-    actions: allOff ? MODES.copilot : ai.actions,
   };
 };
 
