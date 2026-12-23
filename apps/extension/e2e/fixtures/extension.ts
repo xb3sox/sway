@@ -57,7 +57,7 @@ export const test = base.extend<ExtensionFixtures>({
   context: async ({ storageState }, use) => {
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
-      headless: false,
+      headless: process.env.E2E_HEADLESS === "1",
       args: [
         `--disable-extensions-except=${extensionBuildPath}`,
         `--load-extension=${extensionBuildPath}`,

@@ -10,7 +10,7 @@ export const summarize = (
   { goal, dates, activity }: YovloSyncInput,
   now: number,
 ) => {
-  const week = activity.filter((a) => a.at > now - WEEK);
+  const week = activity.filter((a) => a.at > now - WEEK && a.at <= now);
   const count = (...kinds: YovloActivity["kind"][]) =>
     week.filter((a) => kinds.includes(a.kind)).length;
 

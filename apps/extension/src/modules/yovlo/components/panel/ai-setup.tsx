@@ -25,6 +25,7 @@ import {
   builtinStatus,
   downloadBuiltin,
   cloudAllowed,
+  chainOf,
   isSetUp,
   listModels,
   originOf,
@@ -71,6 +72,22 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   const consent = useCloudConsent();
   const [results, setResults] = useState<Partial<Record<Provider, Result>>>({});
   const [open, setOpen] = useState<Provider | null>(null);
+  const [browserStatus, setBrowserStatus] = useState<BuiltinStatus | null>(
+    null,
+  );
+  useEffect(() => {
+    let active = true;
+    void builtinStatus().then((status) => {
+      if (active) setBrowserStatus(status);
+      return status;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const candidates = chainOf(settings, cloudAllowed(cloudAi, consent));
+  const browserReady =
+    candidates.includes("builtin") && browserStatus === "available";
 
   const shown = settings.aiOrder.filter(
     (p) =>
@@ -92,14 +109,14 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   const testAll = async () => {
     // One click grants every hosted provider's site (the prompt must start
     // inside the click). Local AIs don't wait for it; all run side by side.
-    const hosted = shown.filter(isPreset);
+    const hosted = candidates.filter(isPreset);
     const urls = [
       ...hosted.map((p) => urlOf(p, settings)),
-      ...(shown.includes("ollama") ? [settings.ollamaUrl] : []),
+      ...(candidates.includes("ollama") ? [settings.ollamaUrl] : []),
     ];
     const access = urls.length ? requestAccess(urls) : Promise.resolve(true);
     await Promise.all(
-      shown.map(async (p) => {
+      candidates.map(async (p) => {
         if (isPreset(p) || p === "ollama") await access;
         await test(p);
       }),
@@ -111,7 +128,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
   }, []);
 
-  const working = shown.find((p) => {
+  const working = candidates.find((p) => {
     const r = results[p];
     return r && r !== "busy" && r.ok;
   });
@@ -136,8 +153,8 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     setOpen(id);
   };
 
-  const tested = Object.keys(results).length > 0;
-  const hasFailure = Object.values(results).some(isFailure);
+  const tested = candidates.some((p) => results[p] !== undefined);
+  const hasFailure = candidates.some((p) => isFailure(results[p]));
 
   return (
     <div className="flex flex-col gap-3">
@@ -180,9 +197,11 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
               ? t("onb.ai.checking")
               : working
                 ? t("ai.using", { name: nameOf(working, t) })
-                : tested
-                  ? t("ai.none")
-                  : t("ai.pick")}
+                : browserReady && !tested
+                  ? t("ai.browserReady")
+                  : tested
+                    ? t("ai.none")
+                    : t("ai.testConfigured")}
           </span>
           {!busy && tested && !working ? (
             <span className="text-muted-foreground text-xs">

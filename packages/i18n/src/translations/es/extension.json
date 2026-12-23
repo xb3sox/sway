@@ -11,6 +11,8 @@
     "none": "No hay IA conectada.",
     "banner": "Conecta una IA para recibir borradores de mensajes",
     "pick": "Añade una IA para tener borradores.",
+    "browserReady": "IA del navegador disponible",
+    "testConfigured": "Prueba la IA configurada",
     "using": "Usando {{name}}",
     "use": "Usar",
     "autoOrder": "Automático (en este orden)",
@@ -77,7 +79,7 @@
     "welcome": "Tu asistente de citas con IA",
     "sub": "Mejores matches, conversaciones reales, citas reales.",
     "private": "Privado",
-    "privateDesc": "Todo se queda en este navegador.",
+    "privateDesc": "Tus chats permanecen en este dispositivo de forma predeterminada.",
     "control": "Tú tienes el control",
     "controlDesc": "Aprueba cada mensaje o deja que YOVLO se encargue.",
     "tinder": "Funciona dentro de Tinder",
@@ -227,7 +229,8 @@
     "offLine": "Nada funciona solo. Aún puedes pedir una respuesta.",
     "runningOn": "{{mode}} en marcha",
     "autoPausedTitle": "El modo auto está en pausa",
-    "autoPausedDesc": "Tinder cambió, así que YOVLO dejó de actuar por su cuenta. Los borradores siguen funcionando."
+    "autoPausedDesc": "Tinder cambió, así que YOVLO dejó de actuar por su cuenta. Los borradores siguen funcionando.",
+    "autoDisabledDesc": "Las acciones automáticas están desactivadas temporalmente. Puedes revisar los borradores."
   },
   "swipe": {
     "running": "Haciendo swipes",
@@ -404,8 +407,8 @@
   "insights": {
     "empty": "Los resultados aparecen cuando YOVLO haya hecho swipes o enviado algo.",
     "period": "Últimos 7 días",
-    "swiped": "Swipes",
-    "liked": "{{n}} likes",
+    "swiped": "Deslizamientos",
+    "liked": "{{n}} me gusta",
     "sent": "Mensajes enviados",
     "dates": "Citas confirmadas",
     "replyRate": "Primeros mensajes respondidos",

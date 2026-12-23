@@ -12,7 +12,7 @@ import { setLocaleCookie } from "./actions";
 
 import type { Locale } from "@workspace/i18n";
 
-export const I18nControls = () => {
+export const I18nControls = ({ disabled }: { disabled?: boolean } = {}) => {
   const router = useRouter();
   const path = usePathname();
 
@@ -31,5 +31,5 @@ export const I18nControls = () => {
     [path, router],
   );
 
-  return <LocaleCustomizer onChange={onChange} />;
+  return <LocaleCustomizer onChange={onChange} disabled={disabled} />;
 };

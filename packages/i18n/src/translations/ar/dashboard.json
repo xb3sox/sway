@@ -5,6 +5,37 @@
       "description": "Overview of your personal account's activity across all your projects."
     },
     "yovlo": {
+      "overview": "نظرة عامة",
+      "goal": {
+        "title": "هدف المواعيد",
+        "total": "المواعيد المؤكدة",
+        "deadline": "الهدف بحلول {{date}}",
+        "noGoal": "حدد هدفًا في الإضافة لتتابع تقدمك."
+      },
+      "settingsSections": {
+        "unsaved": "هل تريد تجاهل التغييرات غير المحفوظة؟",
+        "keepEditing": "متابعة التعديل",
+        "discard": "تجاهل",
+        "saving": "جارٍ الحفظ. يرجى الانتظار.",
+        "languageLocked": "احفظ التغييرات أو تجاهلها قبل تغيير اللغة.",
+        "section": "تفضيلات الحساب",
+        "danger": "إدارة الحساب",
+        "securityTitle": "تسجيل الدخول والأجهزة",
+        "other": "طرق الأمان"
+      },
+      "session": {
+        "device": "جلسة متصفح",
+        "details": "تفاصيل الجهاز",
+        "address": "عنوان IP",
+        "unknown": "غير متاح"
+      },
+      "activity": {
+        "all": "الكل",
+        "title": "النشاط الأخير",
+        "period": "آخر 7 أيام",
+        "chart": "النشاط عبر الوقت",
+        "description": "إجمالي النشاط اليومي حسب آخر مزامنة."
+      },
       "title": "YOVLO",
       "description": "هدفك ومواعيدك وآخر ٧ أيام، متزامنة من إضافة YOVLO.",
       "empty": {
@@ -31,17 +62,19 @@
           "description": "في آخر ٧ أيام"
         },
         "dates": {
-          "title": "مواعيد جديدة",
+          "title": "المواعيد المؤكدة",
           "description": "تأكدت في آخر ٧ أيام"
         }
       },
       "upcoming": {
+        "proposed": "مقترح",
         "title": "المواعيد القادمة",
         "description": "المخطط لها في YOVLO، الأقرب أولًا.",
         "empty": "لا مواعيد قادمة.",
         "confirmed": "مؤكد"
       },
       "trend": {
+        "weeksLabel": "أسابيع",
         "title": "المواعيد أسبوعيًا",
         "description": "المواعيد المؤكدة في كل أسبوع، آخر {{weeks}} أسابيع.",
         "empty": "لا مواعيد مؤكدة في آخر {{weeks}} أسابيع بعد.",
@@ -50,7 +83,9 @@
         "premium": "تابع مواعيدك المؤكدة أسبوعًا بأسبوع مع YOVLO Plus.",
         "upgrade": "ترقية"
       },
-      "syncedAt": "آخر مزامنة {{date}}"
+      "syncedAt": "آخر مزامنة {{date}}",
+      "syncHint": "افتح YOVLO من شريط أدوات المتصفح للمزامنة. قد تكون البيانات قديمة عند إيقافها.",
+      "openTinder": "افتح Tinder"
     }
   },
   "organization": {

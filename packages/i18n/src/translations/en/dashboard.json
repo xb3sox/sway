@@ -5,6 +5,37 @@
       "description": "Overview of your personal account's activity across all your projects."
     },
     "yovlo": {
+      "overview": "Overview",
+      "goal": {
+        "title": "Your date goal",
+        "total": "Confirmed dates",
+        "deadline": "Target by {{date}}",
+        "noGoal": "Set a goal in the extension to track your progress."
+      },
+      "settingsSections": {
+        "unsaved": "Discard unsaved changes?",
+        "keepEditing": "Keep editing",
+        "discard": "Discard",
+        "saving": "Saving. Please wait.",
+        "languageLocked": "Save or discard changes before switching languages.",
+        "section": "Account preferences",
+        "danger": "Account management",
+        "securityTitle": "Sign-in & devices",
+        "other": "Security methods"
+      },
+      "session": {
+        "device": "Browser session",
+        "details": "Device details",
+        "address": "IP address",
+        "unknown": "Not available"
+      },
+      "activity": {
+        "all": "All",
+        "title": "Recent activity",
+        "period": "Last 7 days",
+        "chart": "Activity over time",
+        "description": "Daily totals from your latest synced activity."
+      },
       "title": "YOVLO",
       "description": "Your dating goal, dates and last 7 days, synced from the YOVLO extension.",
       "empty": {
@@ -31,17 +62,19 @@
           "description": "Swipes right in the last 7 days"
         },
         "dates": {
-          "title": "New dates",
+          "title": "Confirmed dates",
           "description": "Confirmed in the last 7 days"
         }
       },
       "upcoming": {
+        "proposed": "Proposed",
         "title": "Upcoming dates",
         "description": "Planned in YOVLO, soonest first.",
         "empty": "No upcoming dates planned.",
         "confirmed": "Confirmed"
       },
       "trend": {
+        "weeksLabel": "weeks",
         "title": "Weekly dates",
         "description": "Confirmed dates per week, last {{weeks}} weeks.",
         "empty": "No confirmed dates in the last {{weeks}} weeks yet.",
@@ -50,7 +83,9 @@
         "premium": "See your confirmed dates week by week with YOVLO Plus.",
         "upgrade": "Upgrade"
       },
-      "syncedAt": "Last synced {{date}}"
+      "syncedAt": "Last synced {{date}}",
+      "syncHint": "Open YOVLO from your browser toolbar to sync. Data may be out of date when sync is off.",
+      "openTinder": "Open Tinder"
     }
   },
   "organization": {

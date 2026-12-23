@@ -438,20 +438,22 @@ const PlanForm = ({
           )}
         </Card>
       ) : (
-        <Button
-          size="lg"
-          className="h-11 w-full"
-          disabled={busy || !!invalid}
-          aria-describedby={failed ? errorId : undefined}
-          onClick={() => void write()}
-        >
-          {busy ? (
-            <Icons.Loader2 className="animate-spin" />
-          ) : (
-            <Icons.Sparkles />
-          )}
-          {busy ? t("chat.writing") : t("plan.write")}
-        </Button>
+        <div className="bg-background sticky bottom-20 z-[5] border-t pt-2 pb-1">
+          <Button
+            size="lg"
+            className="h-auto min-h-11 w-full whitespace-normal"
+            disabled={busy || !!invalid}
+            aria-describedby={failed ? errorId : undefined}
+            onClick={() => void write()}
+          >
+            {busy ? (
+              <Icons.Loader2 className="animate-spin" />
+            ) : (
+              <Icons.Sparkles />
+            )}
+            {busy ? t("chat.writing") : t("plan.write")}
+          </Button>
+        </div>
       )}
       {failed ? (
         <p id={errorId} role="alert" className="text-destructive text-xs">

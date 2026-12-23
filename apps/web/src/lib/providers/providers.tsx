@@ -1,4 +1,5 @@
-import { I18nProvider, loadLocaleResources } from "@workspace/i18n";
+import { I18nProvider, loadLocaleResources, RtlLocales } from "@workspace/i18n";
+import { DirectionProvider } from "@workspace/ui-web/direction";
 
 import { appConfig } from "~/config/app";
 
@@ -29,7 +30,9 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
         ns={ROOT_NAMESPACES}
       >
         <AnalyticsProvider>
-          <ThemeProvider>{children}</ThemeProvider>
+          <DirectionProvider direction={RtlLocales.has(locale) ? "rtl" : "ltr"}>
+            <ThemeProvider>{children}</ThemeProvider>
+          </DirectionProvider>
         </AnalyticsProvider>
       </I18nProvider>
     </ConsentProvider>

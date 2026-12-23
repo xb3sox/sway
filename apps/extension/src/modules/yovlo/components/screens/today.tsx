@@ -213,7 +213,7 @@ const NextMove = ({ move }: { move: Move }) => {
       <div className="flex items-center gap-3">
         <Avatar name={c.name} photo={c.photo} className="size-12" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-base font-semibold">
+          <span className="text-base font-semibold wrap-anywhere">
             {t(`move.${move.kind}`, { name: c.name })}
           </span>
           <span

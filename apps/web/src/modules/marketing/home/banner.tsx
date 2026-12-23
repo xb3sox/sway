@@ -1,13 +1,11 @@
 import { appConfig } from "~/config/app";
-import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { StoreButtons } from "~/modules/marketing/install/store-buttons";
-import { CtaButton } from "~/modules/marketing/layout/cta-button";
 import { Section } from "~/modules/marketing/layout/section";
+import { YovloInstallAction } from "~/modules/yovlo/empty";
 
 export const Banner = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
-  const session = await getSession();
 
   return (
     <Section id="banner">
@@ -21,7 +19,7 @@ export const Banner = async () => {
         {appConfig.stores.length > 0 ? (
           <StoreButtons links={appConfig.stores} />
         ) : (
-          <CtaButton initialSession={session} guest="waitlist" />
+          <YovloInstallAction primary />
         )}
       </div>
     </Section>

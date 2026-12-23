@@ -5,6 +5,37 @@
       "description": "Una vista general de la actividad de tu cuenta personal en todos tus proyectos."
     },
     "yovlo": {
+      "overview": "Resumen",
+      "goal": {
+        "title": "Tu objetivo de citas",
+        "total": "Citas confirmadas",
+        "deadline": "Objetivo para el {{date}}",
+        "noGoal": "Define un objetivo en la extensión para seguir tu progreso."
+      },
+      "settingsSections": {
+        "unsaved": "¿Descartar los cambios sin guardar?",
+        "keepEditing": "Seguir editando",
+        "discard": "Descartar",
+        "saving": "Guardando. Espera un momento.",
+        "languageLocked": "Guarda o descarta los cambios antes de cambiar de idioma.",
+        "section": "Preferencias de cuenta",
+        "danger": "Gestión de cuenta",
+        "securityTitle": "Acceso y dispositivos",
+        "other": "Métodos de seguridad"
+      },
+      "session": {
+        "device": "Sesión del navegador",
+        "details": "Detalles del dispositivo",
+        "address": "Dirección IP",
+        "unknown": "No disponible"
+      },
+      "activity": {
+        "all": "Todo",
+        "title": "Actividad reciente",
+        "period": "Últimos 7 días",
+        "chart": "Actividad a lo largo del tiempo",
+        "description": "Totales diarios de tu última sincronización."
+      },
       "title": "YOVLO",
       "description": "Tu objetivo de citas, tus citas y los últimos 7 días, sincronizados desde la extensión YOVLO.",
       "empty": {
@@ -31,17 +62,19 @@
           "description": "Deslizados a la derecha en los últimos 7 días"
         },
         "dates": {
-          "title": "Citas nuevas",
+          "title": "Citas confirmadas",
           "description": "Confirmadas en los últimos 7 días"
         }
       },
       "upcoming": {
+        "proposed": "Propuesta",
         "title": "Próximas citas",
         "description": "Planeadas en YOVLO, la más cercana primero.",
         "empty": "No hay citas próximas planeadas.",
         "confirmed": "Confirmada"
       },
       "trend": {
+        "weeksLabel": "semanas",
         "title": "Citas por semana",
         "description": "Citas confirmadas por semana, últimas {{weeks}} semanas.",
         "empty": "Aún no hay citas confirmadas en las últimas {{weeks}} semanas.",
@@ -50,7 +83,9 @@
         "premium": "Mira tus citas confirmadas semana a semana con YOVLO Plus.",
         "upgrade": "Mejorar plan"
       },
-      "syncedAt": "Última sincronización {{date}}"
+      "syncedAt": "Última sincronización {{date}}",
+      "syncHint": "Abre YOVLO desde la barra del navegador para sincronizar. Los datos pueden estar desactualizados si la sincronización está desactivada.",
+      "openTinder": "Abrir Tinder"
     }
   },
   "organization": {

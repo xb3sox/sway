@@ -50,7 +50,11 @@ export const AutoPausedBanner = () => {
               {t("status.autoPausedTitle")}
             </span>
             <span className="text-muted-foreground text-xs">
-              {t("status.autoPausedDesc")}
+              {t(
+                automation
+                  ? "status.autoPausedDesc"
+                  : "status.autoDisabledDesc",
+              )}
             </span>
           </span>
         </div>

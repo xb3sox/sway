@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 
-import { I18nProvider as I18nClientProvider } from "@workspace/i18n";
+import {
+  I18nProvider as I18nClientProvider,
+  RtlLocales,
+} from "@workspace/i18n";
+import { DirectionProvider } from "@workspace/ui-web/direction";
 
 import { appConfig } from "~/config/app";
 import { useLocale } from "~/lib/i18n";
@@ -11,6 +15,7 @@ export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (locale) {
       document.documentElement.lang = locale;
+      document.documentElement.dir = RtlLocales.has(locale) ? "rtl" : "ltr";
     }
   }, [locale]);
 
@@ -18,7 +23,11 @@ export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <I18nClientProvider locale={locale} defaultLocale={appConfig.locale}>
-      {children}
+      <DirectionProvider
+        direction={RtlLocales.has(locale ?? appConfig.locale) ? "rtl" : "ltr"}
+      >
+        {children}
+      </DirectionProvider>
     </I18nClientProvider>
   );
 };

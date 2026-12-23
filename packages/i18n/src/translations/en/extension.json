@@ -11,6 +11,8 @@
     "none": "No AI connected.",
     "banner": "Connect AI to get message drafts",
     "pick": "Add an AI to get drafts.",
+    "browserReady": "Browser AI available",
+    "testConfigured": "Test your configured AI",
     "using": "Using {{name}}",
     "use": "Use",
     "autoOrder": "Auto (in this order)",
@@ -77,7 +79,7 @@
     "welcome": "Your AI dating assistant",
     "sub": "Better matches, real conversations, real dates.",
     "private": "Private",
-    "privateDesc": "Everything stays in this browser.",
+    "privateDesc": "Your chats stay on this device by default.",
     "control": "You're in control",
     "controlDesc": "Approve every message, or let YOVLO handle it.",
     "tinder": "Works inside Tinder",
@@ -227,7 +229,8 @@
     "offLine": "Nothing runs by itself. You can still ask for a reply.",
     "runningOn": "{{mode}} is running",
     "autoPausedTitle": "Auto is paused",
-    "autoPausedDesc": "Tinder changed, so YOVLO stopped acting on its own. Drafts still work."
+    "autoPausedDesc": "Tinder changed, so YOVLO stopped acting on its own. Drafts still work.",
+    "autoDisabledDesc": "Automatic actions are temporarily disabled. You can still review drafts."
   },
   "swipe": {
     "running": "Swiping",

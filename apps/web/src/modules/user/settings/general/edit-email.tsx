@@ -25,10 +25,13 @@ import {
   SettingsCardContent,
 } from "~/modules/common/layout/dashboard/settings-card";
 
+import { useSettingsDraft, type OnDraftChange } from "../draft-state";
+
 import type { User } from "@workspace/auth";
 
 interface EditEmailProps {
   readonly user: User;
+  readonly onDraftChange?: OnDraftChange;
 }
 
 export const EditEmail = memo<EditEmailProps>((props) => {
@@ -54,8 +57,16 @@ export const EditEmail = memo<EditEmailProps>((props) => {
     ...auth.mutations.email.change,
     onSuccess: () => {
       toast.add({ title: t("account.email.change.success"), type: "success" });
+      form.reset({ email: props.user.email });
     },
   });
+
+  useSettingsDraft(
+    "email",
+    form.formState.isDirty,
+    form.formState.isSubmitting || changeEmail.isPending,
+    props.onDraftChange,
+  );
 
   return (
     <SettingsCard>
@@ -108,6 +119,15 @@ export const EditEmail = memo<EditEmailProps>((props) => {
               <Field data-invalid={fieldState.invalid}>
                 <Input
                   {...field}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    props.onDraftChange?.(
+                      "email",
+                      event.currentTarget.value === props.user.email
+                        ? "clean"
+                        : "dirty",
+                    );
+                  }}
                   id="user-edit-email"
                   type="email"
                   inputMode="email"
@@ -134,7 +154,7 @@ export const EditEmail = memo<EditEmailProps>((props) => {
           form="user-edit-email-form"
           type="submit"
           size="sm"
-          disabled={form.formState.isSubmitting}
+          disabled={form.formState.isSubmitting || !form.formState.isDirty}
         >
           {form.formState.isSubmitting ? (
             <Spinner className="size-4" />

@@ -229,6 +229,8 @@ export const isSlop = (text: string) =>
     /\b(call|text) me\b/i,
     // Arabic: formal / AI phrasing nobody texts.
     /يسعدني|بكل تأكيد|بالتأكيد|عزيزتي|عزيزي|حقاً|رحلتك|أتمنى لك|لا تتردد|يا جميلتي|يا جميلي|بكل سرور/,
+    // Generic, unnatural Arabic conversation resets.
+    /شكرا[ً]? لوجودي|ما رأيك في الحديث اليوم|شكرا[ً]? على وجودي في الموضوع/,
     // Arabic: comments on looks.
     /عيونك|عيونچ|ابتسامتك|جسمك|شفايفك|شكلك (حلو|جميل)|(انتي|إنتي|انت|إنت) (حلوة|جميلة|حلو|جميل|وسيم|كيوت|قمر|مزة)|يا (قمر|جميلة|حلوة|مزة)/,
     // Arabic: made-up photos, and taking it off Tinder.
@@ -399,7 +401,8 @@ const arabicRules = (dialect: Dialect) =>
     "Short: under 20 words, one or two lines. Casual spelling is fine (هههه, ايش). No tashkeel/diacritics. At most one emoji.",
     "Avoid formal or AI phrasing: يسعدني، بكل تأكيد، عزيزتي، عزيزي، حقاً، رحلة، أتمنى لك، لا تتردد.",
     "Arabic is gendered: address them with the same gender forms the chat already uses; if unsure, phrase it so it doesn't need gender.",
-    "Reply to what they actually said, then keep it going. Examples of the style (do not copy):",
+    "اقرأ آخر رسالة في سياق الكلام. إذا كانت مزحة أو رد فعل قصير، رد بعفوية على نفس الموقف. لا تغيّر الموضوع ولا تضف سؤالاً عاماً لمجرد إطالة الحديث. لا تخترع مشاعر أو وقائع.",
+    "Reply to what they actually said. A brief natural reaction is enough; ask a question only if it fits. Examples of the style (do not copy):",
     ...DIALECT_EXAMPLES[dialect].map((e) => `- ${e}`),
   ].join("\n");
 
@@ -611,7 +614,7 @@ export const draftFor = async (
                 ? `In it, ask for their ${WAY_NAME[contact]}.`
                 : "Keep the chat on Tinder: no phone numbers or other apps."
             }`,
-      temperature: language.lang === "ar" ? 0.6 : 0.8,
+      temperature: language.lang === "ar" ? 0.35 : 0.8,
       // Small on-device models write poor Arabic: try stronger ones first.
       arabic: language.lang === "ar",
       json: count === 3,
