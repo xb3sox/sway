@@ -44,7 +44,7 @@ export default async function BillingPage() {
     return (
       <>
         <PageHeader title="common:billing" />
-        <BillingEmpty />
+        <BillingEmpty comparePlans />
       </>
     );
   }

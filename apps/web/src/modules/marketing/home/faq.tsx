@@ -26,7 +26,7 @@ export const Faq = async () => {
         </SectionDescription>
 
         <TurboLink
-          href={pathsConfig.marketing.contact}
+          href={pathsConfig.marketing.pricing}
           className={buttonVariants({
             variant: "outline",
           })}

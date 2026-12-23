@@ -24,23 +24,49 @@ import { getInstallAction } from "./install-action";
 
 const steps = ["install", "signIn", "sync"] as const;
 
+/** Honest install action: only verified configured listings, otherwise waitlist. */
+export const YovloInstallAction = async ({
+  primary = false,
+}: {
+  primary?: boolean;
+}) => {
+  const { t } = await getTranslation({ ns: "marketing" });
+  const install = getInstallAction(appConfig.stores);
+  const className = buttonVariants({
+    variant: primary ? "default" : "outline",
+  });
+  return install.external ? (
+    <a
+      href={install.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
+      <Icons.Download aria-hidden className="size-4" />
+      {t(install.label)}
+    </a>
+  ) : (
+    <TurboLink href={install.href} className={className}>
+      {t(install.label)}
+    </TurboLink>
+  );
+};
+
 export const YovloEmpty = async () => {
   const { t, i18n } = await getTranslation({ ns: "dashboard" });
-  const { t: tMarketing } = await getTranslation({ ns: "marketing" });
-  const install = getInstallAction(appConfig.stores);
   const number = new Intl.NumberFormat(i18n.language);
 
   return (
-    <Empty className="border">
+    <Empty className="bg-card min-h-[330px] rounded-xl border px-4 py-7 sm:px-8 sm:py-10">
       <EmptyHeader>
-        <EmptyMedia>
+        <EmptyMedia className="bg-peach text-on-tint size-12 rounded-xl">
           <Icons.RefreshCw className="text-primary size-6" aria-hidden />
         </EmptyMedia>
         <EmptyTitle>{t("user.yovlo.empty.title")}</EmptyTitle>
         <EmptyDescription>{t("user.yovlo.empty.description")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <ItemGroup className="gap-2 text-start">
+        <ItemGroup className="w-full max-w-md gap-2 text-start">
           {steps.map((step, index) => (
             <Item key={step} variant="outline" size="sm" render={<li />}>
               <ItemMedia className="bg-muted text-muted-foreground size-6 rounded-full text-xs font-medium">
@@ -55,23 +81,7 @@ export const YovloEmpty = async () => {
         <p className="text-muted-foreground text-xs">
           {t("user.yovlo.empty.privacy")}
         </p>
-        {install.external ? (
-          <a
-            href={install.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {tMarketing(install.label)}
-          </a>
-        ) : (
-          <TurboLink
-            href={install.href}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {tMarketing(install.label)}
-          </TurboLink>
-        )}
+        <YovloInstallAction primary />
       </EmptyContent>
     </Empty>
   );

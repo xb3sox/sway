@@ -28,6 +28,7 @@ import type { User } from "@workspace/auth";
 
 interface EditAvatarProps {
   readonly user: User;
+  readonly compact?: boolean;
 }
 
 export const EditAvatar = memo<EditAvatarProps>((props) => {
@@ -46,7 +47,7 @@ export const EditAvatar = memo<EditAvatarProps>((props) => {
           image={props.user.image}
           update={(image) => updateUser.mutateAsync({ image })}
         >
-          <div className="relative float-right">
+          <div className="relative float-end ms-3 mb-2">
             <AvatarFormInput
               onUpload={() => {
                 toast.add({
@@ -56,7 +57,9 @@ export const EditAvatar = memo<EditAvatarProps>((props) => {
                 router.refresh();
               }}
             >
-              <AvatarFormPreview />
+              <AvatarFormPreview
+                className={props.compact ? "size-12" : undefined}
+              />
             </AvatarFormInput>
 
             <AvatarFormRemoveButton
@@ -78,7 +81,9 @@ export const EditAvatar = memo<EditAvatarProps>((props) => {
         </AvatarForm>
       </SettingsCardHeader>
 
-      <SettingsCardFooter>{t("account.avatar.info")}</SettingsCardFooter>
+      {!props.compact && (
+        <SettingsCardFooter>{t("account.avatar.info")}</SettingsCardFooter>
+      )}
     </SettingsCard>
   );
 });

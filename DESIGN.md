@@ -165,7 +165,7 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 
 ### Dashboard
 
-- Sidebar plus one content column, 1152 px max. Page title, then at most one primary action.
+- Personal dashboard: quiet 14 rem sidebar, direct page links, mobile drawer mirrored in RTL, consistent 56 px header. Use a 1240 px content width, compact shared metric strip, primary interactive activity chart with explicit metric filters, compact goal and upcoming summary, and small last-sync strip. Plus trend uses a distinct area chart. Free and Plus use actual plan features. Security shows recognizable device labels with details on demand. No fake metrics, and no separate library.
 - Every list, table and chart has empty, loading (skeleton, same layout), error (what
   failed, retry) and success states. Empty states follow the panel's `EmptyState` spec.
 - Charts use the theme tokens, label axes with words and units, and never rely on colour

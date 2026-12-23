@@ -52,3 +52,25 @@ headlines.
 3. Arabic for the dashboard and admin strings that are still English (after #289).
 4. Shared `packages/ui` button and input height (40 px) and slider thumbs.
 5. Screen reader pass, real mail clients, real phone check.
+
+## Beta usability iteration (2026-12-23)
+
+Scope: extension and web app, building on the existing shared shadcn `base-vega` system. No second component/animation library or paid registry is needed.
+
+1. **Foundations:** shared Base UI direction provider, document-level RTL for portals; use logical CSS for select values, item padding and check indicator. Keep existing theme and brand.
+2. **Extension:** keep Today/Chats/Dates as the primary navigation. Make the next action readable on narrow panels, keep onboarding and planner draft controls visible, label remote disablement separately from a Tinder change, and describe privacy as local by default. Show browser AI availability without claiming a completed test; Test follows the configured chain. Add Arabic prompt/quality checks and complete the Spanish insights copy.
+3. **Web:** correct FAQ pricing navigation; use configured store listings or beta waitlist on acquisition pages, not the dashboard as an install dead-end. In the personal dashboard, prioritize sync status, date goal and upcoming dates, then insights. Remove the organization chooser for personal-only accounts. Use one three-metric strip integrated with the responsive activity chart, prioritizing the goal and upcoming dates on mobile.
+4. **Verification:** typechecks, production builds, unit regression, full Chromium extension and website journeys, synthetic authenticated snapshots, EN/AR/ES and light/dark, popup keyboard and layout checks. No live Tinder writes, new cloud AI calls, payment, public deployment or account data changes. Live on-device Arabic output quality and store/end-user acceptance must still be evaluated with a consenting real beta group.
+
+## Approved personal dashboard and settings design
+
+- Compact 94px navigation rail with labeled Overview, Settings, and Support; mobile bottom navigation, account menu and theme access. Organization switching remains available when relevant.
+- Goal and upcoming dates lead on mobile; the chart and metric strip share one card. Sync freshness remains visible beside the primary action, and mobile chart filters and labels use the available width.
+- Settings opens in a responsive Base UI dialog with General, Security, and Billing tabs; existing per-form saves, confirmations and provider-specific billing actions remain. Direct Settings URLs and portal return routes remain usable. No backend permissions, billing, payment or account-deletion logic changed.
+
+- Closing settings with unsubmitted name, email or password edits now prompts the user to keep editing or discard. Tab switching retains drafts, and changing the locale is disabled while a tracked draft or save is pending. No credentials or draft contents are written to storage.
+- Local verification: production web build and TypeScript passed; 139 web unit tests passed. Chromium, Firefox and WebKit passed six settings/navigation scenarios plus three authentication setups after the immediate-dismissal race was fixed. The three dashboard/chart scenarios passed in the preceding cross-browser run. An additional Chromium 320px Arabic RTL warning check passed with no axe WCAG A/AA violations or page errors. No live purchases, real account updates, browser-provider AI requests or production deployment were exercised.
+
+- Release-review corrections: appointment and sync timestamps now use browser-local time with an explicit timezone; goal dates, range and chart labels also use the browser timezone. Stable UTC server rendering avoids hydration discrepancies. The last 7 days are calendar days in that timezone, so the totals match the chart.
+- Settings intercepts same-tab links before navigation whenever a tracked draft or save is pending. Keep editing cancels navigation; Discard proceeds only when no save is pending. A native beforeunload warning covers refresh/full-document exits. Same-document browser history navigation and live OAuth/payment portal returns were not exercised.
+- Verification: 139 web unit tests, changed-file lint/format, TypeScript and production build passed. All 21 Playwright tests (18 browser scenarios and 3 synthetic authentication setups) passed without retries across Chromium, Firefox and WebKit, including price-link draft protection and Los Angeles/Riyadh appointment and sync times. Arabic mobile and desktop screenshots inspected. No production database, live payment, or real dating-platform actions.

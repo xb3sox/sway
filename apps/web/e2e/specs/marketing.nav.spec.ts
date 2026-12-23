@@ -38,6 +38,16 @@ test.describe("marketing navigation", () => {
     expect(footer.some((href) => href.includes("turbostarter"))).toBe(false);
   });
 
+  test("FAQ pricing link reaches pricing", async ({ page, baseURL }) => {
+    await openHome(page, baseURL);
+    const link = page
+      .locator("#faq")
+      .getByRole("link", { name: "See pricing" });
+    await expect(link).toHaveAttribute("href", "/pricing");
+    await link.click();
+    await expect(page).toHaveURL(/\/pricing$/);
+  });
+
   test("mobile menu shows Contact once", async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openHome(page, baseURL);

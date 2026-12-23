@@ -381,3 +381,13 @@ export {
   ChartLegendContent,
   ChartStyle,
 };
+
+export {
+  Bar,
+  BarChart,
+  Area,
+  AreaChart,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+} from "recharts";

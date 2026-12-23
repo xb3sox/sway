@@ -5,17 +5,15 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
-import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { heroFacts, heroPhoto } from "~/modules/marketing/home/content";
 import { StoreButtons } from "~/modules/marketing/install/store-buttons";
-import { CtaButton } from "~/modules/marketing/layout/cta-button";
 import { Section, SectionBadge } from "~/modules/marketing/layout/section";
+import { YovloInstallAction } from "~/modules/yovlo/empty";
 
 export const Hero = async () => {
   const { t } = await getTranslation();
-  const session = await getSession();
 
   return (
     <Section
@@ -42,7 +40,7 @@ export const Hero = async () => {
             {appConfig.stores.length > 0 ? (
               <StoreButtons links={appConfig.stores} />
             ) : (
-              <CtaButton initialSession={session} guest="waitlist" />
+              <YovloInstallAction primary />
             )}
 
             <TurboLink

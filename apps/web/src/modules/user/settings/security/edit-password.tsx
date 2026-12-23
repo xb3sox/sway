@@ -27,7 +27,11 @@ import {
 import { TurboLink } from "~/modules/common/turbo-link";
 import { onPromise } from "~/utils";
 
-export const EditPassword = () => {
+import { useSettingsDraft, type OnDraftChange } from "../draft-state";
+
+export const EditPassword = ({
+  onDraftChange,
+}: { onDraftChange?: OnDraftChange } = {}) => {
   const { t } = useTranslation(["common", "auth"]);
   const session = authClient.useSession();
   const userId = session.data?.user.id;
@@ -54,6 +58,13 @@ export const EditPassword = () => {
       form.reset();
     },
   });
+
+  useSettingsDraft(
+    "password",
+    form.formState.isDirty,
+    form.formState.isSubmitting || changePassword.isPending,
+    onDraftChange,
+  );
 
   const hasPassword = accounts
     ?.map((account) => account.providerId)
@@ -99,6 +110,16 @@ export const EditPassword = () => {
                       </FieldLabel>
                       <PasswordInput
                         {...field}
+                        onChange={(event) => {
+                          field.onChange(event);
+                          onDraftChange?.(
+                            "password",
+                            event.currentTarget.value ||
+                              form.getValues("newPassword")
+                              ? "dirty"
+                              : "clean",
+                          );
+                        }}
                         id="user-current-password"
                         autoComplete="current-password"
                         required
@@ -125,6 +146,16 @@ export const EditPassword = () => {
                       </FieldLabel>
                       <PasswordInput
                         {...field}
+                        onChange={(event) => {
+                          field.onChange(event);
+                          onDraftChange?.(
+                            "password",
+                            event.currentTarget.value ||
+                              form.getValues("password")
+                              ? "dirty"
+                              : "clean",
+                          );
+                        }}
                         id="user-new-password"
                         autoComplete="new-password"
                         required
@@ -167,7 +198,7 @@ export const EditPassword = () => {
             form="user-edit-password-form"
             type="submit"
             size="sm"
-            disabled={form.formState.isSubmitting}
+            disabled={form.formState.isSubmitting || !form.formState.isDirty}
           >
             {form.formState.isSubmitting ? (
               <Spinner className="size-4" />

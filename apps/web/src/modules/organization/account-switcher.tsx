@@ -58,6 +58,39 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
   const summary = useQuery(billing.queries.summary.get(referenceId));
   const activePlan = getActivePlan(summary.data);
 
+  if (!activeOrganization && !organizations?.length) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            size="lg"
+            tooltip={t("account.personal")}
+            render={<TurboLink href={pathsConfig.dashboard.user.index} />}
+          >
+            <Avatar className="size-8">
+              <AvatarImage src={user.image ?? undefined} alt={user.name} />
+              <AvatarFallback>
+                <Icons.UserRound className="size-5" />
+              </AvatarFallback>
+            </Avatar>
+            <div className="grid flex-1 text-start text-sm leading-tight">
+              <span className="truncate font-medium">
+                {t("account.personal")}
+              </span>
+              {summary.isPending ? (
+                <Skeleton className="mt-1 h-3 w-20" />
+              ) : (
+                <span className="text-muted-foreground truncate text-xs">
+                  {t(`plan.${activePlan}.name`)}
+                </span>
+              )}
+            </div>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    );
+  }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>

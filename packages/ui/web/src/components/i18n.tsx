@@ -16,12 +16,14 @@ interface LocaleCustomizerProps {
   readonly onChange?: (lang: Locale) => Promise<void>;
   readonly variant?: "default" | "icon";
   readonly container?: HTMLElement | null;
+  readonly disabled?: boolean;
 }
 
 export const LocaleCustomizer = ({
   onChange,
   variant = "default",
   container,
+  disabled,
 }: LocaleCustomizerProps) => {
   const { i18n, t } = useTranslation("common");
   const locale = i18n.language as Locale;
@@ -43,7 +45,12 @@ export const LocaleCustomizer = ({
   }));
 
   return (
-    <Select value={locale} onValueChange={handleLocaleChange} items={items}>
+    <Select
+      value={locale}
+      onValueChange={handleLocaleChange}
+      items={items}
+      disabled={disabled}
+    >
       <SelectTrigger
         className={cn({
           "w-full": variant === "default",

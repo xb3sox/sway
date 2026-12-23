@@ -115,7 +115,12 @@ export const FirstRun = () => {
           {t("onb.adultNeeded")}
         </p>
       ) : null}
-      <div className="flex gap-2">
+      <div
+        className={cn(
+          "bg-background sticky bottom-0 z-10 flex gap-2 py-3",
+          name !== "disclosure" && "border-t",
+        )}
+      >
         {step > 0 ? (
           <Button
             variant="ghost"

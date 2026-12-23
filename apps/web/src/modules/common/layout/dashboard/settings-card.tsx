@@ -14,17 +14,20 @@ import {
 
 import type { VariantProps } from "class-variance-authority";
 
-const settingsCardVariant = cva("bg-background h-fit w-full overflow-hidden", {
-  variants: {
-    variant: {
-      default: "dark:border-input",
-      destructive: "border-destructive/25",
+const settingsCardVariant = cva(
+  "bg-card h-fit w-full min-w-0 overflow-hidden rounded-xl",
+  {
+    variants: {
+      variant: {
+        default: "dark:border-input",
+        destructive: "border-destructive/25",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
     },
   },
-  defaultVariants: {
-    variant: "default",
-  },
-});
+);
 
 const SettingsCardContext = createContext<
   {
@@ -60,13 +63,18 @@ const SettingsCard = ({
   );
 };
 
-const SettingsCardHeader = CardHeader;
+const SettingsCardHeader = ({
+  className,
+  ...props
+}: React.ComponentProps<typeof CardHeader>) => (
+  <CardHeader className={cn("space-y-1 p-4 sm:p-5", className)} {...props} />
+);
 
 const SettingsCardTitle = ({
   className,
   ...props
 }: React.ComponentProps<typeof CardTitle>) => (
-  <CardTitle className={cn("text-xl", className)} {...props} />
+  <CardTitle className={cn("text-[15px] sm:text-base", className)} {...props} />
 );
 
 const SettingsCardDescription = ({
@@ -78,9 +86,9 @@ const SettingsCardDescription = ({
   return (
     <CardDescription
       className={cn(
-        "pb-1.5 text-sm",
+        "pb-1.5 text-[13px] leading-relaxed",
         {
-          "text-foreground": !disabled,
+          "text-muted-foreground": !disabled,
         },
         className,
       )}
@@ -93,17 +101,22 @@ const SettingsCardContent = ({
   className,
   ...props
 }: React.ComponentProps<typeof CardContent>) => {
-  return <CardContent className={cn("-mt-4", className)} {...props} />;
+  return (
+    <CardContent
+      className={cn("-mt-2 px-4 pb-4 sm:px-5 sm:pb-5", className)}
+      {...props}
+    />
+  );
 };
 
 const settingsCardFooterVariant = cva(
-  "flex min-h-14 cursor-auto justify-between gap-10 border-t py-3 text-sm leading-tight [.border-t]:pt-3",
+  "flex min-h-12 cursor-auto flex-wrap justify-between gap-2 border-t px-4 py-2.5 text-xs leading-tight sm:px-5 [.border-t]:pt-2.5",
   {
     variants: {
       variant: {
-        default: "bg-accent text-muted-foreground dark:bg-accent/75",
+        default: "bg-muted/50 text-muted-foreground",
         destructive:
-          "border-t-destructive/25 bg-destructive/15 dark:bg-destructive/20 border-t",
+          "border-t-destructive/25 bg-destructive/5 dark:bg-destructive/10 border-t",
       },
     },
     defaultVariants: {

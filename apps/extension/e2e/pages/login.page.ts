@@ -55,9 +55,7 @@ export class LoginPage {
     // A dev server compiles the dashboard on first visit: allow for it.
     await expect(this.page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
     await expect(
-      this.page
-        .getByRole("navigation", { name: "breadcrumb" })
-        .getByRole("link", { name: "Home" }),
+      this.page.getByRole("heading", { name: "Overview", exact: true }),
     ).toBeVisible({ timeout: 30_000 });
   }
 

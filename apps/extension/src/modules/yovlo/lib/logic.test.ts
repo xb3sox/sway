@@ -991,6 +991,12 @@ describe("isSlop", () => {
     expect(isSlop("ok that trail looks unreal, where was that?")).toBe(false);
     expect(isSlop("haha connecting flights are the worst")).toBe(false);
   });
+  it("rejects generic machine-like Arabic replies without rejecting casual texts", () => {
+    expect(isSlop("شكرا لوجودي في الموضوع، ما رأيك في الحديث اليوم؟")).toBe(
+      true,
+    );
+    expect(isSlop("هههه هدي شوي، وش صار؟")).toBe(false);
+  });
   it("catches looks, made-up photos and off-app asks (real bad drafts)", () => {
     for (const bad of [
       "hey zarina. just wanted to say hi. you look nice on the match. what are you into?",

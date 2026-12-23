@@ -25,11 +25,14 @@ import {
 import { onPromise } from "~/utils";
 
 import { user } from "../../lib/api";
+import { useSettingsDraft, type OnDraftChange } from "../draft-state";
 
 import type { User } from "@workspace/auth";
 
 interface EditNameProps {
   readonly user: User;
+  readonly compact?: boolean;
+  readonly onDraftChange?: OnDraftChange;
 }
 
 export const EditName = memo<EditNameProps>((props) => {
@@ -44,21 +47,37 @@ export const EditName = memo<EditNameProps>((props) => {
 
   const updateUser = useMutation({
     ...user.mutations.update,
-    onSuccess: () => {
+    onSuccess: (_, data) => {
+      form.reset({ name: data?.name ?? props.user.name });
       toast.add({ title: t("account.name.edit.success"), type: "success" });
       router.refresh();
     },
   });
 
+  useSettingsDraft(
+    "name",
+    form.formState.isDirty,
+    form.formState.isSubmitting || updateUser.isPending,
+    props.onDraftChange,
+  );
+
   return (
-    <SettingsCard>
-      <SettingsCardHeader>
+    <SettingsCard
+      className={
+        props.compact
+          ? "sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-4"
+          : undefined
+      }
+    >
+      <SettingsCardHeader
+        className={props.compact ? "min-w-0 sm:row-span-2" : undefined}
+      >
         <SettingsCardTitle>{t("name")}</SettingsCardTitle>
         <SettingsCardDescription>
           {t("account.name.edit.description")}
         </SettingsCardDescription>
       </SettingsCardHeader>
-      <SettingsCardContent>
+      <SettingsCardContent className={props.compact ? "min-w-0" : undefined}>
         <form
           id="user-edit-name-form"
           onSubmit={onPromise(
@@ -72,6 +91,15 @@ export const EditName = memo<EditNameProps>((props) => {
               <Field data-invalid={fieldState.invalid}>
                 <Input
                   {...field}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    props.onDraftChange?.(
+                      "name",
+                      event.currentTarget.value === props.user.name
+                        ? "clean"
+                        : "dirty",
+                    );
+                  }}
                   id="user-edit-name"
                   aria-label={t("common:name")}
                   autoComplete="name"
@@ -93,13 +121,13 @@ export const EditName = memo<EditNameProps>((props) => {
         </form>
       </SettingsCardContent>
 
-      <SettingsCardFooter>
-        {t("account.name.edit.info")}
+      <SettingsCardFooter className={props.compact ? "justify-end" : undefined}>
+        {!props.compact && t("account.name.edit.info")}
         <Button
           form="user-edit-name-form"
           type="submit"
           size="sm"
-          disabled={form.formState.isSubmitting}
+          disabled={form.formState.isSubmitting || !form.formState.isDirty}
         >
           {form.formState.isSubmitting ? (
             <Spinner className="size-4" />

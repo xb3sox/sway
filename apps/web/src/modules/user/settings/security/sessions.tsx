@@ -24,8 +24,10 @@ import {
 } from "~/modules/common/layout/dashboard/settings-card";
 import { user } from "~/modules/user/lib/api";
 
+import { getDeviceLabel, hasKnownAddress } from "./device-label";
+
 export const Sessions = () => {
-  const { t } = useTranslation(["common", "auth"]);
+  const { t } = useTranslation(["common", "auth", "dashboard"]);
   const currentSession = authClient.useSession();
   const router = useRouter();
 
@@ -91,51 +93,71 @@ export const Sessions = () => {
             </Button>
           </div>
         ) : sessions && sessions.length > 0 ? (
-          <ul className="overflow-hidden rounded-md border">
-            {sessions.map((session) => {
-              return (
-                <li
-                  key={session.id}
-                  className="flex min-w-0 items-center gap-3 border-b px-4 py-3 last:border-b-0"
-                >
-                  <Icons.MonitorSmartphone className="size-6 shrink-0" />
-
-                  <div className="mr-auto grid grid-cols-1">
-                    <div className="flex items-center gap-1">
-                      <span className="truncate text-sm font-medium capitalize">
-                        {session.ipAddress}
-                      </span>
-                      {session.id === currentSession.data?.session.id && (
-                        <Badge variant="outline" className="mb-0.5">
-                          {t("current")}
-                        </Badge>
-                      )}
-                    </div>
-                    <span className="text-muted-foreground truncate text-xs">
-                      {session.userAgent}
-                    </span>
-                  </div>
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={
-                      revoke.isPending && revoke.variables === session.id
-                    }
-                    onClick={() => revoke.mutate(session.id)}
+          <ul className="max-h-[420px] overflow-y-auto rounded-lg border">
+            {[...sessions]
+              .sort(
+                (a, b) =>
+                  Number(b.id === currentSession.data?.session.id) -
+                  Number(a.id === currentSession.data?.session.id),
+              )
+              .map((session) => {
+                return (
+                  <li
+                    key={session.id}
+                    className="flex min-w-0 items-center gap-3 border-b px-4 py-3 last:border-b-0"
                   >
-                    <span className="sr-only">
-                      {t("account.sessions.revoke.cta")}
+                    <span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
+                      <Icons.MonitorSmartphone className="size-5" aria-hidden />
                     </span>
-                    {revoke.isPending && revoke.variables === session.id ? (
-                      <Spinner className="size-4" />
-                    ) : (
-                      <Icons.Trash className="size-4" />
-                    )}
-                  </Button>
-                </li>
-              );
-            })}
+
+                    <div className="me-auto grid min-w-0 grid-cols-1">
+                      <div className="flex items-center gap-1">
+                        <span className="truncate text-sm font-medium capitalize">
+                          {getDeviceLabel(session.userAgent) ||
+                            t("dashboard:user.yovlo.session.device")}
+                        </span>
+                        {session.id === currentSession.data?.session.id && (
+                          <Badge variant="outline" className="mb-0.5">
+                            {t("current")}
+                          </Badge>
+                        )}
+                      </div>
+                      <details className="text-muted-foreground mt-1 min-w-0 text-xs">
+                        <summary className="w-fit cursor-pointer">
+                          {t("dashboard:user.yovlo.session.details")}
+                        </summary>
+                        <p className="mt-1 break-all">
+                          {t("dashboard:user.yovlo.session.address")}:{" "}
+                          {hasKnownAddress(session.ipAddress)
+                            ? session.ipAddress
+                            : t("dashboard:user.yovlo.session.unknown")}
+                        </p>
+                        {session.userAgent && (
+                          <p className="mt-1 break-all">{session.userAgent}</p>
+                        )}
+                      </details>
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={
+                        revoke.isPending && revoke.variables === session.id
+                      }
+                      onClick={() => revoke.mutate(session.id)}
+                    >
+                      <span className="sr-only">
+                        {t("account.sessions.revoke.cta")}
+                      </span>
+                      {revoke.isPending && revoke.variables === session.id ? (
+                        <Spinner className="size-4" />
+                      ) : (
+                        <Icons.Trash className="size-4" />
+                      )}
+                    </Button>
+                  </li>
+                );
+              })}
           </ul>
         ) : (
           <div className="flex items-center justify-center rounded-md border border-dashed p-6">

@@ -12,25 +12,39 @@ import {
   SettingsCardTitle,
 } from "~/modules/common/layout/dashboard/settings-card";
 
-export const LanguageSwitcher = () => {
+export const LanguageSwitcher = ({
+  compact = false,
+  disabled = false,
+}: {
+  compact?: boolean;
+  disabled?: boolean;
+}) => {
   const { t } = useTranslation("common");
 
   return (
-    <SettingsCard>
+    <SettingsCard
+      className={
+        compact
+          ? "sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-4"
+          : undefined
+      }
+    >
       <SettingsCardHeader>
         <SettingsCardTitle>{t("language.label")}</SettingsCardTitle>
         <SettingsCardDescription>
-          {t("language.description")}
+          {compact ? t("language.info") : t("language.description")}
         </SettingsCardDescription>
       </SettingsCardHeader>
 
-      <SettingsCardContent>
+      <SettingsCardContent className={compact ? "min-w-0" : undefined}>
         <div className="max-w-xs">
-          <I18nControls />
+          <I18nControls disabled={disabled} />
         </div>
       </SettingsCardContent>
 
-      <SettingsCardFooter>{t("language.info")}</SettingsCardFooter>
+      {!compact && (
+        <SettingsCardFooter>{t("language.info")}</SettingsCardFooter>
+      )}
     </SettingsCard>
   );
 };

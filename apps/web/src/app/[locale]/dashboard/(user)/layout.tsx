@@ -3,18 +3,14 @@ import { redirect } from "next/navigation";
 
 import { getBillingSummaryResponseSchema } from "@workspace/api/schema";
 import { handle } from "@workspace/api/utils";
-import { SidebarInset, SidebarProvider } from "@workspace/ui-web/sidebar";
+import { SidebarProvider } from "@workspace/ui-web/sidebar";
 
 import { pathsConfig } from "~/config/paths";
 import { api } from "~/lib/api/server";
 import { getSession } from "~/lib/auth/server";
 import { getQueryClient } from "~/lib/query/server";
-import { getSidebarDefaultOpen } from "~/lib/sidebar";
 import { billing } from "~/modules/billing/lib/api";
-import { DashboardActionBar } from "~/modules/common/layout/dashboard/action-bar";
-import { DashboardInset } from "~/modules/common/layout/dashboard/inset";
-import { dashboardMenu as menu } from "~/modules/common/layout/dashboard/menu";
-import { DashboardSidebar } from "~/modules/common/layout/dashboard/sidebar/index";
+import { PersonalDashboardShell } from "~/modules/yovlo/dashboard-shell";
 
 export default async function DashboardLayout({
   children,
@@ -48,12 +44,10 @@ export default async function DashboardLayout({
   // the data and hydrated with it (React #418).
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
-        <DashboardSidebar user={user} menu={menu} />
-        <SidebarInset>
-          <DashboardActionBar menu={menu} />
-          <DashboardInset>{children}</DashboardInset>
-        </SidebarInset>
+      <SidebarProvider
+        style={{ "--sidebar-width": "94px" } as React.CSSProperties}
+      >
+        <PersonalDashboardShell user={user}>{children}</PersonalDashboardShell>
       </SidebarProvider>
     </HydrationBoundary>
   );

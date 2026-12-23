@@ -32,11 +32,18 @@ export default async function SettingsPage() {
         title="auth:account.settings.security.title"
         description="auth:account.settings.security.description"
       />
-      <EditEmail user={user} />
-      <EditPassword />
-      <Accounts />
-      {authConfig.providers.passkey && <Passkeys />}
-      <TwoFactorAuthentication />
+      <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-3">
+          <EditEmail user={user} />
+
+          <Accounts />
+          {authConfig.providers.passkey && <Passkeys />}
+        </div>
+        <div className="grid min-w-0 gap-3">
+          <EditPassword />
+          <TwoFactorAuthentication />
+        </div>
+      </div>
       <Sessions />
     </>
   );
