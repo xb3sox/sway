@@ -1,0 +1,249 @@
+{
+  "pictures": [
+    {
+      "kind": "tile",
+      "layout": "tile",
+      "scene": "draft",
+      "width": 440,
+      "height": 280,
+      "file": "apps/extension/store-assets/{lang}/promo-small-440x280.png",
+      "alt": {
+        "en": "YOVLO, with a sample draft that is not sent: “Coffee sounds perfect, any favorite spot?”",
+        "es": "YOVLO, con un borrador de ejemplo sin enviar: «Un café suena perfecto, ¿tienes un sitio favorito?»",
+        "ar": "شعار YOVLO ومسودة للمثال لم تُرسل: «القهوة فكرة ممتازة، عندك مكان مفضّل؟»"
+      }
+    },
+    {
+      "kind": "marquee",
+      "layout": "brand",
+      "scene": "draft",
+      "width": 1400,
+      "height": 560,
+      "file": "apps/extension/store-assets/{lang}/promo-marquee-1400x560.png",
+      "alt": {
+        "en": "“From first chat to first date.” beside the YOVLO panel, with a sample draft that is not sent",
+        "es": "«Del primer chat a la primera cita.» junto al panel de YOVLO, con un borrador de ejemplo sin enviar",
+        "ar": "«من أول رسالة إلى أول لقاء.» بجوار لوحة YOVLO، وفيها مسودة للمثال لم تُرسل"
+      }
+    },
+    {
+      "kind": "screenshot",
+      "layout": "shot",
+      "scene": "draft",
+      "width": 1280,
+      "height": 800,
+      "file": "apps/extension/store-assets/{lang}/screenshot-1-1280x800.png",
+      "alt": {
+        "en": "The YOVLO panel with a sample chat, a draft that is not sent and the Send button",
+        "es": "El panel de YOVLO con un chat de ejemplo, un borrador sin enviar y el botón Enviar",
+        "ar": "لوحة YOVLO وفيها محادثة للمثال ومسودة لم تُرسل وزر الإرسال"
+      }
+    },
+    {
+      "kind": "screenshot",
+      "layout": "shot",
+      "scene": "chats",
+      "width": 1280,
+      "height": 800,
+      "file": "apps/extension/store-assets/{lang}/screenshot-2-1280x800.png",
+      "alt": {
+        "en": "The YOVLO chat list: a possible scam on top, a reply that is ready and a plan that is pending",
+        "es": "La lista de chats de YOVLO: una posible estafa arriba, una respuesta lista y un plan pendiente",
+        "ar": "قائمة المحادثات في YOVLO: احتيال محتمل في الأعلى، ورد جاهز، وموعد بانتظار الرد"
+      }
+    },
+    {
+      "kind": "screenshot",
+      "layout": "shot",
+      "scene": "plan",
+      "width": 1280,
+      "height": 800,
+      "file": "apps/extension/store-assets/{lang}/screenshot-3-1280x800.png",
+      "alt": {
+        "en": "The YOVLO date planner with a day, a time, a place and an invitation that is not sent",
+        "es": "El planificador de citas de YOVLO con día, hora, lugar y una invitación sin enviar",
+        "ar": "مخطط الموعد في YOVLO وفيه يوم ووقت ومكان ودعوة لم تُرسل"
+      }
+    },
+    {
+      "kind": "screenshot",
+      "layout": "shot",
+      "scene": "stored",
+      "width": 1280,
+      "height": 800,
+      "file": "apps/extension/store-assets/{lang}/screenshot-4-1280x800.png",
+      "alt": {
+        "en": "What YOVLO stores, in the panel’s settings: chats are in this browser only",
+        "es": "Qué guarda YOVLO, en los ajustes del panel: los chats están solo en este navegador",
+        "ar": "ما يحفظه YOVLO في إعدادات اللوحة: المحادثات في هذا المتصفح فقط"
+      }
+    },
+    {
+      "kind": "share",
+      "layout": "brand",
+      "scene": "draft",
+      "width": 1200,
+      "height": 630,
+      "file": "apps/web/public/images/share/{lang}.png",
+      "alt": {
+        "en": "“From first chat to first date.” beside the YOVLO panel, with a sample draft that is not sent",
+        "es": "«Del primer chat a la primera cita.» junto al panel de YOVLO, con un borrador de ejemplo sin enviar",
+        "ar": "«من أول رسالة إلى أول لقاء.» بجوار لوحة YOVLO، وفيها مسودة للمثال لم تُرسل"
+      }
+    },
+    {
+      "kind": "site",
+      "layout": "shot",
+      "scene": "draft",
+      "width": 1200,
+      "height": 800,
+      "file": "apps/web/public/images/panel/draft-{lang}.png",
+      "alt": {
+        "en": "The YOVLO panel with a sample chat, a draft that is not sent and the Send button",
+        "es": "El panel de YOVLO con un chat de ejemplo, un borrador sin enviar y el botón Enviar",
+        "ar": "لوحة YOVLO وفيها محادثة للمثال ومسودة لم تُرسل وزر الإرسال"
+      }
+    },
+    {
+      "kind": "site",
+      "layout": "shot",
+      "scene": "modes",
+      "width": 1200,
+      "height": 800,
+      "file": "apps/web/public/images/panel/modes-{lang}.png",
+      "alt": {
+        "en": "The mode setting in the YOVLO panel: Copilot is on, and Autopilot is not available in the EU, EEA and UK",
+        "es": "El modo en los ajustes de YOVLO: Copilot está activado y Autopilot no está disponible en la UE, el EEE ni el Reino Unido",
+        "ar": "إعداد الوضع في لوحة YOVLO: وضع المساعد مفعّل، والوضع التلقائي غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة"
+      }
+    },
+    {
+      "kind": "site",
+      "layout": "shot",
+      "scene": "stored",
+      "width": 1200,
+      "height": 800,
+      "file": "apps/web/public/images/panel/stored-{lang}.png",
+      "alt": {
+        "en": "What YOVLO stores, in the panel’s settings: chats are in this browser only",
+        "es": "Qué guarda YOVLO, en los ajustes del panel: los chats están solo en este navegador",
+        "ar": "ما يحفظه YOVLO في إعدادات اللوحة: المحادثات في هذا المتصفح فقط"
+      }
+    }
+  ],
+  "words": {
+    "en": {
+      "sampleDraft": "Sample draft, not sent",
+      "sampleInvite": "Sample invitation, not sent",
+      "brand": "Replies in your voice. You press send.",
+      "draft": {
+        "title": "Drafts in your voice. You press send.",
+        "line": "YOVLO opens beside Tinder and writes the reply. Change it, or ask for another."
+      },
+      "chats": {
+        "title": "See who is waiting for you.",
+        "line": "Your turn, reply ready or a possible scam: each chat says which."
+      },
+      "plan": {
+        "title": "Make a plan, then invite.",
+        "line": "Pick a day, a time and a place. YOVLO writes the invitation. You send it."
+      },
+      "stored": {
+        "title": "Your chats are stored in your browser.",
+        "line": "No account needed. To write a draft, the AI you choose gets names, profile and chat text, your notes and your style."
+      },
+      "modes": {
+        "title": "You choose how much it does.",
+        "line": "Copilot writes and you send. Autopilot sends within your limits. It is not available in the EU, EEA and UK."
+      },
+      "foot": "Sample chats, made-up names. YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation."
+    },
+    "es": {
+      "sampleDraft": "Borrador de ejemplo, sin enviar",
+      "sampleInvite": "Invitación de ejemplo, sin enviar",
+      "brand": "Respuestas con tu estilo. Tú pulsas Enviar.",
+      "draft": {
+        "title": "Borradores con tu estilo. Tú pulsas Enviar.",
+        "line": "YOVLO se abre junto a Tinder y escribe la respuesta. Cámbiala o pide otra."
+      },
+      "chats": {
+        "title": "Mira quién espera tu respuesta.",
+        "line": "Te toca, respuesta lista o posible estafa: cada chat te lo dice."
+      },
+      "plan": {
+        "title": "Haz un plan y luego invita.",
+        "line": "Elige día, hora y lugar. YOVLO escribe la invitación. Tú la envías."
+      },
+      "stored": {
+        "title": "Tus chats se guardan en tu navegador.",
+        "line": "Sin cuenta. Para escribir un borrador, la IA que elijas recibe nombres, texto de perfiles y chats, tus notas y tu estilo."
+      },
+      "modes": {
+        "title": "Tú eliges cuánto hace.",
+        "line": "Copilot escribe y tú envías. Autopilot envía dentro de tus límites. No está disponible en la UE, el EEE ni el Reino Unido."
+      },
+      "foot": "Chats de ejemplo, nombres inventados. YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización."
+    },
+    "ar": {
+      "sampleDraft": "مسودة للمثال، لم تُرسل",
+      "sampleInvite": "دعوة للمثال، لم تُرسل",
+      "brand": "ردود بأسلوبك. وأنت من يضغط إرسال.",
+      "draft": {
+        "title": "مسودات بأسلوبك. وأنت من يضغط إرسال.",
+        "line": "يفتح YOVLO بجوار تيندر ويكتب الرد. عدّله أو اطلب غيره."
+      },
+      "chats": {
+        "title": "اعرف من ينتظر ردك.",
+        "line": "دورك، أو رد جاهز، أو احتيال محتمل: كل محادثة توضّح حالتها."
+      },
+      "plan": {
+        "title": "ضع خطة، ثم أرسل الدعوة.",
+        "line": "اختر اليوم والوقت والمكان. يكتب YOVLO الدعوة، وأنت ترسلها."
+      },
+      "stored": {
+        "title": "محادثاتك محفوظة في متصفحك.",
+        "line": "بلا حساب. لكتابة مسودة، تصل إلى الذكاء الاصطناعي الذي تختاره الأسماء ونصوص الملفات والمحادثات وملاحظاتك وأسلوبك."
+      },
+      "modes": {
+        "title": "أنت تختار كم يفعل.",
+        "line": "في وضع المساعد يكتب YOVLO وأنت ترسل. الوضع التلقائي يرسل ضمن حدودك، وهو غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة."
+      },
+      "foot": "محادثات للمثال بأسماء خيالية. YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما. قد يقيّد تيندر الأتمتة."
+    }
+  },
+  "samples": {
+    "en": {
+      "scam": "Can you send me money? Use this link",
+      "turn": {
+        "name": "Nora",
+        "text": "Where was that hike? It looks amazing"
+      },
+      "waiting": {
+        "name": "Sam",
+        "text": "How was the concert?"
+      }
+    },
+    "es": {
+      "scam": "¿Me ayudas con algo de dinero por PayPal?",
+      "turn": {
+        "name": "Nora",
+        "text": "¿Dónde fue esa ruta? Se ve increíble"
+      },
+      "waiting": {
+        "name": "Sam",
+        "text": "¿Qué tal el concierto?"
+      }
+    },
+    "ar": {
+      "scam": "ممكن تساعدني بحوالة صغيرة؟",
+      "turn": {
+        "name": "نورا",
+        "text": "أين كانت تلك الرحلة؟ تبدو رائعة"
+      },
+      "waiting": {
+        "name": "سام",
+        "text": "كيف كان الحفل؟"
+      }
+    }
+  }
+}

@@ -2,23 +2,48 @@
 
 Everything here is rendered from code, so it stays consistent and can be redone after a UI change.
 
-| Source (`src/`)                  | Output                                                                                                                            |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `mark.svg` (48px and up)         | `icon-1024.png`, `../public/icons/48.png`, `128.png`, web `apple-icon.png`                                                        |
-| `mark-small.svg` (compact sizes) | `../public/icons/16.png`, `32.png`                                                                                                |
-| `art.html` + `ui/*.png`          | `promo-small-440x280.png`, `promo-marquee-1400x560.png`, `screenshot-1..4-1280x800.png`, Arabic `screenshot-ar-1..3-1280x800.png` |
-| `art.html#og`                    | web `opengraph-image.png` (1200x630)                                                                                              |
+| Source (`src/`)                      | Output                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `mark.svg` (48px and up)             | `icon-1024.png`, `../public/icons/48.png`, `128.png`, web `apple-icon.png`                          |
+| `mark-small.svg` (compact sizes)     | `../public/icons/16.png`, `32.png`                                                                  |
+| `pictures.json` + `art.html` + `ui/` | `en/`, `es/`, `ar/`: small tile 440x280, marquee 1400x560, four screenshots 1280x800                |
+| Same                                 | Web `public/images/share/` (1200x630) and `public/images/panel/` (blog, 1200x800), one per language |
+
+`pictures.json` lists every picture: size, place, words and alt text in each language. The panel's own words come from `packages/i18n`.
 
 The web app's `src/app/icon.svg` is a copy of `mark-small.svg`; its `favicon.ico` holds that mark at 48px.
 
-The ink tile uses the lowercase y from the wordmark. Keep the peach letter on #19181B. The store artwork references the shared wordmark and uses real extension captures with fictional conversations.
+The ink tile uses the lowercase y from the wordmark. Keep the peach letter on #19181B.
 
-Redo (repo root):
+## Redo
+
+From the repo root, after `pnpm install`. No secrets, accounts or running website:
 
 ```sh
-pnpm with-env pnpm --filter extension build:chrome
-node apps/extension/store-assets/src/capture.cjs   # real panel, fictional demo data
-node apps/extension/store-assets/src/render.cjs    # all PNGs at exact sizes
+node apps/extension/store-assets/src/capture.cjs   # builds the panel, takes src/ui/
+node apps/extension/store-assets/src/render.cjs    # draws every picture and icon
 ```
 
-Demo data is fictional (no real people, photos or chats). No Tinder branding is used.
+The captures use a fixed clock, so an unchanged panel gives the same picture (a run can still move a few pixels by one shade). Look at each changed picture, also at a quarter of its size.
+
+## When to retake
+
+- A panel screen in a picture changed: chat, chats, plan a date, settings.
+- A word in `extension.json` or in the `sample` part of `marketing.json` changed.
+- A color, a font or the logo changed (`docs/BRAND.md`).
+- What the pictures claim changed: where Autopilot is available, what stays in the browser, what the AI receives.
+- A store changed its image rules.
+
+## Rules
+
+- One picture says one thing, readable at a quarter of its size.
+- People are fictional: no photos, no numbers, no reviews, no Tinder logo or colors.
+- A draft says "Sample draft, not sent" in its language. Peach is only for what is not sent or not confirmed.
+- Where Autopilot is named, so is "not available in the EU, EEA and UK".
+- No free drafts offer in a picture until its legal text is approved. `capture.cjs` stops if one is in view.
+- `src/modules/yovlo/store-pictures.test.ts` checks sizes, languages, alt text and colors.
+
+| Store                                                                                   | Screenshots                                               | Tiles                                       |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------- |
+| [Chrome](https://developer.chrome.com/docs/webstore/images)                             | 1 to 5 per language, 1280x800, square corners, no padding | 440x280 and 1400x560, one for all languages |
+| [Edge](https://learn.microsoft.com/microsoft-edge/extensions/publish/publish-extension) | Up to 6 per language, 1280x800                            | 440x280 and 1400x560, per language          |

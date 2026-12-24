@@ -38,12 +38,13 @@ Vercel's own deploy of `main`; branches still get previews.
 ### Extension (Chrome Web Store, Edge Add-ons)
 
 1. Bump `version` in `apps/extension/package.json` (stores reject a repeated version).
-2. Actions → **CI / Publish / Extension** (`publish-extension.yml`) → Run workflow on `main`; approve `Production`. The end-to-end tests must pass, and any ref but `main` skips `🚀 Publish`.
+2. Pictures: if this version changes a panel screen, a word or a color that the store or site pictures show, or where Autopilot is available, retake them (`apps/extension/store-assets/README.md`, When to retake) and upload the new ones to both stores.
+3. Actions → **CI / Publish / Extension** (`publish-extension.yml`) → Run workflow on `main`; approve `Production`. The end-to-end tests must pass, and any ref but `main` skips `🚀 Publish`.
    - Owner, once: Settings → Environments → `Production` → Deployment branches and tags → **Selected branches and tags** → **Add deployment branch or tag rule** → Ref type **Branch**, name `main`.
-3. **Version guard** runs first and fails the run if the version is not above the last `ext-v*` tag (`tooling/scripts/src/extension-version.mjs`). Fix: bump and rerun.
-4. It builds both zips, keeps them 7 days as artifact `extension-<sha>`, and submits them with `wxt submit`.
-5. After the submit it creates tag `ext-v<version>` and a GitHub Release with notes generated since the previous `ext-v*` tag and both zips attached. Releases are the changelog.
-6. Store review takes hours to days; installed copies update on their own afterwards.
+4. **Version guard** runs first and fails the run if the version is not above the last `ext-v*` tag (`tooling/scripts/src/extension-version.mjs`). Fix: bump and rerun.
+5. It builds both zips, keeps them 7 days as artifact `extension-<sha>`, and submits them with `wxt submit`.
+6. After the submit it creates tag `ext-v<version>` and a GitHub Release with notes generated since the previous `ext-v*` tag and both zips attached. Releases are the changelog.
+7. Store review takes hours to days; installed copies update on their own afterwards.
 
 #### First upload to a store
 

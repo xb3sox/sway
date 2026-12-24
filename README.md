@@ -12,7 +12,7 @@ YOVLO is an AI dating assistant in a Chrome or Edge side panel, next to Tinder o
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 
-![Chat with reply drafts](./apps/extension/store-assets/screenshot-2-1280x800.png)
+![The YOVLO panel with a sample chat and a draft that is not sent](./apps/extension/store-assets/en/screenshot-1-1280x800.png)
 
 ## Platforms
 
