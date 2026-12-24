@@ -202,10 +202,31 @@ describe("yovlo router", () => {
     expect((await draft()).status).toBe(500);
   });
 
+  it.each([
+    ["on", true],
+    ["off", false],
+    [undefined, false],
+  ])(
+    "tells the panel whether Plus is on sale (%s)",
+    async (value, expected) => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", value);
+      const response = await app.request("/yovlo/cloud");
+      vi.unstubAllEnvs();
+      expect(await response.json()).toMatchObject({ plusOnSale: expected });
+    },
+  );
+
   it("reports cloud access per plan", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", "off");
     mocks.plan = "premium";
     const response = await app.request("/yovlo/cloud");
-    expect(await response.json()).toEqual({ plan: "premium", cloudAi: true });
+    vi.unstubAllEnvs();
+    expect(await response.json()).toEqual({
+      plan: "premium",
+      cloudAi: true,
+      plusOnSale: false,
+      hasOpenSubscription: false,
+    });
   });
 });
 

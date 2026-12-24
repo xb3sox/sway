@@ -2,8 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import type { Locator, Page } from "@playwright/test";
 
-/** The public site shows YOVLO pages only (#73). */
-const DEMO_ROUTE = /\/(blog|waitlist)(\/|$)/;
+/**
+ * The public site shows YOVLO pages only (#73). The waitlist is checked in
+ * marketing.launch.spec.ts: it is the main button until a store link is set.
+ */
+const DEMO_ROUTE = /\/blog(\/|$)/;
 
 const hrefs = (scope: Locator) =>
   scope
