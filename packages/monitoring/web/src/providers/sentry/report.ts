@@ -9,7 +9,7 @@ import type { FailureContext } from "../../failure";
 import type { NodeClient } from "@sentry/nextjs";
 
 const FLUSH_TIMEOUT_MS = 2_000;
-const REPEAT_MS = 60_000;
+const REPEAT_MS = 15 * 60_000;
 const MAX_KEYS = 500;
 
 interface State {
@@ -65,7 +65,7 @@ const send = async (dsn: string, error: unknown, context: FailureContext) => {
 
 /**
  * False when this error, or one it wraps, was already reported, or when the
- * same kind of failure was reported in the last minute: a public route must
+ * same kind of failure was reported in the last 15 minutes: a public route must
  * not be able to use up the monthly event quota.
  */
 const claim = (error: unknown, { area, route }: FailureContext) => {

@@ -123,7 +123,7 @@ describe("server monitoring", () => {
     expect(events().map(({ tags }) => tags.area)).toStrictEqual(["email"]);
   });
 
-  it("holds back repeats of the same failure for a minute", async () => {
+  it("holds back repeats of the same failure", async () => {
     const { reportFailure } = await load(dsn());
 
     for (let i = 0; i < 20; i++) {

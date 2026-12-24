@@ -203,6 +203,15 @@ describe("scrubText", () => {
     expect(scrubText("Could not send email!")).toBe("Could not send email!");
   });
 
+  it.each(["a", "a1", "=(", "a@", "1 ", "a:", '"a'])(
+    "stays fast on a huge message of %o",
+    (part) => {
+      const start = performance.now();
+      scrubText(part.repeat(500_000));
+      expect(performance.now() - start).toBeLessThan(250);
+    },
+  );
+
   it("limits the length", () => {
     expect(scrubText("word ".repeat(200)).length).toBeLessThanOrEqual(300);
   });

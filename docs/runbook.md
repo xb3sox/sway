@@ -264,7 +264,7 @@ closed). Setup:
 each failure sends the error type, a scrubbed message, the route pattern and
 an `area` tag, never request data
 (`packages/monitoring/web/src/providers/sentry/scrub.ts`). The same failure is
-sent at most once a minute per server instance.
+sent at most once in 15 minutes per server instance.
 
 Owner setup (one time):
 
