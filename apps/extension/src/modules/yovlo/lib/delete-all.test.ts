@@ -2,14 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { fakeLocks } from "./locks.fake";
 import { storage } from "./storage";
 import { deleteAllData } from "./sync";
 
-const { remove } = vi.hoisted(() => ({
+const { remove, USER } = vi.hoisted(() => ({
+  USER: "user-1",
   remove: vi.fn<() => Promise<Response>>(),
 }));
 // The cloud API, mocked: tests never call the real server.
 vi.mock("~/lib/api", () => ({ api: { yovlo: { sync: { $delete: remove } } } }));
+vi.mock("~/lib/auth", () => ({
+  authClient: { getSession: async () => ({ user: { id: USER } }) },
+}));
 vi.mock("./account", () => ({ useAccount: () => ({}) }));
 vi.mock("./hooks", () => ({}));
 // The panel runs Delete all: an extension page, not the Tinder tab.
@@ -20,13 +25,15 @@ vi.mock("./outbox", async (original) => {
   return { ...actual, outboxOp: actual.runOutboxOp };
 });
 
-const USER = "user-1";
-const pending = () =>
-  browserStorage.getItem<string>("local:cloudDeletePending");
+const pending = async () =>
+  Object.keys(
+    (await browserStorage.getItem<object>("local:cloudDeletePending")) ?? {},
+  );
 
 describe("delete all data", () => {
   beforeEach(async () => {
     fakeBrowser.reset();
+    vi.stubGlobal("navigator", { locks: fakeLocks() });
     remove.mockReset();
     remove.mockResolvedValue(Response.json({ success: true }));
     await storage.setSettings({ cloudSync: true });
@@ -40,14 +47,14 @@ describe("delete all data", () => {
     });
     await expect(deleteAllData(USER)).resolves.toBe(true);
     expect(remove).toHaveBeenCalledTimes(1);
-    expect(await pending()).toBeNull();
+    expect(await pending()).toEqual([]);
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
   it("signed out: wipes the device only", async () => {
     await expect(deleteAllData(null)).resolves.toBe(true);
     expect(remove).not.toHaveBeenCalled();
-    expect(await pending()).toBeNull();
+    expect(await pending()).toEqual([]);
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
@@ -55,7 +62,7 @@ describe("delete all data", () => {
     remove.mockRejectedValue(new Error("offline"));
     await expect(deleteAllData(USER)).resolves.toBe(false);
     // Kept past the wipe, so the panel retries it for this account.
-    expect(await pending()).toBe(USER);
+    expect(await pending()).toEqual([USER]);
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
@@ -64,5 +71,18 @@ describe("delete all data", () => {
       Response.json({ message: "Unauthorized" }, { status: 401 }),
     );
     await expect(deleteAllData(USER)).resolves.toBe(false);
+  });
+
+  it("signed out: another account's waiting deletion survives the wipe", async () => {
+    await browserStorage.setItem("local:cloudDeletePending", { other: 1 });
+    await deleteAllData(null);
+    expect(remove).not.toHaveBeenCalled();
+    expect(await pending()).toEqual(["other"]);
+  });
+
+  it("the panel closing mid-wipe doesn't lose the deletion", async () => {
+    vi.spyOn(storage, "clearAll").mockRejectedValueOnce(new Error("closed"));
+    await expect(deleteAllData(USER)).rejects.toThrow("closed");
+    expect(await pending()).toEqual([USER]);
   });
 });

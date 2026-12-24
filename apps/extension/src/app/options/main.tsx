@@ -5,9 +5,11 @@ import { Section } from "~/modules/yovlo/components/panel/kit";
 import { Logo } from "~/modules/yovlo/components/panel/logo";
 import { useT } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
+import { useCloudDelete } from "~/modules/yovlo/lib/sync";
 
 const Options = () => {
   const { t, locale, rtl } = useT();
+  useCloudDelete();
 
   return (
     <main

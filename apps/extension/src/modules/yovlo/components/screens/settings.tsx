@@ -10,6 +10,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui-web/tabs";
+import { toast } from "@workspace/ui-web/toast";
 
 import { appConfig } from "~/config/app";
 import { StorageKey, useStorage } from "~/lib/storage";
@@ -56,7 +57,11 @@ import {
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { modeOf, needsRiskAck, storage } from "~/modules/yovlo/lib/storage";
-import { deleteAllData } from "~/modules/yovlo/lib/sync";
+import {
+  deleteAllData,
+  setCloudSync,
+  useCloudCopy,
+} from "~/modules/yovlo/lib/sync";
 import {
   reportRestriction,
   setPaused,
@@ -89,6 +94,7 @@ export const SettingsScreen = ({
   const [wipe, setWipe] = useState(false);
   const flags = useYovloFlags();
   const { user } = useAccount();
+  const cloud = useCloudCopy(user?.id ?? null);
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   // An "auto" level waiting for the one-time Tinder risk checkbox.
   // Only the key is held: confirming applies it to the actions saved by then.
@@ -108,6 +114,22 @@ export const SettingsScreen = ({
     if (level === "auto" && needsRiskAck(settings.riskAccepted, actions))
       return setPending(key);
     saveActions(actions);
+  };
+
+  /** The panel goes back to first run after this: a failure is a toast. */
+  const deleteAll = async () => {
+    const outcome = await deleteAllData(user?.id ?? null).catch(() => null);
+    if (outcome) return;
+    toast.add({
+      type: "error",
+      ...(outcome === null
+        ? { title: t("settings.wipeFailed") }
+        : {
+            title: t("settings.wipeCloudFailed"),
+            description: t("settings.wipeCloudRetry"),
+            timeout: 15_000,
+          }),
+    });
   };
 
   return (
@@ -338,9 +360,11 @@ export const SettingsScreen = ({
           <Section
             title={t("settings.privacy")}
             description={
-              settings.cloudSync && user
-                ? t("settings.privacySynced")
-                : t("settings.privacyDesc")
+              cloud === "device"
+                ? t("settings.privacyDesc")
+                : cloud === "synced"
+                  ? t("settings.privacySynced")
+                  : t(`settings.data.${cloud}`)
             }
           >
             <Card className="flex flex-col gap-3">
@@ -350,13 +374,13 @@ export const SettingsScreen = ({
                 desc={user ? t("settings.syncDesc") : t("settings.syncSignIn")}
                 disabled={!user}
                 checked={settings.cloudSync && !!user}
-                onCheckedChange={(cloudSync) =>
-                  void storage.setSettings({ cloudSync })
-                }
+                onCheckedChange={(on) => {
+                  if (user) void setCloudSync(user.id, on);
+                }}
               />
               <CloudConsent />
             </Card>
-            <YourData signedIn={!!user} />
+            <YourData cloud={cloud} />
             <UsageConsent />
             <Card>
               <SettingRow
@@ -403,7 +427,7 @@ export const SettingsScreen = ({
                   )}
                   confirm={t("settings.wipe")}
                   onCancel={() => setWipe(false)}
-                  onConfirm={() => void deleteAllData(user?.id ?? null)}
+                  onConfirm={() => void deleteAll()}
                 />
               ) : (
                 <Button

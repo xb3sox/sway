@@ -5,6 +5,7 @@ import { useTranslation } from "@workspace/i18n";
 
 import { useLocale } from "~/lib/i18n";
 
+import { toMarks } from "./cloud-marks";
 import { NAMESPACE, isRtl, toLocale } from "./i18n";
 import { platformFor, platformTabUrls } from "./platforms";
 import { storage } from "./storage";
@@ -19,6 +20,7 @@ import {
 } from "./storage";
 import { EMPTY_TASTE } from "./taste";
 
+import type { CLOUD_MARKS, CloudMarks } from "./cloud-marks";
 import type { Locale } from "./i18n";
 import type { TinderPrefs } from "./prefs";
 import type {
@@ -123,6 +125,14 @@ export const useCloudAiFor = () =>
 /** The account id that opted in to YOVLO Cloud drafts, or null. */
 export const useCloudConsent = () =>
   useWatch<string | null>(KEYS.cloudConsent, null);
+
+/** Accounts with a cloud copy to delete (`pending`) or maybe one (`copies`). */
+export const useCloudMarks = (
+  key: (typeof CLOUD_MARKS)[keyof typeof CLOUD_MARKS],
+) => {
+  const raw = useWatch<string | CloudMarks | null>(key, null);
+  return useMemo(() => toMarks(raw), [raw]);
+};
 
 export const useT = () => {
   const { t, i18n } = useTranslation(NAMESPACE);

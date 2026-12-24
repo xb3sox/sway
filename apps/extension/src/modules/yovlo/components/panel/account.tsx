@@ -11,6 +11,7 @@ import { authClient } from "~/lib/auth";
 import { Card, HIT, Pill } from "~/modules/yovlo/components/panel/kit";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { useCloudConsent, useT } from "~/modules/yovlo/lib/hooks";
+import { useCloudCopy } from "~/modules/yovlo/lib/sync";
 import { syncStatus, useSyncFailed } from "~/modules/yovlo/lib/sync-status";
 
 /** Optional account: YOVLO works signed out; signing in unlocks paid extras. */
@@ -41,6 +42,7 @@ export const AccountCard = () => {
         >
           <Icons.LogIn className="rtl:rotate-180" /> {t("account.signIn")}
         </a>
+        <CloudCopyNote userId={null} />
       </Card>
     );
   }
@@ -81,7 +83,7 @@ export const AccountCard = () => {
       ) : (
         <UpgradeBody onUpgrade={watchCheckout} />
       )}
-      <SyncFailedNote userId={user.id} />
+      <CloudCopyNote userId={user.id} />
       <Button
         variant="ghost"
         size="sm"
@@ -95,26 +97,35 @@ export const AccountCard = () => {
   );
 };
 
-/** A short note with Retry when the last cloud sync didn't go through. */
-const SyncFailedNote = ({ userId }: { userId: string }) => {
+/**
+ * The cloud copy when it isn't simply synced: a failed upload, or a deletion
+ * running, waiting or failed. Retry when a try by this account failed.
+ */
+const CloudCopyNote = ({ userId }: { userId: string | null }) => {
   const { t } = useT();
-  if (!useSyncFailed(userId)) return null;
+  const cloud = useCloudCopy(userId);
+  const failed = useSyncFailed(userId);
+  if (cloud === "device" || (cloud === "synced" && !failed)) return null;
   return (
     <div
       role="status"
       className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2"
     >
       <span className="text-muted-foreground min-w-40 flex-1 text-xs">
-        {t("account.syncFailed")}
+        {cloud === "synced"
+          ? t("account.syncFailed")
+          : t(`settings.data.${cloud}`)}
       </span>
-      <Button
-        variant="outline"
-        size="sm"
-        className={HIT}
-        onClick={syncStatus.retry}
-      >
-        <Icons.RefreshCw /> {t("account.syncRetry")}
-      </Button>
+      {failed ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className={HIT}
+          onClick={syncStatus.retry}
+        >
+          <Icons.RefreshCw /> {t("account.syncRetry")}
+        </Button>
+      ) : null}
     </div>
   );
 };

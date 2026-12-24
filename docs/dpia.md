@@ -34,7 +34,9 @@ orientation, a special category.
   taste model uses card words only and never reads photos (`lib/taste.ts`
   header).
 - Deletable: **Settings → App → Delete all data**
-  (`lib/delete-all.test.ts`) and exportable (`lib/export.ts`).
+  (`lib/delete-all.test.ts`) and exportable (`lib/export.ts`). A cloud copy
+  that couldn't be deleted is retried (`lib/sync.test.tsx`); until then the
+  device keeps that account's id and a time, nothing else.
 
 **Residual risk.** Low. A cloud AI can still guess genders from names and
 chat text (the Arabic prompt asks the model to follow the gender forms the

@@ -1,3 +1,4 @@
+import type { CloudMarks } from "./cloud-marks";
 import type { Activity, Conversation, Profile } from "./storage";
 import type { Taste } from "./taste";
 
@@ -12,8 +13,19 @@ export const DATA_KINDS = [
 
 export type DataKind = (typeof DATA_KINDS)[number];
 
-/** `synced`: a copy also goes to the signed-in account (see `toSnapshot`). */
-export type DataPlace = "device" | "synced";
+/** Where the synced data (see `toSnapshot`) is. Only `device`: no copy known. */
+export type DataPlace =
+  | "device"
+  /** A copy also goes to the signed-in account. */
+  | "synced"
+  /** The signed-in account's copy is being deleted. */
+  | "deleting"
+  /** The last try failed; YOVLO tries again. */
+  | "deleteFailed"
+  /** A copy waits to be deleted until its account signs in. */
+  | "deleteWaiting"
+  /** A copy may still be in an account, and nobody asked to delete it. */
+  | "copyKept";
 
 export interface DataRow {
   kind: DataKind;
@@ -28,9 +40,31 @@ export interface DataInput {
   taste: Taste;
   /** How many AI provider keys are saved. Never the keys themselves. */
   keyCount: number;
-  cloudSync: boolean;
-  signedIn: boolean;
+  /** Where the synced data is (`cloudCopyState`). */
+  cloud: DataPlace;
 }
+
+interface CloudCopyInput {
+  /** The signed-in account, if any. */
+  userId: string | null;
+  cloudSync: boolean;
+  pending: CloudMarks;
+  copies: CloudMarks;
+  /** The last try for this account failed. */
+  failed: boolean;
+}
+
+/** The truth about the cloud copy: "device" only when none may exist. */
+export const cloudCopyState = (input: CloudCopyInput): DataPlace => {
+  const { userId, cloudSync, pending, copies, failed } = input;
+  if (userId !== null && pending[userId] !== undefined)
+    return failed ? "deleteFailed" : "deleting";
+  if (userId !== null && cloudSync) return "synced";
+  if (Object.keys(pending).length > 0) return "deleteWaiting";
+  // Sync on but signed out: the copy stays in the account that turned it on.
+  if (cloudSync || Object.keys(copies).length > 0) return "copyKept";
+  return "device";
+};
 
 /** Counts only: no names, no message text, no key values. */
 export const summarizeData = (input: DataInput): DataRow[] => {
@@ -42,11 +76,9 @@ export const summarizeData = (input: DataInput): DataRow[] => {
     keys: input.keyCount,
   };
   // Sync uploads activity (kind and time only); everything else stays local.
-  const syncing = input.cloudSync && input.signedIn;
-
   return DATA_KINDS.map((kind) => ({
     kind,
     count: counts[kind],
-    place: kind === "activity" && syncing ? "synced" : "device",
+    place: kind === "activity" ? input.cloud : "device",
   }));
 };

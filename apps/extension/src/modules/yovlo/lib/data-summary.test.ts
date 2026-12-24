@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { summarizeData } from "./data-summary";
+import { cloudCopyState, summarizeData } from "./data-summary";
 import { EMPTY_TASTE } from "./taste";
 
 import type { DataInput } from "./data-summary";
@@ -12,8 +12,7 @@ const EMPTY: DataInput = {
   profile: null,
   taste: EMPTY_TASTE,
   keyCount: 0,
-  cloudSync: false,
-  signedIn: false,
+  cloud: "device",
 };
 
 const rowOf = (input: DataInput, kind: string) =>
@@ -53,20 +52,52 @@ describe("summarizeData", () => {
     expect(rowOf(input, "keys")?.count).toBe(2);
   });
 
-  it("marks only activity as synced, and only when sync is on and signed in", () => {
-    const synced = summarizeData({ ...EMPTY, cloudSync: true, signedIn: true });
-    expect(synced.filter((row) => row.place === "synced")).toEqual([
+  it("marks only activity as synced", () => {
+    const synced = summarizeData({ ...EMPTY, cloud: "synced" });
+    expect(synced.filter((row) => row.place !== "device")).toEqual([
       { kind: "activity", count: 0, place: "synced" },
     ]);
   });
+});
 
-  it("keeps everything on the device when sync is on but nobody is signed in", () => {
-    const rows = summarizeData({ ...EMPTY, cloudSync: true, signedIn: false });
-    expect(rows.every((row) => row.place === "device")).toBe(true);
+describe("cloudCopyState", () => {
+  const NONE = {
+    userId: null,
+    cloudSync: false,
+    pending: {},
+    copies: {},
+    failed: false,
+  };
+  const A = { ...NONE, userId: "a" };
+
+  it("this browser only: no copy known, sync off", () => {
+    expect(cloudCopyState(NONE)).toBe("device");
+    expect(cloudCopyState(A)).toBe("device");
   });
 
-  it("keeps everything on the device when signed in with sync off", () => {
-    const rows = summarizeData({ ...EMPTY, cloudSync: false, signedIn: true });
-    expect(rows.every((row) => row.place === "device")).toBe(true);
+  it("synced: sync on and signed in", () => {
+    expect(cloudCopyState({ ...A, cloudSync: true })).toBe("synced");
+  });
+
+  it("a waiting deletion is never hidden", () => {
+    const pending = { a: 1 };
+    expect(cloudCopyState({ ...A, pending })).toBe("deleting");
+    expect(cloudCopyState({ ...A, pending, failed: true })).toBe(
+      "deleteFailed",
+    );
+    expect(cloudCopyState({ ...NONE, pending })).toBe("deleteWaiting");
+    expect(cloudCopyState({ ...NONE, userId: "b", pending })).toBe(
+      "deleteWaiting",
+    );
+  });
+
+  it("a copy that may be left behind is never called device only", () => {
+    // Signed out with sync on.
+    expect(cloudCopyState({ ...NONE, cloudSync: true })).toBe("copyKept");
+    // Someone else turned sync off, or the device was wiped signed out.
+    expect(cloudCopyState({ ...NONE, copies: { a: 1 } })).toBe("copyKept");
+    expect(cloudCopyState({ ...NONE, userId: "b", copies: { a: 1 } })).toBe(
+      "copyKept",
+    );
   });
 });

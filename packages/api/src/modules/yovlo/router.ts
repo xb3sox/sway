@@ -16,7 +16,11 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { env } from "../../env";
 import { enforceAuth, validate } from "../../middleware";
-import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
+import {
+  yovloDraftSchema,
+  yovloSyncSchema,
+  yovloUnsyncSchema,
+} from "../../schema";
 import { isMissingTable } from "./errors";
 import { LIMITS } from "./limits";
 import {
@@ -130,8 +134,22 @@ export const yovloRouter = new Hono()
     await saveYovloSnapshot(c.var.user.id, c.req.valid("json"));
     return c.json({ ok: true });
   })
-  /** Sync turned off: the cloud copy is deleted, not kept. */
-  .delete("/sync", enforceAuth, async (c) => {
-    await deleteYovloSnapshot(c.var.user.id);
-    return c.json({ ok: true });
-  });
+  /**
+   * Sync turned off: the cloud copy is deleted, not kept. A late retry can
+   * arrive after another account signed in: refused, that copy isn't meant.
+   */
+  .delete(
+    "/sync",
+    enforceAuth,
+    validate("json", yovloUnsyncSchema),
+    async (c) => {
+      const { userId } = c.req.valid("json");
+      if (userId !== undefined && userId !== c.var.user.id) {
+        throw new HttpException(HttpStatusCode.CONFLICT, {
+          code: "error.general",
+        });
+      }
+      await deleteYovloSnapshot(c.var.user.id);
+      return c.json({ ok: true });
+    },
+  );

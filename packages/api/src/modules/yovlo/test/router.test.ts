@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
       }) => Promise<{ text: string }>
     >(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
+  remove: vi.fn<(userId: string) => Promise<void>>(),
   admit: vi.fn<() => Promise<boolean>>(),
   responses: vi.fn<(model: string) => string>(),
   env: {
@@ -33,7 +34,7 @@ vi.mock("../queries", () => ({
     .fn<() => Promise<{ dates: never[] }>>()
     .mockResolvedValue({ dates: [] }),
   saveYovloSnapshot: mocks.save,
-  deleteYovloSnapshot: vi.fn<() => Promise<void>>(),
+  deleteYovloSnapshot: mocks.remove,
   admitDraft: mocks.admit,
 }));
 
@@ -75,7 +76,7 @@ const app = new Hono()
     c.json(
       { message: error.message },
       error instanceof HttpException
-        ? (error.status as 401 | 403 | 429 | 503)
+        ? (error.status as 401 | 403 | 409 | 429 | 503)
         : 500,
     ),
   );
@@ -85,6 +86,15 @@ const sync = (body: unknown) =>
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+  });
+
+const unsync = (body?: unknown) =>
+  app.request("/yovlo/sync", {
+    method: "DELETE",
+    ...(body !== undefined && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   });
 
 const SNAPSHOT = {
@@ -213,6 +223,7 @@ describe("yovlo sync", () => {
   beforeEach(() => {
     mocks.user = { id: "u1" };
     mocks.save.mockReset().mockResolvedValue();
+    mocks.remove.mockReset().mockResolvedValue();
   });
 
   it("saves the signed-in user's snapshot", async () => {
@@ -238,5 +249,20 @@ describe("yovlo sync", () => {
   it("needs a signed-in user", async () => {
     mocks.user = null;
     expect((await sync(SNAPSHOT)).status).toBe(401);
+  });
+
+  it("deletes the signed-in user's snapshot", async () => {
+    expect((await unsync({ userId: "u1" })).status).toBe(200);
+    expect(mocks.remove).toHaveBeenCalledWith("u1");
+  });
+
+  it("deletes nothing when the request was meant for another account", async () => {
+    expect((await unsync({ userId: "u2" })).status).toBe(409);
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it("still deletes for older extensions, which name no account", async () => {
+    expect((await unsync()).status).toBe(200);
+    expect(mocks.remove).toHaveBeenCalledWith("u1");
   });
 });

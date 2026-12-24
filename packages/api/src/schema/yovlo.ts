@@ -42,4 +42,9 @@ export const yovloSyncSchema = z.strictObject({
   activity: z.array(yovloActivitySchema.strict()).max(YOVLO_MAX_ACTIVITY),
 });
 
+/** The account a delete is meant for. Older extensions send no body. */
+export const yovloUnsyncSchema = z.strictObject({
+  userId: z.string().optional(),
+});
+
 export type YovloSyncInput = z.infer<typeof yovloSyncSchema>;
