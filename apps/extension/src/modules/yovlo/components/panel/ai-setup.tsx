@@ -364,7 +364,7 @@ const Advanced = ({
                 </span>
                 <span className="flex-1 truncate">{name}</span>
                 <Button
-                  size="icon-sm"
+                  size="icon-lg"
                   variant="ghost"
                   disabled={i === 0}
                   aria-label={t("ai.up", { name })}
@@ -373,7 +373,7 @@ const Advanced = ({
                   <Icons.ArrowUp />
                 </Button>
                 <Button
-                  size="icon-sm"
+                  size="icon-lg"
                   variant="ghost"
                   disabled={i === shown.length - 1}
                   aria-label={t("ai.down", { name })}

@@ -77,7 +77,7 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
   );
   await page.reload();
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("tab", { name: "Safety" }).click();
+  await page.getByRole("tab", { name: "Control" }).click();
   await page
     .getByRole("radiogroup", { name: "Swipe" })
     .getByRole("radio", { name: "Auto" })

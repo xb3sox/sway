@@ -288,17 +288,6 @@ const Toggle = ({
   />
 );
 
-export const FLAVOR_EMOJI: Record<Flavor, string> = {
-  mine: "🙂",
-  playful: "😜",
-  flirty: "😏",
-  spicy: "🌶️",
-  funny: "😂",
-  romantic: "🌹",
-  confident: "😎",
-  chill: "🧊",
-};
-
 /** One-tap flavor chips; "Just you" means no extra mood. */
 export const FlavorChips = ({
   value,
@@ -315,12 +304,7 @@ export const FlavorChips = ({
       onChange={onChange}
       options={FLAVORS.map((f) => ({
         value: f,
-        text: (
-          <>
-            <span aria-hidden>{FLAVOR_EMOJI[f]}</span>
-            {t(`style.${f}`)}
-          </>
-        ),
+        text: t(`style.${f}`),
       }))}
     />
   );

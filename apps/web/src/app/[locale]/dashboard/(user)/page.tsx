@@ -188,7 +188,7 @@ export default async function UserPage() {
           </CardContent>
         </Card>
         <div className="order-1 grid min-w-0 items-start gap-3 sm:grid-cols-2 lg:order-2 lg:grid-cols-1">
-          <Card className="min-w-0 rounded-2xl border-transparent bg-[#282529] text-white">
+          <Card className="bg-primary text-primary-foreground min-w-0 rounded-2xl border-transparent">
             <CardHeader className="gap-3 space-y-0 p-4 sm:p-5">
               <div className="flex items-center gap-2">
                 <Icons.Target className="size-4 shrink-0" aria-hidden />
@@ -213,7 +213,7 @@ export default async function UserPage() {
               </div>
               {goalPct !== null && (
                 <Progress
-                  className="[&_[data-slot=progress-indicator]]:bg-[#f6bd98] [&_[data-slot=progress-track]]:bg-white/20"
+                  className="[&_[data-slot=progress-indicator]]:bg-peach [&_[data-slot=progress-track]]:bg-primary-foreground/20"
                   aria-label={t("user.yovlo.stats.goal.description")}
                   value={goalPct}
                 />

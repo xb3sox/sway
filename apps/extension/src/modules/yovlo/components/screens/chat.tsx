@@ -24,7 +24,6 @@ import {
   flagText,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
-import { FLAVOR_EMOJI } from "~/modules/yovlo/components/panel/prefs";
 import { checkPhoto, openChat } from "~/modules/yovlo/components/panel/shared";
 import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
@@ -50,7 +49,13 @@ import {
 import { dateReadiness, looksConfirmed } from "~/modules/yovlo/lib/learn";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 import { awaitingDelivery, outboxOp } from "~/modules/yovlo/lib/outbox";
-import { syncDraft } from "~/modules/yovlo/lib/reply-box";
+import {
+  openBox,
+  syncDraft,
+  wordsToRestore,
+  afterArrival,
+  hasArrived,
+} from "~/modules/yovlo/lib/reply-box";
 import { FLAVORS, cancelQueued, storage } from "~/modules/yovlo/lib/storage";
 import {
   YovloEvent,
@@ -58,6 +63,7 @@ import {
   sentAs,
   trackEvent,
 } from "~/modules/yovlo/lib/telemetry";
+import { unsentReplies } from "~/modules/yovlo/lib/unsent";
 
 import type { AskWay } from "~/modules/yovlo/lib/ask";
 import type { DateReadiness } from "~/modules/yovlo/lib/learn";
@@ -125,7 +131,16 @@ export const ChatScreen = ({
     return wanted;
   };
 
-  if (!found) return <ScreenHeader title="" />;
+  if (!found)
+    return (
+      <>
+        <ScreenHeader title={t("chat.chat")} />
+        {/* An empty list is still loading: say nothing yet. */}
+        {conversations.length ? (
+          <EmptyState icon={<Icons.MessageCircle />} text={t("chat.gone")} />
+        ) : null}
+      </>
+    );
   const c = withTriage(found);
 
   return (
@@ -304,7 +319,7 @@ const Thread = ({
                 i > 0 && (startsRun ? "mt-3" : "mt-0.5"),
                 m.role === "me"
                   ? "bg-primary text-primary-foreground self-end"
-                  : "bg-muted text-foreground self-start",
+                  : "bg-card text-foreground self-start border",
                 endsRun &&
                   (m.role === "me" ? "rounded-ee-md" : "rounded-es-md"),
               )}
@@ -471,32 +486,54 @@ const Suggestion = ({
   // This chat's mood: starts at the user's default, one tap to re-draft.
   const [picked, setFlavor] = useState<Flavor | null>(null);
   const flavor = picked ?? tone;
-  const [text, setText] = useState(c.draft?.text ?? "");
+  // What the user left here (Notes, Back, another chat) comes first.
+  const [left] = useState(() => unsentReplies.get(c.matchId));
+  const [opened] = useState(() => openBox(c.draft, left));
+  const [text, setText] = useState(opened.text);
   // The option the user started from, so edits are learned against it.
-  const [base, setBase] = useState(c.draft?.text);
+  const [base, setBase] = useState(opened.base);
   const [synced, setSynced] = useState(c.draft?.text);
-  // What was last sent from this box: not an edit to keep once it is gone.
-  const [sent, setSent] = useState<string>();
+  // Handed over by Send: kept as the user's words until the thread shows them.
+  const [sent, setSent] = useState(left?.sent);
   // The request this box has already answered: each one replaces once.
   const [spent, setSpent] = useState<DraftRequest | null>(null);
-  const [previous, setPrevious] = useState<{ text: string; base?: string }>();
+  // The user's own words, when a draft or an option took their place.
+  const [previous, setPrevious] = useState(left?.previous);
   // Counts replacements (not typing); its parity picks the fade's keyframe name.
   const [swaps, setSwaps] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
   // A new draft replaces what's in the box, unless it arrived by itself
   // (auto-drafted) while the user was editing: their words stay.
-  if (synced !== c.draft?.text) {
+  if (sent && hasArrived(c.messages, sent)) {
+    const next = afterArrival({ text, base, previous }, sent, c.draft?.text);
+    setSent(undefined);
+    setText(next.text);
+    setBase(next.base);
+    setPrevious(next.previous);
+  } else if (synced !== c.draft?.text) {
     const next = syncDraft(
       { text, base, spent },
-      { next: c.draft?.text, request: asked, sent },
+      { next: c.draft?.text, request: asked },
     );
     setSynced(c.draft?.text);
-    if (next.text !== text) setSwaps((n) => n + 1);
-    setPrevious(undefined);
+    if (next.text !== text) {
+      setSwaps((n) => n + 1);
+      setPrevious(wordsToRestore({ text, base }, previous));
+    }
     setText(next.text);
     setBase(next.base);
     setSpent(next.spent);
   }
+  // Keep unsent words for when the user comes back to this chat.
+  useEffect(() => {
+    const unsent = text !== c.draft?.text;
+    unsentReplies.set(
+      c.matchId,
+      (unsent && text.trim()) || previous
+        ? { text, base, previous, sent }
+        : undefined,
+    );
+  }, [c.matchId, c.draft?.text, text, base, previous, sent]);
   // The box already shows one option; list only the others.
   const others = (c.draft?.options ?? []).filter((option) => option !== text);
 
@@ -535,7 +572,7 @@ const Suggestion = ({
   // "Write a reply" was the tap: start on it, once.
   useEffect(() => {
     const start = setTimeout(() => {
-      if (takeAutoWrite() && !c.draft) void draft();
+      if (takeAutoWrite() && !c.draft && !text.trim()) void draft();
     });
     return () => clearTimeout(start);
   });
@@ -543,57 +580,52 @@ const Suggestion = ({
   const pending = awaitingDelivery(useOutbox());
   const canSend = Boolean(text.trim()) && !justSent && !busy && !pending;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
-  const send = () => {
-    setPrevious(undefined);
-    setSent(text.trim());
-    void sendNow(c, text.trim(), base);
+  const send = async () => {
+    const words = { text: text.trim(), thread: c.messages };
+    setSent(words);
+    let queued = false;
+    try {
+      queued = await sendNow(c, words.text, base);
+    } finally {
+      // Refused: an earlier Send of this box may still be on its way.
+      if (!queued) setSent((now) => (now === words ? sent : now));
+    }
   };
 
-  if (!c.draft) {
-    return (
-      <div className="flex flex-col gap-1">
-        <Button size="lg" disabled={busy} onClick={() => void draft()}>
-          {busy ? (
-            <Icons.Loader2 className="animate-spin" />
-          ) : (
-            <Icons.Sparkles />
-          )}
-          {busy
-            ? t("chat.writing")
-            : c.messages.length
-              ? t("chat.write")
-              : t("chat.writeOpener")}
-        </Button>
-        {failed ? (
-          <p role="alert" className="text-destructive text-xs">
-            {t(failed)}
-          </p>
-        ) : null}
-      </div>
-    );
-  }
+  // One tree with or without a draft, so one that arrives while the user is
+  // typing never remounts the box (and drops their focus).
+  const kind = c.draft?.kind;
+  const writeLabel = busy
+    ? t("chat.writing")
+    : c.messages.length
+      ? t("chat.write")
+      : t("chat.writeOpener");
+  const title = !c.draft
+    ? t("chat.yourMessage")
+    : kind === "date"
+      ? t("chat.inviteSuggested")
+      : kind
+        ? t("ask.suggested")
+        : t("chat.suggested");
 
   return (
     <Card className="border-primary/40 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-          <Icons.Sparkles aria-hidden className="size-4" />
-          {c.draft.kind === "date"
-            ? t("chat.inviteSuggested")
-            : c.draft.kind
-              ? t("ask.suggested")
-              : t("chat.suggested")}
+          {c.draft ? <Icons.Sparkles aria-hidden className="size-4" /> : null}
+          {title}
         </h2>
         <Select
           value={flavor}
           items={FLAVORS.map((f) => ({
             value: f,
-            label: `${FLAVOR_EMOJI[f]} ${t(`style.${f}`)}`,
+            label: t(`style.${f}`),
           }))}
           onValueChange={(v) => {
             if (!v) return;
             setFlavor(v);
-            void draft(v);
+            // With no draft yet, picking a mood only sets it for the first one.
+            if (c.draft) void draft(v);
           }}
         >
           <SelectTrigger
@@ -611,7 +643,7 @@ const Suggestion = ({
           <SelectContent>
             {FLAVORS.map((f) => (
               <SelectItem key={f} value={f}>
-                {FLAVOR_EMOJI[f]} {t(`style.${f}`)}
+                {t(`style.${f}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -621,23 +653,20 @@ const Suggestion = ({
         ref={box}
         dir="auto"
         value={text}
-        onChange={(e) => {
-          setPrevious(undefined);
-          setText(e.target.value);
-          setSent(undefined);
-        }}
+        onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
             e.preventDefault();
-            send();
+            void send();
           }
         }}
         rows={2}
-        aria-label={t("chat.suggested")}
+        aria-label={c.draft ? t("chat.suggested") : t("chat.yourMessage")}
+        placeholder={t("chat.typeOwn")}
         aria-busy={busy}
         aria-describedby={`send-note-${c.matchId}`}
         className={cn(
-          "border-input focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-xl border bg-transparent px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+          "border-input bg-peach text-on-tint placeholder:text-on-tint/75 focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
           busy && "opacity-50",
           swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
         )}
@@ -649,15 +678,16 @@ const Suggestion = ({
       ) : null}
       {/* Only the user's own words need this: a replaced option is back in
           the list below. */}
-      {previous && !c.draft.options?.includes(previous.text) ? (
+      {previous && !c.draft?.options?.includes(previous.text) ? (
         <Button
           size="sm"
           variant="outline"
           className="h-11 self-start"
           onClick={() => {
+            // Swaps, so words typed since then can come back too.
+            setPrevious(wordsToRestore({ text, base }));
             setText(previous.text);
             setBase(previous.base);
-            setPrevious(undefined);
             box.current?.focus();
           }}
         >
@@ -665,10 +695,22 @@ const Suggestion = ({
         </Button>
       ) : null}
       <div className="flex flex-col gap-1.5">
-        <Button size="lg" disabled={!canSend} onClick={send}>
-          <Icons.SendHorizontal className="rtl:rotate-180" />
-          {c.draft.kind === "date" ? t("chat.sendInvite") : t("chat.send")}
-        </Button>
+        {/* One main button: with nothing to send yet, it is the draft. */}
+        {c.draft || text.trim() ? (
+          <Button size="lg" disabled={!canSend} onClick={() => void send()}>
+            <Icons.SendHorizontal className="rtl:rotate-180" />
+            {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
+          </Button>
+        ) : (
+          <Button size="lg" disabled={busy} onClick={() => void draft()}>
+            {busy ? (
+              <Icons.Loader2 className="animate-spin" />
+            ) : (
+              <Icons.Sparkles />
+            )}
+            {writeLabel}
+          </Button>
+        )}
         <p
           id={`send-note-${c.matchId}`}
           className="text-muted-foreground text-center text-xs"
@@ -676,32 +718,36 @@ const Suggestion = ({
           {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
         </p>
       </div>
-      <div className="flex flex-wrap justify-between gap-x-1">
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-11 px-2"
-          disabled={busy}
-          onClick={() => void draft()}
-        >
-          <Icons.RefreshCw className={cn(busy && "animate-spin")} />
-          {busy ? t("chat.writing") : t("chat.redo")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-muted-foreground h-11 px-2"
-          disabled={busy}
-          onClick={() =>
-            void storage.dislikeDraft(c.matchId, c.draft!.text).then(() => {
-              trackEvent(YovloEvent.NOT_LIKE_ME);
-              return draft();
-            })
-          }
-        >
-          <Icons.ThumbsDown /> {t("chat.dislike")}
-        </Button>
-      </div>
+      {c.draft || text.trim() ? (
+        <div className="flex flex-wrap justify-between gap-x-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-11 px-2"
+            disabled={busy}
+            onClick={() => void draft()}
+          >
+            <Icons.RefreshCw className={cn(busy && "animate-spin")} />
+            {c.draft && !busy ? t("chat.redo") : writeLabel}
+          </Button>
+          {c.draft ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-muted-foreground h-11 px-2"
+              disabled={busy}
+              onClick={() =>
+                void storage.dislikeDraft(c.matchId, c.draft!.text).then(() => {
+                  trackEvent(YovloEvent.NOT_LIKE_ME);
+                  return draft();
+                })
+              }
+            >
+              <Icons.ThumbsDown /> {t("chat.dislike")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {others.length ? (
         <div className="flex flex-col gap-1 border-t pt-3">
           <h3
@@ -724,7 +770,7 @@ const Suggestion = ({
                   dir="auto"
                   disabled={busy}
                   onClick={() => {
-                    setPrevious({ text, base });
+                    setPrevious(wordsToRestore({ text, base }, previous));
                     setText(option);
                     setSwaps((n) => n + 1);
                     setBase(option);

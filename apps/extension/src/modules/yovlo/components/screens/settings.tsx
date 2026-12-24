@@ -198,6 +198,23 @@ export const SettingsScreen = ({
         </TabsContent>
 
         <TabsContent value="safety" className="flex flex-col gap-6 pt-2">
+          <Section title={t("settings.safety")}>
+            <Card className="flex flex-col gap-3">
+              <SwitchRow
+                id="pause-everything"
+                label={t("settings.stop")}
+                desc={t("settings.stopDesc")}
+                checked={paused}
+                onCheckedChange={(on) => void setPaused(on, "settings")}
+              />
+              <span className="text-muted-foreground flex items-start gap-2 text-xs">
+                <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
+                {t("settings.shield")}
+              </span>
+              <ReportRestriction />
+            </Card>
+          </Section>
+
           <Section title={t("settings.automation")}>
             <ModePicker />
             <Card className="flex flex-col gap-3">
@@ -280,23 +297,6 @@ export const SettingsScreen = ({
                   ])}
                 />
               </SettingRow>
-            </Card>
-          </Section>
-
-          <Section title={t("settings.safety")}>
-            <Card className="flex flex-col gap-3">
-              <SwitchRow
-                id="pause-everything"
-                label={t("settings.stop")}
-                desc={t("settings.stopDesc")}
-                checked={paused}
-                onCheckedChange={(on) => void setPaused(on, "settings")}
-              />
-              <span className="text-muted-foreground flex items-start gap-2 text-xs">
-                <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
-                {t("settings.shield")}
-              </span>
-              <ReportRestriction />
             </Card>
           </Section>
 

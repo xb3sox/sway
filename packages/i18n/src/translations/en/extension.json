@@ -273,6 +273,9 @@
     "find": "Meet someone new"
   },
   "chats": {
+    "allHandled": "Autopilot handles these chats",
+    "mostHandled": "Autopilot handles these chats, except the marked ones",
+    "own": "You handle this chat",
     "all": "All",
     "yourTurn": "Your turn",
     "waiting": "Waiting",
@@ -302,6 +305,9 @@
     "newMatch": "New match. No messages yet.",
     "stub": "Open this chat in Tinder once so YOVLO can read it.",
     "suggested": "Suggested reply",
+    "gone": "This chat is no longer in your list.",
+    "yourMessage": "Your message",
+    "typeOwn": "Type your own message",
     "inviteSuggested": "Suggested invitation",
     "write": "Write a reply",
     "writeOpener": "Write an opener",
@@ -484,7 +490,7 @@
     "tab": {
       "goal": "Goal",
       "me": "Me",
-      "safety": "Safety",
+      "safety": "Control",
       "app": "App"
     },
     "superLikes": "Super Likes a day",

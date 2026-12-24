@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -23,6 +23,7 @@ import { whenOf } from "~/modules/yovlo/lib/journey";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 import { planSummary, dayKey, slotError } from "~/modules/yovlo/lib/plan-view";
 import { storage } from "~/modules/yovlo/lib/storage";
+import { unsentPlans } from "~/modules/yovlo/lib/unsent";
 
 import { sendNow } from "./chat";
 
@@ -95,23 +96,41 @@ const PlanForm = ({
   const { t, locale } = useT();
   const nav = useNav();
   const matchId = c.matchId;
-  const [planned] = useState(() => upcoming(retry?.plan?.when ?? c.date?.when));
+  // The form as the user left it, unless they came to retry a failed send.
+  const [left] = useState(() => {
+    const plan = retry ? undefined : unsentPlans.get(matchId);
+    // Sent and arrived (the date is set after the tap): nothing left to keep.
+    return plan?.sentAt && c.date && c.date.at >= plan.sentAt
+      ? undefined
+      : plan;
+  });
+  const [planned] = useState(() =>
+    left
+      ? upcoming(`${left.day}T${left.time}`)
+      : upcoming(retry?.plan?.when ?? c.date?.when),
+  );
   const week = useMemo(() => days(locale, planned), [locale, planned]);
   const plannedTime = planned?.toTimeString().slice(0, 5);
   const times: string[] = [...TIMES];
   if (plannedTime && !times.includes(plannedTime))
     times.splice(0, times.length, ...[...times, plannedTime].toSorted());
-  const [kind, setKind] = useState<(typeof KINDS)[number][0]>("coffee");
+  const [kind, setKind] = useState<(typeof KINDS)[number][0]>(
+    left?.kind ?? "coffee",
+  );
   const [removing, setRemoving] = useState(false);
-  const [place, setPlace] = useState(retry?.plan?.place ?? c.date?.place ?? "");
+  const [place, setPlace] = useState(
+    left?.place ?? retry?.plan?.place ?? c.date?.place ?? "",
+  );
   const [day, setDay] = useState(planned ? dayKey(planned) : week[1]![0]);
   const [time, setTime] = useState(plannedTime ?? "19:00");
-  const [text, setText] = useState(retry?.text ?? "");
+  const [text, setText] = useState(left?.text ?? retry?.text ?? "");
   const [issue, setIssue] = useState<
     "plan.future" | "plan.conflict" | "plan.busy" | null
   >(null);
   /** The invitation as YOVLO wrote it, to tell a sent-as-is from an edited one. */
-  const [written, setWritten] = useState(retry?.text ?? "");
+  const [written, setWritten] = useState(left?.written ?? retry?.text ?? "");
+  // The user's own invitation, when a rewrite took its place.
+  const [previous, setPrevious] = useState(left?.previous);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   const placeId = useId();
@@ -124,7 +143,47 @@ const PlanForm = ({
 
   const details = JSON.stringify([kind, when, place.trim(), c.messages.length]);
   /** What the invitation was last checked against: the plan and the chat. */
-  const [reviewed, setReviewed] = useState(retry ? details : "");
+  const [reviewed, setReviewed] = useState(
+    left?.reviewed ?? (retry ? details : ""),
+  );
+  // Only what the user changed is kept: an untouched form starts fresh.
+  const touched = useRef(Boolean(left));
+  const first = useRef({ details, text });
+  /** The box right now, for a rewrite that ends after more typing. */
+  const latest = useRef(text);
+  useEffect(() => {
+    latest.current = text;
+    if (details !== first.current.details || text !== first.current.text)
+      touched.current = true;
+    if (touched.current)
+      unsentPlans.set(matchId, {
+        kind,
+        place,
+        day,
+        time,
+        text,
+        written,
+        previous,
+        reviewed,
+        // Still the plan that was sent, not a changed one.
+        sentAt:
+          details === first.current.details && text === first.current.text
+            ? left?.sentAt
+            : undefined,
+      });
+  }, [
+    matchId,
+    details,
+    kind,
+    place,
+    day,
+    time,
+    text,
+    written,
+    previous,
+    reviewed,
+    left,
+  ]);
   const stale = details !== reviewed;
   const justSent = sentRecently(useActivity(), c.name);
   const refocus = useRef(false);
@@ -149,6 +208,10 @@ const PlanForm = ({
       const plan = `${kind}${place ? ` at ${place}` : ""}, ${dayLabel} at ${time}`;
       const result = await draftFor(c, "date", plan);
       if (result.text) {
+        const mine = latest.current;
+        // A retried text counts as the user's: it may have been edited.
+        if (mine.trim() && (mine !== written || mine === retry?.text))
+          setPrevious(mine);
         setText(result.text);
         setReviewed(details);
         setWritten(result.text);
@@ -178,6 +241,7 @@ const PlanForm = ({
         return;
       }
       const body = text.trim();
+      const sentAt = Date.now();
       const queued = await sendNow(
         current,
         body,
@@ -186,6 +250,18 @@ const PlanForm = ({
         { when, place: place.trim() },
       );
       if (queued) {
+        // Queued is not sent: kept until it arrives, in case it fails.
+        unsentPlans.set(matchId, {
+          kind,
+          place,
+          day,
+          time,
+          text,
+          written,
+          previous,
+          reviewed,
+          sentAt,
+        });
         nav.back();
       } else setIssue("plan.busy");
     } finally {
@@ -226,6 +302,7 @@ const PlanForm = ({
                         ? { ...current, date: undefined }
                         : current,
                     );
+                    unsentPlans.set(matchId, undefined);
                     nav.back();
                   } finally {
                     setBusy(false);
@@ -390,6 +467,22 @@ const PlanForm = ({
             dir="auto"
             className="border-input focus-visible:ring-ring/50 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
           />
+          {previous && previous !== text ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-11 self-start"
+              disabled={busy}
+              onClick={() => {
+                setPrevious(text === written ? undefined : text);
+                setText(previous);
+                // Written for another plan, maybe: ask to check it again.
+                setReviewed("");
+              }}
+            >
+              <Icons.RotateCcw /> {t("chat.undoChoice")}
+            </Button>
+          ) : null}
           {stale ? (
             <>
               <p role="status" className="text-sm">

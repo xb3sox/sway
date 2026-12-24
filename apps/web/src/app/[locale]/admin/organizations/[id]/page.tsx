@@ -5,6 +5,7 @@ import { getOrganizationResponseSchema } from "@workspace/api/schema";
 import { handle } from "@workspace/api/utils";
 
 import { api } from "~/lib/api/server";
+import { requireAdmin } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import { getQueryClient } from "~/lib/query/server";
@@ -21,6 +22,7 @@ export const generateMetadata = async ({
 }: {
   params: Promise<{ id: string; locale: string }>;
 }) => {
+  await requireAdmin();
   const { id } = await params;
   const organization = await handle(api.admin.organizations[":id"].$get, {
     schema: getOrganizationResponseSchema,
@@ -42,6 +44,7 @@ export default async function OrganizationPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   const { t } = await getTranslation({ ns: "common" });
   const { id } = await params;
 

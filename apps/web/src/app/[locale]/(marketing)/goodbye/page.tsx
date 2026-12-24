@@ -24,7 +24,7 @@ export default async function GoodbyePage() {
     <Section>
       <SectionHeader>
         <SectionBadge>{t("goodbye.label")}</SectionBadge>
-        <SectionTitle>{t("goodbye.title")}</SectionTitle>
+        <SectionTitle as="h1">{t("goodbye.title")}</SectionTitle>
         <SectionDescription>{t("goodbye.description")}</SectionDescription>
       </SectionHeader>
 

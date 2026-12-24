@@ -256,6 +256,7 @@ export const Row = ({
   tabIndex,
   onFocus,
   className,
+  matchId,
 }: {
   name: string;
   photo?: string;
@@ -268,9 +269,12 @@ export const Row = ({
   tabIndex?: 0 | -1;
   onFocus?: () => void;
   className?: string;
+  /** Lets Back return the keyboard focus to this row. */
+  matchId?: string;
 }) => (
   <button
     type="button"
+    data-match={matchId}
     onClick={onClick}
     tabIndex={tabIndex}
     onFocus={onFocus}
@@ -562,7 +566,7 @@ export const ChoiceCard = ({
     onBlur={() => onPreview?.(false)}
     className={cn(
       "bg-card hover:border-primary/50 flex min-h-14 w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors",
-      on && "border-primary bg-primary/10",
+      on && "border-primary bg-peach",
     )}
   >
     {icon ? (

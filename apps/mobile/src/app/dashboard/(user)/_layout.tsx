@@ -22,15 +22,6 @@ export default function UserLayout() {
         <NativeTabs.Trigger.Label>{t("home")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger
-        name="ai"
-        activityEnabled
-        disableAutomaticContentInsets
-      >
-        <NativeTabs.Trigger.Icon sf="sparkles.2" drawable="ic_menu_star" />
-        <NativeTabs.Trigger.Label>{t("ai")}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Icon
           sf={{ default: "gearshape", selected: "gearshape.fill" }}

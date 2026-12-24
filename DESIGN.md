@@ -23,33 +23,41 @@ disagree, the code wins and this file gets fixed.
 - Today, Chats and Dates stay in the bottom bar. Matches and Insights open from Today.
 - Today leads with one next step. Its button names the step and starts it: "Write a reply" writes,
   "Plan the date" opens the planner. Tools for meeting people sit under Matches.
-- The reply card has one order: tone, text, Send, Write another / Not like me, other options.
+- The reply card has one order: tone, text, Send, Write another / Not like me, other options. The text box is always
+  there, with or without a draft or an AI. Words the user typed are never lost: they stay until sent, and can be
+  restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
+- Moods are words, never emoji.
 - English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
 
 ## Tokens
 
-| Token            | Light       | Dark        | Use                                                                                                                                        |
-| ---------------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Primary          | `#19181B`   | `#FFFAF5`   | One main action per card, active tab, links                                                                                                |
-| On primary       | `#FFFFFF`   | `#1B191D`   | Text on primary                                                                                                                            |
-| Primary tint     | primary 10% | primary 10% | Selected card fill. Active tabs use peach. Never stack two tints under primary text: avatars and pills use the opaque `peach` fill instead |
-| Ring             | `#236548`   | `#A0EBC4`   | Green keyboard focus ring                                                                                                                  |
-| Background       | `#FFFFFF`   | `#1B191D`   | Page: porcelain / obsidian                                                                                                                 |
-| Card             | `#FFFFFF`   | `#242126`   | Cards                                                                                                                                      |
-| Foreground       | `#19181B`   | `#FFFAF5`   | Titles and body text: espresso / warm white                                                                                                |
-| Muted            | `#F7F5F3`   | `#29262D`   | Secondary buttons, segmented track                                                                                                         |
-| Muted foreground | `#615D65`   | `#CAC4CE`   | Meta lines: time, place, hints                                                                                                             |
-| Border           | `#EAE6E3`   | `#403C41`   | Card outline, dividers                                                                                                                     |
-| Success          | `#236548`   | `#A0EBC4`   | Confirmed state text and icon, on success 15% fill                                                                                         |
-| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                                                                                   |
+| Token            | Light       | Dark        | Use                                                                                                                                                                        |
+| ---------------- | ----------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary          | `#19181B`   | `#FFFAF5`   | One main action per card, active tab, links                                                                                                                                |
+| On primary       | `#FFFFFF`   | `#1B191D`   | Text on primary                                                                                                                                                            |
+| Primary tint     | primary 10% | primary 10% | Light fills behind neutral text. Selected cards and active tabs use peach. Never stack two tints under primary text: avatars and pills use the opaque `peach` fill instead |
+| Ring             | `#236548`   | `#A0EBC4`   | Green keyboard focus ring                                                                                                                                                  |
+| Background       | `#FFFFFF`   | `#1B191D`   | Page: porcelain / obsidian                                                                                                                                                 |
+| Card             | `#FFFFFF`   | `#242126`   | Cards                                                                                                                                                                      |
+| Foreground       | `#19181B`   | `#FFFAF5`   | Titles and body text: espresso / warm white                                                                                                                                |
+| Muted            | `#F7F5F3`   | `#29262D`   | Secondary buttons, segmented track                                                                                                                                         |
+| Muted foreground | `#615D65`   | `#CAC4CE`   | Meta lines: time, place, hints                                                                                                                                             |
+| Border           | `#EAE6E3`   | `#403C41`   | Card outline, dividers                                                                                                                                                     |
+| Success          | `#236548`   | `#A0EBC4`   | Confirmed state text and icon, on success 15% fill                                                                                                                         |
+| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                                                                                                                   |
 
 - **Type:** Plus Jakarta Sans (variable), fallback system sans; IBM Plex Sans Arabic for
   Arabic, with no letter spacing. Card title 14 px / 600. Meta line 12 px / 400 in muted
   foreground with a 12 px leading icon. Button 14 px / 600. Pill 12 px / 500. Sentence case
   everywhere, no all caps.
-- Use pale peach #FFE5D2 and dark peach #4B332B for selected destinations and the next action.
+- Use pale peach #FFE5D2 and dark peach #4B332B for selected destinations, the next action and words not sent yet.
+- **Peach is not said yet, ink is said.** The reply box is a peach bubble with its tail on your side; once sent it
+  is an ink bubble in the thread. Their messages are plain cards with a border.
+- **One ink card per screen.** Today's next move is the only filled ink card, with a peach button. In dark mode it flips to
+  warm white. On the web dashboard the date goal card plays that part.
+- Screen titles are 30 px / 800, so each screen opens with one clear voice.
 - Use 16 px cards, round primary controls and a 16 px page inset.
-- Reserve the soft gradient for the top of the panel, next action and website hero.
+- Reserve the soft gradient for the top of the panel and the website hero.
 - **Motion:** tokens `--duration-instant` 100 ms, `-micro` 150, `-component` 220, `-layout` 300,
   `-story` 600; easing `ease-out-soft`. Opacity and transform only; none under reduced motion.
   Rules: `docs/redesign/motion.md`.

@@ -65,7 +65,7 @@ const LOCALES = {
   en: {
     tabs: ["Matches", "Chats", "Dates", "Insights"],
     settings: "Settings",
-    settingsTabs: ["Goal", "Me", "Safety", "App"],
+    settingsTabs: ["Goal", "Me", "Control", "App"],
     askOut: "Ask out",
     when: "When",
     sent: "Messages sent",
@@ -78,7 +78,7 @@ const LOCALES = {
   ar: {
     tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
     settings: "الإعدادات",
-    settingsTabs: ["الهدف", "أنا", "الأمان", "التطبيق"],
+    settingsTabs: ["الهدف", "أنا", "التحكم", "التطبيق"],
     askOut: "اطلب موعد",
     when: "متى",
     sent: "رسائل مرسلة",
@@ -91,7 +91,7 @@ const LOCALES = {
   es: {
     tabs: ["Matches", "Chats", "Citas", "Resultados"],
     settings: "Ajustes",
-    settingsTabs: ["Meta", "Yo", "Seguridad", "App"],
+    settingsTabs: ["Meta", "Yo", "Control", "App"],
     askOut: "Invitar a salir",
     when: "Cuándo",
     sent: "Mensajes enviados",

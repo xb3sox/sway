@@ -1,9 +1,13 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { hasAdminPermission } from "@workspace/auth";
 import { auth } from "@workspace/auth/server";
 import { ExecutionSide, Platform } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
+
+import { pathsConfig } from "~/config/paths";
 
 import type { User } from "@workspace/auth/server";
 
@@ -20,6 +24,19 @@ export const getSession = cache(async () => {
   return auth.api.getSession({
     headers: await getHeaders(),
   });
+});
+
+/**
+ * For every admin page and its metadata, before it loads data: the layout
+ * can't stop a page from rendering, so without this the page's own request
+ * fails (403) and answers a normal user with an error first.
+ */
+export const requireAdmin = cache(async () => {
+  const session = await getSession();
+  if (!session?.user) redirect(pathsConfig.auth.login);
+  if (!hasAdminPermission(session.user))
+    redirect(pathsConfig.dashboard.user.index);
+  return session.user;
 });
 
 export const getOrganization = cache(

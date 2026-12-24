@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { onNewDraft, syncDraft } from "./reply-box";
+import {
+  afterArrival,
+  hasArrived,
+  onNewDraft,
+  openBox,
+  syncDraft,
+  wordsToRestore,
+} from "./reply-box";
 
 describe("onNewDraft", () => {
   it("keeps the user's edit when a draft arrives by itself", () => {
@@ -42,30 +49,6 @@ describe("onNewDraft", () => {
     ).toEqual({ text: "Tea, actually.", base: "Tea, actually." });
   });
 
-  it("clears an edited reply once it was sent and its draft is gone", () => {
-    expect(
-      onNewDraft({
-        text: "Coffee too, my treat ",
-        base: "Coffee too.",
-        next: undefined,
-        asked: false,
-        sent: "Coffee too, my treat",
-      }),
-    ).toEqual({ text: "", base: undefined });
-  });
-
-  it("shows the next draft after a sent edit, not the sent words", () => {
-    expect(
-      onNewDraft({
-        text: "Coffee too, my treat",
-        base: "Coffee too.",
-        next: "Saturday works!",
-        asked: false,
-        sent: "Coffee too, my treat",
-      }),
-    ).toEqual({ text: "Saturday works!", base: "Saturday works!" });
-  });
-
   it("keeps an unsent edit when the draft is removed", () => {
     expect(
       onNewDraft({
@@ -73,7 +56,6 @@ describe("onNewDraft", () => {
         base: "Coffee too.",
         next: undefined,
         asked: false,
-        sent: "an older message",
       }),
     ).toEqual({ text: "Coffee too, my treat", base: "Coffee too." });
   });
@@ -124,5 +106,119 @@ describe("syncDraft", () => {
       { next: "Tea, actually.", request: null },
     );
     expect(box.text).toBe("my own words");
+  });
+});
+
+describe("openBox", () => {
+  const draft = { text: "Coffee?", options: ["Coffee?", "Saturday?"] };
+
+  it("brings back the words the user left", () => {
+    expect(openBox(draft, { text: "Tea?", base: "Coffee?" })).toEqual({
+      text: "Tea?",
+      base: "Coffee?",
+    });
+  });
+
+  it("brings back words typed with no draft at all", () => {
+    expect(openBox(undefined, { text: "hey" }).text).toBe("hey");
+  });
+
+  it("keeps the option the user picked", () => {
+    const picked = { text: "Saturday?", base: "Saturday?" };
+    expect(openBox(draft, picked)).toEqual(picked);
+  });
+
+  it("drops an untouched suggestion that is no longer offered", () => {
+    expect(openBox(draft, { text: "Old?", base: "Old?" }).text).toBe("Coffee?");
+  });
+
+  it("starts from the draft, or empty", () => {
+    expect(openBox(draft).text).toBe("Coffee?");
+    expect(openBox(undefined)).toEqual({ text: "", base: undefined });
+  });
+});
+
+describe("wordsToRestore", () => {
+  const mine = { text: "Tea?", base: "Coffee?" };
+
+  it("offers back an edit that gets replaced", () => {
+    expect(wordsToRestore(mine)).toEqual(mine);
+  });
+
+  it("still offers it after a second new draft", () => {
+    expect(wordsToRestore({ text: "Draft", base: "Draft" }, mine)).toEqual(
+      mine,
+    );
+  });
+
+  it("offers nothing for an untouched text", () => {
+    expect(wordsToRestore({ text: "Coffee?", base: "Coffee?" })).toBe(
+      undefined,
+    );
+  });
+});
+
+const me = (content: string) => ({ role: "me", content });
+const them = (content: string) => ({ role: "them", content });
+
+describe("hasArrived", () => {
+  const thread = [me("hey"), them("hi")];
+
+  it("waits for the thread to show the words", () => {
+    const sent = { text: "Tea?", thread };
+    expect(hasArrived(thread, sent)).toBe(false);
+    expect(hasArrived([...thread, them("Tea?")], sent)).toBe(false);
+    expect(hasArrived([...thread, me("Tea?"), them("Yes")], sent)).toBe(true);
+  });
+
+  it("does not take an older message with the same words for it", () => {
+    const sent = { text: "hey", thread };
+    expect(hasArrived(thread, sent)).toBe(false);
+    // Older history loads above what was known.
+    expect(hasArrived([me("hey"), them("yo"), ...thread], sent)).toBe(false);
+    expect(hasArrived([me("yo"), ...thread, me("hey")], sent)).toBe(true);
+  });
+
+  it("knows a message whose line breaks Tinder shows its own way", () => {
+    const sent = { text: "Tea?\nOr coffee?", thread };
+    expect(hasArrived([...thread, me("Tea?Or coffee?")], sent)).toBe(true);
+  });
+
+  it("looks only at the end when no thread was known", () => {
+    const sent = { text: "hey", thread: [] };
+    const old = [me("hey"), them("a"), them("b"), them("c")];
+    expect(hasArrived(old, sent)).toBe(false);
+    expect(hasArrived([me("hey")], sent)).toBe(true);
+  });
+});
+
+describe("afterArrival", () => {
+  const sent = { text: "Coffee too, my treat", thread: [] };
+
+  it("empties the box once an edited reply was sent", () => {
+    expect(
+      afterArrival(
+        { text: "Coffee too, my treat ", base: "Coffee too." },
+        sent,
+      ),
+    ).toEqual({ text: "", base: undefined, previous: undefined });
+  });
+
+  it("shows the next draft after a sent edit, not the sent words", () => {
+    expect(
+      afterArrival({ text: sent.text, base: "Coffee too." }, sent, "Saturday?"),
+    ).toEqual({ text: "Saturday?", base: "Saturday?", previous: undefined });
+  });
+
+  it("keeps words typed since, and other words on offer", () => {
+    const newer = { text: "And you?", base: undefined };
+    expect(afterArrival({ ...newer, previous: sent }, sent)).toEqual({
+      ...newer,
+      previous: undefined,
+    });
+    const mine = { text: "Tea?", base: undefined };
+    expect(
+      afterArrival({ text: sent.text, previous: mine }, sent).previous,
+    ).toEqual(mine);
   });
 });

@@ -25,7 +25,7 @@ export default async function WelcomePage() {
     <Section>
       <SectionHeader>
         <SectionBadge>{t("welcome.label")}</SectionBadge>
-        <SectionTitle>{t("welcome.title")}</SectionTitle>
+        <SectionTitle as="h1">{t("welcome.title")}</SectionTitle>
         <SectionDescription>{t("welcome.description")}</SectionDescription>
       </SectionHeader>
 

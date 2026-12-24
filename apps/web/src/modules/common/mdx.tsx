@@ -2,12 +2,16 @@ import { MDXContent } from "@content-collections/mdx/react";
 
 import { cn } from "@workspace/ui";
 
+import type { ComponentProps } from "react";
+
 interface MdxProps {
   readonly mdx: string;
   readonly className?: string;
+  /** Names the document's tables for screen readers. */
+  readonly title: string;
 }
 
-export const Mdx = ({ mdx, className }: MdxProps) => {
+export const Mdx = ({ mdx, className, title }: MdxProps) => {
   return (
     <div
       className={cn(
@@ -15,7 +19,23 @@ export const Mdx = ({ mdx, className }: MdxProps) => {
         className,
       )}
     >
-      <MDXContent code={mdx} />
+      <MDXContent
+        code={mdx}
+        components={{
+          // Wide tables scroll sideways on phones: reachable by keyboard too.
+          table: (props: ComponentProps<"table">) => (
+            <div
+              role="region"
+              aria-label={title}
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region needs a tab stop (axe: scrollable-region-focusable)
+              tabIndex={0}
+              className="typeset-scroll focus-visible:outline-ring focus-visible:outline-2"
+            >
+              <table {...props} />
+            </div>
+          ),
+        }}
+      />
     </div>
   );
 };
