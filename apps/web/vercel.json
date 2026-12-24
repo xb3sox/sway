@@ -3,7 +3,9 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
-      "design/yovlo-studio-review": false
+      "design/yovlo-studio-review": false,
+      "release-candidate": false,
+      "rc/**": false
     }
   }
 }
