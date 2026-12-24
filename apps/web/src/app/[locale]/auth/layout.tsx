@@ -36,7 +36,7 @@ export default async function AuthLayout({
         </div>
       </section>
 
-      <aside className="bg-peach/60 dark:bg-peach/40 text-on-tint relative hidden flex-col items-center justify-center gap-10 overflow-hidden border-s p-10 lg:flex">
+      <aside className="bg-muted text-foreground relative hidden flex-col items-center justify-center gap-10 overflow-hidden border-s p-10 lg:flex">
         <div className="relative w-full max-w-xs">
           <Image
             src={`/images/panel/${panel}.png`}

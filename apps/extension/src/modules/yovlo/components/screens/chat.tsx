@@ -1031,16 +1031,14 @@ const TakeItFurther = ({
               {busy === way ? (
                 <Icons.Loader2 className="size-4 shrink-0 animate-spin" />
               ) : (
-                <Icon
-                  className={cn("size-4 shrink-0", top && "text-primary")}
-                />
+                <Icon className="size-4 shrink-0" />
               )}
               <span className="flex min-w-0 flex-col">
                 <span className="text-sm font-medium break-words">
                   {t(`ask.${way}`)}
                 </span>
                 {top && best.why !== "default" ? (
-                  <span className="text-primary text-xs leading-tight break-words">
+                  <span className="text-xs leading-tight break-words">
                     {t(`ask.why.${best.why}`, { name: c.name })}
                   </span>
                 ) : null}

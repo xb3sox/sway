@@ -62,7 +62,8 @@ export const Dates = () => {
     <Button
       size="sm"
       variant="outline"
-      className="min-h-11 flex-1"
+      // Solid in dark: it can sit on the peach card.
+      className="text-foreground dark:bg-background dark:hover:bg-muted min-h-11 flex-1"
       onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
     >
       {t("plan.edit")}
@@ -153,7 +154,7 @@ export const Dates = () => {
                 <Avatar
                   name={featured.name}
                   photo={featured.photo}
-                  className="bg-background size-12"
+                  className="bg-background text-foreground size-12"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-xs font-semibold">

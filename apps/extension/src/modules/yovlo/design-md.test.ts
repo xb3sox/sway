@@ -1,107 +1,247 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { extname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// DESIGN.md's token table must match the default theme the panel ships with.
+import { ThemeMode, themes, toHex } from "@workspace/ui";
+
+// docs/BRAND.md's color table is what the panel, the website and the emails
+// must ship: it has to match the default theme, and every pair must be readable.
 const root = resolve(__dirname, "../../../../..");
-const design = readFileSync(resolve(root, "DESIGN.md"), "utf8");
-const css = readFileSync(
-  resolve(root, "packages/ui/shared/src/styles/themes/variables.css"),
-  "utf8",
-);
+const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+const modes = [ThemeMode.LIGHT, ThemeMode.DARK] as const;
+type Mode = (typeof modes)[number];
+type Token = keyof (typeof themes)["orange"][Mode];
 
-const VARS: Record<string, string> = {
-  Primary: "primary",
-  "On primary": "primary-foreground",
-  Ring: "ring",
-  Background: "background",
+const JOBS: Record<string, Token> = {
+  "Not sent yet": "draft",
+  "Text on not sent": "draft-foreground",
+  "Draft edge": "draft-edge",
+  Sent: "sent",
+  "Text on sent": "sent-foreground",
+  Theirs: "theirs",
+  "Text on theirs": "theirs-foreground",
+  Confirmed: "success",
+  "Text on confirmed": "success-foreground",
+  Stop: "destructive",
+  "Text on stop": "destructive-foreground",
+  Press: "primary",
+  "Text on press": "primary-foreground",
+  "Focus ring": "ring",
+  Page: "background",
   Card: "card",
-  Foreground: "foreground",
-  Muted: "muted",
-  "Muted foreground": "muted-foreground",
-  Border: "border",
-  Success: "success",
-  Danger: "destructive",
+  Text: "foreground",
+  "Quiet text": "muted-foreground",
+  Line: "border",
+  "Button edge": "input",
 };
 
-// The panel's VITE_THEME_COLOR defaults to orange (see DESIGN.md), so read that
-// theme's block: light variables first, then its nested `@variant dark`.
-const orange =
-  css
-    .split(':is(:root[data-theme="orange"], [data-theme="orange"]) {')[1]
-    ?.split(":is(")[0] ?? "";
-const [lightBlock = "", darkBlock = ""] = orange.split("@variant dark {");
-
-const variant = (mode: "light" | "dark") =>
-  mode === "light" ? lightBlock : darkBlock;
-
-const OKLCH = /oklch\(([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+)%)?\)/;
-
-const toHex = (value: string) => {
-  const m = OKLCH.exec(value);
-  if (!m) throw new Error(`Not an oklch value: ${value}`);
-  const [l0, c, h] = [
-    Number(m[1]),
-    Number(m[2]),
-    (Number(m[3]) * Math.PI) / 180,
-  ];
-  const a = c * Math.cos(h);
-  const b = c * Math.sin(h);
-  const l = (l0 + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const md = (l0 - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (l0 - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const linear = [
-    4.0767416621 * l - 3.3077115913 * md + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * md - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * md + 1.707614701 * s,
-  ];
-  const channels = linear.map((x) => {
-    const v = Math.min(1, Math.max(0, x));
-    return Math.round(
-      255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055),
-    );
-  });
-  if (m[4]) channels.push(Math.round((Number(m[4]) / 100) * 255));
-  return `#${channels.map((n) => n.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
-};
-
-const themeHex = (mode: "light" | "dark", name: string) => {
-  const line = variant(mode)
-    .split("\n")
-    .find((row) => row.trim().startsWith(`--${name}:`));
-  if (!line) throw new Error(`--${name} missing from the ${mode} theme`);
-  return toHex(line);
-};
-
-const rows = design
+const rows = read("docs/BRAND.md")
   .split("\n")
   .map((line) => line.split("|").map((cell) => cell.trim()))
-  .filter((cells) => cells[1] !== undefined && cells[1] in VARS)
-  .map(([, token = "", light, dark]) => ({ token, light, dark }));
+  .filter((cells) => (cells[1] ?? "") in JOBS && cells[2]?.startsWith("`"))
+  .map(([, job = "", token, light, dark]) => ({ job, token, light, dark }));
 
-describe("DESIGN.md tokens", () => {
-  it("is the extension's default theme", () => {
-    const ext = resolve(root, "apps/extension");
-    expect(readFileSync(resolve(ext, "env.config.ts"), "utf8")).toMatch(
+/** The value the guide promises, so the contrast checks measure the guide. */
+const color = (mode: Mode, token: Token) => {
+  const row = rows.find((r) => r.token === `\`${token}\``);
+  const hex = /#[0-9A-F]{6}/.exec(row?.[mode] ?? "")?.[0];
+  if (!hex) throw new Error(`${token} has no ${mode} color in docs/BRAND.md`);
+  return hex;
+};
+
+const channels = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** `top` at `alpha` over `base`, as the browser paints `bg-token/15`. */
+const over = (top: string, base: string, alpha: number) => {
+  const below = channels(base);
+  return `#${channels(top)
+    .map((v, i) => Math.round(v * alpha + (below[i] ?? 0) * (1 - alpha)))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+};
+
+const luminance = (hex: string) => {
+  const [r = 0, g = 0, b = 0] = channels(hex)
+    .map((v) => v / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: string, b: string) => {
+  const [low = 0, high = 0] = [luminance(a), luminance(b)].sort(
+    (x, y) => x - y,
+  );
+  return (high + 0.05) / (low + 0.05);
+};
+
+const TEXT_PAIRS: Array<[Token, Token]> = [
+  ["draft-foreground", "draft"],
+  ["sent-foreground", "sent"],
+  ["theirs-foreground", "theirs"],
+  ["success-foreground", "success"],
+  ["destructive-foreground", "destructive"],
+  ["primary-foreground", "primary"],
+  ...(["background", "card"] as const).flatMap((ground) =>
+    (
+      [
+        "foreground",
+        "muted-foreground",
+        "primary",
+        "success",
+        "destructive",
+      ] as const
+    ).map((text): [Token, Token] => [text, ground]),
+  ),
+  ["muted-foreground", "theirs"],
+];
+
+const both = <T extends unknown[]>(pairs: T[]) =>
+  modes.flatMap((mode) => pairs.map((pair) => [mode, ...pair] as const));
+
+describe("docs/BRAND.md colors", () => {
+  it("describe the extension's default theme", () => {
+    expect(read("apps/extension/env.config.ts")).toMatch(
       /VITE_THEME_COLOR: z\.enum\(ThemeColor\)\.optional\(\)\.default\(ThemeColor\.ORANGE\)/,
     );
-    expect(readFileSync(resolve(ext, ".env.example"), "utf8")).toMatch(
+    expect(read("apps/extension/.env.example")).toMatch(
       /^VITE_THEME_COLOR="orange"$/m,
     );
   });
 
-  it("lists every checked token", () => {
-    expect(rows.map((row) => row.token)).toEqual(Object.keys(VARS));
+  it("list every job once, with its token", () => {
+    expect(rows.map(({ job, token }) => [job, token])).toEqual(
+      Object.entries(JOBS).map(([job, token]) => [job, `\`${token}\``]),
+    );
   });
 
-  it.each(rows)(
-    "$token matches the theme in light and dark",
-    ({ token, light, dark }) => {
-      const name = VARS[token] ?? "";
-      expect({ light, dark }).toEqual({
-        light: `\`${themeHex("light", name)}\``,
-        dark: `\`${themeHex("dark", name)}\``,
-      });
+  it.each(Object.entries(JOBS))("%s matches the theme", (job, token) => {
+    const row = rows.find((r) => r.job === job);
+    expect({ light: row?.light, dark: row?.dark }).toEqual({
+      light: `\`${toHex(themes.orange.light[token])}\``,
+      dark: `\`${toHex(themes.orange.dark[token])}\``,
+    });
+  });
+
+  it("the CSS file is built from the theme object", () => {
+    const css =
+      read("packages/ui/shared/src/styles/themes/variables.css")
+        .split(':is(:root[data-theme="orange"], [data-theme="orange"]) {')[1]
+        ?.split(":is(")[0] ?? "";
+    const [light = "", dark = ""] = css.split("@variant dark {");
+    for (const token of Object.values(JOBS)) {
+      const [l, c, h] = themes.orange.light[token];
+      const [dl, dc, dh] = themes.orange.dark[token];
+      expect(light).toContain(`--${token}: oklch(${l} ${c} ${h});`);
+      expect(dark).toContain(`--${token}: oklch(${dl} ${dc} ${dh});`);
+    }
+  });
+});
+
+describe("contrast of the color table", () => {
+  it.each(both(TEXT_PAIRS))(
+    "%s: %s on %s reads at 4.5:1",
+    (mode, text, ground) => {
+      expect(
+        contrast(color(mode, text), color(mode, ground)),
+      ).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it.each(modes)("%s: button and field edges show at 3:1", (mode) => {
+    for (const ground of ["background", "card"] as const) {
+      expect(
+        contrast(color(mode, "input"), color(mode, ground)),
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // Controls draw it as `ring-ring/50`, so it is measured half see-through.
+  it.each(modes)("%s: the focus ring shows at 3:1 as drawn", (mode) => {
+    for (const ground of ["background", "card", "theirs"] as const) {
+      const base = color(mode, ground);
+      expect(
+        contrast(over(color(mode, "ring"), base, 0.5), base),
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("a draft you can edit has an outline at 3:1", () => {
+    // Light: the brown edge against the peach. Dark: the peach on the card.
+    expect(
+      contrast(color("light", "draft-edge"), color("light", "draft")),
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrast(color("dark", "draft-edge"), color("dark", "card")),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  // The tinted labels of the panel kit (`bg-success/15`, `bg-destructive/15`,
+  // 10% for stop in dark).
+  it.each(modes)("%s: confirmed and stop labels read on their tint", (mode) => {
+    const stop = mode === "dark" ? 0.1 : 0.15;
+    for (const [token, alpha] of [
+      ["success", 0.15],
+      ["destructive", stop],
+    ] as const) {
+      const text = color(mode, token);
+      expect(
+        contrast(text, over(text, color(mode, "card"), alpha)),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe("what the brand removed stays removed", () => {
+  const SOURCES = ["apps/extension/src", "apps/web/src", "packages"];
+  const files = SOURCES.flatMap((dir) =>
+    readdirSync(resolve(root, dir), { recursive: true, withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          [".css", ".svg", ".ts", ".tsx"].includes(extname(entry.name)) &&
+          !/\.test\.tsx?$/.test(entry.name) &&
+          !/[\\/](node_modules|dist|\.[^\\/]+)([\\/]|$)/.test(
+            entry.parentPath.slice(root.length),
+          ),
+      )
+      .map((entry) => resolve(entry.parentPath, entry.name))
+      .map((file) => ({
+        path: file.slice(root.length + 1).replaceAll("\\", "/"),
+        source: readFileSync(file, "utf8"),
+      })),
+  );
+  const using = (pattern: RegExp) =>
+    files.filter((f) => pattern.test(f.source)).map((f) => f.path);
+
+  it("scans the shipped source", () => {
+    expect(files.length).toBeGreaterThan(500);
+  });
+
+  it.each([
+    ["lavender", /lavender|#eadcf8|#33293f/i],
+    [
+      "butter",
+      /(--|\b(bg|text|border|from|to|fill)-)butter\b|#fff0be|#40391f/i,
+    ],
+    ["violet #8b5cf6", /#8b5cf6/i],
+    ["#030712", /#030712/i],
+    ["the old pale and dark peach", /#ffe5d2(?!" fill-rule)|#4b332b/i],
+    ["persimmon", /#fa5425|#bc3209|#ff7043/i],
+    ["Instrument Serif", /instrument[ _-]?serif|font-accent/i],
+  ])("no %s", (_, pattern) => {
+    expect(using(pattern)).toEqual([]);
+  });
+
+  it("no focus ring in any color but ink", () => {
+    expect(
+      using(
+        /focus(-visible|-within)?:(ring|outline)-(destructive|success|draft|peach)/,
+      ),
+    ).toEqual([]);
+  });
+
+  it("an invalid field keeps the ink ring", () => {
+    expect(using(/invalid[^\s"]*:ring-destructive/)).toEqual([]);
+  });
 });

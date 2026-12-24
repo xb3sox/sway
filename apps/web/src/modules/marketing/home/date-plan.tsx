@@ -48,7 +48,7 @@ export const DatePlan = async () => {
               const Icon = pointIcons[point];
               return (
                 <li key={point} className="flex items-start gap-4">
-                  <span className="bg-peach text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+                  <span className="bg-peach text-on-tint flex size-9 shrink-0 items-center justify-center rounded-full">
                     <Icon
                       aria-hidden="true"
                       className="size-4 rtl:-scale-x-100"
