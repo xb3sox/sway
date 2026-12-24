@@ -540,6 +540,8 @@ describe("providers", () => {
     expect(statusCode(403, true)).toBe("origin");
     expect(statusCode(429)).toBe("rate");
     expect(statusCode(404)).toBe("model");
+    // The user's own key ran dry: nothing to do with a YOVLO plan.
+    expect(statusCode(402)).toBe("credit");
   });
 
   it("moves the old single API key into its provider's slot", async () => {

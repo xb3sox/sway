@@ -524,6 +524,8 @@ export const draftFor = async (
   flavor?: Flavor,
   /** Also ask whether meeting comes up (a draft Autopilot may send). */
   label = false,
+  /** YOVLO's own drafting, not the user's tap (see `ChatOptions.auto`). */
+  auto = false,
 ): Promise<{
   text: string;
   /** The AI is up: it wrote something, usable or not. */
@@ -637,6 +639,7 @@ export const draftFor = async (
       // Small on-device models write poor Arabic: try stronger ones first.
       arabic: language.lang === "ar",
       json: count === 3 || labeled,
+      auto,
     });
     error = result.error;
     answered = result.text !== "";
@@ -814,6 +817,7 @@ const toInsight = (raw: string, messages: number): Insight | null => {
  */
 export const generateInsight = async (
   c: Conversation,
+  auto = false,
 ): Promise<InsightResult> => {
   const { locale } = await storage.getSettings();
   const ask = (strict: boolean) =>
@@ -824,6 +828,7 @@ export const generateInsight = async (
       }`,
       temperature: strict ? 0.1 : 0.3,
       json: true,
+      auto,
     });
 
   let raw = await ask(false);
