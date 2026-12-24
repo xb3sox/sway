@@ -453,7 +453,6 @@ describe("free drafts", () => {
   it.each([
     ["three options", { text: '{"options":["Hey?","Hi?"]}' }],
     ["a cut-off list with a whole option", { text: '{"options":["Hey?","Hi' }],
-    ["plain text", { text: "Which trail was it?" }],
   ])("counts what the panel can show of options: %s", async (_, answer) => {
     mocks.generateText.mockResolvedValue(answer);
     const response = await draft({ free: true, json: true });
@@ -463,6 +462,7 @@ describe("free drafts", () => {
   it.each([
     ["options cut off in the first one", true, '{"options":["Hey, wha'],
     ["options that are none", true, "Here are three options:"],
+    ["a refusal", true, "Unfortunately, I can't help with that request."],
     ["a reply cut off in the middle", false, "Which trail was"],
   ])("doesn't count %s", async (_, json, text) => {
     mocks.generateText.mockResolvedValue({ text, finishReason: "length" });

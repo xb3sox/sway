@@ -23,12 +23,13 @@ requests sent at once can overshoot that up to the 60 / 10 min cap.
 
 ## Free drafts
 
-Every verified account gets 20 once (`FREE_DRAFTS`), at $0.10 / $0.50 per 1M tokens:
+Every verified account gets 20 once (`FREE_DRAFTS`), at $0.10 / $0.50 per 1M tokens. The bound
+is an estimate at one token per character; rare symbols can take more:
 
 | Per account                               | Typical | Hostile (bound) |
 | ----------------------------------------- | ------- | --------------- |
 | 20 answers, once                          | $0.007  | $0.07           |
-| Tries without an answer, up to 30 per day | $0.011  | $0.11 / day     |
+| Tries without an answer, up to 30 per day | $0.011  | ~$0.11 / day    |
 
 Every call that may have been billed is such a try: over 30 seconds, the panel
 left, a broken connection, nothing to show. Drafts being written count towards

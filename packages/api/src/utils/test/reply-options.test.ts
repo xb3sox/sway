@@ -9,9 +9,7 @@ describe("reply options", () => {
     ["a bare list", '["a","b"]', ["a", "b"]],
     ["a cut-off list", '{"options":["a \\"b\\"","c","d', ['a "b"', "c"]],
     ["a list without its end", '{"options":["a","b"', ["a", "b"]],
-    ["one message", "How was the hike?", ["How was the hike?"]],
-    ["one message in Arabic", "كيف كانت الرحلة؟", ["كيف كانت الرحلة؟"]],
-    ["one ending in an emoji", "that sounds fun 😄", ["that sounds fun 😄"]],
+    ["a list with a comma too many", '["a","b",]', ["a", "b"]],
   ])("reads %s", (_, raw, expected) => {
     expect(readReplyOptions(raw)).toEqual(expected);
   });
@@ -20,9 +18,14 @@ describe("reply options", () => {
     ["nothing", " "],
     ["a list cut off in the first one", '{"options":["How was the'],
     ["quotes that end a text early", '{"options":["say "hi" to her","b"]}'],
+    ["the same in a bare list", '["Are you 6", or taller?","b"]'],
     ["another object", '{"error":"Too long."}'],
     ["options that are no texts", '{"options":[1,null,""]}'],
     ["a cut-off message", "How was the"],
+    // It can as well be the AI talking to the user: ask again instead.
+    ["plain text", "How was the hike?"],
+    ["a polite refusal", "Unfortunately, I can't help with that request."],
+    ["thinking aloud", "The user wants a playful reply to Lina."],
     ["several lines", "How was it?\nWhere was it?"],
     ["an introduction", "Here are three options!"],
     ["a label", "Playful: how was it?"],

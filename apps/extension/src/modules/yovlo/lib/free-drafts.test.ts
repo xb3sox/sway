@@ -76,7 +76,6 @@ describe("free Cloud drafts", () => {
   });
 
   it.each([
-    ["plain text", "Which trail did you take?", ["Which trail did you take?"]],
     [
       "a cut-off list",
       '{"options":["Which trail did you take?","Was it a long one?","I once got lo',
@@ -101,10 +100,16 @@ describe("free Cloud drafts", () => {
     ["half a sentence", "Which trail did you"],
     ["a list's introduction", "Here are three options for you!"],
     ["a refusal", "I'm sorry, but I can't help with that."],
+    ["a polite refusal", "Unfortunately, I can't help with that request."],
+    ["thinking aloud", "The user wants a playful reply to Lina."],
     ["an error object", '{"error":"Too long."}'],
     ["a risky reply in plain text", "Text me on WhatsApp instead?"],
     [
       "a risky reply in a cut-off list",
+      '{"options":["Text me on WhatsApp instead?","a',
+    ],
+    [
+      "another risky one in a cut-off list",
       '{"options":["What is your number?","a',
     ],
   ])("never shows %s", async (_, text) => {
