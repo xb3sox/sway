@@ -4,6 +4,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { createFlagsClient } from "@workspace/flags-extension/client";
 
+import { checkDone } from "./checked.fake";
 import { FLAGS_ALARM, registerKillSwitches } from "./kill-switches";
 import { KEYS, MODES, REGION_TRUST_MS, storage } from "./storage";
 
@@ -79,6 +80,9 @@ describe("automatic actions by country", () => {
 
   it("the region answer alone is enough to stop", async () => {
     await storage.setKillSwitches({ automation: true, photos: true });
+    await checkDone();
+    await storage.setAutoRegion(true);
+    expect(await applied()).toEqual(MODES.autopilot);
     await storage.setAutoRegion(false);
     expect(await applied()).toEqual(MODES.copilot);
   });
@@ -133,7 +137,9 @@ describe("automatic actions by country", () => {
   });
 
   it("does not trust an answer from the future (clock set back)", async () => {
+    await checkDone();
     await storage.setAutoRegion(true);
+    expect(await applied()).toEqual(MODES.autopilot);
     vi.setSystemTime(Date.now() - 2 * REGION_TRUST_MS);
     expect(await applied()).toEqual(MODES.copilot);
   });
