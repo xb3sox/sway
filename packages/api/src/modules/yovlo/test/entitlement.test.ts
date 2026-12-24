@@ -95,6 +95,7 @@ const DAY = 86_400_000;
 
 describe("yovlo Cloud AI entitlement", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", "");
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
   });
 
@@ -150,6 +151,10 @@ describe("yovlo Cloud AI entitlement", () => {
     mocks.purchases = purchases;
     expect((await draft()).status).toBe(403);
     expect(mocks.generateText).not.toHaveBeenCalled();
-    expect(await cloud()).toMatchObject({ plan: "free", cloudAi: false });
+    expect(await cloud()).toEqual({
+      plan: "free",
+      cloudAi: false,
+      plusOnSale: false,
+    });
   });
 });
