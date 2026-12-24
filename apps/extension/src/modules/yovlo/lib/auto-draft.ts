@@ -482,6 +482,17 @@ const sendOnce = async (doc: Document) => {
     asked ? undefined : () => !doc.hidden && !holdChanged && endsAsRead(doc, c),
     // Clicking: Cancel can't stop it any more, so the panel stops offering it.
     asked ? undefined : () => void closeHold(),
+    // The button can take seconds: Pause, the emergency stop, the country's
+    // answer and the user's settings are read again right before the click.
+    asked
+      ? undefined
+      : async () => {
+          const [nowSettings, { paused }] = await Promise.all([
+            storage.getSettings(),
+            storage.getAutomation(),
+          ]);
+          return autoText(c, nowSettings, paused, doc.hidden) === text;
+        },
   );
   await closeHold();
   if (!asked && (result === "noComposer" || result === "held")) {

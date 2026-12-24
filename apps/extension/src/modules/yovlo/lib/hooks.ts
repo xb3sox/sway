@@ -79,9 +79,13 @@ const NO_CONVERSATIONS: Conversation[] = [];
 
 let migrated = false;
 
+/** The server's last answer for this country, as the background stored it. */
+export const useAutoRegion = () =>
+  useWatch<AutoRegion | null>(KEYS.autoRegion, null);
+
 /** Automatic actions are offered here, by the server's last answer. */
 export const useRegionAllows = () => {
-  const region = useWatch<AutoRegion | null>(KEYS.autoRegion, null);
+  const region = useAutoRegion();
   const [isAllowed, setIsAllowed] = useState(false);
   useEffect(() => {
     const check = () => setIsAllowed(regionAllows(region));

@@ -141,7 +141,7 @@
   "limits": {
     "label": "Seguridad",
     "title": "La parte honesta",
-    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot y el swipe automático. No podemos prometer que no ocurra.",
+    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot y el swipe automático. No podemos prometer que no ocurra. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido.",
     "guard": {
       "copilot": {
         "title": "Copilot por defecto",
@@ -185,7 +185,7 @@
       },
       "willItMessageForMe": {
         "question": "¿Enviará mensajes por mí?",
-        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo."
+        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
       },
       "whereDoesDataGo": {
         "question": "¿Adónde van mis datos?",

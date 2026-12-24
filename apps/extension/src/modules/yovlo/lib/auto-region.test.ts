@@ -33,6 +33,7 @@ const start = () => {
     refresh: flags.refresh,
     getBooleanFlag: flags.getBooleanFlag,
     alarms: {
+      get: () => Promise.resolve(undefined),
       create: () => undefined,
       onAlarm: { addListener: (listener) => (onAlarm = listener) },
     },

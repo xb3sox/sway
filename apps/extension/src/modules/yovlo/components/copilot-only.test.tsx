@@ -48,6 +48,17 @@ const nav: Nav = {
   open: () => undefined,
   back: () => undefined,
 };
+// CI has no site address: the help link in Settings is not what we test.
+vi.mock("~/config/app", () => ({
+  appConfig: {
+    name: "YOVLO",
+    url: "https://yovlo.test",
+    locale: "en",
+    version: "0",
+    theme: {},
+  },
+}));
+
 const NOW = new Date(2026, 11, 24, 10, 0).getTime();
 const HOUR = 3_600_000;
 
@@ -154,6 +165,41 @@ describe("where automatic actions are not offered", () => {
     );
     await wait(500);
     expect(host.textContent).not.toContain(en.mode.region);
+  });
+
+  it("keeps Autopilot for a traveller whose stored no is old", async () => {
+    // Said while abroad; the panel opens at home before the next check.
+    await show({ allowed: false, at: NOW - HOUR });
+    await wait(9000);
+    expect(await saved()).toEqual(MODES.autopilot);
+    expect((await storage.getSettings()).actions).toEqual(MODES.copilot);
+
+    // The check lands: switches first, then the region, as the background does.
+    await act(() =>
+      storage.setKillSwitches({ automation: true, photos: true }),
+    );
+    await act(() => storage.setAutoRegion(true));
+    await wait(500);
+    expect(await saved()).toEqual(MODES.autopilot);
+    expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
+    expect(host.textContent).not.toContain(en.mode.region);
+  });
+
+  it("moves to Copilot once the open panel gets a fresh no", async () => {
+    await show({ allowed: false, at: NOW - HOUR });
+    expect(await saved()).toEqual(MODES.autopilot);
+    await act(() => storage.setAutoRegion(false));
+    await wait(500);
+    expect(await saved()).toEqual(MODES.copilot);
+  });
+
+  it("the emergency stop alone still shows in the saved mode", async () => {
+    await show(OUTSIDE);
+    await act(() =>
+      storage.setKillSwitches({ automation: false, photos: true }),
+    );
+    await wait(500);
+    expect(await saved()).toEqual(MODES.copilot);
   });
 
   it.each([

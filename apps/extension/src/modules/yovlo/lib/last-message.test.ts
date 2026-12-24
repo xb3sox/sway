@@ -96,6 +96,50 @@ describe("a message that arrives just before autopilot sends", () => {
     expect(click).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["the country's answer", () => storage.setAutoRegion(false)],
+    [
+      "the emergency stop",
+      () => storage.setKillSwitches({ automation: false, photos: true }),
+    ],
+  ])(
+    "never clicks when %s turns to no while Send is still disabled",
+    async (_, stop) => {
+      await ready();
+      const button = document.querySelector("button")!;
+      button.disabled = true;
+      const sent = sendTick(document);
+      setTimeout(() => void stop(), 400);
+      setTimeout(() => (button.disabled = false), 900);
+      await sent;
+      expect(click).not.toHaveBeenCalled();
+      // Taken back whole: nothing half-typed, and free to send later.
+      expect(document.querySelector("textarea")!.value).toBe("");
+      expect((await storage.getConversations())[0]?.autoTried ?? []).toEqual(
+        [],
+      );
+    },
+    15_000,
+  );
+
+  it("still clicks for the user's own Send when the answer is no", async () => {
+    await runOutboxOp({
+      kind: "enqueue",
+      entry: { id: "1", matchId: ID, text: TEXT, at: Date.now() },
+      now: Date.now(),
+    });
+    const button = document.querySelector("button")!;
+    button.disabled = true;
+    const sent = sendTick(document);
+    setTimeout(() => {
+      void storage.setAutoRegion(false);
+      void storage.setKillSwitches({ automation: false, photos: true });
+    }, 400);
+    setTimeout(() => (button.disabled = false), 900);
+    await sent;
+    expect(click).toHaveBeenCalledOnce();
+  }, 15_000);
+
   it("keeps a send it never saw as unsure, and logs it once it shows", async () => {
     // Tinder takes the text and shows nothing.
     const button = document.querySelector("button")!;

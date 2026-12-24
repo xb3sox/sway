@@ -115,8 +115,18 @@ export interface AutoRegion {
  * soon for someone who travelled into the EU, EEA or UK.
  */
 export const REGION_TRUST_MS = 60 * 60_000;
-/** A repeated answer is saved again only this often (each save is an event). */
+/** A repeated yes is saved again only this often (each save is an event). */
 const REGION_RESAVE_MS = 10 * 60_000;
+
+/**
+ * A "no" this recent was said where the user is now. An older one may be from
+ * a trip: it still stops automation, but never changes the saved mode.
+ */
+const REGION_FRESH_MS = 2 * 60_000;
+export const isFreshNo = (region: AutoRegion | null, now = Date.now()) =>
+  region?.allowed === false &&
+  now >= region.at &&
+  now - region.at < REGION_FRESH_MS;
 
 /** No answer yet, a "no", or a "yes" that is too old: nothing runs by itself. */
 export const regionAllows = (region: AutoRegion | null, now = Date.now()) =>
@@ -578,6 +588,8 @@ export const KEYS = {
   killSwitches: "killSwitches",
   /** The server's last answer for this country (AutoRegion), applied like them. */
   autoRegion: "autoRegion",
+  /** When the background last asked for the kill switches (ms). */
+  flagsCheckedAt: "flagsCheckedAt",
   /** Autopilot was set back to Copilot here: the panel says why until dismissed. */
   copilotNotice: "copilotNotice",
   /**
@@ -968,9 +980,12 @@ export const storage = {
   setAutoRegion: async (allowed: boolean) => {
     const known = await storage.getAutoRegion();
     const age = Date.now() - (known?.at ?? 0);
-    if (known?.allowed !== allowed || age < 0 || age >= REGION_RESAVE_MS)
+    // A no is saved every time: only a fresh one may change the saved mode.
+    if (!allowed || !known?.allowed || age < 0 || age >= REGION_RESAVE_MS)
       await set(KEYS.autoRegion, { allowed, at: Date.now() });
   },
+  getFlagsCheckedAt: () => get<number>(KEYS.flagsCheckedAt, 0),
+  setFlagsCheckedAt: (at: number) => set(KEYS.flagsCheckedAt, at),
   setCopilotNotice: (on: boolean) => set(KEYS.copilotNotice, on),
   getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
   /** Writes only on a change, so a tick every few seconds costs no storage event. */

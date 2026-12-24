@@ -109,6 +109,32 @@ describe("startAutoSwipe", () => {
     },
   );
 
+  it.each(["like", "pass", "superLike"])(
+    "a no while the card is open stops the %s",
+    async (action) => {
+      const superLike = vi.fn<() => boolean>(() => true);
+      Object.assign(platform, {
+        superLike,
+        superLikesLeft: () => (action === "superLike" ? 5 : 0),
+      });
+      await saveSettings({
+        superLikes: 5,
+        boundaries: action === "pass" ? ["Sam"] : [],
+      });
+      platform.closeCard = () => void storage.setAutoRegion(false);
+      const done = startAutoSwipe(platform);
+      await run(60_000);
+      await done;
+      Object.assign(platform, {
+        superLike: () => false,
+        superLikesLeft: () => 0,
+      });
+
+      expect(swipe).not.toHaveBeenCalled();
+      expect(superLike).not.toHaveBeenCalled();
+    },
+  );
+
   it("stops mid-run when the country's answer turns to no", async () => {
     const done = startAutoSwipe(platform);
     await run(20_000);
