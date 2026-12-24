@@ -2,6 +2,7 @@ import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
+import { planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { isAllOff, storage } from "./storage";
@@ -119,15 +120,19 @@ export const autoDraftTick = async () => {
 
 const SEND_GAP = 10 * 60_000;
 
+/** Logged for this chat. Entries from before ids were kept go by name. */
+const isAbout = (a: Activity, c: Pick<Conversation, "matchId" | "name">) =>
+  a.matchId ? a.matchId === c.matchId : a.name === c.name;
+
 /** Safety net: at most one YOVLO send per chat every 10 minutes, whatever asked. */
 export const sentRecently = (
   activity: Activity[],
-  name: string,
+  c: Pick<Conversation, "matchId" | "name">,
   now = Date.now(),
 ) =>
   activity.some(
     (a) =>
-      a.name === name &&
+      isAbout(a, c) &&
       (a.kind === "sent" || a.kind === "followUp" || a.kind === "invite") &&
       now - a.at < SEND_GAP,
   );
@@ -224,7 +229,7 @@ export const sendStatus = (
     return outbox.tried ? "unsure" : "failed";
   }
   return activity.some(
-    (a) => a.name === c.name && a.via === "panel" && now - a.at < 2 * 60_000,
+    (a) => isAbout(a, c) && a.via === "panel" && now - a.at < 2 * 60_000,
   )
     ? "sent"
     : null;
@@ -314,7 +319,7 @@ const sendOnce = async (doc: Document) => {
     c &&
     auto &&
     !c.flags?.length &&
-    !sentRecently(activity, c.name) &&
+    !sentRecently(activity, c) &&
     c.name === site().currentMatchName(doc)
       ? auto
       : null;
@@ -332,7 +337,7 @@ const sendOnce = async (doc: Document) => {
     !c ||
     !text ||
     c.flags?.length ||
-    sentRecently(activity, c.name) ||
+    sentRecently(activity, c) ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
     c.name !== site().currentMatchName(doc)
   ) {
@@ -493,6 +498,41 @@ const sendOnce = async (doc: Document) => {
 };
 
 /**
+ * The permission this chat's draft needs. Setting a meeting or asking for a
+ * contact needs askOut, whatever made the text: an ordinary reply can still
+ * say "Friday at 8?" or agree to it. Its own permission has to allow it too.
+ */
+const draftAllowed = (c: Conversation, actions: Actions) => {
+  if (!c.draft) return false;
+  if (c.draft.kind) return actions.askOut === "auto";
+  const action = actionFor(c);
+  return (
+    action !== null &&
+    actions[action] === "auto" &&
+    (actions.askOut === "auto" || !planInChat(c.messages, c.draft.text))
+  );
+};
+
+/**
+ * Autopilot handles this chat but leaves this draft to the user, only
+ * because it is about meeting and "Ask out" isn't automatic.
+ */
+export const waitsForPlan = (
+  c: Conversation,
+  settings: Pick<Settings, "actions" | "autoTo">,
+) => {
+  const { actions } = settings;
+  const own = actionFor(c) === "followUp" ? "followUp" : "chat";
+  const askOut = "auto" as const;
+  const mayAsk = { ...settings, actions: { ...actions, askOut } };
+  return (
+    actions[own] === "auto" &&
+    autoText(c, settings, false, false) === null &&
+    autoText(c, mayAsk, false, false) !== null
+  );
+};
+
+/**
  * The draft autopilot may type in this chat now, or null: an auto
  * permission, not paused, a visible tab, a chat the user wants autopilot
  * in, nothing risky.
@@ -504,12 +544,9 @@ export const autoText = (
   paused: boolean,
   hidden: boolean,
 ) => {
-  // A date or contact ask needs askOut permission, whatever made it.
-  const allowed = c.draft?.kind ? "askOut" : actionFor(c);
   const offApp = Boolean(c.draft?.kind && c.draft.kind !== "date");
   return !offApp &&
-    allowed &&
-    settings.actions[allowed] === "auto" &&
+    draftAllowed(c, settings.actions) &&
     !paused &&
     !hidden &&
     !c.excluded &&
@@ -531,13 +568,10 @@ export const nextAutoChat = (
   /** The panel's Send slot: a text it holds (queued or not sent) is the user's. */
   outbox: Outbox | null = null,
 ) =>
-  conversations.find((c) => {
-    const action = actionFor(c);
-    const allowed = c.draft?.kind ? "askOut" : action;
-    return (
+  conversations.find(
+    (c) =>
       c.draft &&
-      allowed &&
-      settings.actions[allowed] === "auto" &&
+      draftAllowed(c, settings.actions) &&
       !(c.draft.kind && c.draft.kind !== "date") &&
       !c.flags?.length &&
       !c.excluded &&
@@ -549,9 +583,8 @@ export const nextAutoChat = (
         outbox?.matchId === c.matchId &&
         (awaitingDelivery(outbox) || outbox.text === c.draft.text)
       ) &&
-      !sentRecently(activity, c.name, now)
-    );
-  }) ?? null;
+      !sentRecently(activity, c, now),
+  ) ?? null;
 
 /**
  * Autopilot sends without a human look, so its text must look like a

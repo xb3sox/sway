@@ -380,6 +380,8 @@ export type ActivityKind =
 export interface Activity {
   kind: ActivityKind;
   name: string;
+  /** Sends only: which chat (two matches can share a name). Never uploaded. */
+  matchId?: string;
   at: number;
   /** Sends only: what triggered it (a panel tap or an auto permission). */
   via?: "panel" | "auto";
@@ -724,6 +726,7 @@ export const storage = {
       c.name,
       via,
       as,
+      c.matchId,
     );
     const at = Date.now();
     await storage.updateConversation(c.matchId, (x) => ({
@@ -748,6 +751,7 @@ export const storage = {
     name: string,
     via?: Activity["via"],
     as?: SentAs,
+    matchId?: string,
   ) =>
     serial(async () =>
       set(
@@ -758,6 +762,7 @@ export const storage = {
           at: Date.now(),
           ...(via && { via }),
           ...(as && { as }),
+          ...(matchId && { matchId }),
         }),
       ),
     ),

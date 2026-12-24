@@ -500,6 +500,10 @@ export const momentOf = (c: Conversation, now = new Date()) => {
 const ANGLES =
   "in this order, one that answers them directly and asks one easy question back, one that is playful or lightly teasing, and one that is warm and sincere. Each is short and different from the others.";
 
+/** Ordinary replies: meeting is the user's call, never the model's. */
+const NO_PLANS =
+  "Never suggest, accept or set a meeting, day or time. If they suggest one, stay warm and keep chatting, but don't say yes, no or when.";
+
 /**
  * The next message in the user's voice. New matches get an opener, quiet
  * threads a revival, warm threads (or mode "date") a concrete date
@@ -587,7 +591,7 @@ export const draftFor = async (
           contact
             ? `Only the ${WAY_NAME[contact]} may come up: no other apps, links or money.`
             : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder."
-        } ${
+        } ${contact || proposeDate ? "" : NO_PLANS} ${
           count === 3
             ? 'Output only a JSON object with one key, "options": an array of the three messages, each written out in full and ready to send.'
             : "Output only the message text — no quotes, no explanation."
