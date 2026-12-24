@@ -1,7 +1,8 @@
-import { getTranslation } from "~/lib/i18n";
+import { LinkKind, LinkReason } from "@workspace/auth";
+
 import { getMetadata } from "~/lib/metadata";
 import { UpdatePasswordForm } from "~/modules/auth/form/password/update";
-import { AuthHeader } from "~/modules/auth/layout/header";
+import { LinkProblem } from "~/modules/auth/link/link-problem";
 
 export const generateMetadata = getMetadata({
   title: "auth:account.password.update.title",
@@ -14,17 +15,12 @@ interface UpdatePasswordPageProps {
 }
 
 const UpdatePassword = async ({ searchParams }: UpdatePasswordPageProps) => {
-  const token = (await searchParams).token;
-  const { t } = await getTranslation({ ns: "auth" });
+  const { token } = await searchParams;
 
-  return (
-    <>
-      <AuthHeader
-        title={t("account.password.update.header.title")}
-        description={t("account.password.update.header.description")}
-      />
-      <UpdatePasswordForm token={token} />
-    </>
+  return token ? (
+    <UpdatePasswordForm token={token} />
+  ) : (
+    <LinkProblem kind={LinkKind.RESET_PASSWORD} reason={LinkReason.SPENT} />
   );
 };
 

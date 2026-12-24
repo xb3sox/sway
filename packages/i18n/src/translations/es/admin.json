@@ -4,6 +4,7 @@
       "title": "Admin",
       "description": "Consulta usuarios, organizaciones y clientes en un solo lugar."
     },
+    "waitlist": "Descargar lista de espera (CSV)",
     "summary": {
       "users": "El número de cuentas personales creadas.",
       "organizations": "El número de organizaciones creadas.",

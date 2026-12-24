@@ -79,6 +79,14 @@ export default async function AdminPage() {
           ))}
         </ul>
       </nav>
+      <a
+        href="/api/admin/waitlist"
+        download
+        className={cn(buttonVariants({ variant: "outline" }), "self-start")}
+      >
+        <Icons.Download className="size-4" />
+        {t("admin:home.waitlist")}
+      </a>
     </>
   );
 }

@@ -4,6 +4,7 @@
       "title": "Admin",
       "description": "See users, organizations and customers in one place."
     },
+    "waitlist": "Download waitlist (CSV)",
     "summary": {
       "users": "The number of personal accounts that have been created.",
       "organizations": "The number of organizations that have been created.",

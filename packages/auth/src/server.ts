@@ -23,12 +23,23 @@ import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { config, Locale } from "@workspace/i18n";
 import { getLocaleFromRequest } from "@workspace/i18n/server";
+import { reportFailure } from "@workspace/monitoring-web/server";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
+import {
+  accountRemovalHooks,
+  assertAccountCanBeDeleted,
+} from "./lib/account-deletion";
 import { sendConfirmEmail } from "./lib/confirm-email";
+import {
+  endDeletedSession,
+  findHeldDeleteLink,
+  holdDeleteLink,
+} from "./lib/delete-link";
 import { notifyExistingAccount } from "./lib/existing-account";
 import { logAuth, withAuthFailure } from "./lib/failure";
+import { answerLink } from "./lib/link-answer";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
 import { ac, roles } from "./rbac";
@@ -45,6 +56,7 @@ export const auth = betterAuth({
   user: {
     deleteUser: {
       enabled: true,
+      beforeDelete: ({ id }) => assertAccountCanBeDeleted(id),
       sendDeleteAccountVerification: async ({ user, url }, request) =>
         sendEmail({
           to: user.email,
@@ -105,10 +117,14 @@ export const auth = betterAuth({
     schema,
   }),
   databaseHooks: {
+    ...accountRemovalHooks,
     user: hooks.user,
   },
   hooks: {
+    before: holdDeleteLink,
     after: createAuthMiddleware(async (ctx) => {
+      endDeletedSession(ctx);
+
       if (ctx.path !== "/organization/leave") {
         return;
       }
@@ -213,6 +229,9 @@ export const auth = betterAuth({
     expo(),
     nextCookies(),
   ],
+  // Asking for a delete link sends an email, like the routes that Better Auth
+  // itself limits to 3 a minute.
+  rateLimit: { customRules: { "/delete-user": { window: 60, max: 3 } } },
   // No guest accounts (#268); the plugin stays so existing guests keep working.
   disabledPaths: ["/sign-in/anonymous"],
   socialProviders: {
@@ -255,8 +274,26 @@ export const auth = betterAuth({
 });
 
 /** Answers an auth request and says why, when it failed. */
-export const handleAuth = (request: Request) =>
-  withAuthFailure(() => auth.handler(request));
+export const handleAuth = async (request: Request) => {
+  const { response, error } = await withAuthFailure(() =>
+    auth.handler(request),
+  );
+  const answer = await answerLink(request, response);
+
+  // The visitor gets a page instead of the 500 that alerts us.
+  if (response.status >= 500 && answer !== response) {
+    reportFailure(error ?? new Error("An emailed link failed"), {
+      area: "sign-in",
+      route: "/api/auth/*",
+    });
+  }
+
+  return { response: answer, error };
+};
+
+/** See `holdDeleteLink`. */
+export const getHeldDeleteLink = async (headers: Headers) =>
+  findHeldDeleteLink(await auth.$context, headers);
 
 export type AuthErrorCode = keyof typeof auth.$ERROR_CODES;
 export type Session = typeof auth.$Infer.Session;

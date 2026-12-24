@@ -54,16 +54,28 @@ type LifecycleEmailVariables = Record<
   { url: string; unsubscribeUrl: string }
 >;
 
+/** The one message the waitlist promises, with its own unsubscribe link. */
+const WaitlistEmailTemplate = {
+  WAITLIST_LAUNCH: "waitlist-launch",
+} as const;
+
+type WaitlistEmailVariables = Record<
+  (typeof WaitlistEmailTemplate)[keyof typeof WaitlistEmailTemplate],
+  { url: string; unsubscribeUrl: string }
+>;
+
 export const EmailTemplate = {
   ...AuthEmailTemplate,
   ...LifecycleEmailTemplate,
+  ...WaitlistEmailTemplate,
   CONTACT_FORM: "contact-form",
 } as const;
 
 export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
 
 export type EmailVariables = AuthEmailVariables &
-  LifecycleEmailVariables & {
+  LifecycleEmailVariables &
+  WaitlistEmailVariables & {
     [EmailTemplate.CONTACT_FORM]: {
       /** Support topic; shown in the subject so the inbox can be triaged. */
       topic?: string;

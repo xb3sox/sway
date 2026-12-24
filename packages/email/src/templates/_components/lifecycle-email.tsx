@@ -13,7 +13,8 @@ type LifecycleKey =
   | "activation"
   | "trialEnding"
   | "trialEnded"
-  | "winBack";
+  | "winBack"
+  | "waitlistLaunch";
 
 export interface LifecycleEmailProps extends CommonEmailProps {
   readonly url: string;
@@ -47,7 +48,11 @@ export const createLifecycleEmail = (key: LifecycleKey) => {
           style={{ borderTop: `1px solid ${colors.border}` }}
         />
         <Text className="em-muted text-muted-foreground text-xs">
-          {t("lifecycle.footer.reason")}{" "}
+          {t(
+            key === "waitlistLaunch"
+              ? "lifecycle.footer.waitlistReason"
+              : "lifecycle.footer.reason",
+          )}{" "}
           <Link
             href={unsubscribeUrl}
             className="em-muted text-muted-foreground"

@@ -20,7 +20,7 @@ const waitlistFormSchema = z.object({
 });
 
 export function WaitlistForm() {
-  const { t } = useTranslation(["marketing", "common"]);
+  const { t, i18n } = useTranslation(["marketing", "common"]);
   const inputId = useId();
   const form = useForm({
     resolver: standardSchemaResolver(waitlistFormSchema),
@@ -30,7 +30,7 @@ export function WaitlistForm() {
   });
 
   const onSubmit = async (data: z.infer<typeof waitlistFormSchema>) => {
-    if (!(await joinWaitlist(data.email))) {
+    if (!(await joinWaitlist(data.email, i18n.language))) {
       toast.add({
         title: t("waitlist.error.title"),
         description: t("waitlist.error.description"),

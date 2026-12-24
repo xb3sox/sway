@@ -1,10 +1,21 @@
-import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
-/** Landing-page waitlist: one row per email (lowercased), nothing else. */
+/** Landing-page waitlist: one row per email (lowercased). */
 export const waitlist = pgTable("waitlist", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   email: text().notNull().unique(),
   createdAt: timestamp().notNull().defaultNow(),
+  /** The page language at signup; null for entries older than the column. */
+  locale: text(),
+  /** Random, so the unsubscribe link can't be guessed and holds no email. */
+  unsubscribeToken: uuid().notNull().unique().defaultRandom(),
 });
 
 /**

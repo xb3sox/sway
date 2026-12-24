@@ -316,6 +316,14 @@
     "error": {
       "title": "No pudimos añadirte",
       "description": "Algo salió mal. Inténtalo de nuevo en unos minutos."
+    },
+    "unsubscribe": {
+      "title": "Salir de la lista de espera",
+      "description": "Pulsa el botón y borraremos tu correo de la lista.",
+      "submit": "Borrar mi correo",
+      "done": "Listo. Tu correo ya no está en la lista.",
+      "error": "No ha funcionado. Inténtalo de nuevo.",
+      "invalid": "Este enlace no está completo. Vuelve a abrir el enlace de nuestro correo."
     }
   },
   "status": {
