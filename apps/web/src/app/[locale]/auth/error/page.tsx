@@ -1,15 +1,38 @@
+import { redirect } from "next/navigation";
+
+import { LinkReason, parseLinkProblem } from "@workspace/auth";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
+import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
+import { getMetadata } from "~/lib/metadata";
+import { LinkProblem } from "~/modules/auth/link/link-problem";
 import { TurboLink } from "~/modules/common/turbo-link";
+
+export const generateMetadata = getMetadata({ title: "auth:link.metaTitle" });
 
 const AuthError = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    link?: string;
+    reason?: string;
+    redirectTo?: string;
+  }>;
 }) => {
-  const { error } = await searchParams;
+  const { error, ...params } = await searchParams;
+  const problem = parseLinkProblem(params);
+
+  if (problem) {
+    const isSignedIn = !!(await getSession())?.user;
+    if (isSignedIn && problem.reason === LinkReason.DONE) {
+      redirect(problem.redirectTo ?? pathsConfig.dashboard.user.index);
+    }
+    return <LinkProblem {...problem} isSignedIn={isSignedIn} />;
+  }
+
   const { t } = await getTranslation({ ns: ["common", "auth"] });
 
   return (
