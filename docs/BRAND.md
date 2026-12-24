@@ -159,9 +159,9 @@ Short and calm, never in the way of sending. Rules and values: [`DESIGN.md`, Mot
 | Wordmark: `packages/ui/shared/src/assets/svg/logo-text.svg`        | Vector                                     | YOVLO                                                                                |
 | Wordmark PNG: `apps/web/public/images/logo-text.png`               | 898 × 208                                  | YOVLO                                                                                |
 | Web icons: `apps/web/src/app/icon.svg`, `apple-icon.png`           | Vector, 180 × 180                          | YOVLO                                                                                |
-| Share picture: `apps/web/src/app/opengraph-image.png`              | 1200 × 630                                 | YOVLO                                                                                |
+| Share pictures: `apps/web/public/images/share/`                    | 1200 × 630, one per language               | YOVLO                                                                                |
 | Store pictures: `apps/extension/store-assets/`                     | 1280 × 800, tiles 440 × 280 and 1400 × 560 | YOVLO                                                                                |
-| Panel captures: `apps/web/public/images/panel/`                    | 760 × 1520, 1280 × 800                     | YOVLO                                                                                |
+| Blog pictures: `apps/web/public/images/panel/`                     | 1200 × 800, one per language               | YOVLO                                                                                |
 | Launch film: `media/launch-film/renders/yovlo-launch.mp4`          | 19.6 s                                     | YOVLO; music in `assets/music/CREDITS.md`                                            |
 | Plus Jakarta Sans, IBM Plex Sans Arabic, Geist Mono                | Variable or 400 to 700                     | OFL 1.1: `apps/extension/public/fonts/`; Arabic also in `apps/web/src/assets/fonts/` |
 | Geist, Geist Mono, Source Serif 4 (mobile template)                | Variable                                   | OFL 1.1: `apps/mobile/public/fonts/`                                                 |

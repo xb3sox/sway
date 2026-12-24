@@ -1,0 +1,92 @@
+{
+  "chats-en": {
+    "y": 247.5,
+    "height": 72,
+    "width": 348,
+    "end": 16
+  },
+  "draft-en": {
+    "y": 321.25,
+    "height": 122,
+    "width": 314,
+    "end": 33
+  },
+  "plan-en": {
+    "y": 345,
+    "height": 144,
+    "width": 314,
+    "end": 33
+  },
+  "modes-en": {
+    "y": 62,
+    "height": 64,
+    "width": 348,
+    "end": 16
+  },
+  "stored-en": {
+    "y": 86,
+    "height": 44,
+    "width": 314,
+    "end": 33
+  },
+  "chats-es": {
+    "y": 305.5,
+    "height": 72,
+    "width": 348,
+    "end": 16
+  },
+  "draft-es": {
+    "y": 321.25,
+    "height": 122,
+    "width": 314,
+    "end": 33
+  },
+  "plan-es": {
+    "y": 345,
+    "height": 144,
+    "width": 314,
+    "end": 33
+  },
+  "modes-es": {
+    "y": 62,
+    "height": 64,
+    "width": 348,
+    "end": 16
+  },
+  "stored-es": {
+    "y": 86,
+    "height": 44,
+    "width": 314,
+    "end": 33
+  },
+  "chats-ar": {
+    "y": 247.5,
+    "height": 72,
+    "width": 348,
+    "end": 16
+  },
+  "draft-ar": {
+    "y": 321.25,
+    "height": 112,
+    "width": 314,
+    "end": 33
+  },
+  "plan-ar": {
+    "y": 345,
+    "height": 144,
+    "width": 314,
+    "end": 33
+  },
+  "modes-ar": {
+    "y": 62,
+    "height": 64,
+    "width": 348,
+    "end": 16
+  },
+  "stored-ar": {
+    "y": 86,
+    "height": 44,
+    "width": 314,
+    "end": 33
+  }
+}

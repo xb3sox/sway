@@ -9,23 +9,23 @@ Copy these into the store dashboards. Keep them in step with `wxt.config.ts`,
 `SITE` below is the production site: the `URL` (`VITE_SITE_URL`) the store
 build is made with. Everything else is copy-paste.
 
-| Field                  | Chrome Web Store (Developer Dashboard)                                                                   | Edge Add-ons (Partner Center)                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Name, summary          | From the package (`_locales`, see [Listing text](#listing-text))                                         | From the package (`_locales`)                                           |
-| Homepage URL           | Store listing → Homepage URL: `SITE`                                                                     | Properties → Website URL: `SITE`                                        |
-| Support URL            | Store listing → Support URL: `SITE/contact`                                                              | Properties → Support contact details: `SITE/contact`                    |
-| Privacy policy URL     | Privacy → Privacy policy: `SITE/legal/privacy-policy`                                                    | Properties → Privacy policy: Yes, `SITE/legal/privacy-policy`           |
-| Category               | Social & Communication                                                                                   | Social                                                                  |
-| Mature content         | n/a (dating content; adults only, 18+ confirmed at first run)                                            | Properties → Mature content: Yes (18+)                                  |
-| Single purpose         | Privacy → Single purpose: paste [Single purpose](#single-purpose)                                        | Put it at the top of the Description                                    |
-| Permission reasons     | Privacy → one box per permission: paste its row from the table below                                     | Submission → Notes for certification: paste the table                   |
-| Remote code            | Privacy → "No, I am not using remote code"                                                               | n/a                                                                     |
-| Data use               | Privacy → tick the boxes in [Data use declarations](#data-use-declarations) and the three certifications | Covered by the privacy policy URL                                       |
-| Limited Use            | Covered by the three certifications and the privacy policy's Limited Use line                            | n/a                                                                     |
-| Test instructions      | Test instructions → [Reviewer notes](#reviewer-notes)                                                    | Submission → Notes for certification: [Reviewer notes](#reviewer-notes) |
-| Screenshots (1280×800) | en: `store-assets/screenshot-1..4-1280x800.png`; ar: `screenshot-ar-1..3-1280x800.png`                   | Same files, per listing language                                        |
-| Promo tiles            | Small `promo-small-440x280.png`, marquee `promo-marquee-1400x560.png`                                    | Small `promo-small-440x280.png`, large `promo-marquee-1400x560.png`     |
-| Icon                   | `store-assets/icon-1024.png` (the package carries 128px)                                                 | `store-assets/icon-1024.png` (300×300 minimum)                          |
+| Field                  | Chrome Web Store (Developer Dashboard)                                                                   | Edge Add-ons (Partner Center)                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Name, summary          | From the package (`_locales`, see [Listing text](#listing-text))                                         | From the package (`_locales`)                                                                     |
+| Homepage URL           | Store listing → Homepage URL: `SITE`                                                                     | Properties → Website URL: `SITE`                                                                  |
+| Support URL            | Store listing → Support URL: `SITE/contact`                                                              | Properties → Support contact details: `SITE/contact`                                              |
+| Privacy policy URL     | Privacy → Privacy policy: `SITE/legal/privacy-policy`                                                    | Properties → Privacy policy: Yes, `SITE/legal/privacy-policy`                                     |
+| Category               | Social & Communication                                                                                   | Social                                                                                            |
+| Mature content         | n/a (dating content; adults only, 18+ confirmed at first run)                                            | Properties → Mature content: Yes (18+)                                                            |
+| Single purpose         | Privacy → Single purpose: paste [Single purpose](#single-purpose)                                        | Put it at the top of the Description                                                              |
+| Permission reasons     | Privacy → one box per permission: paste its row from the table below                                     | Submission → Notes for certification: paste the table                                             |
+| Remote code            | Privacy → "No, I am not using remote code"                                                               | n/a                                                                                               |
+| Data use               | Privacy → tick the boxes in [Data use declarations](#data-use-declarations) and the three certifications | Covered by the privacy policy URL                                                                 |
+| Limited Use            | Covered by the three certifications and the privacy policy's Limited Use line                            | n/a                                                                                               |
+| Test instructions      | Test instructions → [Reviewer notes](#reviewer-notes)                                                    | Submission → Notes for certification: [Reviewer notes](#reviewer-notes)                           |
+| Screenshots (1280×800) | `store-assets/<en, es or ar>/screenshot-1..4-1280x800.png`, one set per listing language                 | Same files, per listing language                                                                  |
+| Promo tiles            | One set for all languages: `store-assets/en/promo-small-440x280.png`, `promo-marquee-1400x560.png`       | Per language: `store-assets/<en, es or ar>/promo-small-440x280.png`, `promo-marquee-1400x560.png` |
+| Icon                   | `store-assets/icon-1024.png` (the package carries 128px)                                                 | `store-assets/icon-1024.png` (300×300 minimum)                                                    |
 
 The panel links the same pages: Help opens `SITE/contact?source=extension`
 (build and language only), the data disclosure links the privacy policy.
@@ -112,7 +112,7 @@ Arabic as listing languages in each dashboard and paste their description.
 
 **Short description (≤132 chars):** Sort your Tinder chats, get replies in your voice, and plan real dates. Local-first and private by design.
 
-**Screenshots:** `store-assets/screenshot-1..4-1280x800.png`
+**Screenshots:** `store-assets/en/screenshot-1..4-1280x800.png`
 
 **Description:**
 
@@ -134,7 +134,7 @@ YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may re
 
 **Short description (≤132 chars):** Ordena tus chats de Tinder, recibe respuestas con tu estilo y planea citas reales. Local y privado por diseño.
 
-**Screenshots:** the English set (the panel is in Spanish when the browser is).
+**Screenshots:** `store-assets/es/screenshot-1..4-1280x800.png`
 
 **Description:**
 
@@ -156,7 +156,7 @@ YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede re
 
 **Short description (≤132 chars):** رتّب محادثاتك في تيندر، واحصل على ردود بأسلوبك، وخطّط لمواعيد حقيقية. محلي أولًا وخاص بطبيعته.
 
-**Screenshots:** `store-assets/screenshot-ar-1..3-1280x800.png` (Arabic panel, right to left).
+**Screenshots:** `store-assets/ar/screenshot-1..4-1280x800.png` (Arabic panel, right to left).
 
 **Description:**
 
