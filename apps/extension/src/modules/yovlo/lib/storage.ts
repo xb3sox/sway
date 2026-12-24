@@ -537,6 +537,7 @@ export const KEYS = {
   cloudAi: "cloudAi",
   /** The account `cloudAi` was last checked for. */
   cloudAiFor: "cloudAiFor",
+  cloudPause: "cloudPause",
   /**
    * Opt-in for YOVLO Cloud drafts: the id of the account that turned it on.
    * Its own key (not in settings) so no stale settings write can restore it.
@@ -582,6 +583,13 @@ export interface Outbox {
 export interface Opening {
   matchId: string;
   at: number;
+}
+
+/** Automatic drafting leaves a failing YOVLO Cloud alone until `until`. */
+export interface CloudPause {
+  /** How long this pause is; the next one doubles it. */
+  wait: number;
+  until: number;
 }
 
 /** Autopilot will type `text` in this chat once its cancel window is over. */
@@ -895,6 +903,8 @@ export const storage = {
   getCloudAi: () => get<boolean>(KEYS.cloudAi, false),
   setCloudAi: (ok: boolean) => set(KEYS.cloudAi, ok),
   setCloudAiFor: (userId: string | null) => set(KEYS.cloudAiFor, userId),
+  getCloudPause: () => get<CloudPause | null>(KEYS.cloudPause, null),
+  setCloudPause: (pause: CloudPause | null) => set(KEYS.cloudPause, pause),
   getCloudConsent: () => get<string | null>(KEYS.cloudConsent, null),
   setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
   getTrackedAt: () => get<number>(KEYS.trackedAt, 0),

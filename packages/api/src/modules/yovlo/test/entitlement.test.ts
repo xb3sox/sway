@@ -32,6 +32,9 @@ vi.mock("../queries", () => ({
   getYovloSnapshot: vi.fn<() => Promise<null>>(),
   saveYovloSnapshot: vi.fn<() => Promise<void>>(),
   deleteYovloSnapshot: vi.fn<() => Promise<void>>(),
+  releaseDraft: vi.fn<() => Promise<void>>(),
+  countFailure: vi.fn<() => Promise<void>>(),
+  tooManyFailures: vi.fn<() => Promise<boolean>>(),
   admitDraft: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
 }));
 

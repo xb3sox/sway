@@ -40,6 +40,8 @@ export interface ChatOptions {
   json?: boolean;
   /** An Arabic draft: the browser's small built-in model goes last. */
   arabic?: boolean;
+  /** Drafted on YOVLO's own, not on the user's tap: waits out a Cloud outage. */
+  auto?: boolean;
 }
 
 /** Network AI call proxied through the background (see `Message.AI_CHAT`). */
@@ -55,6 +57,18 @@ const AI_TIMEOUT = 120_000;
 const TEST_TIMEOUT = 45_000;
 
 const isExtensionPage = () => location.protocol === "chrome-extension:";
+
+/** Automatic drafts leave Cloud alone this long after it fails, doubling. */
+const FIRST_PAUSE = 60_000;
+const MAX_PAUSE = 15 * 60_000;
+
+const pauseCloud = async () => {
+  const last = await storage.getCloudPause();
+  // A call that was already out when the pause began doesn't lengthen it.
+  if (last && Date.now() < last.until) return;
+  const wait = last ? Math.min(last.wait * 2, MAX_PAUSE) : FIRST_PAUSE;
+  await storage.setCloudPause({ wait, until: Date.now() + wait });
+};
 
 /** YOVLO Cloud needs both a plan that includes it and the user's opt-in. */
 export const cloudAllowed = (
@@ -112,8 +126,9 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
 const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
 // "It isn't there": weaker than a cause the user can fix on another provider.
 const ABSENT = new Set<AiErrorCode>(["offline", "unavailable", "setup"]);
+// A Cloud outage beats "it isn't there": the user pays for Cloud.
 const rank = (code: AiErrorCode) =>
-  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : 2;
+  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : code === "cloud" ? 2 : 3;
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 
@@ -148,12 +163,24 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
         ...chain.filter((p) => p === "builtin"),
       ]
     : chain;
-  const request = { ...options, arabic: undefined };
+  const request = { ...options, arabic: undefined, auto: undefined };
   let failure: AiErrorCode | undefined;
 
+  // The user's tap ends the pause; YOVLO's own drafting waits it out.
+  let paused = false;
+  if (order.includes("cloud")) {
+    if (options.auto) {
+      const pause = await storage.getCloudPause();
+      paused = pause !== null && Date.now() < pause.until;
+    } else await storage.setCloudPause(null);
+  }
+  if (paused) failure = "cloud";
+
   for (const provider of order) {
+    if (paused && provider === "cloud") continue;
     try {
       const text = await callProvider(provider, request, settings);
+      if (provider === "cloud") await storage.setCloudPause(null);
       if (text.trim()) {
         void storage.setAiOk(true);
         return { text: text.trim() };
@@ -161,6 +188,7 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
       console.warn(`[yovlo] ${provider} answered empty`);
     } catch (error) {
       const code = errorCode(error);
+      if (provider === "cloud" && code === "cloud") await pauseCloud();
       // The most fixable cause wins; on a tie, the provider the user put first.
       if (!failure || rank(code) > rank(failure)) failure = code;
       console.warn(`[yovlo] ${provider} unavailable:`, code, error);
@@ -202,6 +230,7 @@ export const testProvider = async (provider: Provider): Promise<TestResult> => {
       settings,
       TEST_TIMEOUT,
     );
+    if (provider === "cloud") await storage.setCloudPause(null);
     if (!text.trim()) return { ok: false, code: "empty" };
     const after = await storage.getSettings();
     return {
@@ -318,6 +347,8 @@ export async function runNetwork(
       await storage.setCloudAi(false);
       throw aiError("plan");
     }
+    // Our server or its AI provider failed: not the plan, not the user's key.
+    if (response.status >= 500) throw aiError("cloud");
     if (!response.ok) throw aiError("offline");
     const { text } = await response.json();
     return text;

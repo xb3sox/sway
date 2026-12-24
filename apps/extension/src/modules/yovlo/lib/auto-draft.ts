@@ -99,7 +99,7 @@ export const autoDraftTick = async () => {
 
   for (const c of conversations.filter(needsInsight).slice(0, 2)) {
     if (!(await settingsToRun())) return;
-    const result = await generateInsight(c);
+    const result = await generateInsight(c, true);
     if ("error" in result) {
       if (result.error === "noAi") return; // try again next tick
       continue;
@@ -128,6 +128,7 @@ export const autoDraftTick = async () => {
       action !== null &&
         actions[action] === "auto" &&
         actions.askOut !== "auto",
+      true,
     );
     if (!text) {
       // No AI, no key or out of quota: no other chat would get one either.
