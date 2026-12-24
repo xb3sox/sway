@@ -29,7 +29,10 @@ export const CloudConsent = () => {
 /** One key, defined in storage (also cleared by Delete all data): off until turned on. */
 const CONSENT_ITEM = `local:${CONSENT_KEY}` as const;
 
-/** Opt-in: anonymous counts and crash reports. Never names or chats. */
+/**
+ * Opt-in: counts and crash reports, linked to the account id once signed in.
+ * Never names or chats.
+ */
 export const UsageConsent = () => {
   const { t } = useT();
   const [on, setOn] = useState(false);

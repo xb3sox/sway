@@ -14,7 +14,7 @@ import { syncStatus } from "~/modules/yovlo/lib/sync-status";
 
 import type { ReactNode } from "react";
 
-/** Optional account: YOVLO works signed out; signing in unlocks paid extras. */
+/** Optional account: YOVLO works signed out; signing in is for paid extras. */
 export const AccountCard = () => {
   const { t } = useT();
   const {
