@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { getAuthFailure } from "./error";
+import { describeFailure } from "~/lib/query/failure";
+
+import { getAuthFailure, toPasskeyError } from "./error";
 
 describe("getAuthFailure", () => {
   it("reads the status and the code of a refused request", () => {
@@ -21,4 +23,24 @@ describe("getAuthFailure", () => {
       expect([status, code]).toEqual([undefined, undefined]);
     },
   );
+});
+
+describe("toPasskeyError", () => {
+  const failure = { status: 400, statusText: "Bad Request" };
+
+  it("translates what the server never saw", () => {
+    const error = toPasskeyError({
+      ...failure,
+      code: "AUTH_CANCELLED",
+      message: "auth cancelled",
+    });
+    expect(error.message).toBe("auth cancelled");
+    expect(describeFailure(error).key).toBe("auth:error.authCancelled");
+  });
+
+  it("keeps what the server already translated", () => {
+    const code = "auth:error.passkey.notFound";
+    const error = toPasskeyError({ ...failure, code, message: "Not found" });
+    expect(describeFailure(error)).toEqual({ key: code, message: "Not found" });
+  });
 });

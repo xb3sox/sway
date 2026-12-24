@@ -2,6 +2,8 @@ import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 import { authClient } from "~/lib/auth/client";
 
+import { toPasskeyError } from "./error";
+
 const KEY = "auth";
 
 const queries = {
@@ -60,8 +62,7 @@ const mutations = {
       ) => {
         const response = await authClient.signIn.passkey(params);
         if (response.error) {
-          const { message, statusText } = response.error;
-          throw new Error(typeof message === "string" ? message : statusText);
+          throw toPasskeyError(response.error);
         }
         return response.data;
       },
@@ -193,8 +194,7 @@ const mutations = {
       mutationFn: async () => {
         const response = await authClient.passkey.addPasskey();
         if (response.error) {
-          const { message, statusText } = response.error;
-          throw new Error(typeof message === "string" ? message : statusText);
+          throw toPasskeyError(response.error);
         }
         return response.data;
       },

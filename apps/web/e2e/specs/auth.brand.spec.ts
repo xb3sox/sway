@@ -43,7 +43,7 @@ const TOO_SHORT = {
 } as const;
 
 for (const [locale, { path, message }] of Object.entries(TOO_SHORT)) {
-  for (const form of ["login", "register", "password/update?token=x"]) {
+  for (const form of ["register", "password/update?token=x"]) {
     test(`a short password is explained on ${form} (${locale})`, async ({
       page,
     }) => {

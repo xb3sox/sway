@@ -5,12 +5,13 @@ import {
   type BrowserContextOptions,
   type Page,
 } from "@playwright/test";
-import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 import { pathsConfig } from "~/config/paths";
 
 import { installConsentBannerHandler } from "../helpers/consent";
 import { extractAuthLink, waitForEmailHtml } from "../helpers/mailbox";
+import { visitor } from "../helpers/visitor";
 
 const PASSWORD = "N3w-Pa$$w0rd!";
 
@@ -54,11 +55,6 @@ const COPY = {
     otherEmail: "أنت مسجّل الدخول ببريد آخر.",
   },
 } as const;
-
-/** Each browser is its own visitor to the limits on sign-in and email. */
-const visitor = () => ({
-  "x-forwarded-for": `10.${randomInt(1, 255)}.${randomInt(255)}.${randomInt(1, 255)}`,
-});
 
 const newAddress = () => `link-${randomUUID()}@example.com`;
 

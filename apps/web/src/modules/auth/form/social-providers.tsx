@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { memo, useEffect } from "react";
 
 import { SocialProvider as SocialProviderType } from "@workspace/auth";
@@ -12,6 +11,8 @@ import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
 import { authClient, googleOneTapEnabled } from "~/lib/auth/client";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 
 import { auth } from "../lib/api";
 
@@ -84,29 +85,32 @@ const SocialProvider = ({
 
 export const SocialProviders = memo<SocialProvidersProps>(
   ({ providers, redirectTo = pathsConfig.dashboard.user.index, context }) => {
-    const signIn = useMutation(auth.mutations.signIn.social);
+    const signIn = useFormMutation(auth.mutations.signIn.social);
 
     return (
-      <div className="flex flex-wrap gap-2">
-        {Object.values(providers).map((provider) => (
-          <SocialProvider
-            key={provider}
-            provider={provider}
-            redirectTo={redirectTo}
-            context={context}
-            isSubmitting={
-              signIn.isPending && signIn.variables.provider === provider
-            }
-            onClick={() =>
-              signIn.mutate({
-                provider,
-                callbackURL: redirectTo,
-                errorCallbackURL: pathsConfig.auth.error,
-              })
-            }
-          />
-        ))}
-      </div>
+      <>
+        <div className="flex flex-wrap gap-2">
+          {Object.values(providers).map((provider) => (
+            <SocialProvider
+              key={provider}
+              provider={provider}
+              redirectTo={redirectTo}
+              context={context}
+              isSubmitting={
+                signIn.isPending && signIn.variables.provider === provider
+              }
+              onClick={() =>
+                signIn.mutate({
+                  provider,
+                  callbackURL: redirectTo,
+                  errorCallbackURL: pathsConfig.auth.error,
+                })
+              }
+            />
+          ))}
+        </div>
+        <FormError error={signIn.error} />
+      </>
     );
   },
 );

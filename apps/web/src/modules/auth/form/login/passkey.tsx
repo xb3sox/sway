@@ -14,6 +14,8 @@ import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 
 import { auth } from "../../lib/api";
 
@@ -29,7 +31,11 @@ export const PasskeyLogin = ({
 
   const queryClient = useQueryClient();
 
-  const { mutate: signInWithPasskey, isPending } = useMutation({
+  const {
+    mutate: signInWithPasskey,
+    isPending,
+    error,
+  } = useFormMutation({
     ...auth.mutations.signIn.passkey,
     onSuccess: () => {
       router.replace(redirectTo);
@@ -42,7 +48,7 @@ export const PasskeyLogin = ({
       router.replace(redirectTo);
     },
     onError: (error, ...args) => {
-      if (error.message === PASSKEY_ERROR_CODES.AUTH_CANCELLED.message) {
+      if (isCancelled(error)) {
         return;
       }
 
@@ -55,27 +61,34 @@ export const PasskeyLogin = ({
   }, [signInWithAutoFill]);
 
   return (
-    <Button
-      variant="outline"
-      className="relative gap-2"
-      size="lg"
-      onClick={() => signInWithPasskey(undefined)}
-      disabled={isPending}
-    >
-      {isPending ? (
-        <Spinner className="size-4" />
-      ) : (
-        <>
-          <Icons.Key className="size-4" />
-          {t("login.passkey.cta")}
-        </>
-      )}
+    <>
+      <Button
+        variant="outline"
+        className="relative gap-2"
+        size="lg"
+        onClick={() => signInWithPasskey(undefined)}
+        disabled={isPending}
+      >
+        {isPending ? (
+          <Spinner className="size-4" />
+        ) : (
+          <>
+            <Icons.Key className="size-4" />
+            {t("login.passkey.cta")}
+          </>
+        )}
 
-      {authClient.isLastUsedLoginMethod(AuthProvider.PASSKEY) && (
-        <Badge className="absolute -end-4 top-0 z-10 -translate-y-1/2 shadow-sm">
-          {t("lastUsed")}
-        </Badge>
-      )}
-    </Button>
+        {authClient.isLastUsedLoginMethod(AuthProvider.PASSKEY) && (
+          <Badge className="absolute -end-4 top-0 z-10 -translate-y-1/2 shadow-sm">
+            {t("lastUsed")}
+          </Badge>
+        )}
+      </Button>
+      {!isCancelled(error) && <FormError error={error} />}
+    </>
   );
 };
+
+/** They closed the prompt themselves. */
+const isCancelled = (error: Error | null) =>
+  error?.message === PASSKEY_ERROR_CODES.AUTH_CANCELLED.message;
