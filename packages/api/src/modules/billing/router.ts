@@ -22,14 +22,12 @@ import {
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
+import { COUNTRY_HEADER } from "../../lib/country";
 import {
   enforceAuth,
   enforceOrganizationPermission,
   validate,
 } from "../../middleware";
-
-/** Set by Vercel's edge from the visitor's IP; absent elsewhere → full price. */
-const COUNTRY_HEADER = "x-vercel-ip-country";
 
 const enforceAccessToReference = (permissions: Permissions["billing"]) =>
   createMiddleware<

@@ -10,6 +10,7 @@ import {
   canaryTick,
   selectorHealth,
 } from "./canary";
+import { checkDone } from "./checked.fake";
 import { swipeAllowed } from "./engine";
 import { clearedKey } from "./meetup";
 import { MODES, storage } from "./storage";
@@ -206,6 +207,8 @@ describe("canaryTick", () => {
 
   it("with a mutated DOM: 0 sends, 0 swipes, drafts still allowed", async () => {
     await storage.setSettings({ actions: MODES.autopilot, autoTo: "both" });
+    await checkDone();
+    await storage.setAutoRegion(true);
     // Readable Tinder: autopilot would send and swipe.
     const before = await storage.getSettings();
     expect(nextAutoChat([chat], before, [])?.matchId).toBe(chat.matchId);

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
+import { checkDone } from "./checked.fake";
 import { MODES, killSwitchPatch, storage } from "./storage";
 
 // Settings here are written as the panel/background (extension pages).
@@ -46,10 +47,14 @@ describe("killSwitchPatch", () => {
 });
 
 describe("stored kill switches", () => {
-  beforeEach(() => fakeBrowser.reset());
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await storage.setAutoRegion(true);
+  });
 
   it("apply to every settings read, without touching the saved ones", async () => {
     await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
+    await checkDone();
 
     await storage.setKillSwitches({ automation: false, photos: false });
 
@@ -65,6 +70,7 @@ describe("stored kill switches", () => {
     await storage.setKillSwitches({ automation: false, photos: true });
 
     await storage.setSettings({ actions: MODES.autopilot });
+    await checkDone();
 
     expect((await storage.getSettings()).actions.swipe).toBe("off");
   });
@@ -74,12 +80,14 @@ describe("stored kill switches", () => {
     await storage.setSettings({
       actions: { ...MODES.autopilot, chat: "off" },
     });
+    await checkDone();
 
     expect((await storage.getSettings()).actions.chat).toBe("off");
   });
 
   it("change nothing while the flags are on", async () => {
     await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
+    await checkDone();
     await storage.setKillSwitches(ON);
 
     const settings = await storage.getSettings();
