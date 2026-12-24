@@ -185,7 +185,7 @@ const PlanForm = ({
     left,
   ]);
   const stale = details !== reviewed;
-  const justSent = sentRecently(useActivity(), c.name);
+  const justSent = sentRecently(useActivity(), c);
   const refocus = useRef(false);
   const check = (list: typeof conversations) =>
     slotError(

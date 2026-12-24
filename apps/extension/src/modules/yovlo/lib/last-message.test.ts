@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+
+import { AUTO_HOLD_MS, sendTick } from "./auto-draft";
+import { clearedKey } from "./meetup";
+import { runOutboxOp } from "./outbox";
+import { MODES, storage } from "./storage";
+
+import type { OutboxOp } from "./outbox";
+import type { Conversation, Message } from "./storage";
+
+vi.mock("./secrets", () => import("./secrets.fake"));
+vi.mock("~/lib/messaging", () => ({
+  Message: { OUTBOX: "outbox" },
+  // As the background does it.
+  sendMessage: (_: string, op: OutboxOp) => runOutboxOp(op),
+}));
+
+const ID = "0123456789abcdef01234567";
+const TEXT = "love it, who do you listen to most?";
+const messages: Message[] = [{ role: "them", content: "I like jazz, you?" }];
+const c: Conversation = {
+  matchId: ID,
+  name: "Sam",
+  messages,
+  draft: { text: TEXT, at: 0, cleared: clearedKey({ messages }, TEXT) },
+  triage: { category: "needs_reply", reason: "", at: 0 },
+  updatedAt: 0,
+};
+
+const article = (role: Message["role"], text: string) =>
+  `<div role="article">${role === "me" ? '<strong class="Hidden">You</strong>' : ""}<div class="msg msgBackground--${role === "me" ? "sent" : "received"}"><span class="text">${text}</span></div></div>`;
+const arrives = (role: Message["role"], text: string) =>
+  document
+    .querySelector("ol")!
+    .insertAdjacentHTML("beforeend", article(role, text));
+
+/** Autopilot's 10-second window for this text is over: the next tick sends. */
+const ready = async () => {
+  vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
+  await sendTick(document);
+  expect((await storage.getAutoHold())?.text).toBe(TEXT);
+  vi.setSystemTime(Date.now() + AUTO_HOLD_MS);
+};
+
+describe("a message that arrives just before autopilot sends", () => {
+  const click = vi.fn<() => void>();
+
+  beforeEach(async () => {
+    vi.useRealTimers();
+    fakeBrowser.reset();
+    click.mockReset();
+    vi.stubGlobal("location", {
+      href: `https://tinder.com/app/messages/${ID}`,
+      protocol: "https:",
+    });
+    document.body.innerHTML = `<nav aria-label="Sam"></nav><ol aria-label="Conversation">${article("them", "I like jazz, you?")}</ol><form><textarea></textarea><button type="submit">Send</button></form>`;
+    Object.defineProperty(document, "hidden", {
+      value: false,
+      configurable: true,
+    });
+    document.querySelector("button")!.addEventListener("click", (e) => {
+      e.preventDefault();
+      click();
+      arrives("me", TEXT);
+    });
+    // The background remembers who typed a text: forget the last test's.
+    await runOutboxOp({ kind: "wipe" });
+    await storage.setSettings({ actions: MODES.autopilot });
+    await storage.updateConversations(() => [c]);
+  });
+
+  it("sends when the chat is as it was", async () => {
+    await ready();
+    await sendTick(document);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("types nothing when the page already shows a newer message", async () => {
+    await ready();
+    arrives("them", "actually, are you free tonight?");
+    await sendTick(document);
+    expect(click).not.toHaveBeenCalled();
+    expect(document.querySelector("textarea")!.value).toBe("");
+  });
+
+  it("takes the text back when one lands before the click", async () => {
+    await ready();
+    document.querySelector("button")!.disabled = true;
+    document.querySelector("textarea")!.addEventListener("input", () => {
+      if (document.querySelector("textarea")!.value === TEXT)
+        arrives("them", "actually, are you free tonight?");
+    });
+    await sendTick(document);
+    expect(click).not.toHaveBeenCalled();
+    expect(document.querySelector("textarea")!.value).toBe("");
+  });
+});

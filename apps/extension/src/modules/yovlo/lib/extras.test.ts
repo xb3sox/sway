@@ -11,6 +11,7 @@ import { decideSwipe, nextHub, starredToday, swipedToday } from "./engine";
 import { accountCreated } from "./fake";
 import { ALL_HUBS } from "./hubs";
 import { isSetUp } from "./llm";
+import { clearedKey } from "./meetup";
 import { DEFAULT_PREFS, misfit, parseCard } from "./prefs";
 import { DEFAULT_SETTINGS, withoutKeys } from "./storage";
 
@@ -149,16 +150,23 @@ describe("safeToAutoSend", () => {
   });
 });
 
-const base = (over: Partial<Conversation>): Conversation => ({
-  matchId: "m",
-  name: "Sam",
-  messages: [],
-  updatedAt: 0,
-  draft: { text: "Hey Sam, beach or mountains?", at: 0 },
-  // Every synced chat carries its triage (recomputed on each sync).
-  triage: { category: "needs_reply", reason: "", at: 0 },
-  ...over,
-});
+/** The model cleared the draft of meeting, so only the other rules decide. */
+const labeled = (c: Conversation): Conversation =>
+  c.draft
+    ? { ...c, draft: { ...c.draft, cleared: clearedKey(c, c.draft.text) } }
+    : c;
+
+const base = (over: Partial<Conversation>): Conversation =>
+  labeled({
+    matchId: "m",
+    name: "Sam",
+    messages: [],
+    updatedAt: 0,
+    draft: { text: "Hey Sam, beach or mountains?", at: 0 },
+    // Every synced chat carries its triage (recomputed on each sync).
+    triage: { category: "needs_reply", reason: "", at: 0 },
+    ...over,
+  });
 
 describe("who autopilot messages", () => {
   const fresh = base({ matchId: "new" });

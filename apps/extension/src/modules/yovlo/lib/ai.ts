@@ -500,6 +500,14 @@ export const momentOf = (c: Conversation, now = new Date()) => {
 const ANGLES =
   "in this order, one that answers them directly and asks one easy question back, one that is playful or lightly teasing, and one that is warm and sincere. Each is short and different from the others.";
 
+/** Ordinary replies: meeting is the user's call, never the model's. */
+const NO_PLANS =
+  "Never suggest, accept or set a meeting, day or time. If they suggest one, stay warm and keep chatting, but don't say yes, no or when.";
+
+/** Autopilot's drafts: the message, plus the model's own word on meeting. */
+const LABELED =
+  'Output only a JSON object with two keys: "message", the message text, written out in full and ready to send; and "meeting", "yes" if that message or anything recent in the chat proposes, hints at, accepts or arranges meeting, calling or a video call in any way (their place, your place and "come over" count), otherwise "no". If unsure, "yes".';
+
 /**
  * The next message in the user's voice. New matches get an opener, quiet
  * threads a revival, warm threads (or mode "date") a concrete date
@@ -514,8 +522,14 @@ export const draftFor = async (
   many = false,
   /** A flavor for this draft only, instead of the user's default. */
   flavor?: Flavor,
+  /** Also ask whether meeting comes up (a draft Autopilot may send). */
+  label = false,
 ): Promise<{
   text: string;
+  /** The AI is up: it wrote something, usable or not. */
+  answered?: boolean;
+  /** The model clearly said that nothing here is about meeting. */
+  noMeeting?: boolean;
   kind?: AskWay;
   options?: string[];
   error?: AiErrorCode;
@@ -544,6 +558,8 @@ export const draftFor = async (
   const contact =
     mode === "auto" || mode === "date" || !c.messages.length ? null : mode;
   const allowed = contact ? WAY_FLAG[contact] : null;
+  // An invitation or a contact ask needs no label: it is one.
+  const labeled = label && !contact && !proposeDate;
   const { locale, handles } = await storage.getSettings();
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
   // The match's words decide the language; an opener follows the user's own.
@@ -576,6 +592,7 @@ export const draftFor = async (
 
   // Why the latest call got nothing: kept per draft, never shared.
   let error: AiErrorCode | undefined;
+  let answered = false;
   const request = async (count: 1 | 3) => {
     const result = await chatResult({
       system: await voiceSystem(
@@ -587,10 +604,12 @@ export const draftFor = async (
           contact
             ? `Only the ${WAY_NAME[contact]} may come up: no other apps, links or money.`
             : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder."
-        } ${
+        } ${contact || proposeDate ? "" : NO_PLANS} ${
           count === 3
             ? 'Output only a JSON object with one key, "options": an array of the three messages, each written out in full and ready to send.'
-            : "Output only the message text — no quotes, no explanation."
+            : labeled
+              ? LABELED
+              : "Output only the message text — no quotes, no explanation."
         }`,
         language,
         flavor,
@@ -617,12 +636,20 @@ export const draftFor = async (
       temperature: language.lang === "ar" ? 0.35 : 0.8,
       // Small on-device models write poor Arabic: try stronger ones first.
       arabic: language.lang === "ar",
-      json: count === 3,
+      json: count === 3 || labeled,
     });
     error = result.error;
+    answered = result.text !== "";
     return result.text;
   };
-  const ask = async () => cleanLine(await request(1));
+  let noMeeting = false;
+  const ask = async () => {
+    const raw = await request(1);
+    if (!labeled) return cleanLine(raw);
+    const answer = readLabeled(raw);
+    noMeeting = answer.noMeeting;
+    return answer.text;
+  };
   // Off-app or risky words, except the one app the user chose to ask for.
   const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
   const bad = (t: string) =>
@@ -661,6 +688,8 @@ export const draftFor = async (
   const usable = risky.length ? "" : text;
   return {
     text: usable,
+    answered,
+    noMeeting: labeled && usable ? noMeeting : undefined,
     // The AI answered, but with nothing to show: not the same as no AI.
     error: usable ? undefined : (error ?? "unusable"),
     kind:
@@ -682,6 +711,66 @@ const asObject = <T>(raw: string): T | null => {
   } catch {
     return null;
   }
+};
+
+/** The message's text up to the next key or the end, even when it isn't valid
+ * JSON (quotes or line breaks inside, single quotes, no closing brace). */
+const MESSAGE =
+  /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|$)/;
+
+const STRING = '"(?:[^"\\\\]|\\\\.)*"';
+const MESSAGE_KEY = `"message"\\s*:\\s*${STRING}`;
+const SAYS_NO = '"meeting"\\s*:\\s*"\\s*[nN][oO]\\s*"';
+/** One object with exactly these two keys, each once, and nothing around it. */
+const CLEARS = new RegExp(
+  `^\\{\\s*(?:${MESSAGE_KEY}\\s*,\\s*${SAYS_NO}|${SAYS_NO}\\s*,\\s*${MESSAGE_KEY})\\s*\\}$`,
+);
+
+/** The same words: only outer space or quotes, or the quotes' style, differ. */
+const sameWords = (a: string, b: string) => {
+  const [x, y] = [a, b].map((t) =>
+    t
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”«»]/g, '"')
+      .replace(/^[\s"]+|[\s"]+$/g, ""),
+  );
+  return x === y;
+};
+
+/**
+ * Reads a labeled draft: the message leniently (it may still be shown as a
+ * draft), the label strictly. Only the exact format with a "no" clears it,
+ * and only if the text to send is the whole message the model judged.
+ */
+export const readLabeled = (raw: string) => {
+  const parsed = asObject<Record<string, unknown> | null>(raw);
+  const fields = parsed && typeof parsed === "object" ? parsed : {};
+  const found =
+    [fields.message, fields.reply, fields.text].find(
+      (v): v is string => typeof v === "string",
+    ) ?? messageIn(raw);
+  // The answer format itself is never the message.
+  const text = /^\s*[{[]|["'](message|reply|text|meeting)["']\s*:/.test(found)
+    ? ""
+    : cleanLine(found);
+  const body = raw.trim().replace(/^```\w*\s*|\s*```$/g, "");
+  return {
+    text,
+    noMeeting: parsed !== null && CLEARS.test(body) && sameWords(text, found),
+  };
+};
+
+/** The message in an answer that isn't one valid JSON object. */
+const messageIn = (raw: string) => {
+  const quoted = MESSAGE.exec(raw)?.[1];
+  if (quoted !== undefined)
+    return quoted.replace(/\\n/g, "\n").replace(/\\(["'\\/])/g, "$1");
+  const plain = raw
+    .replace(/```\w*/g, "")
+    .replace(/[\s,]*"?meeting"?\s*[:=]\s*"?(yes|no|true|false)\b[^]*$/i, "")
+    .replace(/^\s*"?(message|reply)"?\s*:\s*/i, "")
+    .trim();
+  return /[{}]/.test(plain) ? "" : plain;
 };
 
 const strings = (value: unknown, max: number): string[] =>
