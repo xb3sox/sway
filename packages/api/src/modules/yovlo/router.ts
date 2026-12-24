@@ -115,16 +115,25 @@ export const yovloRouter = new Hono()
     enforceDraftLimit,
     async (c) => {
       const { system, prompt, temperature } = c.req.valid("json");
-      const { text } = await generateText({
-        model: openai.responses(env.YOVLO_DRAFT_MODEL),
-        system: `${SERVER_RULES}\n\n${system}`,
-        prompt,
-        temperature: temperature ?? 0.8,
-        maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
-        // The privacy policy says drafts are not stored; the SDK defaults to storing.
-        providerOptions: { openai: { store: false } },
-      });
-      return c.json({ text });
+      try {
+        const { text } = await generateText({
+          model: openai.responses(env.YOVLO_DRAFT_MODEL),
+          system: `${SERVER_RULES}\n\n${system}`,
+          prompt,
+          temperature: temperature ?? 0.8,
+          maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
+          // The privacy policy says drafts are not stored; the SDK defaults to storing.
+          providerOptions: { openai: { store: false } },
+        });
+        return c.json({ text });
+      } catch (error) {
+        // Our provider, our problem: its 401, 403, 402 or 429 must not reach
+        // the extension, which would blame the user's plan or limit.
+        throw new HttpException(HttpStatusCode.SERVICE_UNAVAILABLE, {
+          code: "extension:ai.err.cloud",
+          cause: error,
+        });
+      }
     },
   )
   /** Opt-in sync: the signed-in user's own snapshot (web dashboard). */

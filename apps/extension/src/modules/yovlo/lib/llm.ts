@@ -112,8 +112,9 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
 const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
 // "It isn't there": weaker than a cause the user can fix on another provider.
 const ABSENT = new Set<AiErrorCode>(["offline", "unavailable", "setup"]);
+// A Cloud outage beats "it isn't there": the user pays for Cloud.
 const rank = (code: AiErrorCode) =>
-  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : 2;
+  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : code === "cloud" ? 2 : 3;
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 
@@ -318,6 +319,8 @@ export async function runNetwork(
       await storage.setCloudAi(false);
       throw aiError("plan");
     }
+    // Our server or its AI provider failed: not the plan, not the user's key.
+    if (response.status >= 500) throw aiError("cloud");
     if (!response.ok) throw aiError("offline");
     const { text } = await response.json();
     return text;

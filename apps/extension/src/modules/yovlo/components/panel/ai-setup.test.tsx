@@ -5,17 +5,23 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
+import { storage } from "~/modules/yovlo/lib/storage";
+
 import { AiSetup } from "./ai-setup";
 
 import type { Root } from "react-dom/client";
 
-const { cloud } = vi.hoisted(() => ({
+const { cloud, draft } = vi.hoisted(() => ({
   cloud: vi.fn<() => Promise<Response>>(),
+  draft: vi.fn<() => Promise<Response>>(),
 }));
 // The site, mocked: tests never call the real server.
-vi.mock("~/lib/api", () => ({ api: { yovlo: { cloud: { $get: cloud } } } }));
+vi.mock("~/lib/api", () => ({
+  api: { yovlo: { cloud: { $get: cloud }, draft: { $post: draft } } },
+}));
 vi.mock("~/lib/auth", () => ({
   authClient: {
+    getSession: () => Promise.resolve({ user: { id: "user-1" } }),
     useSession: () => ({
       data: { user: { id: "user-1", name: "Sam", email: "sam@example.com" } },
       isPending: false,
@@ -23,6 +29,10 @@ vi.mock("~/lib/auth", () => ({
     }),
   },
 }));
+vi.mock(
+  "~/modules/yovlo/lib/secrets",
+  () => import("~/modules/yovlo/lib/secrets.fake"),
+);
 // Text is its key, so a test never depends on the wording.
 vi.mock("~/modules/yovlo/lib/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/modules/yovlo/lib/hooks")>()),
@@ -30,9 +40,11 @@ vi.mock("~/modules/yovlo/lib/hooks", async (importOriginal) => ({
 }));
 
 let root: Root | undefined;
+let view: HTMLElement;
 
 const show = async () => {
   const container = document.createElement("div");
+  view = container;
   root = createRoot(container);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -84,5 +96,51 @@ describe("YOVLO Cloud in the AI list", () => {
       Response.json({ plan: "free", cloudAi: false, plusOnSale: false }),
     );
     expect(await show()).toContain("settings.ai.cloud");
+  });
+});
+
+/** Opens the Cloud row and presses its Test button. */
+const testCloud = async (cloudAi: boolean) => {
+  await storage.setCloudConsent("user-1");
+  await storage.setCloudAi(cloudAi);
+  // On sale, so Cloud stays listed after the plan ends.
+  // A fresh body each time: the panel may ask for the plan again.
+  cloud.mockImplementation(async () =>
+    Response.json({ plan: "premium", cloudAi, plusOnSale: true }),
+  );
+  await show();
+  await act(async () =>
+    view.querySelector<HTMLElement>('[aria-controls="ai-cloud"]')?.click(),
+  );
+  await act(async () => {
+    [...view.querySelectorAll("#ai-cloud button")]
+      .find((button) => button.textContent === "settings.test")
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  return view.textContent;
+};
+
+describe("testing YOVLO Cloud", () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("chrome", fakeBrowser);
+    vi.stubGlobal("location", { protocol: "chrome-extension:" });
+    cloud.mockReset();
+    draft.mockReset();
+  });
+  afterEach(async () => {
+    await act(async () => root?.unmount());
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["our outage keeps Cloud on", 503, "ai.err.cloud", true],
+    ["an ended plan turns Cloud off", 403, "ai.err.plan", false],
+  ])("%s", async (_, status, message, allowed) => {
+    draft.mockResolvedValue(Response.json({}, { status }));
+    expect(await testCloud(allowed)).toContain(message);
+    expect(await storage.getCloudAi()).toBe(allowed);
   });
 });

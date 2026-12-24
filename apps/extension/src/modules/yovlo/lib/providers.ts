@@ -220,6 +220,7 @@ export type AiErrorCode =
   | "download"
   | "unavailable"
   | "plan"
+  | "cloud"
   | "empty"
   | "unusable"
   | "setup"

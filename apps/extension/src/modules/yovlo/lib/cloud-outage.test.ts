@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import en from "../../../../../../packages/i18n/src/translations/en/extension.json";
+
+const mocks = vi.hoisted(() => ({
+  post: vi.fn<() => Promise<Response>>(),
+  setCloudAi: vi.fn<(ok: boolean) => Promise<void>>(),
+  settings: {} as Record<string, unknown>,
+}));
+
+vi.mock("~/lib/messaging", () => ({
+  Message: { AI_CHAT: "ai:chat" },
+  sendMessage: vi.fn<() => Promise<string>>(),
+}));
+vi.mock("~/lib/api", () => ({
+  api: { yovlo: { draft: { $post: mocks.post } } },
+}));
+vi.mock("~/lib/auth", () => ({
+  authClient: {
+    getSession: () => Promise.resolve({ user: { id: "user-1" } }),
+  },
+}));
+vi.mock("./storage", () => ({
+  storage: {
+    getSettings: () => Promise.resolve(mocks.settings),
+    getCloudAi: () => Promise.resolve(true),
+    getCloudConsent: () => Promise.resolve("user-1"),
+    setCloudAi: mocks.setCloudAi,
+    setAiOk: () => Promise.resolve(),
+  },
+}));
+
+const { chatResult, draftErrorKey } = await import("./llm");
+
+/** What the server sends: the current one, or (401, 500) an older one. */
+const answer = (status: number, code = "common:error.general") =>
+  mocks.post.mockResolvedValue(Response.json({ code }, { status }));
+
+const draft = () => chatResult({ system: "s", prompt: "p" });
+
+describe("YOVLO Cloud answers", () => {
+  beforeEach(() => {
+    vi.stubGlobal("location", { protocol: "chrome-extension:" });
+    mocks.post.mockReset();
+    mocks.setCloudAi.mockReset().mockResolvedValue();
+    mocks.settings = { aiProvider: "cloud", aiOrder: ["cloud"] };
+  });
+
+  it.each([
+    ["the new server's outage answer", 503],
+    ["an older server's crash", 500],
+    ["a gateway error page", 502],
+  ])("%s says the problem is ours and keeps Cloud on", async (_, status) => {
+    answer(status);
+    const result = await draft();
+    expect(result).toEqual({ text: "", error: "cloud" });
+    expect(draftErrorKey(result.error)).toBe("ai.err.cloud");
+    expect(mocks.setCloudAi).not.toHaveBeenCalled();
+    expect(en.ai.err.cloud).toContain("our side");
+  });
+
+  it.each([
+    ["signed out", 401],
+    ["the plan ended", 403],
+  ])("%s still turns Cloud off", async (_, status) => {
+    answer(status);
+    expect((await draft()).error).toBe("plan");
+    expect(mocks.setCloudAi).toHaveBeenCalledWith(false);
+  });
+
+  it("the user's own daily limit stays its own message", async () => {
+    answer(429);
+    expect((await draft()).error).toBe("rate");
+    expect(mocks.setCloudAi).not.toHaveBeenCalled();
+  });
+
+  it("an outage is not hidden by providers that were never there", async () => {
+    // Auto: Ollama is not running, Cloud is down.
+    mocks.settings = {
+      aiProvider: "auto",
+      aiOrder: ["ollama", "cloud"],
+      ollamaModel: "m",
+      ollamaUrl: "http://localhost:11434",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("refused")),
+    );
+    answer(503);
+    expect((await draft()).error).toBe("cloud");
+  });
+});

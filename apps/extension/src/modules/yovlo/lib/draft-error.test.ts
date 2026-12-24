@@ -37,6 +37,7 @@ const CODES: AiErrorCode[] = [
   "download",
   "unavailable",
   "plan",
+  "cloud",
   "setup",
 ];
 

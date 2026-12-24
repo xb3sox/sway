@@ -366,7 +366,7 @@ Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (th
 Drafts fail, nothing is sent: no AI, no draft. Auto tries the user's next provider in their saved order.
 
 1. Confirm on the provider's status page and, for YOVLO Cloud, in the Vercel runtime logs.
-2. YOVLO Cloud down: YOVLO Plus users fall back to their other providers; nothing to ship. Post a status note if it lasts.
+2. YOVLO Cloud down: `/api/yovlo/draft` answers 503 and alerts (`drafts`); YOVLO Plus users fall back to their other providers, or read that the problem is on our side. Cloud stays on; nothing to ship. Post a status note if it lasts.
 3. Photo provider misbehaving (bad notes, leaks): flip `yovlo-photo-openers` off.
 
 ### Store takedown or rejection
