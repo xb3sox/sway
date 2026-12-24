@@ -82,6 +82,11 @@ const progressName = () => {
   return document.getElementById(id)?.textContent;
 };
 
+const progressText = () =>
+  document
+    .querySelector('[role="progressbar"]')
+    ?.getAttribute("aria-valuetext");
+
 /** Contrast needs a real layout; the browser check covers it. */
 const violations = async () => {
   const result = await axe.run(document, {
@@ -116,6 +121,10 @@ describe("the billing page with a plan", () => {
     expect(text).toContain(end);
     expect(text).not.toMatch(/\d(st|nd|rd|th)/);
     expect(progressName()).toBe(name);
+    // 11 of the 30 days are gone; said the way the page writes numbers.
+    expect(progressText()).toBe(
+      new Intl.NumberFormat(locale, { style: "percent" }).format(0.37),
+    );
     expect(await violations()).toEqual([]);
   });
 

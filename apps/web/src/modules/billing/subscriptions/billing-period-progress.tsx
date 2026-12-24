@@ -38,6 +38,7 @@ export const BillingPeriodProgress = ({
       </div>
       <Progress
         aria-labelledby={labelId}
+        locale={i18n.language}
         value={Math.min(Math.max(progress, 0), 100)}
       />
       <div className="flex items-center justify-between gap-2">
