@@ -262,6 +262,9 @@ export interface Conversation {
     /** The text and chat the model cleared of meeting (`clearedKey`). Local. */
     cleared?: string;
   };
+  /** The AI's answer was no use for this chat (`clearedKey`): not asked again
+   * until something changes here, or for a while. Local. */
+  noDraft?: { chat: string; at: number };
   /** Date journey: a plan was proposed, then confirmed by the user. */
   date?: {
     stage: "proposed" | "confirmed";

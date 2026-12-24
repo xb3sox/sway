@@ -44,6 +44,14 @@ export const isNewMatch = (c: Conversation) =>
 export const autoTargets = (c: Conversation, autoTo: AutoTo) =>
   autoTo === "both" || (autoTo === "new") === isNewMatch(c);
 
+/** After an unusable answer, the same chat waits this long for another try. */
+const RETRY_DRAFT_MS = 60 * 60_000;
+
+const gaveUp = ({ noDraft, messages }: Conversation) =>
+  noDraft !== undefined &&
+  noDraft.chat === clearedKey({ messages }, "") &&
+  Date.now() - noDraft.at < RETRY_DRAFT_MS;
+
 /** Threads YOVLO should draft for: due, allowed (auto/ask), unflagged, not excluded. */
 const needsDraft = (c: Conversation, actions: Actions) => {
   const action = actionFor(c);
@@ -52,6 +60,7 @@ const needsDraft = (c: Conversation, actions: Actions) => {
     !c.flags?.length &&
     !c.excluded &&
     !c.draft &&
+    !gaveUp(c) &&
     action !== null &&
     actions[action] !== "off"
   );
@@ -109,7 +118,7 @@ export const autoDraftTick = async () => {
     // Asking out: the way that suits this match (their hints, what worked).
     const action = actionFor(c);
     const { actions } = settings;
-    const { text, kind, noMeeting } = await draftFor(
+    const { text, kind, noMeeting, answered, error } = await draftFor(
       c,
       action === "askOut" ? bestWay(c, fresh, settings.askWay).way : "auto",
       undefined,
@@ -120,7 +129,14 @@ export const autoDraftTick = async () => {
         actions[action] === "auto" &&
         actions.askOut !== "auto",
     );
-    if (!text) return;
+    if (!text) {
+      // No AI, no key or out of quota: no other chat would get one either.
+      if (error !== "unusable" || !answered) return;
+      // Only this answer was no use: leave the chat a while, do the others.
+      const noDraft = { chat: clearedKey(c, ""), at: Date.now() };
+      await storage.updateConversation(c.matchId, (x) => ({ ...x, noDraft }));
+      continue;
+    }
     await storage.setDraft(
       c.matchId,
       text,
@@ -268,6 +284,13 @@ export const sendTick = async (doc: Document) => {
   }
 };
 
+/** The page's last message is still the one this chat's draft was made for. */
+const endsAsRead = (doc: Document, c: Conversation) => {
+  const shown = site().extractThread(doc).at(-1);
+  const read = c.messages.at(-1);
+  return shown?.role === read?.role && shown?.content === read?.content;
+};
+
 const sendOnce = async (doc: Document) => {
   const matchId = site().matchId(location.href);
 
@@ -334,7 +357,8 @@ const sendOnce = async (doc: Document) => {
     auto &&
     !c.flags?.length &&
     !sentRecently(activity, c) &&
-    c.name === site().currentMatchName(doc)
+    c.name === site().currentMatchName(doc) &&
+    endsAsRead(doc, c)
       ? auto
       : null;
   if (!asked && holdDropped(openHold, matchId, autoNow, TAB))
@@ -350,6 +374,7 @@ const sendOnce = async (doc: Document) => {
   if (
     !c ||
     !text ||
+    (!asked && !endsAsRead(doc, c)) ||
     c.flags?.length ||
     sentRecently(activity, c) ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
@@ -457,6 +482,7 @@ const sendOnce = async (doc: Document) => {
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       site().matchId(location.href) !== matchId ||
       c.name !== site().currentMatchName(doc) ||
+      !endsAsRead(doc, now) ||
       site().composerValue(doc) !== ""
     ) {
       await release();
@@ -466,12 +492,12 @@ const sendOnce = async (doc: Document) => {
   }
 
   // Autopilot: the button can take a moment to enable; never click it
-  // once the tab went to the background or the user cancelled (the user's
-  // own Send still goes).
+  // once the tab went to the background, the user cancelled or a new message
+  // landed (the user's own Send still goes).
   const result = await site().sendIntoComposer(
     doc,
     text,
-    asked ? undefined : () => !doc.hidden && !holdChanged,
+    asked ? undefined : () => !doc.hidden && !holdChanged && endsAsRead(doc, c),
     // Clicking: Cancel can't stop it any more, so the panel stops offering it.
     asked ? undefined : () => void closeHold(),
   );

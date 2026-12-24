@@ -5,6 +5,7 @@ import {
   autoDraftTick,
   autoText,
   nextAutoChat,
+  safeToAutoSend,
   waitsForPlan,
 } from "./auto-draft";
 import { chatResult } from "./llm";
@@ -64,6 +65,9 @@ const answer = (message: string, meeting: unknown) =>
   JSON.stringify({ message, meeting });
 const ORDINARY = "love it, who do you listen to most?";
 
+const drafts = async () =>
+  (await storage.getConversations()).map((c) => c.draft?.text);
+
 describe("the model's own word on meeting", () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -111,6 +115,25 @@ describe("the model's own word on meeting", () => {
     ["single quotes", `{'message': '${ORDINARY}', 'meeting': 'no'}`],
     ["another key", `{"message":"${ORDINARY}","tone":"warm","meeting":"no"`],
     ["a second thought", `${answer(ORDINARY, "no")} Actually, meeting: yes`],
+    ["extra words", `Sure, here it is: ${answer(ORDINARY, "no")} Enjoy!`],
+    ["a real false", answer(ORDINARY, false)],
+    ["the wrong key", JSON.stringify({ reply: ORDINARY, meeting: "no" })],
+    ["a full stop", answer(ORDINARY, "no.")],
+    [
+      "a second label",
+      JSON.stringify({ message: ORDINARY, meeting: "no", Meeting: "yes" }),
+    ],
+    [
+      "a third key",
+      JSON.stringify({
+        message: ORDINARY,
+        meeting: "no",
+        proposes_meeting: true,
+      }),
+    ],
+    ["a note after it", `${answer(ORDINARY, "no")}\nNote: they want a call`],
+    ["a cut second line", answer(`${ORDINARY}\njk, my place or yours?`, "no")],
+    ["a cut name", answer(`me: ${ORDINARY}`, "no")],
     ["broken JSON", `{"message":"${ORDINARY}","meeting":"no"`],
     ["a text field", `${ORDINARY} "meeting": "no"`],
     ["two answers", `${answer(ORDINARY, "no")} ${answer(ORDINARY, "yes")}`],
@@ -125,9 +148,11 @@ describe("the model's own word on meeting", () => {
 
   it.each([
     ["code fences", `\`\`\`json\n${answer(ORDINARY, "no")}\n\`\`\``],
-    ["extra words", `Sure, here it is: ${answer(ORDINARY, "No")} Enjoy!`],
-    ["a real false", answer(ORDINARY, false)],
-    ["another key", JSON.stringify({ reply: ORDINARY, meeting: "no" })],
+    ["a bare fence", `\`\`\`\n${answer(ORDINARY, "no")}\n\`\`\``],
+    ["No in capitals", answer(ORDINARY, " NO ")],
+    ["the keys turned round", `{"meeting": "no", "message": "${ORDINARY}"}`],
+    ["space around the message", answer(`  ${ORDINARY} `, "no")],
+    ["quotes around the message", answer(`"${ORDINARY}"`, "no")],
   ])("reads an answer with %s", async (_, raw) => {
     expect(send(await draftWith(raw))).toEqual([ORDINARY, ORDINARY]);
   });
@@ -161,6 +186,88 @@ describe("the model's own word on meeting", () => {
     const c = await draftWith(`{"message":"${text}","meeting":"no"}`);
     expect(c.draft?.text).toBe(text);
     expect(send(c)).toEqual([null, null]);
+  });
+
+  it.each([
+    "the message text",
+    "The message text, written out in full and ready to send",
+    "love it! meeting: no",
+    'love it!", "meeting": "no',
+    "meeting: no",
+    "message: love it!",
+    "¡me encanta! reunión: no",
+    "حلو! اجتماع: لا",
+  ])("never drafts or sends the answer format: %s", async (text) => {
+    expect((await draftWith(answer(text, "no"))).draft).toBeUndefined();
+    expect(safeToAutoSend(text)).toBe(false);
+  });
+
+  it.each(["how was the meeting?", "no message from my boss today, finally"])(
+    "keeps ordinary words: %s",
+    (text) => {
+      expect(safeToAutoSend(text)).toBe(true);
+    },
+  );
+
+  it("one odd answer doesn't stop the other chats, nor is asked for again", async () => {
+    vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
+    const ids = ["m1", "m2", "m3"];
+    vi.mocked(chatResult).mockImplementation(async ({ prompt }) => ({
+      text: prompt.includes("odd one")
+        ? '{"response":"hi","meeting":"no"}'
+        : answer(ORDINARY, "no"),
+    }));
+    await storage.setSettings({ actions: MODES.autopilot });
+    await storage.updateConversations(() =>
+      ids.map((matchId, i) => ({
+        ...chat(i ? "I like jazz, you?" : "odd one"),
+        matchId,
+      })),
+    );
+    await autoDraftTick();
+    expect(await drafts()).toEqual([undefined, ORDINARY, ORDINARY]);
+    const calls = vi.mocked(chatResult).mock.calls.length;
+    await autoDraftTick();
+    await autoDraftTick();
+    expect(chatResult).toHaveBeenCalledTimes(calls);
+    const list = await storage.getConversations();
+    expect(JSON.stringify(toSnapshot(null, list, []))).not.toMatch(
+      /noDraft|odd one/,
+    );
+
+    // Something new in the chat, or an hour later: worth another try.
+    vi.setSystemTime(Date.now() + 61 * 60_000);
+    await autoDraftTick();
+    expect(vi.mocked(chatResult).mock.calls.length).toBe(calls + 1);
+    await storage.updateConversation("m1", (c) => ({
+      ...c,
+      messages: [...c.messages, { role: "them", content: "so, jazz?" }],
+    }));
+    await autoDraftTick();
+    expect(vi.mocked(chatResult).mock.calls.length).toBe(calls + 2);
+    vi.useRealTimers();
+  });
+
+  it.each([{ text: "", error: "rate" as const }, { text: "" }])(
+    "stops the pass when the AI itself gives nothing: %o",
+    async (result) => {
+      vi.mocked(chatResult).mockResolvedValue(result);
+      await storage.setSettings({ actions: MODES.autopilot });
+      await storage.updateConversations(() => [
+        chat(),
+        { ...chat(), matchId: "m2" },
+      ]);
+      await autoDraftTick();
+      expect(chatResult).toHaveBeenCalledTimes(1);
+      await autoDraftTick(); // back later: nothing was given up on
+      expect(chatResult).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("says why for the panel's three options too", async () => {
+    const c = { ...chat(), draft: { text: ORDINARY, at: 0, options: ["a"] } };
+    expect(send(c)).toEqual([null, null]);
+    expect(waitsForPlan(c, autopilot)).toBe(true);
   });
 
   it("clears only that text in that chat", async () => {

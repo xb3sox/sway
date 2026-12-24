@@ -526,6 +526,8 @@ export const draftFor = async (
   label = false,
 ): Promise<{
   text: string;
+  /** The AI is up: it wrote something, usable or not. */
+  answered?: boolean;
   /** The model clearly said that nothing here is about meeting. */
   noMeeting?: boolean;
   kind?: AskWay;
@@ -590,6 +592,7 @@ export const draftFor = async (
 
   // Why the latest call got nothing: kept per draft, never shared.
   let error: AiErrorCode | undefined;
+  let answered = false;
   const request = async (count: 1 | 3) => {
     const result = await chatResult({
       system: await voiceSystem(
@@ -636,6 +639,7 @@ export const draftFor = async (
       json: count === 3 || labeled,
     });
     error = result.error;
+    answered = result.text !== "";
     return result.text;
   };
   let noMeeting = false;
@@ -644,7 +648,7 @@ export const draftFor = async (
     if (!labeled) return cleanLine(raw);
     const answer = readLabeled(raw);
     noMeeting = answer.noMeeting;
-    return cleanLine(answer.message);
+    return answer.text;
   };
   // Off-app or risky words, except the one app the user chose to ask for.
   const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
@@ -684,6 +688,7 @@ export const draftFor = async (
   const usable = risky.length ? "" : text;
   return {
     text: usable,
+    answered,
     noMeeting: labeled && usable ? noMeeting : undefined,
     // The AI answered, but with nothing to show: not the same as no AI.
     error: usable ? undefined : (error ?? "unusable"),
@@ -708,15 +713,34 @@ const asObject = <T>(raw: string): T | null => {
   }
 };
 
-const QUOTED = /"(?:[^"\\]|\\.)*"/g;
 /** The message's text up to the next key or the end, even when it isn't valid
  * JSON (quotes or line breaks inside, single quotes, no closing brace). */
 const MESSAGE =
   /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|$)/;
 
+const STRING = '"(?:[^"\\\\]|\\\\.)*"';
+const MESSAGE_KEY = `"message"\\s*:\\s*${STRING}`;
+const SAYS_NO = '"meeting"\\s*:\\s*"\\s*[nN][oO]\\s*"';
+/** One object with exactly these two keys, each once, and nothing around it. */
+const CLEARS = new RegExp(
+  `^\\{\\s*(?:${MESSAGE_KEY}\\s*,\\s*${SAYS_NO}|${SAYS_NO}\\s*,\\s*${MESSAGE_KEY})\\s*\\}$`,
+);
+
+/** The same words: only outer space or quotes, or the quotes' style, differ. */
+const sameWords = (a: string, b: string) => {
+  const [x, y] = [a, b].map((t) =>
+    t
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”«»]/g, '"')
+      .replace(/^[\s"]+|[\s"]+$/g, ""),
+  );
+  return x === y;
+};
+
 /**
- * Reads a labeled draft leniently, but only a clear "no" counts: a missing,
- * repeated or odd label is a yes. The answer format is never the message.
+ * Reads a labeled draft: the message leniently (it may still be shown as a
+ * draft), the label strictly. Only the exact format with a "no" clears it,
+ * and only if the text to send is the whole message the model judged.
  */
 export const readLabeled = (raw: string) => {
   const parsed = asObject<Record<string, unknown> | null>(raw);
@@ -725,27 +749,14 @@ export const readLabeled = (raw: string) => {
     [fields.message, fields.reply, fields.text].find(
       (v): v is string => typeof v === "string",
     ) ?? messageIn(raw);
-  const message = /^\s*[{[]|["'](message|reply|text|meeting)["']\s*:/.test(
-    found,
-  )
+  // The answer format itself is never the message.
+  const text = /^\s*[{[]|["'](message|reply|text|meeting)["']\s*:/.test(found)
     ? ""
-    : found;
-
-  const start = raw.indexOf("{");
-  const end = raw.lastIndexOf("}") + 1;
-  const around = `${raw.slice(0, Math.max(start, 0))} ${raw.slice(end)}`;
-  // JSON keeps only the last of two equal keys: count them as written.
-  const written = raw.slice(start, end).replace(QUOTED, "_").match(/_\s*:/g);
-  const { meeting } = fields;
-  const saysNo =
-    meeting === false ||
-    (typeof meeting === "string" && /^\s*no\s*\.?\s*$/i.test(meeting));
+    : cleanLine(found);
+  const body = raw.trim().replace(/^```\w*\s*|\s*```$/g, "");
   return {
-    message,
-    noMeeting:
-      saysNo &&
-      written?.length === Object.keys(fields).length &&
-      !/meet|yes/i.test(around),
+    text,
+    noMeeting: parsed !== null && CLEARS.test(body) && sameWords(text, found),
   };
 };
 
