@@ -17,7 +17,7 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TRIAGE_ORDER, withTriage } from "~/modules/yovlo/lib/analyze";
-import { actionFor } from "~/modules/yovlo/lib/auto-draft";
+import { actionFor, autoTargets } from "~/modules/yovlo/lib/auto-draft";
 import {
   FILTERS,
   chatListStore,
@@ -41,7 +41,7 @@ import type { Conversation } from "~/modules/yovlo/lib/storage";
 export const Chats = () => {
   const { t, locale } = useT();
   const nav = useNav();
-  const { actions } = useSettings();
+  const { actions, autoTo } = useSettings();
   const raw = useSiteConversations();
   const { filter, query } = useSyncExternalStore(
     chatListStore.subscribe,
@@ -112,7 +112,10 @@ export const Chats = () => {
     if (c.flags?.length) return null;
     if (c.excluded) return "own";
     const action = actionFor(c);
-    return action && (actions[action] === "auto" ? "auto" : "own");
+    if (!action) return null;
+    return actions[action] === "auto" && autoTargets(c, autoTo)
+      ? "auto"
+      : "own";
   };
 
   // The same icon on nearly every row says nothing: when YOVLO handles most of

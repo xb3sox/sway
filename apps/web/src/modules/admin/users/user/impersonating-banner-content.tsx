@@ -42,7 +42,7 @@ export const ImpersonatingBannerContent = () => {
         onClick={() => stop.mutate()}
         disabled={stop.isPending}
         size="sm"
-        className="h-6 px-2 text-xs"
+        className="h-6 px-2 text-xs pointer-coarse:min-h-8"
       >
         {stop.isPending ? <Spinner className="size-3" /> : "End"}
       </Button>

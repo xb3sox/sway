@@ -183,3 +183,80 @@ test("sent words stay until they arrive, then the box is empty", async ({
   });
   await expect(box).toHaveValue("");
 });
+
+test("a reply delivered while away gives way to the next draft", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openPanel(context, extensionId);
+  const sam = page.getByText("Sam", { exact: true });
+  await sam.click();
+  await page.getByRole("textbox", { name: "Your message" }).fill("hey you");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () => (await chrome.storage.local.get("outbox")).outbox,
+      ),
+    )
+    .toMatchObject({ text: "hey you" });
+  await page.getByRole("button", { name: "Back" }).click();
+  // It arrives, they answer, and YOVLO drafts the next reply.
+  await page.evaluate(async (draft) => {
+    const { conversations } = await chrome.storage.local.get<{
+      conversations: { matchId: string; messages: object[] }[];
+    }>("conversations");
+    await chrome.storage.local.set({
+      outbox: null,
+      conversations: conversations.map((c) =>
+        c.matchId === "m-none"
+          ? {
+              ...c,
+              draft,
+              messages: [
+                ...c.messages,
+                { role: "me", content: "hey you" },
+                { role: "them", content: "Hey!" },
+              ],
+            }
+          : c,
+      ),
+    });
+  }, draftOf("How was the hike?"));
+  await sam.click();
+  await expect(
+    page.getByRole("textbox", { name: "Suggested reply" }),
+  ).toHaveValue("How was the hike?");
+});
+
+test("a sent invitation is kept until it arrives", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openPanel(context, extensionId);
+  await page.getByText("Lea", { exact: true }).click();
+  const when = new Date(Date.now() + 2 * 86_400_000);
+  when.setHours(19, 0, 0, 0);
+  // A failed invitation opens the plan with its text.
+  await page.evaluate((outbox) => chrome.storage.local.set({ outbox }), {
+    id: "o1",
+    matchId: "m-draft",
+    text: "Dinner with me?",
+    at: Date.now(),
+    as: "own",
+    failed: true,
+    plan: { when: when.toISOString(), place: "Little Owl" },
+  });
+  await page.getByRole("button", { name: "Edit date" }).click();
+  await page
+    .getByRole("textbox", { name: "Invitation" })
+    .fill("Dinner with me on Friday?");
+  await page.getByRole("button", { name: "Send invitation" }).click();
+  // Another send took the slot and this one never arrived.
+  await expect(page.getByRole("button", { name: /^Ask out/ })).toBeVisible();
+  await page.evaluate(() => chrome.storage.local.set({ outbox: null }));
+  await page.getByRole("button", { name: /^Ask out/ }).click();
+  await expect(page.getByRole("textbox", { name: "Invitation" })).toHaveValue(
+    "Dinner with me on Friday?",
+  );
+});

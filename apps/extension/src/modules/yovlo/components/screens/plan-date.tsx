@@ -97,7 +97,13 @@ const PlanForm = ({
   const nav = useNav();
   const matchId = c.matchId;
   // The form as the user left it, unless they came to retry a failed send.
-  const [left] = useState(() => (retry ? undefined : unsentPlans.get(matchId)));
+  const [left] = useState(() => {
+    const plan = retry ? undefined : unsentPlans.get(matchId);
+    // Sent and arrived (the date is set after the tap): nothing left to keep.
+    return plan?.sentAt && c.date && c.date.at >= plan.sentAt
+      ? undefined
+      : plan;
+  });
   const [planned] = useState(() =>
     left
       ? upcoming(`${left.day}T${left.time}`)
@@ -159,6 +165,11 @@ const PlanForm = ({
         written,
         previous,
         reviewed,
+        // Still the plan that was sent, not a changed one.
+        sentAt:
+          details === first.current.details && text === first.current.text
+            ? left?.sentAt
+            : undefined,
       });
   }, [
     matchId,
@@ -171,6 +182,7 @@ const PlanForm = ({
     written,
     previous,
     reviewed,
+    left,
   ]);
   const stale = details !== reviewed;
   const justSent = sentRecently(useActivity(), c.name);
@@ -197,7 +209,9 @@ const PlanForm = ({
       const result = await draftFor(c, "date", plan);
       if (result.text) {
         const mine = latest.current;
-        if (mine.trim() && mine !== written) setPrevious(mine);
+        // A retried text counts as the user's: it may have been edited.
+        if (mine.trim() && (mine !== written || mine === retry?.text))
+          setPrevious(mine);
         setText(result.text);
         setReviewed(details);
         setWritten(result.text);
@@ -227,6 +241,7 @@ const PlanForm = ({
         return;
       }
       const body = text.trim();
+      const sentAt = Date.now();
       const queued = await sendNow(
         current,
         body,
@@ -235,7 +250,18 @@ const PlanForm = ({
         { when, place: place.trim() },
       );
       if (queued) {
-        unsentPlans.set(matchId, undefined);
+        // Queued is not sent: kept until it arrives, in case it fails.
+        unsentPlans.set(matchId, {
+          kind,
+          place,
+          day,
+          time,
+          text,
+          written,
+          previous,
+          reviewed,
+          sentAt,
+        });
         nav.back();
       } else setIssue("plan.busy");
     } finally {
@@ -450,6 +476,8 @@ const PlanForm = ({
               onClick={() => {
                 setPrevious(text === written ? undefined : text);
                 setText(previous);
+                // Written for another plan, maybe: ask to check it again.
+                setReviewed("");
               }}
             >
               <Icons.RotateCcw /> {t("chat.undoChoice")}

@@ -4,41 +4,71 @@ export interface ReplyBox {
   base?: string;
 }
 
-/** Words handed over by Send, and how often the thread already had them. */
-export interface SentWords {
-  text: string;
-  seen: number;
-}
-
 type Thread = readonly { role: string; content: string }[];
 
-const timesSaid = (thread: Thread, text: string) =>
-  thread.filter((m) => m.role === "me" && m.content === text).length;
+/** Words handed over by Send, and the thread as it was then. */
+export interface SentWords {
+  text: string;
+  thread: Thread;
+}
 
-export const sentWords = (thread: Thread, text: string): SentWords => ({
-  text,
-  seen: timesSaid(thread, text),
-});
+/** Tinder may show line breaks and spaces its own way. */
+const isSameText = (a: string, b: string) =>
+  a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
+
+/** What came after `known`. Older history may since have loaded above it. */
+const newerThan = (thread: Thread, known: Thread) => {
+  // Nothing was known yet: only the end of the thread can be new.
+  if (!known.length) return thread.slice(-3);
+  for (let i = 0; i + known.length <= thread.length; i++) {
+    if (
+      known.every(
+        (m, j) =>
+          m.role === thread[i + j]?.role &&
+          m.content === thread[i + j]?.content,
+      )
+    )
+      return thread.slice(i + known.length);
+  }
+  return [];
+};
 
 /**
  * Sent words are only gone once the thread shows them: queued is not sent
  * (Pause, a refusal or a timeout can still stop them).
  */
-export const hasArrived = (thread: Thread, sent?: SentWords) =>
-  sent !== undefined && timesSaid(thread, sent.text) > sent.seen;
+export const hasArrived = (thread: Thread, sent: SentWords) =>
+  newerThan(thread, sent.thread).some(
+    (m) => m.role === "me" && isSameText(m.content, sent.text),
+  );
+
+/**
+ * The box once `sent` arrived: those words leave it (they must not be one tap
+ * from going out again) and the draft on offer, if any, takes their place.
+ * Anything else the user typed stays.
+ */
+export const afterArrival = (
+  { text, base, previous }: ReplyBox & { previous?: ReplyBox },
+  sent: SentWords,
+  draft?: string,
+): ReplyBox & { previous?: ReplyBox } => ({
+  ...(isSameText(text, sent.text)
+    ? { text: draft ?? "", base: draft }
+    : { text, base }),
+  previous:
+    previous && isSameText(previous.text, sent.text) ? undefined : previous,
+});
 
 interface NewDraft extends ReplyBox {
   /** The draft that just arrived, if any. */
   next?: string;
   /** The user asked for it (Draft, Regenerate, a mood, an ask); else it arrived by itself. */
   asked: boolean;
-  /** What was last sent from this box: no longer an edit to protect. */
-  sent?: string;
 }
 
 /** The box holds words the user typed or changed, not yet sent. */
-export const isEdit = ({ text, base }: ReplyBox, sent?: string) =>
-  Boolean(text.trim()) && text !== base && text.trim() !== sent;
+export const isEdit = ({ text, base }: ReplyBox) =>
+  Boolean(text.trim()) && text !== base;
 
 /**
  * The user's words to offer back once something else fills the box: the
@@ -47,9 +77,7 @@ export const isEdit = ({ text, base }: ReplyBox, sent?: string) =>
 export const wordsToRestore = (
   { text, base }: ReplyBox,
   previous?: ReplyBox,
-  sent?: string,
-): ReplyBox | undefined =>
-  isEdit({ text, base }, sent) ? { text, base } : previous;
+): ReplyBox | undefined => (isEdit({ text, base }) ? { text, base } : previous);
 
 /**
  * The box when a chat opens: what the user left in it, unless that was only a
@@ -68,14 +96,8 @@ export const openBox = (
  * box. One that arrived by itself (auto-drafted) never replaces words the user
  * has typed or changed: those stay until they ask or send them.
  */
-export const onNewDraft = ({
-  text,
-  base,
-  next,
-  asked,
-  sent,
-}: NewDraft): ReplyBox => {
-  if (!asked && isEdit({ text, base }, sent)) return { text, base };
+export const onNewDraft = ({ text, base, next, asked }: NewDraft): ReplyBox => {
+  if (!asked && isEdit({ text, base })) return { text, base };
   return { text: next ?? "", base: next };
 };
 
@@ -94,7 +116,6 @@ interface DraftChange {
   next?: string;
   /** The latest request the user made in this chat, if any. */
   request: DraftRequest | null;
-  sent?: string;
 }
 
 /**
@@ -104,14 +125,13 @@ interface DraftChange {
  */
 export const syncDraft = (
   { text, base, spent }: ReplyState,
-  { next, request, sent }: DraftChange,
+  { next, request }: DraftChange,
 ): ReplyState => ({
   ...onNewDraft({
     text,
     base,
     next,
     asked: request !== null && request !== spent,
-    sent,
   }),
   spent: request,
 });

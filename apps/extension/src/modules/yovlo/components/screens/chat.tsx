@@ -53,8 +53,8 @@ import {
   openBox,
   syncDraft,
   wordsToRestore,
+  afterArrival,
   hasArrived,
-  sentWords,
 } from "~/modules/yovlo/lib/reply-box";
 import { FLAVORS, cancelQueued, storage } from "~/modules/yovlo/lib/storage";
 import {
@@ -505,14 +505,11 @@ const Suggestion = ({
   // A new draft replaces what's in the box, unless it arrived by itself
   // (auto-drafted) while the user was editing: their words stay.
   if (sent && hasArrived(c.messages, sent)) {
-    // Delivered: these words must not be one tap from going out again.
+    const next = afterArrival({ text, base, previous }, sent, c.draft?.text);
     setSent(undefined);
-    if (text.trim() === sent.text) {
-      setText("");
-      setBase(undefined);
-    }
-    if (text.trim() === sent.text || previous?.text.trim() === sent.text)
-      setPrevious(undefined);
+    setText(next.text);
+    setBase(next.base);
+    setPrevious(next.previous);
   } else if (synced !== c.draft?.text) {
     const next = syncDraft(
       { text, base, spent },
@@ -584,7 +581,7 @@ const Suggestion = ({
   const canSend = Boolean(text.trim()) && !justSent && !busy && !pending;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
   const send = async () => {
-    const words = sentWords(c.messages, text.trim());
+    const words = { text: text.trim(), thread: c.messages };
     setSent(words);
     let queued = false;
     try {

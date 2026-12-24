@@ -18,6 +18,8 @@ export interface UnsentPlan {
   written: string;
   /** The user's own invitation, when a rewrite took its place. */
   previous?: string;
+  /** When it was handed over by Send: kept until the date shows it arrived. */
+  sentAt?: number;
   reviewed: string;
 }
 
