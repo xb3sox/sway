@@ -666,7 +666,7 @@ const Suggestion = ({
         aria-busy={busy}
         aria-describedby={`send-note-${c.matchId}`}
         className={cn(
-          "border-input bg-peach text-on-tint placeholder:text-on-tint/75 focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+          "border-draft-edge bg-peach text-on-tint placeholder:text-on-tint/75 focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
           busy && "opacity-50",
           swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
         )}

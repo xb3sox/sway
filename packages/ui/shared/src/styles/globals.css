@@ -17,6 +17,19 @@
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* The focus ring is ink on the page. On a solid fill it takes the fill's text
+   color, or it would vanish. Only for controls inside the fill: a control that
+   is the fill draws its ring outside, on what surrounds it. */
+@layer base {
+  :is(.bg-draft, .bg-peach) * {
+    --ring: var(--draft-foreground);
+  }
+
+  .bg-primary * {
+    --ring: var(--primary-foreground);
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

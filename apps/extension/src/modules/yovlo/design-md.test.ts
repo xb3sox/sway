@@ -94,6 +94,7 @@ const TEXT_PAIRS: Array<[Token, Token]> = [
     ).map((text): [Token, Token] => [text, ground]),
   ),
   ["muted-foreground", "theirs"],
+  ["foreground", "theirs"],
 ];
 
 const both = <T extends unknown[]>(pairs: T[]) =>
@@ -123,17 +124,52 @@ describe("docs/BRAND.md colors", () => {
     });
   });
 
+  it.each(modes)("%s: quiet fills share the grey of theirs", (mode) => {
+    const { theirs, muted, secondary, accent } = themes.orange[mode];
+    expect({ muted, secondary, accent }).toEqual({
+      muted: theirs,
+      secondary: theirs,
+      accent: theirs,
+    });
+  });
+
   it("the CSS file is built from the theme object", () => {
-    const css =
-      read("packages/ui/shared/src/styles/themes/variables.css")
+    const css = read("packages/ui/shared/src/styles/themes/variables.css");
+    // The default theme is written twice: on :root, and under its own name.
+    const blocks = [
+      css.split(":root {")[1]?.split(":is(")[0] ?? "",
+      css
         .split(':is(:root[data-theme="orange"], [data-theme="orange"]) {')[1]
-        ?.split(":is(")[0] ?? "";
-    const [light = "", dark = ""] = css.split("@variant dark {");
-    for (const token of Object.values(JOBS)) {
-      const [l, c, h] = themes.orange.light[token];
-      const [dl, dc, dh] = themes.orange.dark[token];
-      expect(light).toContain(`--${token}: oklch(${l} ${c} ${h});`);
-      expect(dark).toContain(`--${token}: oklch(${dl} ${dc} ${dh});`);
+        ?.split(":is(")[0] ?? "",
+    ];
+    for (const block of blocks) {
+      const [light = "", dark = ""] = block.split("@variant dark {");
+      for (const [mode, text] of [
+        [ThemeMode.LIGHT, light],
+        [ThemeMode.DARK, dark],
+      ] as const) {
+        for (const [token, [l, c, h]] of Object.entries(themes.orange[mode])) {
+          expect(text).toContain(`--${token}: oklch(${l} ${c} ${h}`);
+        }
+      }
+    }
+  });
+});
+
+describe("stop buttons in every theme", () => {
+  const cases = Object.entries(themes).flatMap(([name, theme]) =>
+    modes.map((mode) => [name, mode, theme[mode]] as const),
+  );
+
+  // `bg-destructive`, and `hover:bg-destructive/90` over the page or a card.
+  it.each(cases)("%s %s reads at 4.5:1, also on hover", (_, __, theme) => {
+    const text = toHex(theme["destructive-foreground"]);
+    const fill = toHex(theme.destructive);
+    const hovers = [theme.background, theme.card].map((ground) =>
+      over(fill, toHex(ground), 0.9),
+    );
+    for (const ground of [fill, ...hovers]) {
+      expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });
@@ -166,6 +202,45 @@ describe("contrast of the color table", () => {
     }
   });
 
+  // On a solid fill the theme's ring would vanish, so globals.css swaps it for
+  // the fill's own text color.
+  it.each([
+    ["peach", "draft"],
+    ["primary", "primary"],
+  ] as const)("the focus ring shows at 3:1 on a %s fill", (fill, token) => {
+    const text = `${token}-foreground` as const;
+    expect(read("packages/ui/shared/src/styles/globals.css")).toMatch(
+      new RegExp(`\\.bg-${fill}\\)? \\* \\{\\s*--ring: var\\(--${text}\\);`),
+    );
+    for (const mode of modes) {
+      const ground = color(mode, token);
+      expect(
+        contrast(over(color(mode, text), ground, 0.5), ground),
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("outline buttons that sit on peach are solid in dark", () => {
+    for (const path of [
+      "apps/extension/src/modules/yovlo/components/screens/dates.tsx",
+      "apps/web/src/modules/marketing/install/store-buttons.tsx",
+    ]) {
+      expect(read(path)).toMatch(
+        /text-foreground dark:bg-background dark:hover:bg-muted/,
+      );
+    }
+    // `buttonVariants` alone only joins classes: the see-through fill would win.
+    expect(
+      read("apps/web/src/modules/marketing/install/store-buttons.tsx"),
+    ).toMatch(/cn\(\s*buttonVariants\(/);
+  });
+
+  it("the draft field uses the draft edge", () => {
+    expect(
+      read("apps/extension/src/modules/yovlo/components/screens/chat.tsx"),
+    ).toMatch(/border-draft-edge bg-peach/);
+  });
+
   it("a draft you can edit has an outline at 3:1", () => {
     // Light: the brown edge against the peach. Dark: the peach on the card.
     expect(
@@ -174,6 +249,17 @@ describe("contrast of the color table", () => {
     expect(
       contrast(color("dark", "draft-edge"), color("dark", "card")),
     ).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(modes)("%s: a stop badge link reads on hover", (mode) => {
+    const badge = read("packages/ui/web/src/components/badge.tsx");
+    const hover = /\[a\]:hover:bg-destructive\/(\d+)/.exec(badge)?.[1] ?? "100";
+    const text = color(mode, "destructive");
+    for (const ground of ["background", "card"] as const) {
+      expect(
+        contrast(text, over(text, color(mode, ground), Number(hover) / 100)),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   // The tinted labels of the panel kit (`bg-success/15`, `bg-destructive/15`,
