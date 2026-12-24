@@ -104,7 +104,7 @@ export const FirstRun = () => {
             <Title title={t("onb.mode.title")} sub={t("onb.mode.sub")} />
             <ModePicker />
             {/* Optional, off by default: the only first-run place to share
-                anonymous usage stats (the onboarding funnel needs it). */}
+                usage stats (the onboarding funnel needs it). */}
             <UsageConsent />
           </>
         ) : null}
@@ -181,7 +181,7 @@ const Welcome = ({
   const promises = [
     [Icons.Lock, "onb.private", "onb.privateDesc"],
     [Icons.Hand, "onb.control", "onb.controlDesc"],
-    [Icons.Flame, "onb.tinder", "onb.tinderDesc"],
+    [Icons.TriangleAlert, "onb.tinder", "onb.tinderDesc"],
   ] as const;
 
   return (
