@@ -470,7 +470,10 @@
     "dangerDesc": "Permanent actions. They can't be undone.",
     "wipe": "Delete all data",
     "wipeWarnCloud": "Deletes everything YOVLO stored, on this device and your cloud copy. Can't be undone.",
-    "wipeWarnLocal": "Deletes everything YOVLO stored on this device. A cloud copy, if any, stays until you sign in and delete again. Can't be undone.",
+    "wipeWarnLocal": "Deletes everything YOVLO stored on this device. A cloud copy, if any, is deleted once you're online and signed in to its account here. Can't be undone.",
+    "wipeFailed": "Couldn't delete your data. Try again.",
+    "wipeCloudFailed": "This device is clear, but a cloud copy may still exist",
+    "wipeCloudRetry": "YOVLO will try again when it's open, online and signed in to its account.",
     "test": "Test",
     "sync": "Sync to my account",
     "syncDesc": "Goal, dates and counts for the web dashboard. Chats stay here.",
@@ -488,6 +491,11 @@
       "keys": "AI keys",
       "device": "This browser only",
       "synced": "Synced to your account",
+      "deleting": "Deleting your cloud copy…",
+      "deleteFailed": "Your cloud copy isn't deleted yet. YOVLO keeps trying while it's open.",
+      "deleteWaiting": "A cloud copy is waiting to be deleted. If it still exists, signing in to its account deletes it.",
+      "deleteOffline": "A cloud copy isn't deleted yet. YOVLO continues when you're back online.",
+      "copyKept": "A copy may still be in the account you synced with. To delete it, sign in to that account and use Delete all data.",
       "none": "None"
     },
     "tab": {
@@ -518,7 +526,8 @@
     "cloudOff": "YOVLO Cloud is ready. Turn it on under Privacy & data to use it for drafts.",
     "plusPerks": "Plus: YOVLO Cloud writes your drafts with no AI setup. Free trial: {{monthDays}} days monthly, {{yearDays}} days yearly. Everything else stays free with your own AI.",
     "syncFailed": "Couldn't sync. Your data is safe on this device.",
-    "syncRetry": "Retry"
+    "syncRetry": "Retry",
+    "dismiss": "Dismiss"
   },
   "options": {
     "description": "YOVLO lives in the side panel: click the YOVLO icon in your toolbar. Here you can manage your account."

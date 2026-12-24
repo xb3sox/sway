@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
       }) => Promise<{ text: string }>
     >(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
+  remove: vi.fn<(userId: string) => Promise<void>>(),
   admit: vi.fn<() => Promise<boolean>>(),
   responses: vi.fn<(model: string) => string>(),
   env: {
@@ -33,7 +34,7 @@ vi.mock("../queries", () => ({
     .fn<() => Promise<{ dates: never[] }>>()
     .mockResolvedValue({ dates: [] }),
   saveYovloSnapshot: mocks.save,
-  deleteYovloSnapshot: vi.fn<() => Promise<void>>(),
+  deleteYovloSnapshot: mocks.remove,
   releaseDraft: vi.fn<() => Promise<void>>(),
   countFailure: vi.fn<() => Promise<void>>(),
   tooManyFailures: vi.fn<() => Promise<boolean>>(),
@@ -78,17 +79,24 @@ const app = new Hono()
     c.json(
       { message: error.message },
       error instanceof HttpException
-        ? (error.status as 401 | 403 | 429 | 503)
+        ? (error.status as 401 | 403 | 409 | 429 | 503)
         : 500,
     ),
   );
 
-const sync = (body: unknown) =>
+/** The account the extension means; undefined: an older one, no header. */
+const named = (account?: string) =>
+  account === undefined ? undefined : { "X-Yovlo-Account": account };
+
+const sync = (body: unknown, account?: string) =>
   app.request("/yovlo/sync", {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...named(account) },
     body: JSON.stringify(body),
   });
+
+const unsync = (account?: string) =>
+  app.request("/yovlo/sync", { method: "DELETE", headers: named(account) });
 
 const SNAPSHOT = {
   goal: null,
@@ -237,6 +245,7 @@ describe("yovlo sync", () => {
   beforeEach(() => {
     mocks.user = { id: "u1" };
     mocks.save.mockReset().mockResolvedValue();
+    mocks.remove.mockReset().mockResolvedValue();
   });
 
   it("saves the signed-in user's snapshot", async () => {
@@ -262,5 +271,41 @@ describe("yovlo sync", () => {
   it("needs a signed-in user", async () => {
     mocks.user = null;
     expect((await sync(SNAPSHOT)).status).toBe(401);
+  });
+
+  it("deletes the signed-in user's snapshot", async () => {
+    expect((await unsync("u1")).status).toBe(200);
+    expect(mocks.remove).toHaveBeenCalledWith("u1");
+  });
+
+  it("deletes nothing when the request was meant for another account", async () => {
+    expect((await unsync("u2")).status).toBe(409);
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  // An empty header counts as none.
+  it.each([undefined, ""])(
+    "still saves and deletes for older extensions, which name no account (%j)",
+    async (account) => {
+      expect((await sync(SNAPSHOT, account)).status).toBe(200);
+      expect(mocks.save).toHaveBeenCalledWith("u1", SNAPSHOT);
+      expect((await unsync(account)).status).toBe(200);
+      expect(mocks.remove).toHaveBeenCalledWith("u1");
+    },
+  );
+
+  it("takes only the snapshot in the body, never an account", async () => {
+    expect((await sync({ ...SNAPSHOT, userId: "u1" })).status).toBe(400);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it("saves for the account the upload was meant for", async () => {
+    expect((await sync(SNAPSHOT, "u1")).status).toBe(200);
+    expect(mocks.save).toHaveBeenCalledWith("u1", SNAPSHOT);
+  });
+
+  it("saves nothing when the upload was meant for another account", async () => {
+    expect((await sync(SNAPSHOT, "u2")).status).toBe(409);
+    expect(mocks.save).not.toHaveBeenCalled();
   });
 });
