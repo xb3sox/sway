@@ -93,6 +93,10 @@ const matchesPattern = (url: string, pattern: string): boolean => {
   }
 
   const protocol = getProtocol(url);
+  // An extension is one exact ID, never a prefix of an address.
+  if (pattern.startsWith("chrome-extension:")) {
+    return url === pattern || url.startsWith(`${pattern}/`);
+  }
   return protocol === "http:" || protocol === "https:" || !protocol
     ? pattern === getOrigin(url)
     : url.startsWith(pattern);

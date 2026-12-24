@@ -11,7 +11,7 @@ const BLOG_DIR = fileURLToPath(
 
 const LOCALES = ["en", "es", "ar"];
 
-/** marketing/BRAND.md "Words we never use", plus their es/ar forms. */
+/** docs/BRAND.md "Words we never use", plus their es/ar forms. */
 const BANNED = [
   /guarantee/i,
   /undetectable/i,

@@ -6,7 +6,7 @@ Goal: more real dates, less effort. You stay in control.
 
 ## 1. Install
 
-1. Unzip `yovlo-0.4.0-chrome.zip` (Chrome) or `yovlo-0.4.0-edge.zip` (Edge).
+1. Unzip `yovlo-0.4.0-chrome-beta.zip` (Chrome) or `yovlo-0.4.0-edge-beta.zip` (Edge).
 2. Chrome → `chrome://extensions`, or Edge → `edge://extensions` → **Developer mode** on → **Load unpacked** → pick the folder.
 3. Log in to tinder.com, then click the YOVLO icon.
 

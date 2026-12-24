@@ -1,6 +1,6 @@
 # YOVLO press kit
 
-Facts here come from `apps/extension/STORE.md`, `apps/extension/PRD.md` and `marketing/BRAND.md`. No usage or tester numbers are published yet.
+Facts here come from `apps/extension/STORE.md`, `apps/extension/PRD.md` and `docs/BRAND.md`. No usage or tester numbers are published yet.
 
 ## Blurbs
 
@@ -22,7 +22,7 @@ Facts here come from `apps/extension/STORE.md`, `apps/extension/PRD.md` and `mar
 | Mark, small SVG     | [`apps/extension/store-assets/src/mark-small.svg`](../apps/extension/store-assets/src/mark-small.svg) |
 | Icon, PNG 1024×1024 | [`apps/extension/store-assets/icon-1024.png`](../apps/extension/store-assets/icon-1024.png)           |
 
-Use the mark as supplied; do not redraw it. Colours and type: [`BRAND.md`](./BRAND.md).
+Use the mark as supplied; do not redraw it. Colours and type: [`docs/BRAND.md`](../docs/BRAND.md).
 
 ## Screenshots (1280×800)
 

@@ -197,6 +197,39 @@ describe("getTrustedOrigins", () => {
     expect(origins).not.toContain("turbostarter://");
   });
 
+  it("accepts a comma-separated list of IDs, each as an exact origin", () => {
+    const THIRD_ID = "aaaabbbbccccddddeeeeffffgggghhhh";
+    const origins = getTrustedOrigins({
+      NODE_ENV: "production",
+      CHROME_EXTENSION_ID: `${CHROME_ID}, ${THIRD_ID},`,
+      EDGE_EXTENSION_ID: `${EDGE_ID},${CHROME_ID}`,
+    });
+    expect(origins.filter((o) => o.startsWith("chrome-extension:"))).toEqual([
+      `chrome-extension://${CHROME_ID}`,
+      `chrome-extension://${THIRD_ID}`,
+      `chrome-extension://${EDGE_ID}`,
+    ]);
+  });
+
+  it.each([
+    "*",
+    "chrome-extension://*",
+    `${CHROME_ID}*`,
+    CHROME_ID.slice(0, 31),
+    `${CHROME_ID}a`,
+    `${CHROME_ID} ${EDGE_ID}`,
+    CHROME_ID.toUpperCase(),
+    `chrome-extension://${CHROME_ID}`,
+  ])("drops the invalid list entry %j and keeps the valid one", (invalid) => {
+    const origins = getTrustedOrigins({
+      NODE_ENV: "production",
+      CHROME_EXTENSION_ID: `${invalid},${EDGE_ID}`,
+    });
+    expect(origins.filter((o) => o.startsWith("chrome-extension:"))).toEqual([
+      `chrome-extension://${EDGE_ID}`,
+    ]);
+  });
+
   it("never trusts the bare extension prefix when IDs are missing or invalid", () => {
     const origins = getTrustedOrigins({
       NODE_ENV: "production",

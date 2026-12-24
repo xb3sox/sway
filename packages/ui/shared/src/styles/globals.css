@@ -7,13 +7,6 @@
 :root {
   --radius: 0.75rem;
 
-  /* Brand extras: fills and artwork only. Text uses the semantic pairs. */
-  --brand: #236548;
-  --peach: #ffe5d2;
-  --lavender: #eadcf8;
-  --butter: #fff0be;
-  --on-tint: #19181b;
-
   /* Motion: one scale for every surface (DESIGN.md, "Motion"). */
   --duration-instant: 100ms;
   --duration-micro: 150ms;
@@ -24,12 +17,17 @@
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-.dark {
-  --brand: #a0ebc4;
-  --peach: #4b332b;
-  --lavender: #33293f;
-  --butter: #40391f;
-  --on-tint: #f8f5f0;
+/* The focus ring is ink on the page. On a solid fill it takes the fill's text
+   color, or it would vanish. Only for controls inside the fill: a control that
+   is the fill draws its ring outside, on what surrounds it. */
+@layer base {
+  :is(.bg-draft, .bg-peach) * {
+    --ring: var(--draft-foreground);
+  }
+
+  .bg-primary * {
+    --ring: var(--primary-foreground);
+  }
 }
 
 @theme inline {
@@ -67,14 +65,20 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-brand: var(--brand);
-  --color-peach: var(--peach);
-  --color-lavender: var(--lavender);
-  --color-butter: var(--butter);
-  --color-on-tint: var(--on-tint);
+
+  /* What a message or plan is (docs/BRAND.md, "Colors"). */
+  --color-draft: var(--draft);
+  --color-draft-foreground: var(--draft-foreground);
+  --color-draft-edge: var(--draft-edge);
+  --color-sent: var(--sent);
+  --color-sent-foreground: var(--sent-foreground);
+  --color-theirs: var(--theirs);
+  --color-theirs-foreground: var(--theirs-foreground);
+  /* Old names for draft; #351 and #353 replace the last uses. */
+  --color-peach: var(--draft);
+  --color-on-tint: var(--draft-foreground);
 
   --font-display: var(--font-sans);
-  --font-accent: var(--font-accent-face, var(--font-sans));
 
   --ease-out-soft: var(--motion-ease-out);
   --ease-in-out-soft: var(--motion-ease-in-out);

@@ -26,7 +26,7 @@ export const Privacy = async () => {
       <div className="bg-card grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border md:grid-cols-2">
         <div className="flex flex-col gap-5 p-6 md:p-10">
           <h3 className="flex items-center gap-3 text-lg font-semibold">
-            <span className="bg-peach text-primary flex size-9 items-center justify-center rounded-full">
+            <span className="bg-peach text-on-tint flex size-9 items-center justify-center rounded-full">
               <Icons.Lock aria-hidden="true" className="size-4" />
             </span>
             {t("dataFlow.stays.title")}

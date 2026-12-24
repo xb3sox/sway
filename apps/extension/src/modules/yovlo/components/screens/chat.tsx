@@ -666,7 +666,7 @@ const Suggestion = ({
         aria-busy={busy}
         aria-describedby={`send-note-${c.matchId}`}
         className={cn(
-          "border-input bg-peach text-on-tint placeholder:text-on-tint/75 focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+          "border-draft-edge bg-peach text-on-tint placeholder:text-on-tint/75 focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
           busy && "opacity-50",
           swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
         )}
@@ -1031,16 +1031,14 @@ const TakeItFurther = ({
               {busy === way ? (
                 <Icons.Loader2 className="size-4 shrink-0 animate-spin" />
               ) : (
-                <Icon
-                  className={cn("size-4 shrink-0", top && "text-primary")}
-                />
+                <Icon className="size-4 shrink-0" />
               )}
               <span className="flex min-w-0 flex-col">
                 <span className="text-sm font-medium break-words">
                   {t(`ask.${way}`)}
                 </span>
                 {top && best.why !== "default" ? (
-                  <span className="text-primary text-xs leading-tight break-words">
+                  <span className="text-xs leading-tight break-words">
                     {t(`ask.why.${best.why}`, { name: c.name })}
                   </span>
                 ) : null}

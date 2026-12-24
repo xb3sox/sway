@@ -50,7 +50,7 @@ export const Limits = async () => {
             const Icon = guardIcons[guard];
             return (
               <li key={guard} className="flex items-start gap-4 p-5 md:p-6">
-                <span className="bg-peach text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+                <span className="bg-peach text-on-tint flex size-9 shrink-0 items-center justify-center rounded-full">
                   <Icon aria-hidden="true" className="size-4" />
                 </span>
                 <div className="flex flex-col gap-0.5">

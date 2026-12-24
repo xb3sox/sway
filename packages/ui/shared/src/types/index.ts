@@ -104,3 +104,19 @@ export interface ThemeColors {
   [ThemeMode.LIGHT]: ThemeColorsVariables;
   [ThemeMode.DARK]: ThemeColorsVariables;
 }
+
+/** The states of a message or a plan (docs/BRAND.md), the same in every theme. */
+export interface StateColorsVariables {
+  draft: ColorVariable;
+  "draft-foreground": ColorVariable;
+  "draft-edge": ColorVariable;
+  sent: ColorVariable;
+  "sent-foreground": ColorVariable;
+  theirs: ColorVariable;
+  "theirs-foreground": ColorVariable;
+}
+
+export interface StateColors {
+  [ThemeMode.LIGHT]: StateColorsVariables;
+  [ThemeMode.DARK]: StateColorsVariables;
+}

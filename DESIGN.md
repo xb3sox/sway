@@ -1,15 +1,14 @@
 # Design
 
-Single source for UI decisions in the YOVLO side panel (browser extension) and, in the
-`Web` section, the website and dashboard. The panel part is synced to a
-Stitch design system. Values come from the code: `packages/ui/shared/src/styles/` and
-`apps/extension/src/modules/yovlo/components/panel/kit.tsx`. If this file and the code
-disagree, the code wins and this file gets fixed.
+Layout and motion for the YOVLO side panel (browser extension) and, in the `Web` section, the
+website and dashboard. Colors, type, shapes, components and voice live in
+[`docs/BRAND.md`](docs/BRAND.md).
 
 ## Direction
 
 - **Feel (3 words):** calm, warm, honest.
-- **Direction:** use the hand-lettered wordmark, ink actions, a peach wash and candid photography. Keep photos out of dense controls.
+- **Direction:** the hand-lettered wordmark, ink actions, white pages (near black in dark), and peach only for what
+  is not sent or not confirmed yet.
 - **Product:** a dating assistant in a narrow browser side panel next to the dating site.
   It sorts chats, drafts replies in the user's voice and tracks dates. The user approves
   every action. Never pushy, never playful at the user's expense.
@@ -29,66 +28,58 @@ disagree, the code wins and this file gets fixed.
 - Moods are words, never emoji.
 - English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
 
-## Tokens
+## Colors, type, shapes and components
 
-| Token            | Light       | Dark        | Use                                                                                                                                                                        |
-| ---------------- | ----------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary          | `#19181B`   | `#FFFAF5`   | One main action per card, active tab, links                                                                                                                                |
-| On primary       | `#FFFFFF`   | `#1B191D`   | Text on primary                                                                                                                                                            |
-| Primary tint     | primary 10% | primary 10% | Light fills behind neutral text. Selected cards and active tabs use peach. Never stack two tints under primary text: avatars and pills use the opaque `peach` fill instead |
-| Ring             | `#236548`   | `#A0EBC4`   | Green keyboard focus ring                                                                                                                                                  |
-| Background       | `#FFFFFF`   | `#1B191D`   | Page: porcelain / obsidian                                                                                                                                                 |
-| Card             | `#FFFFFF`   | `#242126`   | Cards                                                                                                                                                                      |
-| Foreground       | `#19181B`   | `#FFFAF5`   | Titles and body text: espresso / warm white                                                                                                                                |
-| Muted            | `#F7F5F3`   | `#29262D`   | Secondary buttons, segmented track                                                                                                                                         |
-| Muted foreground | `#615D65`   | `#CAC4CE`   | Meta lines: time, place, hints                                                                                                                                             |
-| Border           | `#EAE6E3`   | `#403C41`   | Card outline, dividers                                                                                                                                                     |
-| Success          | `#236548`   | `#A0EBC4`   | Confirmed state text and icon, on success 15% fill                                                                                                                         |
-| Danger           | `#B8231B`   | `#FF6467`   | Destructive actions only                                                                                                                                                   |
+All in [`docs/BRAND.md`](docs/BRAND.md): the peach rule, the color table with token names, type
+faces, shapes, icons and one rule per component. Voice too. Do not copy values here.
 
-- **Type:** Plus Jakarta Sans (variable), fallback system sans; IBM Plex Sans Arabic for
-  Arabic, with no letter spacing. Card title 14 px / 600. Meta line 12 px / 400 in muted
-  foreground with a 12 px leading icon. Button 14 px / 600. Pill 12 px / 500. Sentence case
-  everywhere, no all caps.
-- Use pale peach #FFE5D2 and dark peach #4B332B for selected destinations, the next action and words not sent yet.
-- **Peach is not said yet, ink is said.** The reply box is a peach bubble with its tail on your side; once sent it
-  is an ink bubble in the thread. Their messages are plain cards with a border.
-- **One ink card per screen.** Today's next move is the only filled ink card, with a peach button. In dark mode it flips to
-  warm white. On the web dashboard the date goal card plays that part.
-- Screen titles are 30 px / 800, so each screen opens with one clear voice.
-- Use 16 px cards, round primary controls and a 16 px page inset.
-- Reserve the soft gradient for the top of the panel and the website hero.
-- **Motion:** tokens `--duration-instant` 100 ms, `-micro` 150, `-component` 220, `-layout` 300,
-  `-story` 600; easing `ease-out-soft`. Opacity and transform only; none under reduced motion.
-  Rules: `docs/redesign/motion.md`.
-
-Hex values above are the sRGB equivalents of the `orange` theme's `oklch` tokens in
-`packages/ui/shared/src/styles/themes/variables.css` (generated from
-`packages/ui/shared/src/styles/themes/colors/orange.ts`); `#RRGGBBAA` carries alpha. The
-panel's `VITE_THEME_COLOR` defaults to `orange` (`apps/extension/env.config.ts`). The existing theme key preserves the user’s saved selection.
-`apps/extension/src/modules/yovlo/design-md.test.ts` fails when a hex cell here drifts from
-the theme; tint rows are not checked.
-
-## Components
-
-- **Segmented control:** muted track; the selected segment is a raised pill in the page background with a
-  count ("Upcoming 1").
-- **Card:** avatar (44 px circle, primary tint, initial in primary), then a text column
-  (title, meta lines), then a state pill on the trailing edge. A button row sits under it.
-- **Pill tones:** muted (waiting), primary (needs the user), success (done), danger.
-- **Buttons:** primary (solid ink or white) for the one main action; secondary (muted fill) for
-  everything else. Small size is 32 px tall. Every size is a pill with 16 px icons.
-  Buttons in a row share the width equally.
+- **Panel type sizes:** screen title 30 px / 800, card title 14 px / 600, meta line 12 px / 400 with a
+  12 px leading icon, button 14 px / 600, label 12 px / 500. No letter spacing in Arabic.
+- **Panel controls:** small buttons are 32 px tall with a 44 px tap area, icons 16 px. Buttons in a row
+  share the width equally.
+- **Two-way switch:** grey track; the selected side is a raised pill with a count ("Upcoming 1").
+- **Row or card of a person:** avatar (44 px circle), then title and meta lines, then a state label at
+  the trailing edge. A button row sits under it.
 - **Empty state** (`EmptyState` in the panel kit): dashed 1 px border, `rounded-xl` radius,
-  32 px vertical / 16 px side padding, 12 px gap, centred. A 24 px icon in primary, then
-  one line of 14 px text in muted foreground that says what will show here, then at most
-  one small button as the way forward. Never a blank screen. Dark uses the same layout
-  with the dark tokens.
+  32 px vertical / 16 px side padding, 12 px gap, centred. A 24 px icon in ink, then
+  one line of 14 px quiet text that says what will show here, then at most one small button as
+  the way forward. Never a blank screen.
 
-## Voice
+## Motion
 
-Copy follows `marketing/BRAND.md`: voice (plain, warm, honest) and the "Words we never use"
-list. Sentence case, short lines, no promises of matches or dates.
+Tokens live in `packages/ui/shared/src/styles/globals.css`.
+
+| Token                  | Value                            | Use                                                  |
+| ---------------------- | -------------------------------- | ---------------------------------------------------- |
+| `--duration-instant`   | 100 ms                           | Press feedback                                       |
+| `--duration-micro`     | 150 ms                           | Hover, toggles, chevrons                             |
+| `--duration-component` | 220 ms                           | Menus, cards, disclosure                             |
+| `--duration-layout`    | 300 ms                           | Screen and list changes                              |
+| `--duration-story`     | 600 ms                           | Website storytelling (the line may take up to 1.6 s) |
+| `ease-out-soft`        | `cubic-bezier(0.22, 1, 0.36, 1)` | Entrances                                            |
+| `ease-in-out-soft`     | `cubic-bezier(0.65, 0, 0.35, 1)` | Drawn lines, moves                                   |
+
+- Transform and opacity only. No layout properties.
+- Nothing delays an action the user repeats (send, pick, switch tab).
+- Loops run only on screen, have a pause control and rest on a complete frame.
+- Under reduced motion: end state, no fades, loops start paused.
+- One library: `motion` (already a dependency). CSS transitions first.
+
+### Built
+
+| Piece             | Where                                                         | Behaviour                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connecting line   | `apps/web/.../home/connecting-line.tsx`                       | Draws once when on screen; static under reduced motion                                                                                            |
+| Product demo loop | `apps/web/.../home/demo-loop.tsx`                             | Shared hook and pause button for hero frame, steps and feature demos                                                                              |
+| Live edge         | `apps/extension/src/assets/styles/globals.css` (`yovlo-live`) | Existing; marks running automation                                                                                                                |
+| Screen enter      | `apps/extension/src/modules/yovlo/app.tsx` (`yovlo-screen`)   | Tab: fade + 4 px rise, 150 ms. Detail: from inline-end 12 px, 220 ms. Back: from inline-start. Enter only, RTL mirrored, no transform left behind |
+| Scroll restore    | `app.tsx` (`scrolls`, `restore`)                              | Back returns to the scroll offset the detail was opened from                                                                                      |
+| Draft replacement | `chat.tsx` `Suggestion` (`yovlo-swap-a/b`)                    | Box text fades 0.4 to 1 in 220 ms when a draft or option replaces it; never on typing                                                             |
+| Send confirmation | `chat.tsx` `SendState` (`yovlo-pop`)                          | The sent check scales 0.8 to 1 once                                                                                                               |
+| Press feedback    | extension `globals.css` (`yovlo-press`)                       | `scale(0.985)` on `:active`, 100 ms; apply per control                                                                                            |
+
+Not built: list-to-chat continuity. Some components still use literal durations; move them to the
+tokens when you touch them.
 
 ## Rules
 
@@ -96,20 +87,17 @@ list. Sentence case, short lines, no promises of matches or dates.
 - Every screen: empty, loading, error and success states.
 - WCAG 2.2 AA: contrast, focus ring, keyboard path, reduced motion.
 - One primary button per card at most.
-- Use peach to show the active destination and reserve red for warnings.
+- Peach only for what is not sent or not confirmed yet; red only for stop; green only for confirmed.
 - Every state is told by words and an icon, never by colour alone.
 - Titles truncate before the pill does; meta lines truncate with an ellipsis.
 - No fake data. Avatars are initials. No photographs inside the panel.
-- Website only: editorial photographs of adults may set a mood (hero, date planning). They are
-  generated illustrations, say so in their alt text, and never stand for users, results or
-  testimonials.
+- Website: the product itself is the picture. Rules: `docs/BRAND.md`, Pictures.
 
 ## Web
 
 Covers the marketing site (`apps/web/src/modules/marketing`) and the dashboard
 (`apps/web/src/app/[locale]/dashboard`). Tokens, voice and the rules above apply unchanged,
-except where this section names an exception for wide pages. There are two: the type scale
-below replaces the panel sizes, and the hero has its own depth (see Depth and motion).
+with one exception for wide pages: the type scale below replaces the panel sizes.
 
 ### Canvas
 
@@ -134,7 +122,7 @@ Plus Jakarta Sans throughout. Sentence case, also on badges and buttons. One dis
 ### Landing page order
 
 1. **Hero:** what it is in one line, one sentence of how, one primary button (install), one
-   quiet link. A photo beside or above it, with a small coded draft card on desktop.
+   quiet link. The real panel beside it, with a sample draft that says it is a sample.
 2. **How it works:** three steps, each with a real capture of that step.
 3. **Features:** a bento grid, four to six cells, two sizes at most. Each cell shows the
    feature working (a capture or a live component), not an icon with a paragraph.
@@ -144,13 +132,12 @@ Plus Jakarta Sans throughout. Sentence case, also on badges and buttons. One dis
 7. **FAQ**, then one closing call to action that repeats the hero button.
 
 No testimonials, logo walls, user counts or star ratings until real ones exist
-(`marketing/BRAND.md`, proof points). The non-affiliation line stays in the hero and footer.
+(`docs/BRAND.md`, proof points). The non-affiliation line stays in the hero and footer.
 
 ### Depth and motion
 
 - Flat, as in the panel: 1 px borders, no glass, no card shadows.
-- One exception, the hero: a flat peach panel, a photo that fades into it, and one raised
-  draft card (shadow and blur). No other gradients.
+- No washes and no gradients, also not in the hero.
 - Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
   per element) or a product demo. No parallax, no scroll-linked animation, no auto-playing
   carousel other than the product demos below, no marquee, no cursor effects.

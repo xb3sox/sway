@@ -1,6 +1,6 @@
 # Lifecycle emails
 
-Five emails that nudge activation and paid conversion after sign-up. Voice: plain, warm, honest (`marketing/BRAND.md`). No promises of matches or dates.
+Five emails that nudge activation and paid conversion after sign-up. Voice: plain, warm, honest (`docs/BRAND.md`). No promises of matches or dates.
 
 - **Source of truth:** `packages/i18n/src/translations/{en,es,ar}/email.json` (`lifecycle.*`). This file mirrors it; change both together.
 - **Templates:** `packages/email/src/templates/lifecycle/`, built on the YOVLO layout by `_components/lifecycle-email.tsx`. Snapshot tests: `lifecycle.test.ts`.
