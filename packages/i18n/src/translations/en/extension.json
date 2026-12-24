@@ -382,6 +382,19 @@
     "refresh": "Update notes",
     "unreadable": "The AI answered but the notes didn't come out right. Try again, or pick a stronger AI in Settings."
   },
+  "skip": {
+    "fake": "may be fake",
+    "ai": "may be fake (AI check)",
+    "taste": "not your type",
+    "age": "age",
+    "goal": "other goal",
+    "smoking": "smoking",
+    "drinking": "drinking",
+    "kids": "kids",
+    "bio": "no bio",
+    "unverified": "not verified",
+    "inactive": "not active lately"
+  },
   "flag": {
     "phone": "Shares a number",
     "snapchat": "Pushes Snapchat",

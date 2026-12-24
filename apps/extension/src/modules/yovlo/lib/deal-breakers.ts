@@ -22,10 +22,39 @@ const isSuggested = (
 export const dealBreakerLabel = (value: string, t: Translate) =>
   isSuggested(value) ? t(SUGGESTED_DEAL_BREAKERS[value]) : value;
 
+/** Why auto-swipe passed on someone: `misfit` and `decideSwipe` reasons. */
+const SKIP_REASONS: ReadonlyMap<string, TranslationKey> = new Map([
+  ["fake", "skip.fake"],
+  ["fake (AI)", "skip.ai"],
+  ["taste", "skip.taste"],
+  ["age", "skip.age"],
+  ["goal", "skip.goal"],
+  ["smoking", "skip.smoking"],
+  ["drinking", "skip.drinking"],
+  ["kids", "skip.kids"],
+  ["bio", "skip.bio"],
+  ["unverified", "skip.unverified"],
+  ["inactive", "skip.inactive"],
+  ["phone", "flag.phone"],
+  ["snapchat", "flag.snapchat"],
+  ["instagram", "flag.instagram"],
+  ["telegram", "flag.telegram"],
+  ["whatsapp", "flag.whatsapp"],
+  ["crypto", "flag.crypto"],
+  ["investment", "flag.investment"],
+  ["money", "flag.money"],
+  ["pressure", "flag.pressure"],
+]);
+
+const skipReason = (value: string, t: Translate) => {
+  const key = SKIP_REASONS.get(value);
+  return key ? t(key) : dealBreakerLabel(value, t);
+};
+
 const SKIP = "✗ ";
 
 /** The last auto-swipe action, as `decideSwipe` labels it, for the user. */
 export const swipeActionLabel = (action: string, t: Translate) =>
   action.startsWith(SKIP)
-    ? `${SKIP}${dealBreakerLabel(action.slice(SKIP.length), t)}`
+    ? `${SKIP}${skipReason(action.slice(SKIP.length), t)}`
     : action;

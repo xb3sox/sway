@@ -382,6 +382,19 @@
     "refresh": "Actualizar notas",
     "unreadable": "La IA respondió, pero las notas no salieron bien. Inténtalo de nuevo o elige una IA más potente en Ajustes."
   },
+  "skip": {
+    "fake": "parece falso",
+    "ai": "parece falso (según la IA)",
+    "taste": "no es tu tipo",
+    "age": "edad",
+    "goal": "busca otra cosa",
+    "smoking": "tabaco",
+    "drinking": "alcohol",
+    "kids": "hijos",
+    "bio": "sin biografía",
+    "unverified": "sin verificar",
+    "inactive": "sin actividad reciente"
+  },
   "flag": {
     "phone": "Comparte un número",
     "snapchat": "Insiste con Snapchat",

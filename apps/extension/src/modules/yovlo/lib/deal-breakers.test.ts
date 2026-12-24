@@ -55,6 +55,32 @@ describe("the status line after a skip", () => {
     expect(dealBreakerLabel("toString", translate("ar"))).toBe("toString");
   });
 
+  it.each([
+    ["fake", "✗ قد يكون حسابًا مزيفًا"],
+    ["fake (AI)", "✗ قد يكون حسابًا مزيفًا (فحص الذكاء الاصطناعي)"],
+    ["taste", "✗ ليس من نوعك"],
+    ["age", "✗ العمر"],
+    ["goal", "✗ هدف مختلف"],
+    ["smoking", "✗ التدخين"],
+    ["drinking", "✗ الكحول"],
+    ["kids", "✗ الأطفال"],
+    ["bio", "✗ بلا نبذة"],
+    ["unverified", "✗ غير موثّق"],
+    ["inactive", "✗ غير نشط مؤخرًا"],
+  ])("says why it skipped: %s", (reason, text) => {
+    expect(swipeActionLabel(`✗ ${reason}`, translate("ar"))).toBe(text);
+  });
+
+  it("names every scam sign", () => {
+    for (const bio of ["Buy bitcoin", "Send me money", "Snap: @lea"]) {
+      const { label } = decideSwipe(bio, [], null);
+      expect(label).toMatch(/^✗ [a-z]+$/);
+      expect(swipeActionLabel(label, translate("ar"))).toMatch(
+        /\p{sc=Arabic}/u,
+      );
+    }
+  });
+
   it("leaves the other actions alone", () => {
     for (const action of ["→ Coffee date", "♥ coffee", "☕"])
       expect(swipeActionLabel(action, translate("ar"))).toBe(action);
