@@ -19,6 +19,7 @@ import {
 import { handle } from "@workspace/api/utils";
 import { useTranslation } from "@workspace/i18n";
 import { ImageContentType } from "@workspace/shared/constants";
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui-web/avatar";
 import { Button } from "@workspace/ui-web/button";
@@ -144,7 +145,7 @@ const mutations = {
 
 const useAvatarFormSchema = () => {
   const { t, i18n } = useTranslation("common");
-  const types = new Intl.ListFormat(i18n.language, {
+  const types = new Intl.ListFormat(intlLocale(i18n.language), {
     style: "long",
     type: "conjunction",
   }).format(

@@ -56,7 +56,7 @@
     "points": {
       "when": {
         "title": "Elige día y hora",
-        "body": "Elige café, cena o una actividad, un día de la próxima semana y una hora."
+        "body": "Elige café, cena o una actividad, un día de los próximos siete días y una hora."
       },
       "where": {
         "title": "Propón un lugar",
@@ -248,7 +248,12 @@
     "empty": "Aún no hay artículos. Vuelve pronto.",
     "title": "Guías para tus citas con YOVLO",
     "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
-    "timeToRead": "{{time}} min de lectura",
+    "timeToRead_zero": "{{count}} min de lectura",
+    "timeToRead_one": "{{count}} min de lectura",
+    "timeToRead_two": "{{count}} min de lectura",
+    "timeToRead_few": "{{count}} min de lectura",
+    "timeToRead_many": "{{count}} min de lectura",
+    "timeToRead_other": "{{count}} min de lectura",
     "tag": {
       "learning": "Guías",
       "skills": "Habilidades",

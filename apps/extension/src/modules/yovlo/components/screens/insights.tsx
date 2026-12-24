@@ -42,7 +42,7 @@ export const Insights = () => {
   }
 
   const stats = [
-    [i.swiped, t("insights.swiped"), t("insights.liked", { n: i.liked })],
+    [i.swiped, t("insights.swiped"), t("insights.liked", { count: i.liked })],
     [i.sent, t("insights.sent"), ""],
     [i.dates, t("insights.dates"), ""],
   ] as const;
@@ -159,7 +159,7 @@ export const Insights = () => {
         <Section title={t("insights.style")}>
           <div className="flex flex-wrap gap-1.5">
             <Badge variant="outline">
-              {t("insights.words", { n: style.avgWords })}
+              {t("insights.words", { count: style.avgWords })}
             </Badge>
             <Badge variant="outline">
               {style.emojiShare > 0.3

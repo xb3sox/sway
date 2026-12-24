@@ -3,7 +3,7 @@ import React, { useState } from "react";
 
 import { SocialProvider } from "@workspace/auth";
 import { isKey, useTranslation } from "@workspace/i18n";
-import { capitalize } from "@workspace/shared/utils";
+import { intlLocale, capitalize } from "@workspace/shared/utils";
 import { Button } from "@workspace/ui-web/button";
 import { DataTableColumnHeader } from "@workspace/ui-web/data-table/data-table-column-header";
 import {
@@ -189,7 +189,9 @@ export const useColumns = (): ColumnDef<
       cell: ({ row }) => {
         return (
           <div className="ml-auto text-right">
-            {new Date(row.original.createdAt).toLocaleString(i18n.language)}
+            {new Date(row.original.createdAt).toLocaleString(
+              intlLocale(i18n.language),
+            )}
           </div>
         );
       },
@@ -210,7 +212,9 @@ export const useColumns = (): ColumnDef<
       cell: ({ row }) => {
         return (
           <div className="ml-auto text-right">
-            {new Date(row.original.createdAt).toLocaleString(i18n.language)}
+            {new Date(row.original.createdAt).toLocaleString(
+              intlLocale(i18n.language),
+            )}
           </div>
         );
       },

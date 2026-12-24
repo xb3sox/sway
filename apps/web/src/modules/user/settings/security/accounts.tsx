@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useTranslation } from "@workspace/i18n";
-import { capitalize } from "@workspace/shared/utils";
+import { intlLocale, capitalize } from "@workspace/shared/utils";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import {
@@ -116,7 +116,7 @@ export const Accounts = () => {
                     <span className="text-muted-foreground text-xs">
                       {t("account.accounts.connectedAt", {
                         date: social.updatedAt.toLocaleDateString(
-                          i18n.language,
+                          intlLocale(i18n.language),
                         ),
                       })}
                     </span>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -51,7 +52,7 @@ const days = (locale: string, planned: Date | null) => {
     (d, i) =>
       [
         dayKey(d),
-        new Intl.DateTimeFormat(locale, {
+        new Intl.DateTimeFormat(intlLocale(locale), {
           weekday: "short",
           day: "numeric",
           ...(i > 6 && { month: "short" }),
@@ -397,7 +398,7 @@ const PlanForm = ({
                 setTime(h);
               }}
             >
-              {new Intl.DateTimeFormat(locale, {
+              {new Intl.DateTimeFormat(intlLocale(locale), {
                 hour: "numeric",
                 ...(!h.endsWith(":00") && { minute: "2-digit" }),
               }).format(new Date(`2000-01-01T${h}`))}

@@ -4,16 +4,30 @@ import { describe, expect, it } from "vitest";
 import { getInitOptions } from "./config";
 import { loadLocaleResources } from "./utils";
 
+/** One number per Arabic plural form: zero, one, two, few, many, other. */
 const COUNTS = [0, 1, 2, 3, 11, 100] as const;
 
-const daysRemaining = async (locale: string) => {
+type PluralKey =
+  | "common:daysRemaining"
+  | "common:lastDays"
+  | "common:lastMonths"
+  | "common:seat"
+  | "common:credit"
+  | "billing:trial.period"
+  | "marketing:blog.timeToRead"
+  | "extension:matches.count"
+  | "extension:insights.liked"
+  | "extension:insights.words"
+  | "extension:check.fresh";
+
+const atEachCount = async (locale: string, key: PluralKey) => {
   const i18n = createInstance();
   await i18n.init({
     ...getInitOptions({ locale }),
     resources: await loadLocaleResources(locale),
     initAsync: false,
   });
-  return COUNTS.map((count) => i18n.t("common:daysRemaining", { count }));
+  return COUNTS.map((count) => i18n.t(key, { count }));
 };
 
 describe("days remaining", () => {
@@ -52,6 +66,113 @@ describe("days remaining", () => {
       ],
     ],
   ])("uses the right plural in %s", async (locale, texts) => {
-    expect(await daysRemaining(locale)).toEqual(texts);
+    expect(await atEachCount(locale, "common:daysRemaining")).toEqual(texts);
+  });
+});
+
+describe("Arabic plurals", () => {
+  it.each<[PluralKey, string[]]>([
+    [
+      "common:lastDays",
+      [
+        "آخر 0 يوم",
+        "آخر يوم",
+        "آخر يومين",
+        "آخر 3 أيام",
+        "آخر 11 يومًا",
+        "آخر 100 يوم",
+      ],
+    ],
+    [
+      "common:lastMonths",
+      [
+        "آخر 0 شهر",
+        "الشهر الماضي",
+        "آخر شهرين",
+        "آخر 3 أشهر",
+        "آخر 11 شهرًا",
+        "آخر 100 شهر",
+      ],
+    ],
+    ["common:seat", ["مقعد", "مقعد", "مقعدين", "مقاعد", "مقعدًا", "مقعد"]],
+    ["common:credit", ["رصيد", "رصيد", "رصيدين", "أرصدة", "رصيدًا", "رصيد"]],
+    [
+      "billing:trial.period",
+      [
+        "جرّب مجانًا",
+        "جرّب مجانًا ليوم واحد",
+        "جرّب مجانًا ليومين",
+        "جرّب مجانًا لمدة 3 أيام",
+        "جرّب مجانًا لمدة 11 يومًا",
+        "جرّب مجانًا لمدة 100 يوم",
+      ],
+    ],
+    [
+      "marketing:blog.timeToRead",
+      [
+        "أقل من دقيقة قراءة",
+        "دقيقة قراءة",
+        "دقيقتا قراءة",
+        "3 دقائق قراءة",
+        "11 دقيقة قراءة",
+        "100 دقيقة قراءة",
+      ],
+    ],
+    [
+      "extension:matches.count",
+      [
+        "لا مطابقات جديدة تنتظر أول رسالة",
+        "مطابقة جديدة تنتظر أول رسالة",
+        "مطابقتان جديدتان تنتظران أول رسالة",
+        "3 مطابقات جديدة تنتظر أول رسالة",
+        "11 مطابقة جديدة تنتظر أول رسالة",
+        "100 مطابقة جديدة تنتظر أول رسالة",
+      ],
+    ],
+    [
+      "extension:insights.liked",
+      [
+        "لا إعجابات",
+        "إعجاب واحد",
+        "إعجابان",
+        "3 إعجابات",
+        "11 إعجابًا",
+        "100 إعجاب",
+      ],
+    ],
+    [
+      "extension:insights.words",
+      [
+        "~0 كلمة",
+        "~كلمة واحدة",
+        "~كلمتان",
+        "~3 كلمات",
+        "~11 كلمة",
+        "~100 كلمة",
+      ],
+    ],
+    [
+      "extension:check.fresh",
+      [
+        "حساب جديد، عمره أقل من يوم. انتبه",
+        "حساب جديد، عمره يوم واحد. انتبه",
+        "حساب جديد، عمره يومان. انتبه",
+        "حساب جديد، عمره 3 أيام. انتبه",
+        "حساب جديد، عمره 11 يومًا. انتبه",
+        "حساب جديد، عمره 100 يوم. انتبه",
+      ],
+    ],
+  ])("%s has all six forms", async (key, texts) => {
+    expect(await atEachCount("ar", key)).toEqual(texts);
+  });
+});
+
+describe("Spanish periods", () => {
+  it.each<[PluralKey, string, string]>([
+    ["common:lastDays", "Último día", "Últimos 3 días"],
+    ["common:lastMonths", "Último mes", "Últimos 3 meses"],
+  ])("%s", async (key, one, three) => {
+    const texts = await atEachCount("es", key);
+    expect([texts[1], texts[3]]).toEqual([one, three]);
   });
 });

@@ -140,7 +140,7 @@ const DATA = {
         at: now,
       },
     }),
-    thread("m3", "مايا", [["them", "نتلاقى السبت الساعة ٧", 25 * h]], {
+    thread("m3", "مايا", [["them", "نتلاقى السبت الساعة 7", 25 * h]], {
       date: {
         stage: "confirmed",
         at: now - 25 * h,
@@ -318,9 +318,9 @@ const MORE = {
         place: "ممشى النهر",
       },
     }),
-    thread("m10", "ألكسندرا", [["them", "السبت ٧ مساءً؟", 9 * h]], {
+    thread("m10", "ألكسندرا", [["them", "السبت 7 مساءً؟", 9 * h]], {
       ago: 9 * h,
-      date: { stage: "confirmed", at: now - 9 * h, when: "السبت ٧ مساءً" },
+      date: { stage: "confirmed", at: now - 9 * h, when: "السبت 7 مساءً" },
     }),
     thread("n1", "هبة", [], {
       ago: 2 * h,

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 
 import { Button } from "#components/button";
 import { Calendar } from "#components/calendar";
@@ -122,9 +123,11 @@ export function DataTableDateFilter<TData extends RowData>({
     (range: DateRange) => {
       if (!range.from && !range.to) return "";
       if (range.from && range.to) {
-        return `${range.from.toLocaleDateString(i18n.language)} - ${range.to.toLocaleDateString(i18n.language)}`;
+        return `${range.from.toLocaleDateString(intlLocale(i18n.language))} - ${range.to.toLocaleDateString(intlLocale(i18n.language))}`;
       }
-      return (range.from ?? range.to)?.toLocaleDateString(i18n.language);
+      return (range.from ?? range.to)?.toLocaleDateString(
+        intlLocale(i18n.language),
+      );
     },
     [i18n.language],
   );
@@ -158,7 +161,7 @@ export function DataTableDateFilter<TData extends RowData>({
 
     const hasSelectedDate = selectedDates.length > 0;
     const dateText = hasSelectedDate
-      ? selectedDates[0]?.toLocaleDateString(i18n.language)
+      ? selectedDates[0]?.toLocaleDateString(intlLocale(i18n.language))
       : t("selectDate");
 
     return (

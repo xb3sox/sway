@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { handle } from "@workspace/api/utils";
+import { intlLocale } from "@workspace/shared/utils";
 import { Badge } from "@workspace/ui-web/badge";
 import { buttonVariants } from "@workspace/ui-web/button";
 import {
@@ -41,7 +42,7 @@ export default async function UserPage() {
   if (!session?.user) return redirect(pathsConfig.auth.login);
   const { t, i18n } = await getTranslation({ ns: ["dashboard", "common"] });
   const snapshot = await handle(api.yovlo.sync.$get)();
-  const number = new Intl.NumberFormat(i18n.language);
+  const number = new Intl.NumberFormat(intlLocale(i18n.language));
   const header = (
     <DashboardHeader className="items-start p-0 sm:items-start">
       <div className="space-y-1">

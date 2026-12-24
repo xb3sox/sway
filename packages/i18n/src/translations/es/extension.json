@@ -111,11 +111,18 @@
     },
     "ai": {
       "checking": "Comprobando…"
-    }
+    },
+    "platform": "Tinder"
   },
   "prefs": {
     "boundaries": "Lo que no aceptas",
-    "boundaryAdd": "Añade algo que no aceptas y pulsa Intro"
+    "boundaryAdd": "Añade algo que no aceptas y pulsa Intro",
+    "dealBreaker": {
+      "smoker": "fuma",
+      "married": "casado/a",
+      "longDistance": "a distancia",
+      "noKids": "sin hijos"
+    }
   },
   "intent": {
     "serious": "Pareja estable",
@@ -140,8 +147,18 @@
     "notesPlaceholder": "p. ej. más bromista, sin emojis, llámala por su nombre, digo “jaja” mucho",
     "learned": {
       "none": "YOVLO aprende tu estilo de los chats que abres en Tinder, mensajes viejos y nuevos.",
-      "from": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
-      "words": "~{{count}} palabras",
+      "from_zero": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_one": "Aprendido de {{count}} mensaje tuyo:",
+      "from_two": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_few": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_many": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_other": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "words_zero": "~{{count}} palabras",
+      "words_one": "~{{count}} palabra",
+      "words_two": "~{{count}} palabras",
+      "words_few": "~{{count}} palabras",
+      "words_many": "~{{count}} palabras",
+      "words_other": "~{{count}} palabras",
       "emojiOften": "emoji a menudo",
       "emojiSome": "emoji a veces",
       "emojiRare": "casi sin emoji",
@@ -266,7 +283,12 @@
     "superLike": "Super Like a {{name}}"
   },
   "matches": {
-    "count": "{{n}} matches nuevos esperan un primer mensaje",
+    "count_zero": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_one": "{{count}} match nuevo espera un primer mensaje",
+    "count_two": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_few": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_many": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_other": "{{count}} matches nuevos esperan un primer mensaje",
     "empty": "No hay matches nuevos. Abre los Matches de Tinder para que YOVLO los lea.",
     "sayHi": "Match {{when}} · saluda",
     "matchedAt": "Match {{when}}",
@@ -362,6 +384,19 @@
     "refresh": "Actualizar notas",
     "unreadable": "La IA respondió, pero las notas no salieron bien. Inténtalo de nuevo o elige una IA más potente en Ajustes."
   },
+  "skip": {
+    "fake": "podría ser falso",
+    "ai": "podría ser falso (según la IA)",
+    "taste": "no es tu tipo",
+    "age": "edad",
+    "goal": "busca otra cosa",
+    "smoking": "tabaco",
+    "drinking": "alcohol",
+    "kids": "hijos",
+    "bio": "sin biografía",
+    "unverified": "sin verificar",
+    "inactive": "sin actividad reciente"
+  },
   "flag": {
     "phone": "Comparte un número",
     "snapchat": "Insiste con Snapchat",
@@ -420,7 +455,12 @@
     "empty": "Los resultados aparecen cuando YOVLO haya hecho swipes o enviado algo.",
     "period": "Últimos 7 días",
     "swiped": "Deslizamientos",
-    "liked": "{{n}} me gusta",
+    "liked_zero": "{{count}} me gusta",
+    "liked_one": "{{count}} me gusta",
+    "liked_two": "{{count}} me gusta",
+    "liked_few": "{{count}} me gusta",
+    "liked_many": "{{count}} me gusta",
+    "liked_other": "{{count}} me gusta",
     "sent": "Mensajes enviados",
     "dates": "Citas confirmadas",
     "replyRate": "Primeros mensajes respondidos",
@@ -431,7 +471,12 @@
     "working": "Lo que funciona",
     "workingDesc": "Tus primeros mensajes que recibieron respuesta:",
     "style": "Tu estilo (aprendido)",
-    "words": "~{{n}} palabras",
+    "words_zero": "~{{count}} palabras",
+    "words_one": "~{{count}} palabra",
+    "words_two": "~{{count}} palabras",
+    "words_few": "~{{count}} palabras",
+    "words_many": "~{{count}} palabras",
+    "words_other": "~{{count}} palabras",
     "emojiOften": "Emojis a menudo",
     "emojiSome": "Algunos emojis",
     "emojiRare": "Pocos emojis",
@@ -563,12 +608,22 @@
   "taste": {
     "title": "Tu tipo",
     "empty": "Haz swipe a mano en Tinder y YOVLO aprende tu tipo por intereses, metas y estilo de vida. Nunca por el físico.",
-    "learned": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_zero": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_one": "Aprendido de {{count}} swipe tuyo y tus mejores chats.",
+    "learned_two": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_few": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_many": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_other": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
     "likes": "Te suelen gustar",
     "skips": "Sueles saltar",
     "use": "Usar mi tipo en el swipe automático",
     "useDesc": "Salta a quien claramente no es tu tipo y dice por qué le gustó alguien.",
-    "notYet": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_zero": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_one": "Empieza tras {{count}} swipe más a mano.",
+    "notYet_two": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_few": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_many": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_other": "Empieza tras {{count}} swipes más a mano.",
     "reset": "Empezar de cero",
     "resetWarn": "Olvida todo lo que YOVLO aprendió de tu tipo.",
     "forget": "Olvidar {{trait}}",
@@ -620,7 +675,12 @@
   },
   "check": {
     "since": "En Tinder desde {{when}}",
-    "fresh": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_zero": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_one": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_two": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_few": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_many": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_other": "Cuenta nueva · {{count}} d, ten cuidado",
     "photo": "Revisar foto",
     "photoDesc": "Búsqueda inversa: ¿es la foto de otra persona?"
   },
@@ -658,7 +718,12 @@
     },
     "deep": {
       "title": "Sabes mantener una conversación",
-      "tip": "{{n}} de tus chats fueron largos. Aprovecha para proponer quedar."
+      "tip_zero": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_one": "{{count}} de tus chats fue largo. Aprovecha para proponer quedar.",
+      "tip_two": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_few": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_many": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_other": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar."
     },
     "closer": {
       "title": "Cuando pides, funciona: {{rate}} dijeron que sí",
@@ -677,7 +742,12 @@
       "tip": "Los mensajes cortos son más fáciles de responder. Iguala su longitud."
     },
     "doubleText": {
-      "title": "{{n}} chats terminan con dos mensajes tuyos",
+      "title_zero": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_one": "{{count}} chat termina con dos mensajes tuyos",
+      "title_two": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_few": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_many": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_other": "{{count}} chats terminan con dos mensajes tuyos",
       "tip": "Un seguimiento basta. Luego deja que vuelvan."
     },
     "askMore": {
@@ -689,7 +759,12 @@
       "tip": "Los chats se enfrían rápido. Responde los animados el mismo día."
     },
     "askSooner": {
-      "title": "{{n}} chats largos sin pedir nada",
+      "title_zero": "{{count}} chats largos sin pedir nada",
+      "title_one": "{{count}} chat largo sin pedir nada",
+      "title_two": "{{count}} chats largos sin pedir nada",
+      "title_few": "{{count}} chats largos sin pedir nada",
+      "title_many": "{{count}} chats largos sin pedir nada",
+      "title_other": "{{count}} chats largos sin pedir nada",
       "tip": "Tras una buena charla, propone una cita o intercambiad Snapchat."
     }
   },

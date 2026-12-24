@@ -1,3 +1,5 @@
+import { intlLocale } from "@workspace/shared/utils";
+
 import { Card, Pill, SettingRow } from "~/modules/yovlo/components/panel/kit";
 import { summarizeData } from "~/modules/yovlo/lib/data-summary";
 import {
@@ -44,7 +46,7 @@ export const YourData = ({ cloud }: { cloud: DataPlace }) => {
         >
           <Pill tone={row.count > 0 ? "primary" : "muted"}>
             {row.count > 0
-              ? row.count.toLocaleString(locale)
+              ? row.count.toLocaleString(intlLocale(locale))
               : t("settings.data.none")}
           </Pill>
         </SettingRow>

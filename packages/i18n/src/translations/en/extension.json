@@ -111,11 +111,18 @@
     },
     "ai": {
       "checking": "Checking…"
-    }
+    },
+    "platform": "Tinder"
   },
   "prefs": {
     "boundaries": "Deal-breakers",
-    "boundaryAdd": "Add a deal-breaker, then Enter"
+    "boundaryAdd": "Add a deal-breaker, then Enter",
+    "dealBreaker": {
+      "smoker": "smoker",
+      "married": "married",
+      "longDistance": "long distance",
+      "noKids": "no kids"
+    }
   },
   "intent": {
     "serious": "Long-term partner",
@@ -140,8 +147,18 @@
     "notesPlaceholder": "e.g. more teasing, no emojis, call them by name, I say “wallah” a lot",
     "learned": {
       "none": "YOVLO learns your style from the chats you open on Tinder, old messages and new.",
-      "from": "Learned from {{count}} of your messages, old and new:",
-      "words": "~{{count}} words",
+      "from_zero": "Learned from {{count}} of your messages, old and new:",
+      "from_one": "Learned from {{count}} of your messages, old and new:",
+      "from_two": "Learned from {{count}} of your messages, old and new:",
+      "from_few": "Learned from {{count}} of your messages, old and new:",
+      "from_many": "Learned from {{count}} of your messages, old and new:",
+      "from_other": "Learned from {{count}} of your messages, old and new:",
+      "words_zero": "~{{count}} words",
+      "words_one": "~{{count}} word",
+      "words_two": "~{{count}} words",
+      "words_few": "~{{count}} words",
+      "words_many": "~{{count}} words",
+      "words_other": "~{{count}} words",
       "emojiOften": "emoji often",
       "emojiSome": "emoji sometimes",
       "emojiRare": "rarely emoji",
@@ -266,7 +283,12 @@
     "superLike": "Super Liked {{name}}"
   },
   "matches": {
-    "count": "{{n}} new matches waiting for a first message",
+    "count_zero": "{{count}} new matches waiting for a first message",
+    "count_one": "{{count}} new match waiting for a first message",
+    "count_two": "{{count}} new matches waiting for a first message",
+    "count_few": "{{count}} new matches waiting for a first message",
+    "count_many": "{{count}} new matches waiting for a first message",
+    "count_other": "{{count}} new matches waiting for a first message",
     "empty": "No new matches. Open Tinder's Matches so YOVLO can read them.",
     "sayHi": "Matched {{when}} · say hi",
     "matchedAt": "Matched {{when}}",
@@ -362,6 +384,19 @@
     "refresh": "Update notes",
     "unreadable": "The AI answered but the notes didn't come out right. Try again, or pick a stronger AI in Settings."
   },
+  "skip": {
+    "fake": "may be fake",
+    "ai": "may be fake (AI check)",
+    "taste": "not your type",
+    "age": "age",
+    "goal": "other goal",
+    "smoking": "smoking",
+    "drinking": "drinking",
+    "kids": "kids",
+    "bio": "no bio",
+    "unverified": "not verified",
+    "inactive": "not active lately"
+  },
   "flag": {
     "phone": "Shares a number",
     "snapchat": "Pushes Snapchat",
@@ -420,7 +455,12 @@
     "empty": "Insights appear once YOVLO has swiped or sent something.",
     "period": "Last 7 days",
     "swiped": "Swiped",
-    "liked": "{{n}} liked",
+    "liked_zero": "{{count}} liked",
+    "liked_one": "{{count}} liked",
+    "liked_two": "{{count}} liked",
+    "liked_few": "{{count}} liked",
+    "liked_many": "{{count}} liked",
+    "liked_other": "{{count}} liked",
     "sent": "Messages sent",
     "dates": "Dates confirmed",
     "replyRate": "Openers answered",
@@ -431,7 +471,12 @@
     "working": "What's working",
     "workingDesc": "Your openers that got a reply:",
     "style": "Your style (learned)",
-    "words": "~{{n}} words",
+    "words_zero": "~{{count}} words",
+    "words_one": "~{{count}} word",
+    "words_two": "~{{count}} words",
+    "words_few": "~{{count}} words",
+    "words_many": "~{{count}} words",
+    "words_other": "~{{count}} words",
     "emojiOften": "Emoji often",
     "emojiSome": "Some emoji",
     "emojiRare": "Rare emoji",
@@ -563,12 +608,22 @@
   "taste": {
     "title": "Your type",
     "empty": "Swipe by hand on Tinder and YOVLO learns your type from interests, goals and lifestyle. Never looks.",
-    "learned": "Learned from {{count}} of your own swipes and your best chats.",
+    "learned_zero": "Learned from {{count}} of your own swipes and your best chats.",
+    "learned_one": "Learned from {{count}} of your own swipes and your best chats.",
+    "learned_two": "Learned from {{count}} of your own swipes and your best chats.",
+    "learned_few": "Learned from {{count}} of your own swipes and your best chats.",
+    "learned_many": "Learned from {{count}} of your own swipes and your best chats.",
+    "learned_other": "Learned from {{count}} of your own swipes and your best chats.",
     "likes": "You tend to like",
     "skips": "You tend to skip",
     "use": "Use my type in auto-swipe",
     "useDesc": "Skips people who clearly aren’t your type, and says why it liked someone.",
-    "notYet": "Starts after {{count}} more swipes by hand.",
+    "notYet_zero": "Starts after {{count}} more swipes by hand.",
+    "notYet_one": "Starts after {{count}} more swipe by hand.",
+    "notYet_two": "Starts after {{count}} more swipes by hand.",
+    "notYet_few": "Starts after {{count}} more swipes by hand.",
+    "notYet_many": "Starts after {{count}} more swipes by hand.",
+    "notYet_other": "Starts after {{count}} more swipes by hand.",
     "reset": "Start over",
     "resetWarn": "Forgets everything YOVLO learned about your type.",
     "forget": "Forget {{trait}}",
@@ -620,7 +675,12 @@
   },
   "check": {
     "since": "On Tinder since {{when}}",
-    "fresh": "New account · {{count}}d old, be careful",
+    "fresh_zero": "New account · {{count}}d old, be careful",
+    "fresh_one": "New account · {{count}}d old, be careful",
+    "fresh_two": "New account · {{count}}d old, be careful",
+    "fresh_few": "New account · {{count}}d old, be careful",
+    "fresh_many": "New account · {{count}}d old, be careful",
+    "fresh_other": "New account · {{count}}d old, be careful",
     "photo": "Check photo",
     "photoDesc": "Reverse image search: is this photo someone else's?"
   },
@@ -658,7 +718,12 @@
     },
     "deep": {
       "title": "You keep chats going",
-      "tip": "{{n}} of your chats went long. Use that to suggest meeting."
+      "tip_zero": "{{count}} of your chats went long. Use that to suggest meeting.",
+      "tip_one": "{{count}} of your chats went long. Use that to suggest meeting.",
+      "tip_two": "{{count}} of your chats went long. Use that to suggest meeting.",
+      "tip_few": "{{count}} of your chats went long. Use that to suggest meeting.",
+      "tip_many": "{{count}} of your chats went long. Use that to suggest meeting.",
+      "tip_other": "{{count}} of your chats went long. Use that to suggest meeting."
     },
     "closer": {
       "title": "When you ask, it works: {{rate}} said yes",
@@ -677,7 +742,12 @@
       "tip": "Shorter messages feel easier to answer. Match their length."
     },
     "doubleText": {
-      "title": "{{n}} chats end with you texting twice",
+      "title_zero": "{{count}} chats end with you texting twice",
+      "title_one": "{{count}} chat ends with you texting twice",
+      "title_two": "{{count}} chats end with you texting twice",
+      "title_few": "{{count}} chats end with you texting twice",
+      "title_many": "{{count}} chats end with you texting twice",
+      "title_other": "{{count}} chats end with you texting twice",
       "tip": "One follow-up is enough. Then let them come back."
     },
     "askMore": {
@@ -689,7 +759,12 @@
       "tip": "Chats cool down fast. Answer the warm ones the same day."
     },
     "askSooner": {
-      "title": "{{n}} long chats, no ask yet",
+      "title_zero": "{{count}} long chats, no ask yet",
+      "title_one": "{{count}} long chat, no ask yet",
+      "title_two": "{{count}} long chats, no ask yet",
+      "title_few": "{{count}} long chats, no ask yet",
+      "title_many": "{{count}} long chats, no ask yet",
+      "title_other": "{{count}} long chats, no ask yet",
       "tip": "After a good back-and-forth, suggest a date or swap Snapchat."
     }
   },

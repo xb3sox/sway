@@ -29,7 +29,6 @@ import {
   useT,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import { PLATFORM } from "~/modules/yovlo/lib/i18n";
 import { storage } from "~/modules/yovlo/lib/storage";
 import {
   ONBOARDING_STEPS as STEPS,
@@ -251,7 +250,7 @@ const Connect = () => {
       <Card className="flex items-center gap-3">
         <Icons.Flame className="text-primary size-5 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">{PLATFORM}</span>
+          <span className="text-sm font-medium">{t("onb.platform")}</span>
           <span className="text-muted-foreground text-xs">
             {tinder ? t("onb.connect.open") : t("onb.connect.closed")}
           </span>

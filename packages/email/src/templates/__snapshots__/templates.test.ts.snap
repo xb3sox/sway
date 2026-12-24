@@ -5,9 +5,9 @@ exports[`activation email (ar) > matches the snapshot 1`] = `
   "subject": "جهّز YOVLO في دقيقتين",
   "text": "دقيقتان تفصلانك عن أول اقتراح
 
-أضف إضافة YOVLO إلى متصفحك، وافتح Tinder على الويب، ثم افتح لوحة YOVLO الجانبية.
+أضف إضافة YOVLO إلى متصفحك، وافتح تيندر على الويب، ثم افتح لوحة YOVLO الجانبية.
 
-ابدأ بوضع Copilot: يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
+ابدأ بوضع المساعد: يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
 
 أكمل الإعداد https://yovlo.test/dashboard
 
@@ -15,7 +15,7 @@ exports[`activation email (ar) > matches the snapshot 1`] = `
 
 تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
 
-YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
 
 YOVLO https://yovlo.test",
 }
@@ -567,7 +567,7 @@ exports[`trial-ended email (ar) > matches the snapshot 1`] = `
 
 تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
 
-YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
 
 YOVLO https://yovlo.test",
 }
@@ -630,7 +630,7 @@ exports[`trial-ending email (ar) > matches the snapshot 1`] = `
 
 تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
 
-YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
 
 YOVLO https://yovlo.test",
 }
@@ -693,7 +693,7 @@ exports[`waitlist-launch email (ar) > matches the snapshot 1`] = `
 
 تصلك هذه الرسالة لأنك انضممت إلى قائمة انتظار YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
 
-YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
 
 YOVLO https://yovlo.test",
 }
@@ -756,7 +756,7 @@ exports[`welcome email (ar) > matches the snapshot 1`] = `
 
 تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
 
-YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
 
 YOVLO https://yovlo.test",
 }
@@ -819,7 +819,7 @@ exports[`win-back email (ar) > matches the snapshot 1`] = `
 
 تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
 
-YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
 
 YOVLO https://yovlo.test",
 }

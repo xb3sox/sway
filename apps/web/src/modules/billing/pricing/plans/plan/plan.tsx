@@ -17,6 +17,7 @@ import {
   isPlusOnSale,
 } from "@workspace/billing";
 import { isKey, useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
@@ -74,15 +75,15 @@ const Tiers = ({
     return null;
   }
 
-  const singleUnit = isKey(unit, i18n, "common", { count: 1 })
-    ? (t(unit, { count: 1 }) as string)
-    : unit;
-  const pluralUnit = isKey(unit, i18n, "common", { count: tiers.length })
-    ? (t(unit, { count: tiers.length }) as string)
-    : unit;
+  // The form that fits the number beside it: Arabic has six.
+  const unitFor = (count: number) =>
+    isKey(unit, i18n, "common", { count })
+      ? (t(unit, { count }) as string)
+      : unit;
+  const singleUnit = unitFor(1);
 
   const formatThreshold = (threshold: number) =>
-    new Intl.NumberFormat(i18n.language, {
+    new Intl.NumberFormat(intlLocale(i18n.language), {
       style: "decimal",
       notation: "compact",
       maximumFractionDigits: 0,
@@ -91,14 +92,18 @@ const Tiers = ({
   return (
     <div className="bg-accent -my-2 rounded-md px-4 py-3">
       <span className="text-sm font-medium">
-        {t("additionalUsage", { unit: pluralUnit })}
+        {/* 3 gives the plain plural in every language. */}
+        {t("additionalUsage", { unit: unitFor(3) })}
       </span>
       <ul className="text-sm">
         {tiers.map((tier, index) => {
-          const price = formatPrice({
-            amount: tier.cost,
-            ...("currency" in variant ? { currency: variant.currency } : {}),
-          });
+          const price = formatPrice(
+            {
+              amount: tier.cost,
+              ...("currency" in variant ? { currency: variant.currency } : {}),
+            },
+            i18n.language,
+          );
 
           const isInfiniteTier = !tier.upTo || tier.upTo === "infinite";
           const isFirstTier = index === 0;
@@ -115,7 +120,7 @@ const Tiers = ({
           const label = (() => {
             if (isInfiniteTier) {
               return `${price}/${singleUnit} ${t("infiniteUsage", {
-                unit: pluralUnit,
+                unit: unitFor(previousThreshold),
                 threshold: formatThreshold(previousThreshold),
               })}`;
             }
@@ -123,13 +128,15 @@ const Tiers = ({
             if (typeof tier.upTo !== "number") {
               return null;
             }
-            const upTo = formatThreshold(tier.upTo - previousThreshold);
+            const size = tier.upTo - previousThreshold;
+            const upTo = formatThreshold(size);
+            const unit = unitFor(size);
 
             return isFirstTier && tier.cost === 0
-              ? t("upToIncluded", { unit: pluralUnit, upTo })
+              ? t("upToIncluded", { unit, upTo })
               : isFirstTier
-                ? `${price}/${singleUnit} ${t("forFirst", { unit: pluralUnit, upTo })}`
-                : `${price}/${singleUnit} ${t("forNext", { unit: pluralUnit, upTo })}`;
+                ? `${price}/${singleUnit} ${t("forFirst", { unit, upTo })}`
+                : `${price}/${singleUnit} ${t("forNext", { unit, upTo })}`;
           })();
 
           return <li key={tier.cost}>- {label}</li>;
@@ -156,9 +163,9 @@ const Price = ({
 
   const usageSuffix =
     variant.type === BillingType.PER_SEAT
-      ? `/ ${t("seat")} `
+      ? `/ ${t("seat", { count: 1 })} `
       : variant.type === BillingType.METERED && "unit" in variant
-        ? `/ ${isKey(variant.unit, i18n, "common") ? (t(variant.unit) as string) : variant.unit} `
+        ? `/ ${isKey(variant.unit, i18n, "common", { count: 1 }) ? (t(variant.unit, { count: 1 }) as string) : variant.unit} `
         : "";
 
   const suffix = !variant.custom && (
@@ -177,7 +184,7 @@ const Price = ({
   ) {
     return (
       <p className="relative flex w-fit items-end gap-1 py-2">
-        <span className="text-muted-foreground mr-2 text-lg line-through md:text-xl">
+        <span className="text-muted-foreground me-2 text-lg line-through md:text-xl">
           {formatPrice(
             {
               amount: getVariantInitialCost(priceWithDiscount.original),
@@ -342,7 +349,7 @@ export const Plan = memo<PlanProps>(({ plan }) => {
                   {isPending ? (
                     <Spinner />
                   ) : (
-                    t("trial.period", { period: variant.trialDays })
+                    t("trial.period", { count: variant.trialDays })
                   )}
                 </Button>
               )}

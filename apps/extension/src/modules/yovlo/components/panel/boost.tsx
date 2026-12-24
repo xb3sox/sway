@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -20,7 +21,7 @@ export const BoostTip = () => {
   const conversations = useConversations();
   // Recomputed with the chats; the hour moves on its own when they sync.
   const tip = useMemo(() => boostTime(conversations), [conversations]);
-  const when = tip.at.toLocaleString(locale, {
+  const when = tip.at.toLocaleString(intlLocale(locale), {
     weekday: "long",
     hour: "numeric",
   });
