@@ -268,6 +268,17 @@ export const isSlotBusy = (
   );
 };
 
+/** The slot as the next send sees it: one whose chat moved on is let go. */
+export const slotOf = (
+  log: SendLog,
+  conversations: Conversation[],
+  now = Date.now(),
+) => {
+  const { outbox } = log;
+  const c = conversations.find((x) => x.matchId === outbox?.matchId);
+  return awaitingDelivery(outbox) && !isSlotBusy(log, c, now) ? null : outbox;
+};
+
 /** The slot's Send may be out: the user has to look before the next one. */
 export const isSlotUnsure = (
   log: SendLog,

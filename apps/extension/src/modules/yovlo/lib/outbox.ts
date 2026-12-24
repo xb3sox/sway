@@ -8,8 +8,8 @@ import {
   endOf,
   isOut,
   isResting,
-  isSlotBusy,
   outOf,
+  slotOf,
   withSend,
 } from "./sends";
 import { storage } from "./storage";
@@ -219,7 +219,7 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
         storage.getSendLog(),
       ]);
       const c = list.find((x) => x.matchId === matchId);
-      if (!c || !canAutoClaim(c, log.outbox, autoHolders, op.claim))
+      if (!c || !canAutoClaim(c, slotOf(log, list), autoHolders, op.claim))
         return false;
       if (isResting(log, c, "auto")) return false;
       autoHolders.set(claimKey(op.claim), op.claim.tab);
@@ -228,8 +228,8 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
           withSend(
             sends,
             {
-              thread: endOf(c.messages),
               ...op.send,
+              thread: endOf(op.send?.thread ?? c.messages),
               text,
               at: Date.now(),
               tried: true,
@@ -301,17 +301,10 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
     let current = log.outbox;
     if (op.kind === "enqueue") {
       const list = await storage.getConversations();
-      const find = (id: string) => list.find((x) => x.matchId === id);
-      const c = find(op.entry.matchId);
+      const c = list.find((x) => x.matchId === op.entry.matchId);
       // Another panel, or this one reopened: the same words never go twice.
       if (c && isOut(boxState(op.entry.text, c, log, op.now))) return false;
-      // The chat moved on: that Send no longer holds this one back.
-      if (
-        current &&
-        awaitingDelivery(current) &&
-        !isSlotBusy(log, find(current.matchId), op.now)
-      )
-        current = null;
+      current = slotOf(log, list, op.now);
     }
     const { next, ok } = applyOutbox(current, op);
     if (!ok) return false;

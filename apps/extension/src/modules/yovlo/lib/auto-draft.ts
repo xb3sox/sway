@@ -5,9 +5,10 @@ import { dateReady } from "./learn";
 import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
-import { isResting, sentRecently, unloggedAuto } from "./sends";
+import { isResting, slotOf, unloggedAuto } from "./sends";
 import { isAllOff, storage } from "./storage";
 
+import type { SendRecords } from "./sends";
 import type {
   Actions,
   Activity,
@@ -297,6 +298,7 @@ const sendOnce = async (doc: Document) => {
     );
     return;
   }
+  const slot = slotOf(log, conversations);
   const action = c ? actionFor(c) : null;
   const followUp = action === "followUp";
   const asked =
@@ -315,7 +317,7 @@ const sendOnce = async (doc: Document) => {
   const auto =
     c &&
     draft &&
-    !(outbox?.matchId === matchId && awaitingDelivery(outbox)) &&
+    !(slot?.matchId === matchId && awaitingDelivery(slot)) &&
     draft !== notSent &&
     !autoTriedBefore(c, draft)
       ? draft
@@ -604,8 +606,12 @@ export const nextAutoChat = (
   now = Date.now(),
   /** The panel's Send slot: a text it holds (queued or not sent) is the user's. */
   outbox: Outbox | null = null,
-) =>
-  conversations.find(
+  /** What went out: a chat whose message may be out is left to the user. */
+  sends: SendRecords = {},
+) => {
+  const log = { sends, outbox, activity };
+  const slot = slotOf(log, conversations, now);
+  const next = conversations.find(
     (c) =>
       c.draft &&
       draftAllowed(c, settings.actions) &&
@@ -617,11 +623,13 @@ export const nextAutoChat = (
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
       !(
-        outbox?.matchId === c.matchId &&
-        (awaitingDelivery(outbox) || outbox.text === c.draft.text)
+        slot?.matchId === c.matchId &&
+        (awaitingDelivery(slot) || slot.text === c.draft.text)
       ) &&
-      !sentRecently(activity, c, now),
-  ) ?? null;
+      !isResting(log, c, "auto", now),
+  );
+  return next ?? null;
+};
 
 /**
  * Autopilot sends without a human look, so its text must look like a

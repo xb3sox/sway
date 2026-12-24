@@ -16,21 +16,23 @@ export interface SentWords {
 export const isSameText = (a: string, b: string) =>
   a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
 
-/** What came after `known`. Older history may since have loaded above it. */
+/**
+ * What came after `known`. Older history may since have loaded above it, or
+ * this thread may start later than `known` does.
+ */
 export const newerThan = (thread: Thread, known: Thread) => {
   // Nothing was known yet: only the end of the thread can be new.
   if (!known.length) return thread.slice(-3);
-  for (let i = 0; i + known.length <= thread.length; i++) {
-    if (
-      known.every(
-        (m, j) =>
-          m.role === thread[i + j]?.role &&
-          m.content === thread[i + j]?.content,
-      )
-    )
-      return thread.slice(i + known.length);
-  }
-  return [];
+  const isAt = (part: Thread, i: number) =>
+    i + part.length <= thread.length &&
+    part.every(
+      (m, j) =>
+        m.role === thread[i + j]?.role && m.content === thread[i + j]?.content,
+    );
+  const at = thread.findIndex((_, i) => isAt(known, i));
+  if (at >= 0) return thread.slice(at + known.length);
+  const from = known.findIndex((_, i) => i > 0 && isAt(known.slice(i), 0));
+  return from > 0 ? thread.slice(known.length - from) : [];
 };
 
 /**

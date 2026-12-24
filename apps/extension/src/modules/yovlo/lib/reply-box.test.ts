@@ -184,6 +184,13 @@ describe("hasArrived", () => {
     expect(hasArrived([...thread, me("Tea?Or coffee?")], sent)).toBe(true);
   });
 
+  it("finds the end of a thread that starts later than it did", () => {
+    const sent = { text: "Tea?", thread };
+    expect(hasArrived([them("hi")], sent)).toBe(false);
+    expect(hasArrived([them("hi"), me("Tea?")], sent)).toBe(true);
+    expect(hasArrived([them("yo"), me("Tea?")], sent)).toBe(false);
+  });
+
   it("looks only at the end when no thread was known", () => {
     const sent = { text: "hey", thread: [] };
     const old = [me("hey"), them("a"), them("b"), them("c")];

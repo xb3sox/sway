@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { withTriage } from "./analyze";
+import { nextAutoChat } from "./auto-draft";
 import { updateBadge } from "./badge";
 import { nextMoves } from "./learn";
+import { clearedKey } from "./meetup";
 import { runOutboxOp } from "./outbox";
 import { boxState, isResting, movesOf, outOf, wordsOf } from "./sends";
-import { storage, toSnapshot } from "./storage";
+import { MODES, storage, toSnapshot } from "./storage";
 
 import type { BoxState } from "./sends";
 import type { Conversation, Message } from "./storage";
@@ -19,6 +21,7 @@ const HOUR = 60 * MINUTE;
 const A = "Hi there";
 const B = "Option B";
 const them = (content: string): Message => ({ role: "them", content });
+const OLD = them("Older");
 const HI = them("Hi, how are you?");
 const done = () => Promise.resolve();
 
@@ -60,11 +63,16 @@ const handUnsure = async (text: string) => {
   await typeIt();
   later(MINUTE);
 };
-const auto = (text: string) =>
-  runOutboxOp({
+const auto = async (text: string) => {
+  const { messages } = await lea();
+  // The page shows more of the chat than the panel has read.
+  const older = messages.length ? Array.from({ length: 30 }, () => OLD) : [];
+  return runOutboxOp({
     kind: "autoClaim",
     claim: { matchId: "lea", text, tab: "t" },
+    send: { thread: [...older, ...messages] },
   });
+};
 const byAuto = async (text: string) => {
   await auto(text);
   await storage.markSent(await lea(), false, "auto");
@@ -121,6 +129,11 @@ const EVENTS: [
     "a newer message of yours",
     () => sync(HI, { role: "me", content: "Typed in Tinder" }),
     { sent: "draft", unsure: "draft" },
+  ],
+  [
+    "a tap on Send in a second panel",
+    (text) => tap(text),
+    { sent: "sent", unsure: "unsure" },
   ],
   [
     "I checked the chat",
@@ -206,6 +219,40 @@ describe.each(SENT)("%s", (_, send, state) => {
 });
 
 describe("Autopilot and a message that may be out", () => {
+  const settings = { actions: MODES.autopilot, autoTo: "both" } as const;
+  /** The chat Autopilot would open next. */
+  const next = async () => {
+    const { sends, outbox, activity } = await storage.getSendLog();
+    const list = await storage.getConversations();
+    return nextAutoChat(list, settings, activity, Date.now(), outbox, sends)
+      ?.matchId;
+  };
+  const NEW = "love it, who do you listen to most?";
+  const draftNew = () =>
+    storage.updateConversations((list) =>
+      list.map((c) =>
+        withTriage({
+          ...c,
+          draft: { text: NEW, at: Date.now(), cleared: clearedKey(c, NEW) },
+        }),
+      ),
+    );
+
+  it.each(SENT)("waits after a message %s, then goes on", async (_, send) => {
+    await draftNew();
+    expect(await next()).toBe("lea");
+    await send(B);
+    later(3 * HOUR);
+    await draftNew();
+    expect(await next()).toBeUndefined();
+    expect(await auto(NEW)).toBe(false);
+    // They wrote: whatever happened to it, the chat goes on.
+    await sync(HI, them("Hello?"));
+    await draftNew();
+    expect(await next()).toBe("lea");
+    expect(await auto(NEW)).toBe(true);
+  });
+
   it("sends nothing until the chat moves on or the user checked", async () => {
     await autoUnsure(A);
     later(3 * HOUR);

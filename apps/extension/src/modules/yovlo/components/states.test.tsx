@@ -687,7 +687,7 @@ describe("a message that is out is never peach", () => {
     });
     expect(byText(en.chat.status.unsure)).toBeTruthy();
     expect(host.textContent).not.toContain(en.today.caughtUp);
-    await show(<ChatScreen matchId="lea" />, chats);
+    await reopen(chats);
     expect(boxNow()).toEqual(looks("unsure", en.chat.draftUnsent));
   });
 
