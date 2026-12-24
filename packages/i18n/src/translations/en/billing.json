@@ -3,6 +3,7 @@
     "label": "Pricing",
     "title": "Simple, transparent pricing",
     "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
+    "descriptionFree": "YOVLO is free with your own AI. YOVLO Plus comes later.",
     "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge.",
     "note": "Cancel anytime. You are not charged until the free trial ends.",
     "refundLink": "Refund policy",
@@ -46,6 +47,7 @@
   "upToIncluded": "Up to {{upTo}} {{unit}} included",
   "infiniteUsage": "above {{threshold}} {{unit}}",
   "currentBillingCycle": "Current billing cycle",
+  "comingLater": "Coming later",
   "subscribe": "Subscribe now",
   "updatePlan": "Update plan",
   "getLifetimeAccess": "Get lifetime access",
@@ -80,6 +82,7 @@
   },
   "error": {
     "checkout": "An error occurred while checking out.",
+    "plusNotOnSale": "YOVLO Plus is not on sale yet.",
     "checkoutRetrieve": "An error occurred while retrieving the checkout session.",
     "portal": "An error occurred while getting the portal URL.",
     "invalidProvider": "Invalid billing provider!",

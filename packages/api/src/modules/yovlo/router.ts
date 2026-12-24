@@ -8,6 +8,7 @@ import {
   FEATURES,
   getActivePlan,
   getPlanFeatures,
+  isPlusOnSale,
 } from "@workspace/billing";
 import { getCustomersWithPurchasesByReferenceId } from "@workspace/billing/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
@@ -90,7 +91,7 @@ export const yovloRouter = new Hono()
       "yovlo-photo-openers": env.YOVLO_PHOTO_OPENERS === "on",
     });
   })
-  /** Plan check for the panel: may this user pick YOVLO Cloud? */
+  /** Plan check for the panel: may this user pick YOVLO Cloud, or buy it? */
   .get("/cloud", enforceAuth, async (c) => {
     const plan = getActivePlan(
       await getCustomersWithPurchasesByReferenceId(c.var.user.id),
@@ -98,6 +99,7 @@ export const yovloRouter = new Hono()
     return c.json({
       plan,
       cloudAi: getPlanFeatures(plan).includes(CLOUD_AI),
+      plusOnSale: isPlusOnSale(),
     });
   })
   /** One draft. Text in, text out; nothing is stored. */

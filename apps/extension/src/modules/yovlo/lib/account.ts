@@ -41,6 +41,8 @@ export const useAccount = () => {
     stored,
     storedFor,
   });
+  // Only a fresh "yes" from the server offers Plus: no answer means no offer.
+  const plusOnSale = !cloud.isError && cloud.data?.plusOnSale === true;
   const isPending = session.isPending || (!!user && cloud.isPending);
 
   useEffect(() => {
@@ -60,7 +62,14 @@ export const useAccount = () => {
     if (user) void cloud.refetch();
   };
 
-  return { user, plan: cloud.data?.plan, cloudAi, isPending, watchCheckout };
+  return {
+    user,
+    plan: cloud.data?.plan,
+    cloudAi,
+    plusOnSale,
+    isPending,
+    watchCheckout,
+  };
 };
 
 const dropOtherConsent = async (userId: string) => {

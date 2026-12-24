@@ -93,7 +93,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     (p) =>
       p === "builtin" ||
       p === "ollama" ||
-      // Cloud is always offered; picking it without Premium shows Upgrade.
+      // Cloud is always listed; without Premium it shows Upgrade once on sale.
       p === "cloud" ||
       (isPreset(p) && settings.providers[p]),
   );
@@ -872,7 +872,7 @@ const removeProvider = async (id: PresetId) => {
   });
 };
 
-/** Cloud row: what it is, then Upgrade (no Premium) or how to turn it on. */
+/** Cloud row: what it is, then Upgrade (no Premium, on sale) or how to turn it on. */
 const CloudBody = () => {
   const { t } = useT();
   const cloudAi = useCloudAi();

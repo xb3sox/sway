@@ -13,6 +13,7 @@ import {
   getVariantDiscount,
   getVariantInitialCost,
   isFree,
+  isPlusOnSale,
 } from "@workspace/billing";
 import { isKey, useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
@@ -22,12 +23,14 @@ import { Card } from "@workspace/ui-web/card";
 import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
 
+import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
 import { billing } from "~/modules/billing/lib/api";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { RefundPolicyLink } from "~/modules/billing/pricing/faq/faq";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { getInstallAction } from "~/modules/yovlo/install-action";
 
 import { usePlan } from "./hooks/use-plan";
 
@@ -221,7 +224,7 @@ interface PlanProps {
 }
 
 export const Plan = memo<PlanProps>(({ plan }) => {
-  const { t, i18n } = useTranslation(["common", "billing"]);
+  const { t, i18n } = useTranslation(["common", "billing", "marketing"]);
   const controls = usePricingControls((c) => c.controls);
   const { data: session } = authClient.useSession();
   const user = session?.user ?? null;
@@ -246,8 +249,12 @@ export const Plan = memo<PlanProps>(({ plan }) => {
 
   const hasPlan = !getLowerPlans(plan.id).some((p) => p.id === activePlan);
 
+  const install = getInstallAction(appConfig.stores);
+
   return plan.variants.map((variant) => {
     const discount = getVariantDiscount(variant);
+    // A subscriber keeps "Manage" even while Plus is not on sale.
+    const isAvailable = isFree(variant) || hasPlan || isPlusOnSale();
 
     return (
       <div
@@ -312,27 +319,36 @@ export const Plan = memo<PlanProps>(({ plan }) => {
           </div>
 
           <div className="mt-auto flex flex-col gap-2">
-            {"trialDays" in variant && variant.trialDays && !hasPlan && (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  handleCheckout({
-                    variant: { id: variant.id },
-                    ...(discount ? { discount: { code: discount.code } } : {}),
-                  })
-                }
-                disabled={!canCreate || isPending}
-              >
-                {isPending ? (
-                  <Spinner />
-                ) : (
-                  t("trial.period", { period: variant.trialDays })
-                )}
-              </Button>
-            )}
+            {"trialDays" in variant &&
+              variant.trialDays &&
+              !hasPlan &&
+              isAvailable && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    handleCheckout({
+                      variant: { id: variant.id },
+                      ...(discount
+                        ? { discount: { code: discount.code } }
+                        : {}),
+                    })
+                  }
+                  disabled={!canCreate || isPending}
+                >
+                  {isPending ? (
+                    <Spinner />
+                  ) : (
+                    t("trial.period", { period: variant.trialDays })
+                  )}
+                </Button>
+              )}
 
             {/* A subscriber still gets the portal ("Manage"), never the custom link. */}
-            {variant.custom && !hasPlan ? (
+            {!isAvailable ? (
+              <p className="text-muted-foreground text-center text-sm">
+                {t("billing:comingLater")}
+              </p>
+            ) : variant.custom && !hasPlan ? (
               <TurboLink href={variant.href} className={buttonVariants()}>
                 {t("getStarted")}
               </TurboLink>
@@ -345,11 +361,17 @@ export const Plan = memo<PlanProps>(({ plan }) => {
                       : pathsConfig.dashboard.organization(
                           referenceOrganization?.slug ?? "",
                         ).index
-                    : pathsConfig.auth.login
+                    : install.external
+                      ? pathsConfig.auth.login
+                      : install.href
                 }
                 className={buttonVariants({ variant: "outline" })}
               >
-                {user ? t("goToDashboard") : t("trial.cta")}
+                {user
+                  ? t("goToDashboard")
+                  : install.external
+                    ? t("trial.cta")
+                    : t(`marketing:${install.label}`)}
               </TurboLink>
             ) : (
               <Button
@@ -387,7 +409,7 @@ export const Plan = memo<PlanProps>(({ plan }) => {
               </Button>
             )}
 
-            {!variant.custom && !isFree(variant) && !hasPlan && (
+            {!variant.custom && !isFree(variant) && !hasPlan && isAvailable && (
               <p className="text-muted-foreground text-center text-xs">
                 {t("billing:pricing.note")}{" "}
                 <RefundPolicyLink className="text-xs" />
