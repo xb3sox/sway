@@ -34,6 +34,7 @@ Vercel's own deploy of `main`; branches still get previews.
 - Generate locally: `pnpm with-env pnpm -F @workspace/db db:generate`, commit the SQL in the same PR as the schema change.
 - Applied only by CI (`db:check`, then `db:migrate`): `publish-db.yml` for Staging, then Publish / Web for Production just before going live. Run **CI / Publish db** on its own only to migrate without a deploy.
 - Write migrations additive (new nullable columns, new tables). The running web build must work on both the old and the new schema. Rename or drop in a later release, once no live build uses the old name.
+- Two branches with the same migration number: release one, then delete and regenerate the other's on top of it. Merged as they are, a database can skip a table and still report success. Compare with `db:status` afterwards.
 
 ### Extension (Chrome Web Store, Edge Add-ons)
 
@@ -139,11 +140,11 @@ builds a preview (Preview env = staging database), check it, then run
 
 ## Rollback
 
-| What      | How                                                                                                                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web       | Vercel dashboard → Deployments → previous production deployment → **Instant Rollback**. Then revert the commit on `main` so the next publish doesn't bring it back.                         |
-| Database  | No down migrations. Write a new forward migration that undoes the change and ship it through Publish / Web. Additive migrations rarely need this: roll back web only.                       |
-| Extension | Stores can't roll back. Revert on `main`, bump the version above the bad one, run Publish / Extension. To stop behaviour sooner, use a kill switch. Chrome: you can also unpublish (below). |
+| What      | How                                                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web       | Vercel dashboard → Deployments → previous production deployment → **Instant Rollback**. Then revert the commit on `main` so the next publish doesn't bring it back, but keep its migration files. |
+| Database  | No down migrations. Write a new forward migration that undoes the change and ship it through Publish / Web. Additive migrations rarely need this: roll back web only.                             |
+| Extension | Stores can't roll back. Revert on `main`, bump the version above the bad one, run Publish / Extension. To stop behaviour sooner, use a kill switch. Chrome: you can also unpublish (below).       |
 
 ### Limits after a migration
 
@@ -165,7 +166,7 @@ Run in Git Bash with Docker on. `<passphrase-file>` is a file holding only the p
 set -o pipefail
 read -rs DB_URL && export DB_URL
 PASSFILE=<passphrase-file>
-FILE=yovlo-$(date +%F).dump.gpg
+FILE=yovlo-$(date +%F-%H%M).dump.gpg
 docker run --rm -e DB_URL postgres:18-alpine sh -c 'pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n drizzle' |
   gpg --batch --pinentry-mode loopback --passphrase-file "$PASSFILE" --symmetric --cipher-algo AES256 -o "$FILE" && echo OK
 ```
@@ -189,7 +190,7 @@ The dump creates the `public` schema itself, hence the `DROP SCHEMA` on the empt
 
 ### Check it
 
-Right after the dump, compare row counts, constraints, indexes, sequences and the migration journal:
+Right after the dump, compare row counts, constraints, indexes, sequences, triggers, functions, enums and the migration journal:
 
 ```bash
 cat > check.sql <<'SQL'
@@ -200,6 +201,10 @@ SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_co
 SELECT 'index ' || indexdef FROM pg_indexes WHERE schemaname IN ('public','drizzle') ORDER BY 1;
 SELECT 'sequence ' || schemaname || '.' || sequencename || ' ' || coalesce(last_value::text, '-') FROM pg_sequences WHERE schemaname IN ('public','drizzle') ORDER BY 1;
 SELECT 'journal ' || count(*) || ' ' || max(created_at) FROM drizzle.__drizzle_migrations;
+SELECT 'trigger ' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+  WHERE NOT t.tgisinternal AND c.relnamespace::regnamespace::text = 'public' ORDER BY 1;
+SELECT 'function ' || oid::regprocedure || ' ' || md5(prosrc) FROM pg_proc WHERE pronamespace::regnamespace::text = 'public' ORDER BY 1;
+SELECT 'enum ' || enumtypid::regtype || ' ' || string_agg(enumlabel, ',' ORDER BY enumsortorder) FROM pg_enum GROUP BY enumtypid ORDER BY 1;
 SQL
 docker run --rm -i -e DB_URL postgres:18-alpine sh -c 'psql "$DB_URL" -At -v ON_ERROR_STOP=1' < check.sql > source.txt
 docker exec -i yovlo-restore psql -U postgres -d yovlo -At -v ON_ERROR_STOP=1 < check.sql > restored.txt
@@ -217,14 +222,17 @@ docker rm -fv yovlo-restore
 If Supabase has a daily backup from before the damage, restore that from the dashboard. Otherwise restore a dump into a new, empty database (`NEW_URL`, entered like `DB_URL`), then switch `DATABASE_URL` to it and publish:
 
 ```bash
+set -o pipefail
+PASSFILE=<passphrase-file>
+FILE=<dump-file>
 read -rs NEW_URL && export NEW_URL
-docker run --rm -e NEW_URL postgres:18-alpine sh -c 'psql "$NEW_URL" -c "DROP SCHEMA public"'
-gpg --batch --pinentry-mode loopback --passphrase-file "$PASSFILE" -d "$FILE" |
-  docker run --rm -i -e NEW_URL postgres:18-alpine sh -c 'pg_restore -d "$NEW_URL" --no-owner --no-privileges --single-transaction' && echo OK
-docker run --rm -e NEW_URL postgres:18-alpine sh -c 'psql "$NEW_URL" -c "DELETE FROM session"'
+docker run --rm -e NEW_URL postgres:18-alpine sh -c 'psql "$NEW_URL" -c "DROP SCHEMA public"' &&
+  gpg --batch --pinentry-mode loopback --passphrase-file "$PASSFILE" -d "$FILE" |
+  docker run --rm -i -e NEW_URL postgres:18-alpine sh -c 'pg_restore -d "$NEW_URL" --no-owner --no-privileges --single-transaction' &&
+  docker run --rm -e NEW_URL postgres:18-alpine sh -c 'psql "$NEW_URL" -c "DELETE FROM session"' && echo OK
 ```
 
-An error on the `DROP SCHEMA` line means the target is not empty: stop.
+Keep the `&&`: each step runs only if the one before it worked. No `OK` means stop. An error on `DROP SCHEMA` means the target is not empty: nothing was changed, check the URL.
 
 Set the new database's transaction pooler URL (port `6543`) as `DATABASE_URL` in both the GitHub `Production` environment (migrations) and Vercel Production (the app), then run **CI / Publish / Web**.
 
@@ -233,6 +241,8 @@ The `DELETE FROM session` line signs everyone out, so sessions ended after the b
 ### Time measured
 
 Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: dump and encrypt 1.3 s, start the throwaway database 3.6 s, decrypt and restore under 2 s, about 8 s from dump to checked copy; counts, constraints, indexes, sequences and journal matched. This says nothing about production size or network speed: time the first real restore and write it here.
+
+Repeated on 2026-12-25 with 2,000 fake users: backup 6 s, restore with a new container 13 s, recovery after deleting users 4 s, all tables the same.
 
 **Not tested:** Supabase (as source or target), Postgres 17, and Supabase's own backup restore.
 
@@ -255,7 +265,7 @@ Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: du
 
 **How to flip:**
 
-1. Vercel → Settings → Environment Variables → Production: set `YOVLO_AUTOMATION=off` (or `YOVLO_PHOTO_OPENERS=off`).
+1. Vercel → Settings → Environment Variables → Production: set `YOVLO_AUTOMATION=off` (or `YOVLO_PHOTO_OPENERS=off`). Only `on` and `off` are valid: anything else fails the build.
 2. Actions → **CI / Publish / Web** → Run workflow on `main`, approve `Production`. A variable change only reaches a new deployment. This releases the newest commit on `main`, so anything merged and unreleased ships too.
 3. Set back to `on` (or remove) and publish again to undo.
 
