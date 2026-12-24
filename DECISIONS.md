@@ -104,6 +104,14 @@ One entry per decision that would be expensive to reverse. Newest first.
 - **Alternatives rejected:** dark text on the vivid persimmon (links and small primary text on porcelain would still fail); extras inside `ThemeColors` (forces nine theme files to change); a second sans for display (two similar sans faces, more weight); a new named theme (the token test, env default and store art all key on `orange`).
 - **Revisit when:** the template's other eight themes and the header customizer are removed (#268).
 
+## 2026-12-24 - Server failures alert the owner through Sentry (#360)
+
+- **Status:** Accepted for the code. Off until the owner sets `SENTRY_DSN`; in production only after the privacy policy names Sentry.
+- **Decision:** The server reports failures to Sentry (free plan, EU) from fixed lists only: type, code, status, area, route pattern, release and stack frames. Never the error's message, a request or an account. `@vercel/functions` is new, for `waitUntil`: the report is sent after the answer.
+- **Why:** errors only went to the Vercel log, which nobody watches. Cleaning free text let names through in review, so no free text is sent.
+- **Alternatives rejected:** the full Sentry SDK setup (collects requests and runs in the browser); waiting for the report before answering (slows every failure).
+- **Revisit when:** the free plan's monthly limit is reached.
+
 ## 2026-12-24 - Peach means "not sent yet": one brand guide, one set of colors (#350)
 
 - **Status:** Accepted (owner). `docs/BRAND.md` is the guide; it replaces the color rules of 2026-12-16 (#269).
