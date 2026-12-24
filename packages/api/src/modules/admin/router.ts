@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 
+import { env } from "../../env";
 import { enforceAdmin, enforceAuth } from "../../middleware";
 import { toWaitlistCsv } from "../waitlist/csv";
 import { listWaitlist } from "../waitlist/queries";
@@ -18,7 +19,11 @@ export const adminRouter = new Hono()
   .route("/customers", customersRouter)
   .get("/waitlist", async (c) =>
     c.body(
-      toWaitlistCsv(await listWaitlist(), new URL(c.req.url).origin),
+      toWaitlistCsv(
+        await listWaitlist(),
+        // The admin may export from a preview address.
+        env.NEXT_PUBLIC_URL ?? new URL(c.req.url).origin,
+      ),
       200,
       {
         "Content-Type": "text/csv; charset=utf-8",

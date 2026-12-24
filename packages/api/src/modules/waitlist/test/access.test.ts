@@ -18,7 +18,10 @@ const mocks = vi.hoisted(() => {
     list: vi.fn<() => Promise<unknown[]>>(),
     remove: vi.fn<(token: string) => Promise<void>>(),
     expire: vi.fn<() => Promise<void>>(),
-    env: {} as { CRON_SECRET?: string },
+    env: { NEXT_PUBLIC_URL: "https://yovlo.test" } as {
+      CRON_SECRET?: string;
+      NEXT_PUBLIC_URL: string;
+    },
   };
 });
 
@@ -109,7 +112,10 @@ describe("waitlist export", () => {
         createdAt: new Date("2026-01-04T00:00:00Z"),
       },
     ]);
-    const response = await app.request("https://yovlo.test/api/admin/waitlist");
+    // Exported from a preview address: the links still open the real site.
+    const response = await app.request(
+      "https://preview.test/api/admin/waitlist",
+    );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/csv");
     expect(response.headers.get("content-disposition")).toContain("attachment");
