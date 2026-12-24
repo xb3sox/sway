@@ -15,7 +15,7 @@ export const ConnectingLine = ({ className }: { className?: string }) => (
     <path
       d={PATH}
       pathLength={1}
-      stroke="var(--brand)"
+      stroke="var(--primary)"
       strokeWidth="2.5"
       strokeLinecap="round"
       className="draw-line"

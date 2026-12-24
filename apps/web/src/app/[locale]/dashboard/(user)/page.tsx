@@ -213,7 +213,7 @@ export default async function UserPage() {
               </div>
               {goalPct !== null && (
                 <Progress
-                  className="[&_[data-slot=progress-indicator]]:bg-peach [&_[data-slot=progress-track]]:bg-primary-foreground/20"
+                  className="[&_[data-slot=progress-indicator]]:bg-primary-foreground [&_[data-slot=progress-track]]:bg-primary-foreground/20"
                   aria-label={t("user.yovlo.stats.goal.description")}
                   value={goalPct}
                 />

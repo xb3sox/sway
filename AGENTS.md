@@ -56,8 +56,8 @@ Keep the tracker small and scannable. Templates: `.github/ISSUE_TEMPLATE/` (Task
 
 - **One issue = one outcome = one PR.** Title `type(scope): verb + outcome`, ≤ 70 chars. Body: `### Goal` (1–3 lines), `### Done when` (testable checkboxes), `### Context` (files, links, out of scope). No repeated workflow rules, model names or bot footers.
 - **Labels:** one type (`type:feature|bug|chore|docs|decision`, or `epic`) plus `human` when only the owner can do it. Workflow labels: `agent` (owner only, starts the runner), `blocked`, `codex-fixed`; PR labels `e2e`, `e2e-web`, `e2e-extension`, `e2e-mobile` run end-to-end tests. Optional `area:*`.
-- **Board** (GitHub Project "YOVLO", users/xb3sox/projects/15): Status (Todo → In Progress → In Review → Done; Blocked), Priority (P0 → P2), Size, Epic. Every open task is a sub-issue of one epic (label `epic`).
-- **Milestone = scope:** 🧪 Tester beta → 🏪 Store launch → 💎 Premium → 🌍 More platforms. Every open task has one.
+- **Board** (GitHub Project "YOVLO", users/xb3sox/projects/15): Status (Todo → In Progress → In Review → Done; Blocked), Priority (P0 → P3), Size, Epic. Every open task is a sub-issue of one epic (label `epic`).
+- **Milestone = scope:** Launch → Next → Later. Every open task has one.
 - **Dependencies:** native "Blocked by" links, not text.
 - **Duplicates / obsolete:** close with a comment linking the surviving issue or the PR that made it moot (close as duplicate / not planned). Never delete issues.
 - **Splits:** new work found while building gets its own issue linked from the PR; don't grow the open one.
@@ -160,6 +160,6 @@ Environment: copy each `.env.example` you need (root to `.env`, `apps/web` and `
 
 ## Docs
 
-- One source per topic; link to it instead of copying. Product: `PRODUCT.md`, `apps/extension/PRD.md`. Metrics: `apps/extension/METRICS.md`. Design: `DESIGN.md`. Decisions: `DECISIONS.md`. Release and incidents: `docs/runbook.md`. Specs: `docs/specs/`. Brand: `marketing/BRAND.md`.
+- One source per topic; link to it instead of copying. Product: `PRODUCT.md`, `apps/extension/PRD.md`. Metrics: `apps/extension/METRICS.md`. Layout and motion: `DESIGN.md`. Decisions: `DECISIONS.md`. Release and incidents: `docs/runbook.md`. Specs: `docs/specs/`. Brand, voice and colors: `docs/BRAND.md`.
 - Delete a spec once it ships and its rules are in the PRD. Screenshots go in the PR, not the repo.
 - Quality bar: `CONSTRAINTS.md`. Never lower a limit to get to green.

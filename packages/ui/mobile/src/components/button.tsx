@@ -16,7 +16,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary active:bg-primary/90 shadow-sm shadow-black/5",
         destructive:
-          "bg-destructive active:bg-destructive/90 dark:bg-destructive/60 shadow-sm shadow-black/5",
+          "bg-destructive active:bg-destructive/90 shadow-sm shadow-black/5",
         outline:
           "border-border bg-background active:bg-accent dark:bg-input/30 dark:border-input dark:active:bg-input/50 border shadow-sm shadow-black/5",
         secondary:

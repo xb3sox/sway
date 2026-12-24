@@ -1,4 +1,5 @@
 import { config as i18nConfig, isKey } from "@workspace/i18n";
+import { themes, toHex } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
 import { getTranslation } from "~/lib/i18n";
@@ -121,7 +122,13 @@ export const DEFAULT_METADATA: Metadata = {
 
 export const DEFAULT_VIEWPORT: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#030712" },
+    {
+      media: "(prefers-color-scheme: light)",
+      color: toHex(themes.orange.light.background),
+    },
+    {
+      media: "(prefers-color-scheme: dark)",
+      color: toHex(themes.orange.dark.background),
+    },
   ],
 };

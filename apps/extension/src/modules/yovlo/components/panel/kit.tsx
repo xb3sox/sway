@@ -107,8 +107,8 @@ export const Avatar = ({
       className={cn(
         "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
-          ? "bg-destructive/15 text-destructive"
-          : "bg-peach text-primary",
+          ? "bg-destructive/15 dark:bg-destructive/10 text-destructive"
+          : "bg-peach text-on-tint",
         className,
       )}
     >
@@ -127,7 +127,7 @@ export const Avatar = ({
         name.slice(0, 1)
       )}
       {flagged && photo && !broken ? (
-        <Icons.ShieldAlert className="bg-destructive absolute -end-0.5 -bottom-0.5 size-4 rounded-full p-0.5 text-white" />
+        <Icons.ShieldAlert className="bg-destructive text-destructive-foreground absolute -end-0.5 -bottom-0.5 size-4 rounded-full p-0.5" />
       ) : null}
     </span>
   );
@@ -319,9 +319,9 @@ export const Pill = ({
       {
         muted: "bg-muted text-muted-foreground",
         // Opaque, so it keeps 4.5:1 on a tinted card (tints would stack).
-        primary: "bg-peach text-primary",
+        primary: "bg-peach text-on-tint",
         success: "bg-success/15 text-success",
-        danger: "bg-destructive/15 text-destructive",
+        danger: "bg-destructive/15 dark:bg-destructive/10 text-destructive",
       }[tone],
     )}
   >
@@ -361,7 +361,7 @@ export const FilterChips = <V extends string>({
             "flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
             on
               ? o.danger
-                ? "border-destructive bg-destructive text-white"
+                ? "border-destructive bg-destructive text-destructive-foreground"
                 : "border-primary bg-primary text-primary-foreground"
               : o.danger
                 ? "border-destructive/40 text-destructive hover:bg-destructive/10"
@@ -566,7 +566,7 @@ export const ChoiceCard = ({
     onBlur={() => onPreview?.(false)}
     className={cn(
       "bg-card hover:border-primary/50 flex min-h-14 w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors",
-      on && "border-primary bg-peach",
+      on && "border-primary bg-peach text-on-tint",
     )}
   >
     {icon ? (
@@ -588,7 +588,9 @@ export const ChoiceCard = ({
         {badge}
       </span>
       {desc ? (
-        <span className="text-muted-foreground text-xs">{desc}</span>
+        <span className={cn("text-xs", !on && "text-muted-foreground")}>
+          {desc}
+        </span>
       ) : null}
     </span>
     <span

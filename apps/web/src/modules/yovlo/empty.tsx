@@ -60,7 +60,7 @@ export const YovloEmpty = async () => {
     <Empty className="bg-card min-h-[330px] rounded-xl border px-4 py-7 sm:px-8 sm:py-10">
       <EmptyHeader>
         <EmptyMedia className="bg-peach text-on-tint size-12 rounded-xl">
-          <Icons.RefreshCw className="text-primary size-6" aria-hidden />
+          <Icons.RefreshCw className="size-6" aria-hidden />
         </EmptyMedia>
         <EmptyTitle>{t("user.yovlo.empty.title")}</EmptyTitle>
         <EmptyDescription>{t("user.yovlo.empty.description")}</EmptyDescription>

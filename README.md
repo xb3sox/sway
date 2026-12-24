@@ -62,14 +62,14 @@ YOVLO Cloud AI also needs `OPENAI_API_KEY`.
 
 ## Documentation
 
-| Topic                                   | Where                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Product: why, spec, metrics             | [PRODUCT.md](./PRODUCT.md), [PRD](./apps/extension/PRD.md), [metrics](./apps/extension/METRICS.md)      |
-| Contributing, architecture, conventions | [AGENTS.md](./AGENTS.md)                                                                                |
-| Design and quality limits               | [DESIGN.md](./DESIGN.md), [CONSTRAINTS.md](./CONSTRAINTS.md)                                            |
-| Decisions                               | [DECISIONS.md](./DECISIONS.md)                                                                          |
-| Release, rollback, incidents            | [Runbook](./docs/runbook.md), [support](./docs/support.md)                                              |
-| Privacy                                 | [DPIA](./docs/dpia.md), [sub-processors](./docs/subprocessors.md)                                       |
-| Store listings, brand, press            | [STORE.md](./apps/extension/STORE.md), [brand](./marketing/BRAND.md), [press kit](./marketing/PRESS.md) |
+| Topic                                   | Where                                                                                              |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Product: why, spec, metrics             | [PRODUCT.md](./PRODUCT.md), [PRD](./apps/extension/PRD.md), [metrics](./apps/extension/METRICS.md) |
+| Contributing, architecture, conventions | [AGENTS.md](./AGENTS.md)                                                                           |
+| Design and quality limits               | [DESIGN.md](./DESIGN.md), [CONSTRAINTS.md](./CONSTRAINTS.md)                                       |
+| Decisions                               | [DECISIONS.md](./DECISIONS.md)                                                                     |
+| Release, rollback, incidents            | [Runbook](./docs/runbook.md), [support](./docs/support.md)                                         |
+| Privacy                                 | [DPIA](./docs/dpia.md), [sub-processors](./docs/subprocessors.md)                                  |
+| Store listings, brand, press            | [STORE.md](./apps/extension/STORE.md), [brand](./docs/BRAND.md), [press kit](./marketing/PRESS.md) |
 
 Built on [TurboStarter](https://www.turbostarter.dev/docs/web).
