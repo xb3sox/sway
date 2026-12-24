@@ -10,7 +10,7 @@ import type { CommonEmailProps, EmailTemplate } from "../types";
 import type { EmailVariables } from "../types";
 
 /** The form has no link of its own to take the site's address from. */
-const SITE_URL = "https://yovlo.co";
+const SITE_URL = "https://www.yovlo.co";
 
 type Props = EmailVariables[typeof EmailTemplate.CONTACT_FORM];
 
