@@ -149,24 +149,24 @@ Short and calm, never in the way of sending. Rules and values: [`DESIGN.md`, Mot
 
 ## Assets
 
-| Asset                                                              | Size                                       | Licence                                    |
-| ------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------ |
-| Icon: `apps/extension/store-assets/src/mark.svg`, `mark-small.svg` | Vector                                     | YOVLO                                      |
-| Icon PNG: `apps/extension/store-assets/icon-1024.png`              | 1024 × 1024                                | YOVLO                                      |
-| Toolbar icons: `apps/extension/public/icons/`                      | 16, 32, 48, 128 px                         | YOVLO                                      |
-| Email icon: `apps/web/public/images/email-icon.png`                | 128 × 128, shown at 48                     | YOVLO                                      |
-| Wordmark: `packages/ui/shared/src/assets/svg/logo-text.svg`        | Vector                                     | YOVLO                                      |
-| Wordmark PNG: `apps/web/public/images/logo-text.png`               | 898 × 208                                  | YOVLO                                      |
-| Web icons: `apps/web/src/app/icon.svg`, `apple-icon.png`           | Vector, 180 × 180                          | YOVLO                                      |
-| Share picture: `apps/web/src/app/opengraph-image.png`              | 1200 × 630                                 | YOVLO                                      |
-| Store pictures: `apps/extension/store-assets/`                     | 1280 × 800, tiles 440 × 280 and 1400 × 560 | YOVLO                                      |
-| Panel captures: `apps/web/public/images/panel/`                    | 760 × 1520, 1280 × 800                     | YOVLO                                      |
-| Photos: `apps/web/public/images/editorial/`                        | 1536 × 1024, 1000 × 1250                   | Generated for YOVLO; the home photo goes   |
-| Launch film: `media/launch-film/renders/yovlo-launch.mp4`          | 19.6 s                                     | YOVLO; music in `assets/music/CREDITS.md`  |
-| Plus Jakarta Sans, IBM Plex Sans Arabic, Geist Mono                | Variable or 400 to 700                     | OFL 1.1: `apps/extension/public/fonts/`    |
-| Geist, Geist Mono, Source Serif 4 (mobile template)                | Variable                                   | OFL 1.1: `apps/mobile/public/fonts/`       |
-| Geist (launch film)                                                | Variable                                   | OFL 1.1: `media/launch-film/assets/fonts/` |
-| Lucide icons                                                       | Vector                                     | ISC                                        |
+| Asset                                                              | Size                                       | Licence                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Icon: `apps/extension/store-assets/src/mark.svg`, `mark-small.svg` | Vector                                     | YOVLO                                                                                |
+| Icon PNG: `apps/extension/store-assets/icon-1024.png`              | 1024 × 1024                                | YOVLO                                                                                |
+| Toolbar icons: `apps/extension/public/icons/`                      | 16, 32, 48, 128 px                         | YOVLO                                                                                |
+| Email icon: `apps/web/public/images/email-icon.png`                | 128 × 128, shown at 48                     | YOVLO                                                                                |
+| Wordmark: `packages/ui/shared/src/assets/svg/logo-text.svg`        | Vector                                     | YOVLO                                                                                |
+| Wordmark PNG: `apps/web/public/images/logo-text.png`               | 898 × 208                                  | YOVLO                                                                                |
+| Web icons: `apps/web/src/app/icon.svg`, `apple-icon.png`           | Vector, 180 × 180                          | YOVLO                                                                                |
+| Share picture: `apps/web/src/app/opengraph-image.png`              | 1200 × 630                                 | YOVLO                                                                                |
+| Store pictures: `apps/extension/store-assets/`                     | 1280 × 800, tiles 440 × 280 and 1400 × 560 | YOVLO                                                                                |
+| Panel captures: `apps/web/public/images/panel/`                    | 760 × 1520, 1280 × 800                     | YOVLO                                                                                |
+| Photos: `apps/web/public/images/editorial/`                        | 1536 × 1024, 1000 × 1250                   | Generated for YOVLO; the home photo goes                                             |
+| Launch film: `media/launch-film/renders/yovlo-launch.mp4`          | 19.6 s                                     | YOVLO; music in `assets/music/CREDITS.md`                                            |
+| Plus Jakarta Sans, IBM Plex Sans Arabic, Geist Mono                | Variable or 400 to 700                     | OFL 1.1: `apps/extension/public/fonts/`; Arabic also in `apps/web/src/assets/fonts/` |
+| Geist, Geist Mono, Source Serif 4 (mobile template)                | Variable                                   | OFL 1.1: `apps/mobile/public/fonts/`                                                 |
+| Geist (launch film)                                                | Variable                                   | OFL 1.1: `media/launch-film/assets/fonts/`                                           |
+| Lucide icons                                                       | Vector                                     | ISC                                                                                  |
 
 **Copy and press:** store listing `apps/extension/STORE.md`, emails `marketing/copy/emails.md`, social drafts `marketing/copy/social.md`, press kit `marketing/PRESS.md`, pitch `marketing/deck/OUTLINE.md`.
 
