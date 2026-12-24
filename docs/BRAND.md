@@ -83,7 +83,7 @@ One theme object holds them: `packages/ui/shared/src/styles/themes/colors/orange
 
 - **How to use a token:** panel and website, `bg-draft text-draft-foreground` (Tailwind) or `var(--draft)`. Emails and other places without CSS variables, `themes.orange.light.draft` with `toHex` from `@workspace/ui`.
 - **Quiet fills:** `muted`, `secondary` and `accent` (switch tracks, quiet buttons, hover) share the grey of `theirs`. `popover` is `card`, `sidebar` is `background`.
-- **Old names:** `bg-peach` and `text-on-tint` still work and point at `draft` and `draft-foreground`. Do not use them in new code. Only the marketing home still does (#352).
+- **Old names:** `bg-peach` and `text-on-tint` still work and point at `draft` and `draft-foreground`. Do not use them in new code. Still to replace: the extension panel (#351), and the marketing home and safety page (#352).
 - **Focus ring on a fill:** inside peach the ring is ink in both modes; inside an ink (`primary`) card it is `primary-foreground`. `globals.css` does this for you.
 - **Contrast:** text 4.5:1; button and field edges, the focus ring and the edge of an editable draft 3:1. Dividing lines have no limit.
 - **Gone:** lavender, butter, violet, persimmon and the pale and dark peach (the icon keeps its own).
