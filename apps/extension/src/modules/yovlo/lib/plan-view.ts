@@ -1,3 +1,5 @@
+import { intlLocale } from "@workspace/shared/utils";
+
 import { whenOf } from "./journey";
 
 /** Compare instants, so equivalent times in different zones collide. */
@@ -28,7 +30,7 @@ export const planSummary = (
   const at = whenOf(when);
   if (at === null) return null;
   return {
-    when: new Intl.DateTimeFormat(locale, {
+    when: new Intl.DateTimeFormat(intlLocale(locale), {
       weekday: "long",
       day: "numeric",
       month: "long",

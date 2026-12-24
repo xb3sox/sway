@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
@@ -873,7 +874,7 @@ export const AutoConfirm = ({
 
 /** "now", "5m ago", "3h ago", "2d ago" — short, in the panel's language. */
 export const ago = (at: number, locale: string, now = Date.now()) => {
-  const rtf = new Intl.RelativeTimeFormat(locale, {
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), {
     numeric: "auto",
     style: "narrow",
   });

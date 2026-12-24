@@ -385,14 +385,26 @@ export const AskPicker = () => {
   );
 };
 
-/** One-tap common deal-breakers (matched as words in profiles and respected by drafts). */
-const SUGGESTED = ["smoker", "married", "long distance", "no kids"];
+/**
+ * One-tap common deal-breakers. The English value is what is stored, matched
+ * as words in profiles and respected by drafts; the user sees the label.
+ */
+const SUGGESTED = {
+  smoker: "prefs.dealBreaker.smoker",
+  married: "prefs.dealBreaker.married",
+  "long distance": "prefs.dealBreaker.longDistance",
+  "no kids": "prefs.dealBreaker.noKids",
+} as const;
+
+const isSuggested = (value: string): value is keyof typeof SUGGESTED =>
+  Object.hasOwn(SUGGESTED, value);
 
 /** Deal-breakers as removable chips; type one word, Enter adds it. */
 export const Boundaries = () => {
   const { boundaries: value } = useSettings();
   const { t } = useT();
   const [draft, setDraft] = useState("");
+  const label = (b: string) => (isSuggested(b) ? t(SUGGESTED[b]) : b);
 
   return (
     <div className="flex flex-col gap-2">
@@ -405,14 +417,14 @@ export const Boundaries = () => {
               variant="secondary"
               className="gap-1 overflow-visible pe-1"
             >
-              {b}
+              {label(b)}
               <button
                 type="button"
                 className={cn(
                   HIT,
                   "hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full",
                 )}
-                aria-label={t("common.remove", { item: b })}
+                aria-label={t("common.remove", { item: label(b) })}
                 onClick={() =>
                   patch({ boundaries: value.filter((x) => x !== b) })
                 }
@@ -424,19 +436,21 @@ export const Boundaries = () => {
         </div>
       ) : null}
       <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
-        {SUGGESTED.filter((b) => !value.includes(b)).map((b) => (
-          <button
-            key={b}
-            type="button"
-            className={cn(
-              HIT,
-              "text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs",
-            )}
-            onClick={() => patch({ boundaries: [...value, b] })}
-          >
-            + {b}
-          </button>
-        ))}
+        {Object.keys(SUGGESTED)
+          .filter((b) => !value.includes(b))
+          .map((b) => (
+            <button
+              key={b}
+              type="button"
+              className={cn(
+                HIT,
+                "text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs",
+              )}
+              onClick={() => patch({ boundaries: [...value, b] })}
+            >
+              + {label(b)}
+            </button>
+          ))}
       </div>
       <form
         onSubmit={(e) => {

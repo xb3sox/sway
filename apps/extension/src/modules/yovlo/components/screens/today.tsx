@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -333,7 +334,7 @@ const NextMove = ({ move }: { move: Move }) => {
 };
 
 const shortDate = (locale: string) =>
-  new Intl.DateTimeFormat(locale, {
+  new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",

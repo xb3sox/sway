@@ -14,7 +14,11 @@ type PluralKey =
   | "common:seat"
   | "common:credit"
   | "billing:trial.period"
-  | "marketing:blog.timeToRead";
+  | "marketing:blog.timeToRead"
+  | "extension:matches.count"
+  | "extension:insights.liked"
+  | "extension:insights.words"
+  | "extension:check.fresh";
 
 const atEachCount = async (locale: string, key: PluralKey) => {
   const i18n = createInstance();
@@ -112,6 +116,50 @@ describe("Arabic plurals", () => {
         "3 دقائق قراءة",
         "11 دقيقة قراءة",
         "100 دقيقة قراءة",
+      ],
+    ],
+    [
+      "extension:matches.count",
+      [
+        "لا مطابقات جديدة تنتظر أول رسالة",
+        "مطابقة جديدة تنتظر أول رسالة",
+        "مطابقتان جديدتان تنتظران أول رسالة",
+        "3 مطابقات جديدة تنتظر أول رسالة",
+        "11 مطابقة جديدة تنتظر أول رسالة",
+        "100 مطابقة جديدة تنتظر أول رسالة",
+      ],
+    ],
+    [
+      "extension:insights.liked",
+      [
+        "لا إعجابات",
+        "إعجاب واحد",
+        "إعجابان",
+        "3 إعجابات",
+        "11 إعجابًا",
+        "100 إعجاب",
+      ],
+    ],
+    [
+      "extension:insights.words",
+      [
+        "~0 كلمة",
+        "~كلمة واحدة",
+        "~كلمتان",
+        "~3 كلمات",
+        "~11 كلمة",
+        "~100 كلمة",
+      ],
+    ],
+    [
+      "extension:check.fresh",
+      [
+        "حساب جديد، عمره أقل من يوم. انتبه",
+        "حساب جديد، عمره يوم واحد. انتبه",
+        "حساب جديد، عمره يومان. انتبه",
+        "حساب جديد، عمره 3 أيام. انتبه",
+        "حساب جديد، عمره 11 يومًا. انتبه",
+        "حساب جديد، عمره 100 يوم. انتبه",
       ],
     ],
   ])("%s has all six forms", async (key, texts) => {
