@@ -6,7 +6,7 @@ What YOVLO measures, which event feeds each number, how to read it, and the targ
 
 - Off until the tester turns on usage stats (`telemetryConsent`). The analytics package sends nothing without it, and turning it on starts the count from that moment (earlier activity is never sent).
 - Events carry counts, yes/no and fixed labels only. `safeData` in `src/modules/yovlo/lib/telemetry.ts` drops any other text, and `telemetry.test.ts` checks that no name, chat or place gets through.
-- One tester = one PostHog `person_id` (an anonymous install id unless they sign in).
+- One tester = one PostHog `person_id` (a random install id, linked to their account id once they sign in).
 
 ## Events
 
