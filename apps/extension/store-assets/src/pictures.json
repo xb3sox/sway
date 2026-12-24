@@ -73,9 +73,9 @@
       "height": 800,
       "file": "apps/extension/store-assets/{lang}/screenshot-4-1280x800.png",
       "alt": {
-        "en": "What YOVLO stores, in the panel’s settings: chats are in this browser only",
-        "es": "Qué guarda YOVLO, en los ajustes del panel: los chats están solo en este navegador",
-        "ar": "ما يحفظه YOVLO في إعدادات اللوحة: المحادثات في هذا المتصفح فقط"
+        "en": "What YOVLO stores, in the panel’s settings: chats are in this browser only. Beside it, what the AI you choose gets to write a draft",
+        "es": "Qué guarda YOVLO, en los ajustes del panel: los chats están solo en este navegador. Al lado, qué recibe la IA que elijas para escribir un borrador",
+        "ar": "ما يحفظه YOVLO في إعدادات اللوحة: المحادثات في هذا المتصفح فقط. وبجانبه ما يستلمه الذكاء الاصطناعي الذي تختاره لكتابة مسودة"
       }
     },
     {
@@ -125,9 +125,9 @@
       "height": 800,
       "file": "apps/web/public/images/panel/stored-{lang}.png",
       "alt": {
-        "en": "What YOVLO stores, in the panel’s settings: chats are in this browser only",
-        "es": "Qué guarda YOVLO, en los ajustes del panel: los chats están solo en este navegador",
-        "ar": "ما يحفظه YOVLO في إعدادات اللوحة: المحادثات في هذا المتصفح فقط"
+        "en": "What YOVLO stores, in the panel’s settings: chats are in this browser only. Beside it, what the AI you choose gets to write a draft",
+        "es": "Qué guarda YOVLO, en los ajustes del panel: los chats están solo en este navegador. Al lado, qué recibe la IA que elijas para escribir un borrador",
+        "ar": "ما يحفظه YOVLO في إعدادات اللوحة: المحادثات في هذا المتصفح فقط. وبجانبه ما يستلمه الذكاء الاصطناعي الذي تختاره لكتابة مسودة"
       }
     }
   ],
@@ -150,7 +150,7 @@
       },
       "stored": {
         "title": "Your chats are stored in your browser.",
-        "line": "No account needed. To write a draft, the AI you choose gets names, profile and chat text, your notes and your style."
+        "line": "No account needed. To write a draft, the AI you choose gets what it needs: names, profiles, chats, notes, style and date plans. Match photos only if you turn them on."
       },
       "modes": {
         "title": "You choose how much it does.",
@@ -176,7 +176,7 @@
       },
       "stored": {
         "title": "Tus chats se guardan en tu navegador.",
-        "line": "Sin cuenta. Para escribir un borrador, la IA que elijas recibe nombres, texto de perfiles y chats, tus notas y tu estilo."
+        "line": "Sin cuenta. Para escribir un borrador, la IA que elijas recibe lo necesario: nombres, perfiles, chats, notas, estilo y planes de cita. Fotos de tus matches, solo si las activas."
       },
       "modes": {
         "title": "Tú eliges cuánto hace.",
@@ -202,7 +202,7 @@
       },
       "stored": {
         "title": "محادثاتك محفوظة في متصفحك.",
-        "line": "بلا حساب. لكتابة مسودة، تصل إلى الذكاء الاصطناعي الذي تختاره الأسماء ونصوص الملفات والمحادثات وملاحظاتك وأسلوبك."
+        "line": "بلا حساب. لكتابة مسودة، يستلم الذكاء الاصطناعي الذي تختاره ما يلزم: الأسماء والملفات والمحادثات والملاحظات والأسلوب وخطط المواعيد. وصور مطابقاتك فقط إذا فعّلتها."
       },
       "modes": {
         "title": "أنت تختار كم يفعل.",

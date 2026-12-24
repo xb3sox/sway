@@ -3,6 +3,9 @@
 //   node apps/extension/store-assets/src/capture.cjs
 // Builds the panel with test values, answers for the website itself, and writes
 // store-assets/src/ui/*.png (2x). `--no-build` reuses the last build.
+// `--check` writes nothing here: it takes new captures, draws the pictures from
+// the saved ones, compares both with the saved files, names every stale picture
+// and exits 1 if there is one.
 const { execFileSync } = require("child_process");
 const { createRequire } = require("module");
 const http = require("http");
@@ -21,7 +24,16 @@ const arg = (name) =>
     .find((a) => a.startsWith(`--${name}`))
     ?.split("=")
     .at(1);
-const out = arg("out") ? path.resolve(arg("out")) : path.join(__dirname, "ui");
+const isCheck = process.argv.includes("--check");
+const saved = path.join(__dirname, "ui");
+const temporary = isCheck
+  ? fs.mkdtempSync(path.join(os.tmpdir(), "yovlo-pictures-"))
+  : null;
+const out = temporary
+  ? path.join(temporary, "ui")
+  : arg("out")
+    ? path.resolve(arg("out"))
+    : saved;
 const width = Number(arg("width") ?? 380);
 // As tall as the panel is in the pictures (art.html), or the usual 760 to review.
 const height = Number(
@@ -166,7 +178,7 @@ const words = (locale, file = "extension") =>
       `../../../../packages/i18n/src/translations/${locale}/${file}.json`,
     ),
   );
-const { samples } = require("./pictures.json");
+const { pictures, samples } = require("./pictures.json");
 
 /** The chats in the pictures: the same made-up people as on the home page. */
 const sample = (locale) => {
@@ -768,6 +780,15 @@ const main = async () => {
           async (p) => {
             await settings(p, 3);
             await scrollTo(text(p, t.settings.data.title), 40);
+            // The cards after this one start under the bottom bar, whole.
+            await p
+              .locator("#usage-consent")
+              .locator(
+                "xpath=ancestor::div[contains(@class, 'rounded-2xl')][1]",
+              )
+              .evaluate((card) => {
+                card.style.marginBottom = "120px";
+              });
           },
           enlarge((p) => [
             text(p, t.settings.data.chats).locator("xpath=../.."),
@@ -784,6 +805,68 @@ const main = async () => {
   console.log("ok", fs.readdirSync(out));
 };
 
+/** Two runs of the same panel differ by one shade in a few pixels. */
+const TOLERANCE = 2;
+const isSame = async (a, b) => {
+  if (!fs.existsSync(a) || !fs.existsSync(b)) return false;
+  const sharp = createRequire(path.join(root, "../../package.json"))("sharp");
+  const [one, two] = await Promise.all(
+    [a, b].map((file) =>
+      sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
+    ),
+  );
+  return (
+    one.info.width === two.info.width &&
+    one.info.height === two.info.height &&
+    one.data.every((value, i) => Math.abs(value - two.data[i]) <= TOLERANCE)
+  );
+};
+
+/** `--check`: names each saved picture that no longer shows the panel. */
+const check = async () => {
+  const repo = path.join(root, "../..");
+  const drawn = path.join(temporary, "drawn");
+  execFileSync(
+    process.execPath,
+    [path.join(__dirname, "render.cjs"), `--out=${drawn}`],
+    { stdio: ["ignore", "ignore", "inherit"] },
+  );
+  const oldBoxes = require("./ui/boxes.json");
+  const stale = [];
+  for (const picture of pictures)
+    for (const locale of Object.keys(samples)) {
+      const { scene } = picture;
+      const id = `${scene}-${locale}`;
+      const captures = [`${id}.png`, `${scene}-pop-${locale}.png`].filter(
+        (file) =>
+          fs.existsSync(path.join(out, file)) ||
+          fs.existsSync(path.join(saved, file)),
+      );
+      // The small tile shows no panel, only the draft's words.
+      const isPanelSame =
+        picture.layout === "tile" ||
+        (JSON.stringify(boxes[id]) === JSON.stringify(oldBoxes[id]) &&
+          (
+            await Promise.all(
+              captures.map((file) =>
+                isSame(path.join(out, file), path.join(saved, file)),
+              ),
+            )
+          ).every(Boolean));
+      const file = picture.file.replace("{lang}", locale);
+      const isDrawnSame = await isSame(
+        path.join(drawn, file),
+        path.join(repo, file),
+      );
+      if (!isPanelSame) stale.push(`${file}: the panel changed`);
+      else if (!isDrawnSame) stale.push(`${file}: its words or art changed`);
+    }
+  fs.rmSync(temporary, { recursive: true, force: true });
+  if (!stale.length) return console.log("ok, every picture is current");
+  console.log(`Stale pictures, retake them:\n${stale.join("\n")}`);
+  process.exitCode = 1;
+};
+
 void (async () => {
   if (!process.argv.includes("--no-build")) build();
   const servers = await standIn();
@@ -795,5 +878,6 @@ void (async () => {
       server.closeAllConnections();
     }
   }
+  if (isCheck) await check();
   report();
 })();

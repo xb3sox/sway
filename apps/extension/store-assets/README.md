@@ -28,9 +28,16 @@ The captures use a fixed clock, so an unchanged panel gives the same picture (a 
 
 ## When to retake
 
-- A panel screen in a picture changed: chat, chats, plan a date, settings.
-- A word in `extension.json` or in the `sample` part of `marketing.json` changed.
-- A color, a font or the logo changed (`docs/BRAND.md`).
+Before a release, let this decide:
+
+```sh
+node apps/extension/store-assets/src/capture.cjs --check
+```
+
+It takes new captures in a temporary folder, compares them and the drawn pictures with the saved files, names each stale picture and exits 1 if there is one. It needs a browser and a build, so it is not part of the unit tests or CI: run it by hand.
+
+It cannot judge what the pictures say. Also retake or rewrite them when:
+
 - What the pictures claim changed: where Autopilot is available, what stays in the browser, what the AI receives.
 - A store changed its image rules.
 
