@@ -40,10 +40,19 @@
       "detail": "Open YOVLO to see which chats are waiting for a reply.",
       "cta": "Back to YOVLO"
     },
+    "waitlistLaunch": {
+      "subject": "YOVLO is ready to install",
+      "preview": "You asked us to tell you. Here it is.",
+      "heading": "YOVLO is ready",
+      "body": "You joined the waitlist, and now you can install YOVLO.",
+      "detail": "YOVLO helps you reply in your own voice and turn good chats into real dates.",
+      "cta": "Get YOVLO"
+    },
     "footer": {
       "reason": "You get this email because you have a YOVLO account.",
       "unsubscribe": "Unsubscribe",
-      "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group."
+      "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group.",
+      "waitlistReason": "You get this email because you joined the YOVLO waitlist."
     }
   }
 }

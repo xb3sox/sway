@@ -40,10 +40,19 @@
       "detail": "افتح YOVLO لترى أي المحادثات تنتظر ردك.",
       "cta": "عُد إلى YOVLO"
     },
+    "waitlistLaunch": {
+      "subject": "YOVLO جاهز للتثبيت",
+      "preview": "طلبت أن نخبرك، وهذا وقت الخبر.",
+      "heading": "YOVLO صار جاهزًا",
+      "body": "انضممت إلى قائمة الانتظار، والآن يمكنك تثبيت YOVLO.",
+      "detail": "يساعدك YOVLO على الرد بأسلوبك وتحويل المحادثات الجيدة إلى مواعيد حقيقية.",
+      "cta": "احصل على YOVLO"
+    },
     "footer": {
       "reason": "تصلك هذه الرسالة لأن لديك حسابًا في YOVLO.",
       "unsubscribe": "إلغاء الاشتراك",
-      "disclaimer": "YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما."
+      "disclaimer": "YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.",
+      "waitlistReason": "تصلك هذه الرسالة لأنك انضممت إلى قائمة انتظار YOVLO."
     }
   }
 }

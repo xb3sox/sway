@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./config": "./src/config.ts",
     "./server": "./src/server/index.ts",
     "./with-i18n": "./src/server/with-i18n.tsx",
     "./env": "./src/env.ts",

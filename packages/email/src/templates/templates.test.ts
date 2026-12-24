@@ -43,6 +43,7 @@ const variables: { [K in EmailTemplate]: EmailVariables[K] } = {
   "trial-ending": lifecycle,
   "trial-ended": lifecycle,
   "win-back": lifecycle,
+  "waitlist-launch": lifecycle,
 };
 
 const themeColors = new Set(
@@ -86,7 +87,7 @@ const cases = Object.values(EmailTemplate).flatMap((id) =>
 );
 
 it("covers all 14 templates", () => {
-  expect(Object.values(EmailTemplate)).toHaveLength(14);
+  expect(Object.values(EmailTemplate)).toHaveLength(15);
 });
 
 describe.each(cases)("%s email (%s)", (id, locale) => {

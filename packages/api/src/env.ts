@@ -31,6 +31,8 @@ export const preset = {
     YOVLO_PHOTO_OPENERS: z.enum(["on", "off"]).optional().default("on"),
     /** "on" offers Autopilot and auto-swipe in the EU, EEA and UK too. */
     YOVLO_AUTOMATION_EU_UK: z.enum(["on", "off"]).optional().default("off"),
+    /** Bearer of the daily cleanup (/api/waitlist/cleanup); unset refuses it. */
+    CRON_SECRET: z.string().optional(),
   },
   extends: [auth, billingWeb, billingMobile, db, email, storage, monitoring],
 } as const satisfies Preset;
@@ -40,9 +42,12 @@ export const env = defineEnv({
   ...preset,
   shared: {
     NODE_ENV: z.enum(NodeEnv).default(NodeEnv.DEVELOPMENT),
+    /** The site, for links that leave it. */
+    NEXT_PUBLIC_URL: z.url().optional(),
   },
   env: {
     ...process.env,
+    NEXT_PUBLIC_URL: process.env.NEXT_PUBLIC_URL,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,

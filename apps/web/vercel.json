@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [{ "path": "/api/waitlist/cleanup", "schedule": "0 3 * * *" }],
   "git": {
     "deploymentEnabled": {
       "main": false,
