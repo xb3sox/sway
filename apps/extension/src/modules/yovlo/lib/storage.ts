@@ -8,6 +8,7 @@ import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import {
   DEFAULT_ORDER,
+  OLLAMA_URL,
   OWN_URL,
   isPreset,
   migrateLegacyKey,
@@ -305,7 +306,7 @@ export interface AutoSwipeState {
 
 export const DEFAULT_SETTINGS: Settings = {
   aiProvider: "auto",
-  ollamaUrl: "http://localhost:11434",
+  ollamaUrl: OLLAMA_URL,
   ollamaModel: "",
   aiOrder: DEFAULT_ORDER,
   providers: {},
@@ -897,7 +898,7 @@ export const storage = {
     set(KEYS.hubRequest, request),
   getHubPaths: () => get<Record<string, string>>(KEYS.hubPaths, {}),
   setHubPaths: (paths: Record<string, string>) => set(KEYS.hubPaths, paths),
-  setAiOk: (ok: boolean) => set(KEYS.aiOk, ok),
+  setAiOk: (ok: boolean | null) => set(KEYS.aiOk, ok),
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),

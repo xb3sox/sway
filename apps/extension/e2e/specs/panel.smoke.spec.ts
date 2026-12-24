@@ -623,3 +623,182 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
     }
     await page.close();
   });
+
+/**
+ * Nobody can write a draft (#355). The account and the plan are answered here,
+ * and nothing answers on this computer.
+ */
+const NO_AI = {
+  connect: { plan: null, consent: null },
+  cloudOff: { plan: { plan: "premium", cloudAi: true }, consent: null },
+  planEnded: { plan: { plan: "free", cloudAi: false }, consent: "user-1" },
+} as const;
+
+for (const [locale, l] of Object.entries({ en, es, ar }))
+  for (const [state, { plan, consent }] of Object.entries(NO_AI))
+    test(`without an AI the next step is right there (${state}, ${locale})`, async ({
+      context,
+      extensionId,
+    }, testInfo) => {
+      test.slow(); // four screens, each with an axe scan
+      const drafts: string[] = [];
+      await context.route("**/api/auth/get-session", (route) =>
+        route.fulfill({
+          json: plan && {
+            user: { id: "user-1", name: "Sam", email: "sam@example.com" },
+            session: { id: "s-1", userId: "user-1" },
+          },
+        }),
+      );
+      await context.route("**/api/yovlo/cloud", (route) =>
+        route.fulfill({
+          json: { plusOnSale: false, hasOpenSubscription: false, ...plan },
+        }),
+      );
+      await context.route("**/api/yovlo/draft", (route) => {
+        drafts.push(route.request().postData() ?? "");
+        return route.fulfill({ json: { text: "Which café is the best?" } });
+      });
+      await context.route("http://localhost:11434/**", (route) =>
+        route.abort("connectionrefused"),
+      );
+
+      const page = await context.newPage();
+      await page.addInitScript(() =>
+        Object.defineProperty(globalThis, "LanguageModel", {
+          value: undefined,
+        }),
+      );
+      const mode = state === "planEnded" ? "dark" : "light";
+      const errors = watchErrors(page);
+      await page.setViewportSize({ width: 380, height: 760 });
+      await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+      // Lea's turn: no draft yet.
+      const quiet: object[] = [noa, { ...chat, draft: null }, mia];
+      const open = async (settings: Record<string, string> = {}) => {
+        await page.evaluate((data) => chrome.storage.local.set(data), {
+          ...seed,
+          conversations: quiet,
+          uiLocale: locale,
+          settings: { ...seed.settings, locale, ...settings },
+          theme: brandTheme(mode),
+          cloudConsent: consent,
+        });
+        await page.reload();
+        await expectTheme(page, mode);
+        await expect(page.getByText(l.today.nextMove)).toBeVisible();
+      };
+      const openChat = async () => {
+        await page
+          .getByRole("button", { name: l.tab.chats, exact: true })
+          .click();
+        await page.locator('[data-match="m-chat"]').click();
+      };
+      const write = page.getByRole("button", {
+        name: l.chat.write,
+        exact: true,
+      });
+      const askOut = page.getByRole("button", {
+        name: new RegExp(`^${l.ask.date}`),
+      });
+      const says = {
+        connect: l.ai.pick,
+        cloudOff: l.ai.cloudOff,
+        planEnded: l.ai.planEnded,
+      }[state as keyof typeof NO_AI];
+      const connect = page.getByRole("button", { name: l.ai.connect });
+      const cloud = page.getByRole("switch", {
+        name: new RegExp(l.settings.useCloud),
+      });
+      const step = state === "cloudOff" ? cloud : connect;
+      const floor = async () =>
+        (await page.getByRole("navigation").boundingBox())?.y ?? 0;
+      /** The words and the button, whole and above the tabs. */
+      const expectStep = async (name: string) => {
+        await expect(page.getByText(says).first()).toBeVisible();
+        const box = await step.boundingBox();
+        expect(box, name).not.toBeNull();
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+          await floor(),
+        );
+        await expect(page.getByText(l.ai.err.offline)).toHaveCount(0);
+        if (state === "cloudOff") await expect(cloud).not.toBeChecked();
+        await page.screenshot({
+          animations: "disabled",
+          path: testInfo.outputPath(`${name}-${state}-${locale}.png`),
+        });
+        await expectHealthy(page, errors, `${name} (${state})`);
+      };
+
+      // With an AI set up: what is in view, to compare with.
+      await open({ ollamaModel: "llama3" });
+      const today = await wholeControls(page);
+      await openChat();
+      await expect(write).toBeVisible();
+      const inChat = await wholeControls(page);
+
+      await open();
+      await expect
+        .poll(() => wholeControls(page), "today")
+        .toBeGreaterThanOrEqual(today);
+      await openChat();
+      await expect(write).toHaveCount(0);
+      await expect(step).toBeVisible();
+      await expect
+        .poll(() => wholeControls(page), "chat")
+        .toBeGreaterThanOrEqual(inChat);
+      await expectStep("chat");
+
+      // Asking for their number fails the same way, and Today then says it.
+      await page.getByRole("button", { name: l.ask.number }).click();
+      await expect(page.getByRole("alert").getByText(says)).toBeVisible();
+      await page.getByRole("navigation").getByRole("button").first().click();
+      const banner = page.getByRole("button", {
+        name: state === "connect" ? l.ai.banner : says,
+      });
+      await expect(banner).toBeInViewport();
+      await expectHealthy(page, errors, `today (${state})`);
+      await page.screenshot({
+        animations: "disabled",
+        path: testInfo.outputPath(`today-${state}-${locale}.png`),
+      });
+      await banner.click();
+      if (state === "cloudOff") await expect(cloud).not.toBeChecked();
+      else
+        await expect(
+          page.getByRole("button", { name: l.ai.add }),
+        ).toBeInViewport();
+      await page.getByRole("navigation").getByRole("button").first().click();
+
+      await openChat();
+      await askOut.click();
+      await page.getByRole("button", { name: l.plan.write }).click();
+      await expectStep("plan");
+      expect(drafts).toEqual([]);
+      expect(
+        await page.evaluate(
+          async () =>
+            (await chrome.storage.local.get("cloudConsent")).cloudConsent,
+        ),
+      ).toBe(consent);
+
+      if (state === "cloudOff") {
+        // Only this tap turns it on; then the same button writes.
+        await cloud.click();
+        await expect(cloud).toHaveCount(0);
+        await page.getByRole("button", { name: l.plan.write }).click();
+        await expect(page.getByLabel(l.plan.invitationUnsent)).toHaveValue(
+          "Which café is the best?",
+        );
+        expect(drafts.length).toBeGreaterThan(0);
+      } else {
+        await connect.click();
+        await expect(
+          page.getByRole("tab", { name: l.settings.tab.app }),
+        ).toHaveAttribute("aria-selected", "true");
+        await expect(
+          page.getByRole("button", { name: l.ai.add }),
+        ).toBeInViewport();
+      }
+      await page.close();
+    });

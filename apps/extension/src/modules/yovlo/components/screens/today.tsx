@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import {
+  AI_NEED_TEXT,
+  AiNotice,
+} from "~/modules/yovlo/components/panel/ai-notice";
 import {
   Avatar,
   Card,
@@ -22,6 +26,7 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
+import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
 import {
@@ -82,18 +87,7 @@ export const Today = () => {
 
       <StatusCard />
 
-      {aiOk === false ? (
-        <button
-          type="button"
-          onClick={() => nav.open({ screen: "settings" })}
-          className="bg-muted text-foreground flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
-        >
-          <span className="flex items-center gap-2">
-            <Icons.Zap className="size-4" /> {t("ai.banner")}
-          </span>
-          <Icons.ArrowRight className="size-4 rtl:rotate-180" />
-        </button>
-      ) : null}
+      {aiOk === false ? <AiBanner /> : null}
 
       {next ? (
         <NextMove key={next.conversation.matchId} move={next} />
@@ -189,6 +183,45 @@ export const Today = () => {
       <RecentActivity />
       <TesterSurvey />
     </div>
+  );
+};
+
+/** The last draft found no AI: one line that leads on. */
+const AiBanner = () => {
+  const { t } = useT();
+  const nav = useNav();
+  const need = useAiNeed();
+  const [isOpen, setIsOpen] = useState(false);
+  const hasSwitch = need === "cloudOff";
+  if (hasSwitch && isOpen)
+    return (
+      <Card className="p-3">
+        <AiNotice isAnswer />
+      </Card>
+    );
+
+  return (
+    <button
+      type="button"
+      aria-expanded={hasSwitch ? false : undefined}
+      onClick={() =>
+        hasSwitch
+          ? setIsOpen(true)
+          : nav.open({ screen: "settings", tab: "app" })
+      }
+      className="bg-muted text-foreground flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-0.5 text-start text-sm font-medium"
+    >
+      <span className="flex items-center gap-2">
+        <Icons.Zap className="size-4 shrink-0" />{" "}
+        {t(need && need !== "connect" ? AI_NEED_TEXT[need] : "ai.banner")}
+      </span>
+      <Icons.ArrowRight
+        className={cn(
+          "size-4 shrink-0",
+          hasSwitch ? "rotate-90" : "rtl:rotate-180",
+        )}
+      />
+    </button>
   );
 };
 

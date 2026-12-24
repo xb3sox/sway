@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import { Card, SwitchRow } from "~/modules/yovlo/components/panel/kit";
@@ -7,21 +7,27 @@ import { useCloudConsent, useT } from "~/modules/yovlo/lib/hooks";
 import { CONSENT_KEY, storage } from "~/modules/yovlo/lib/storage";
 
 /** Opt-in: YOVLO Cloud drafts, for the signed-in account with a paid plan. Off until turned on. */
-export const CloudConsent = () => {
+export const CloudConsent = ({ onTurnedOn }: { onTurnedOn?: () => void }) => {
   const { t } = useT();
   const { user, cloudAi } = useAccount();
   const consent = useCloudConsent();
+  // A chat can show it in two places.
+  const id = useId();
 
   return (
     <SwitchRow
-      id="use-cloud"
+      id={id}
       label={t("settings.useCloud")}
       desc={cloudAi ? t("settings.useCloudDesc") : t("settings.useCloudPlan")}
       disabled={!cloudAi || !user}
       checked={cloudAi && !!user && consent === user.id}
-      onCheckedChange={(on) =>
-        void storage.setCloudConsent(on && user ? user.id : null)
-      }
+      onCheckedChange={(on) => {
+        void storage.setCloudConsent(on && user ? user.id : null);
+        if (!on) return;
+        // The last failure was without Cloud: it says nothing now.
+        void storage.setAiOk(null);
+        onTurnedOn?.();
+      }}
     />
   );
 };

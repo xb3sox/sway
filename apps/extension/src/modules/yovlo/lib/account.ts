@@ -73,6 +73,13 @@ export const useAccount = () => {
     if (userId) void dropOtherConsent(userId);
   }, [userId]);
 
+  // A draft was refused (stored: no) while this still says yes: ask again.
+  const isStale = !!user && cloudAi && !stored;
+  const { refetch } = cloud;
+  useEffect(() => {
+    if (isStale) void refetch();
+  }, [isStale, refetch]);
+
   const watchCheckout = () => {
     markCheckout();
     if (user) void cloud.refetch();

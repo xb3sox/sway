@@ -13,6 +13,10 @@ import {
 } from "@workspace/ui-web/select";
 
 import {
+  AiNotice,
+  DraftProblem,
+} from "~/modules/yovlo/components/panel/ai-notice";
+import {
   Avatar,
   Card,
   EmptyState,
@@ -26,6 +30,7 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { checkPhoto, openChat } from "~/modules/yovlo/components/panel/shared";
 import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
+import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { ASK_WAYS, bestWay } from "~/modules/yovlo/lib/ask";
 import { isStub, waitsForPlan } from "~/modules/yovlo/lib/auto-draft";
@@ -634,6 +639,10 @@ const Suggestion = ({
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
   const send = () => sendNow(c, text.trim(), base);
 
+  // Nothing to send, and nobody to write it.
+  const need = useAiNeed();
+  const isStuck = need !== null && !busy && !c.draft && !text.trim();
+
   // One tree with or without a draft, so one that arrives while the user is
   // typing never remounts the box (and drops their focus).
   const kind = c.draft?.kind;
@@ -718,11 +727,11 @@ const Suggestion = ({
             swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
           )}
         />
-        {failed ? (
-          <p role="alert" className="text-destructive text-xs">
-            {t(failed)}
-          </p>
-        ) : null}
+        <DraftProblem
+          failed={failed}
+          hasNotice={isStuck}
+          onReady={() => setFailed(null)}
+        />
         {/* Only the user's own words need this: a replaced option is back in
           the list below. */}
         {previous && !c.draft?.options?.includes(previous.text) ? (
@@ -748,6 +757,8 @@ const Suggestion = ({
               <Icons.SendHorizontal className="rtl:rotate-180" />
               {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
             </Button>
+          ) : isStuck ? (
+            <AiNotice onReady={() => setFailed(null)} />
           ) : (
             <Button size="lg" disabled={busy} onClick={() => void draft()}>
               {busy ? (
@@ -760,6 +771,8 @@ const Suggestion = ({
           )}
           <p
             id={`send-note-${c.matchId}`}
+            // Nothing to send yet: the room goes to the notice.
+            hidden={isStuck}
             className="text-muted-foreground text-center text-xs text-balance"
           >
             {/* Autopilot left this one to the user: say why. */}
@@ -872,11 +885,17 @@ const Memory = ({ c }: { c: Conversation }) => {
     }
   };
 
-  const problem = error ? (
-    <span role="alert" className="text-destructive text-xs">
-      {t(error === "noAi" ? "ai.none" : "memory.unreadable")}
-    </span>
-  ) : null;
+  const problem =
+    error === "unreadable" ? (
+      <span role="alert" className="text-destructive text-xs">
+        {t("memory.unreadable")}
+      </span>
+    ) : (
+      <DraftProblem
+        failed={error && "ai.none"}
+        onReady={() => setError(null)}
+      />
+    );
 
   if (!insight) {
     return (
@@ -1105,11 +1124,7 @@ const TakeItFurther = ({
           );
         })}
       </div>
-      {failed ? (
-        <p role="alert" className="text-destructive text-xs">
-          {t(failed)}
-        </p>
-      ) : null}
+      <DraftProblem failed={failed} onReady={() => setFailed(null)} />
     </section>
   );
 };

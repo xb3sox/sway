@@ -10,6 +10,9 @@
   "ai": {
     "none": "No AI connected.",
     "banner": "Connect AI to get message drafts",
+    "connect": "Connect an AI",
+    "cloudOff": "YOVLO Cloud is off. Turn it on to get drafts.",
+    "planEnded": "Your plan ended, so YOVLO Cloud can't write drafts.",
     "pick": "Add an AI to get drafts.",
     "browserReady": "Browser AI available",
     "testConfigured": "Test your configured AI",
@@ -53,6 +56,7 @@
       "model": "Model not found. Pick another.",
       "permission": "Access not allowed yet. Press Test and allow it.",
       "offline": "Can't reach it. Is it running?",
+      "internet": "Can't reach it. Check your internet connection, then try again.",
       "timeout": "Too slow to answer.",
       "download": "Needs a one-time download.",
       "unavailable": "Not available in this browser.",
