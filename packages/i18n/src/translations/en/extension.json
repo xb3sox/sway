@@ -57,6 +57,8 @@
       "download": "Needs a one-time download.",
       "unavailable": "Not available in this browser.",
       "plan": "Needs a plan with YOVLO Cloud AI.",
+      "cloud": "YOVLO Cloud has a problem on our side. Try again in a moment, or pick another AI.",
+      "credit": "The key's account has no credit left. Add credit, or pick another AI.",
       "empty": "Answered with nothing.",
       "unusable": "The AI answered, but not with a usable reply. Try again, or pick a stronger AI in Settings.",
       "setup": "Not set up yet.",

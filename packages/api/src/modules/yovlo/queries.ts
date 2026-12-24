@@ -1,8 +1,12 @@
 import { and, eq, gte, inArray, lt, sql } from "@workspace/db";
-import { yovloDraftCall, yovloSnapshot } from "@workspace/db/schema";
+import {
+  waitlistAttempt,
+  yovloDraftCall,
+  yovloSnapshot,
+} from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
-import { LIMITS } from "./limits";
+import { FAILED_DRAFTS, LIMITS } from "./limits";
 
 import type { YovloSyncInput } from "../../schema";
 
@@ -66,7 +70,8 @@ const databaseNow = async (tx: Tx) => {
  * server instance: a per-user advisory lock serializes the check and the
  * insert. A refused draft is not recorded, so it spends no allowance.
  * Time is the database's clock, read after the lock, so instance clocks
- * never disagree (`at` is for tests).
+ * never disagree (`at` is for tests). Returns the reservation's id, which
+ * `releaseDraft` gives back, or false.
  */
 export const admitDraft = async (
   userId: string,
@@ -96,11 +101,59 @@ export const admitDraft = async (
       limits,
       now,
     );
-    if (fits) await tx.insert(yovloDraftCall).values({ userId, at: now });
-    return fits;
+    if (!fits) return false;
+    const [row] = await tx
+      .insert(yovloDraftCall)
+      .values({ userId, at: now })
+      .returning({ id: yovloDraftCall.id });
+    return row?.id ?? false;
   });
   await sweepExpired().catch(() => undefined);
   return admitted;
+};
+
+/** Give one reserved draft back: it failed on our side. */
+export const releaseDraft = (id: number) =>
+  db.delete(yovloDraftCall).where(eq(yovloDraftCall.id, id));
+
+/**
+ * Failed drafts share the waitlist's counter table (a key and a fixed
+ * window), under a hash so no user id outlives its account there.
+ */
+const failureKey = async (userId: string) => {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`yovlo-failed-draft:${userId}`),
+  );
+  return Buffer.from(digest).toString("hex");
+};
+
+const windowOver = sql`"waitlist_attempt"."window_start" < now() - make_interval(secs => ${FAILED_DRAFTS.window / 1000})`;
+
+export const countFailure = async (userId: string) => {
+  await db
+    .insert(waitlistAttempt)
+    .values({ key: await failureKey(userId) })
+    .onConflictDoUpdate({
+      target: waitlistAttempt.key,
+      set: {
+        count: sql`case when ${windowOver} then 1 else "waitlist_attempt"."count" + 1 end`,
+        windowStart: sql`case when ${windowOver} then now() else "waitlist_attempt"."window_start" end`,
+      },
+    });
+};
+
+export const tooManyFailures = async (userId: string) => {
+  const [row] = await db
+    .select({ count: waitlistAttempt.count })
+    .from(waitlistAttempt)
+    .where(
+      and(
+        eq(waitlistAttempt.key, await failureKey(userId)),
+        sql`not (${windowOver})`,
+      ),
+    );
+  return (row?.count ?? 0) >= FAILED_DRAFTS.max;
 };
 
 /**

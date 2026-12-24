@@ -19,13 +19,16 @@ import { HttpException } from "@workspace/shared/utils";
 import { env } from "../../env";
 import { enforceAuth, validate } from "../../middleware";
 import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
-import { isMissingTable } from "./errors";
+import { isMissingTable, toSafeFailure } from "./errors";
 import { LIMITS } from "./limits";
 import {
   admitDraft,
+  countFailure,
   deleteYovloSnapshot,
   getYovloSnapshot,
+  releaseDraft,
   saveYovloSnapshot,
+  tooManyFailures,
 } from "./queries";
 
 import type { User } from "@workspace/auth";
@@ -49,28 +52,51 @@ const enforceCloudAi = createMiddleware<{ Variables: { user: User } }>(
   },
 );
 
-const enforceDraftLimit = createMiddleware<{ Variables: { user: User } }>(
-  async (c, next) => {
-    let admitted: boolean;
-    try {
-      admitted = await admitDraft(c.var.user.id, LIMITS);
-    } catch (error) {
-      // Deployed before migration 0017: say so instead of a bare 500, and
-      // fail closed (no draft without a rate limit).
-      if (!isMissingTable(error)) throw error;
-      logger.error("[yovlo] draft limits table missing: run db:migrate", error);
-      throw new HttpException(HttpStatusCode.SERVICE_UNAVAILABLE, {
-        code: "error.general",
-      });
-    }
-    if (!admitted) {
-      throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
-        code: "error.general",
-      });
-    }
-    await next();
-  },
-);
+/** The server or its AI provider failed: never the user's plan or limit. */
+const cloudUnavailable = (cause?: unknown) =>
+  new HttpException(HttpStatusCode.SERVICE_UNAVAILABLE, {
+    code: "extension:ai.err.cloud",
+    cause,
+  });
+
+const enforceDraftLimit = createMiddleware<{
+  Variables: { user: User; draft: number };
+}>(async (c, next) => {
+  let draft: number | false;
+  try {
+    // Failed drafts are given back, so they have a ceiling of their own.
+    if (await tooManyFailures(c.var.user.id)) throw cloudUnavailable();
+    draft = await admitDraft(c.var.user.id, LIMITS);
+  } catch (error) {
+    // Deployed before migration 0017: say so instead of a bare 500, and
+    // fail closed (no draft without a rate limit).
+    if (!isMissingTable(error)) throw error;
+    logger.error("[yovlo] draft limits table missing: run db:migrate", error);
+    throw new HttpException(HttpStatusCode.SERVICE_UNAVAILABLE, {
+      code: "error.general",
+    });
+  }
+  if (draft === false) {
+    throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
+      code: "error.general",
+    });
+  }
+  c.set("draft", draft);
+  await next();
+});
+
+/**
+ * A draft we failed to write is not counted. Counted as a failure first: if
+ * that can't be recorded, the draft stays counted rather than free.
+ */
+const giveBack = async (userId: string, draft: number) => {
+  try {
+    await countFailure(userId);
+    await releaseDraft(draft);
+  } catch (error) {
+    logger.error("[yovlo] a failed draft was not given back", error);
+  }
+};
 
 /**
  * Always first, whatever the extension sends: this endpoint only writes
@@ -115,16 +141,25 @@ export const yovloRouter = new Hono()
     enforceDraftLimit,
     async (c) => {
       const { system, prompt, temperature } = c.req.valid("json");
-      const { text } = await generateText({
-        model: openai.responses(env.YOVLO_DRAFT_MODEL),
-        system: `${SERVER_RULES}\n\n${system}`,
-        prompt,
-        temperature: temperature ?? 0.8,
-        maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
-        // The privacy policy says drafts are not stored; the SDK defaults to storing.
-        providerOptions: { openai: { store: false } },
-      });
-      return c.json({ text });
+      try {
+        const { text } = await generateText({
+          model: openai.responses(env.YOVLO_DRAFT_MODEL),
+          system: `${SERVER_RULES}\n\n${system}`,
+          prompt,
+          temperature: temperature ?? 0.8,
+          maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
+          // The privacy policy says drafts are not stored; the SDK defaults to storing.
+          providerOptions: { openai: { store: false } },
+          // Ends before the platform cuts us off, so the draft is given back.
+          abortSignal: AbortSignal.timeout(60_000),
+        });
+        return c.json({ text });
+      } catch (error) {
+        // Our provider, our problem: its 401, 403, 402 or 429 must not reach
+        // the extension, which would blame the user's plan or limit.
+        await giveBack(c.var.user.id, c.var.draft);
+        throw cloudUnavailable(toSafeFailure(error));
+      }
     },
   )
   /** Opt-in sync: the signed-in user's own snapshot (web dashboard). */

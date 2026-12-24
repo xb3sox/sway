@@ -220,6 +220,8 @@ export type AiErrorCode =
   | "download"
   | "unavailable"
   | "plan"
+  | "cloud"
+  | "credit"
   | "empty"
   | "unusable"
   | "setup"
@@ -251,7 +253,7 @@ export const statusCode = (status: number, ollama = false): AiErrorCode =>
       : status === 404 || status === 400
         ? "model"
         : status === 402
-          ? "plan"
+          ? "credit"
           : "unknown";
 
 interface LegacySettings {
