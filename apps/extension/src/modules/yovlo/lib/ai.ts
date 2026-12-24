@@ -595,8 +595,8 @@ export const draftFor = async (
   // Why the latest call got nothing: kept per draft, never shared.
   let error: AiErrorCode | undefined;
   let answered = false;
-  // One tap takes one free draft at most, and never waits for a slow Cloud
-  // again: what came back is all there is.
+  // One tap asks for one free draft at most (a failed one counts as a try),
+  // and never waits for a slow Cloud again: what came back is all there is.
   let isOver = false;
   const request = async (count: 1 | 3) => {
     if (isOver) return "";

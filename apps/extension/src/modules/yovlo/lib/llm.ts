@@ -183,7 +183,7 @@ export const isNotThere = (key: DraftErrorKey) => NOT_THERE.has(key);
 export interface ChatResult {
   text: string;
   error?: AiErrorCode;
-  /** It took one of the user's free drafts. */
+  /** It asked YOVLO Cloud for a free draft, whatever came back. */
   isFree?: boolean;
 }
 
@@ -254,7 +254,8 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
 
   // Autopilot and notes can't use free drafts: a tap on Write still can.
   if (options.free || !(await loadFreeAllowed())) void storage.setAiOk(false);
-  return { text: "", error: failure };
+  const askedFree = isFree && order.includes("cloud");
+  return { text: "", error: failure, ...(askedFree && { isFree: true }) };
 };
 
 const callProvider = (

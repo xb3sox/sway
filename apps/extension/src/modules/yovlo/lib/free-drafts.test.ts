@@ -115,6 +115,27 @@ describe("free Cloud drafts", () => {
     expect(await storage.getFreeDrafts()).toBe(0);
   });
 
+  it.each([
+    ["an outage", {}, 503, "cloud"],
+    ["an empty answer", { text: "" }, 200, "unusable"],
+  ])("%s is asked for once per tap", async (_, body, status, error) => {
+    answers(body, status);
+    expect((await write(true)).error).toBe(error);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(await storage.getFreeDrafts()).toBe(20);
+  });
+
+  it("too slow, with an Ollama that isn't running tried first", async () => {
+    await storage.setSettings({ aiProvider: "auto" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("refused")),
+    );
+    answers({}, 504);
+    expect((await write(true)).error).toBe("slow");
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
   it("too slow: says so, asks once and counts nothing", async () => {
     answers({}, 504);
     expect((await write(true)).error).toBe("slow");
