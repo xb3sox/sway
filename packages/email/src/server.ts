@@ -11,13 +11,11 @@ const sendEmail = async <T extends EmailTemplate>({
   template,
   locale,
   variables,
-  headers,
 }: {
   to: string;
   template: T;
   variables: EmailVariables[T];
   locale?: string;
-  headers?: Record<string, string>;
 }) => {
   logger.info(`Sending email ${template} to ${to}`);
 
@@ -28,13 +26,7 @@ const sendEmail = async <T extends EmailTemplate>({
       locale,
     });
 
-    const result = await strategy.send({
-      to,
-      subject,
-      html,
-      text,
-      headers,
-    });
+    const result = await strategy.send({ to, subject, html, text });
     logger.info(`Email sent successfully to ${to}`);
 
     return result;

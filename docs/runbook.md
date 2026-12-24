@@ -277,8 +277,8 @@ Both start closed. Set them in Vercel → Settings → Environment Variables →
 ## Waitlist
 
 - **Export:** sign in as an admin and use **Download waitlist (CSV)** on `/admin`.
-- **Retention:** entries older than `WAITLIST_RETENTION_MONTHS` (`packages/api/src/modules/waitlist/queries.ts`) are deleted when the site's public forms are used. No timer runs, so on a quiet site they stay until the next submission.
-- **Launch email:** `sendLaunchEmail` (`packages/api/src/modules/waitlist/launch.ts`) sends to one entry, with its unsubscribe link. Nothing sends in bulk.
+- **Retention:** entries older than `WAITLIST_RETENTION_MONTHS` (`packages/api/src/modules/waitlist/queries.ts`) are deleted daily by the Vercel cron in `apps/web/vercel.json`, and on each signup. The cron needs `CRON_SECRET` (a long random value) in Vercel's Production variables; without it `/api/waitlist/cleanup` answers 401.
+- **Launch email:** send it with your own mail tool from the export. Put each row's `unsubscribe_url` in that person's email, visibly. The text and design are in the `waitlist-launch` template (`packages/email`).
 
 ## Monitoring and paging
 

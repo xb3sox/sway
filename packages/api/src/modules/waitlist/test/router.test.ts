@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HttpException } from "@workspace/shared/utils";
 
+vi.mock("../../../env", () => ({ env: {} }));
+
 const mocks = vi.hoisted(() => ({
   add: vi.fn<(email: string, locale: string | null) => Promise<void>>(),
   admit: vi.fn<(key: string) => Promise<boolean>>(),

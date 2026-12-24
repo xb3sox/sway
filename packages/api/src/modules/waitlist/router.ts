@@ -7,13 +7,16 @@ import { HttpStatusCode } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 import { HttpException } from "@workspace/shared/utils";
 
+import { env } from "../../env";
 import { validate } from "../../middleware";
 import { unsubscribeSchema, waitlistSchema } from "../../schema";
 import { isMissingTable } from "../yovlo/errors";
 import { clientKey } from "./client";
+import { isCronRequest } from "./cron";
 import {
   addToWaitlist,
   admitWaitlistAttempt,
+  deleteExpiredWaitlist,
   removeFromWaitlist,
 } from "./queries";
 
@@ -58,18 +61,21 @@ export const waitlistRouter = new Hono()
     },
   )
   /**
-   * A link opened or scanned: never deletes, only shows the page with the
-   * button.
+   * The page's button. The token is the permission, and travels in the body:
+   * the request log prints URLs. Answers the same whether or not an entry
+   * matched.
    */
-  .get("/unsubscribe", validate("query", unsubscribeSchema), (c) =>
-    c.redirect(`/waitlist/unsubscribe?token=${c.req.valid("query").token}`),
-  )
-  /**
-   * The page's button and mail providers' one-click (RFC 8058). The token is
-   * the permission; no IP limit, as providers share addresses. Answers the
-   * same whether or not an entry matched.
-   */
-  .post("/unsubscribe", validate("query", unsubscribeSchema), async (c) => {
-    await removeFromWaitlist(c.req.valid("query").token);
+  .post("/unsubscribe", validate("json", unsubscribeSchema), async (c) => {
+    await removeFromWaitlist(c.req.valid("json").token);
+    return c.json({ ok: true });
+  })
+  /** Daily retention, called by the host's scheduler (vercel.json). */
+  .get("/cleanup", async (c) => {
+    if (!isCronRequest(c.req.header("authorization"), env.CRON_SECRET)) {
+      throw new HttpException(HttpStatusCode.UNAUTHORIZED, {
+        code: "error.general",
+      });
+    }
+    await deleteExpiredWaitlist();
     return c.json({ ok: true });
   });

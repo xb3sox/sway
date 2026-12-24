@@ -17,7 +17,7 @@ export const joinWaitlist = async (email: string, language: string) => {
 /** Remove the entry that owns this link token; false if the server refused. */
 export const leaveWaitlist = async (token: string) => {
   try {
-    await handle(api.waitlist.unsubscribe.$post)({ query: { token } });
+    await handle(api.waitlist.unsubscribe.$post)({ json: { token } });
     return true;
   } catch {
     return false;

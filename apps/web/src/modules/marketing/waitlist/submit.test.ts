@@ -11,7 +11,7 @@ const post = vi.hoisted(() =>
 
 const unsubscribe = vi.hoisted(() =>
   vi.fn<
-    (args: { query: { token: string } }) => Promise<{
+    (args: { json: { token: string } }) => Promise<{
       ok: boolean;
       json: () => Promise<unknown>;
     }>
@@ -62,7 +62,7 @@ describe("leaveWaitlist", () => {
     unsubscribe.mockResolvedValue(reply(true, { ok: true }));
     expect(await leaveWaitlist("t")).toBe(true);
     expect(unsubscribe).toHaveBeenCalledWith(
-      { query: { token: "t" } },
+      { json: { token: "t" } },
       undefined,
     );
     unsubscribe.mockResolvedValue(

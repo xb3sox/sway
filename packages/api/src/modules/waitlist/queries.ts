@@ -8,7 +8,7 @@ export const WAITLIST_LIMIT = { windowSecs: 10 * 60, max: 5 } as const;
 /** How long an entry stays on the list, unless its owner leaves first. */
 export const WAITLIST_RETENTION_MONTHS = 12;
 
-/** Stale rows removed per sweep. */
+/** Stale clients' rows removed per signup. */
 const EXPIRED_BATCH = 100;
 
 /**
@@ -33,6 +33,7 @@ export const listWaitlist = () =>
     .select({
       email: waitlist.email,
       locale: waitlist.locale,
+      unsubscribeToken: waitlist.unsubscribeToken,
       createdAt: waitlist.createdAt,
     })
     .from(waitlist)
@@ -77,18 +78,10 @@ const sweepExpired = () =>
     ),
   );
 
-/** Entries past the retention period, a batch at a time. */
-const deleteExpiredWaitlist = () =>
-  db.delete(waitlist).where(
-    inArray(
-      waitlist.id,
-      db
-        .select({ id: waitlist.id })
-        .from(waitlist)
-        .where(
-          sql`${waitlist.createdAt} < now() - make_interval(months => ${WAITLIST_RETENTION_MONTHS})`,
-        )
-        .limit(EXPIRED_BATCH)
-        .for("update", { skipLocked: true }),
-    ),
-  );
+/** Every entry past the retention period: run daily, and on each signup. */
+export const deleteExpiredWaitlist = () =>
+  db
+    .delete(waitlist)
+    .where(
+      sql`${waitlist.createdAt} < now() - make_interval(months => ${WAITLIST_RETENTION_MONTHS})`,
+    );

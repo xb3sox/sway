@@ -9,7 +9,7 @@ import type { EmailProviderStrategy } from "../types";
 const from = env.EMAIL_FROM;
 
 export const strategy = {
-  send: async ({ to, subject, html, text, headers }) => {
+  send: async ({ to, subject, html, text }) => {
     if (env.NODEMAILER_HOST) {
       const transporter = createTransport({
         host: env.NODEMAILER_HOST,
@@ -20,7 +20,7 @@ export const strategy = {
         },
       });
 
-      await transporter.sendMail({ from, to, subject, html, text, headers });
+      await transporter.sendMail({ from, to, subject, html, text });
       return;
     }
 
@@ -36,7 +36,7 @@ export const strategy = {
         "Content-Type": "application/json",
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
       },
-      body: JSON.stringify({ from, to, subject, html, text, headers }),
+      body: JSON.stringify({ from, to, subject, html, text }),
     });
 
     if (!response.ok) {

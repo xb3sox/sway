@@ -103,10 +103,28 @@ describe.skipIf(!hasDb)("waitlist on the database", () => {
     ).toHaveLength(1);
   });
 
+  it("deletes every expired entry, not only one batch", async () => {
+    const { db, deleteExpiredWaitlist, like, sql, waitlist } = await load();
+    const old = `bulk-%-${email}`;
+    await db.insert(waitlist).values(
+      Array.from({ length: 150 }, (_, i) => ({
+        email: `bulk-${i}-${email}`,
+        createdAt: sql`now() - make_interval(years => 2)`,
+      })),
+    );
+    await deleteExpiredWaitlist();
+    expect(
+      await db.select().from(waitlist).where(like(waitlist.email, old)),
+    ).toHaveLength(0);
+  });
+
   it("lists entries for the export", async () => {
     const { listWaitlist } = await load();
     const row = (await listWaitlist()).find((entry) => entry.email === email);
-    expect(row).toMatchObject({ locale: "ar" });
+    expect(row).toMatchObject({
+      locale: "ar",
+      unsubscribeToken: expect.any(String),
+    });
   });
 
   it("admits up to the cap per window, concurrently", async () => {

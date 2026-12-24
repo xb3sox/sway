@@ -17,11 +17,15 @@ export const adminRouter = new Hono()
   .route("/organizations", organizationsRouter)
   .route("/customers", customersRouter)
   .get("/waitlist", async (c) =>
-    c.body(toWaitlistCsv(await listWaitlist()), 200, {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="yovlo-waitlist.csv"',
-      "Cache-Control": "no-store",
-    }),
+    c.body(
+      toWaitlistCsv(await listWaitlist(), new URL(c.req.url).origin),
+      200,
+      {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="yovlo-waitlist.csv"',
+        "Cache-Control": "no-store",
+      },
+    ),
   )
   .get("/summary", async (c) => {
     const [users, organizations, customers] = await Promise.all([
