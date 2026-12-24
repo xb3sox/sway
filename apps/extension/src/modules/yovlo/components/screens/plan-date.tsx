@@ -495,7 +495,7 @@ const PlanForm = ({
             rows={3}
             dir="auto"
             className={cn(
-              "focus-visible:ring-ring/50 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]",
+              "focus-visible:ring-ring/50 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2 text-[15px] outline-none focus-visible:ring-[3px]",
               text.trim()
                 ? "border-draft-edge bg-draft text-draft-foreground"
                 : "border-input bg-transparent",

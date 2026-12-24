@@ -12,6 +12,7 @@ import {
   Card,
   EmptyState,
   HIT,
+  ROWS,
   Row,
   Section,
   ago,
@@ -92,16 +93,23 @@ export const Matches = () => {
       ) : null}
       {sayHi.length ? (
         <Section title={t("matches.sayHiTitle", { n: sayHi.length })}>
-          {sayHi.map((c) => (
-            <Row
-              key={c.matchId}
-              name={c.name}
-              photo={c.photo}
-              title={c.name}
-              subtitle={t("matches.sayHi", { when: ago(c.updatedAt, locale) })}
-              onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
-            />
-          ))}
+          <ul className={ROWS}>
+            {sayHi.map((c) => (
+              <li key={c.matchId}>
+                <Row
+                  name={c.name}
+                  photo={c.photo}
+                  title={c.name}
+                  subtitle={t("matches.sayHi", {
+                    when: ago(c.updatedAt, locale),
+                  })}
+                  onClick={() =>
+                    nav.open({ screen: "chat", matchId: c.matchId })
+                  }
+                />
+              </li>
+            ))}
+          </ul>
         </Section>
       ) : null}
       <FindPeople />

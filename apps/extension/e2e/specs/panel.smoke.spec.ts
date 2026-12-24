@@ -408,21 +408,18 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         [],
         locale === "en" ? 6 : 8,
       );
-      // The page color reaches the edge: no strip beside the page.
-      expect(
-        await page.evaluate(
-          () => innerWidth - document.documentElement.clientWidth,
-        ),
-      ).toBe(0);
+      // No strip at the edge: nothing kept free for a scrollbar, and the page
+      // color behind everything. (Headless Chrome hides the scrollbar itself.)
       expect(
         await page.evaluate(() => {
-          const [root, screen] = [
-            document.documentElement,
-            document.querySelector("#main")!,
-          ].map((el) => getComputedStyle(el).backgroundColor);
-          return root === screen;
+          const probe = document.body.appendChild(document.createElement("i"));
+          probe.style.background = "var(--background)";
+          const page = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          const root = getComputedStyle(document.documentElement);
+          return [root.scrollbarGutter, root.backgroundColor === page];
         }),
-      ).toBe(true);
+      ).toEqual(["auto", true]);
 
       await open([...people, sara, tom]);
       await tab(l.tab.chats);
@@ -437,7 +434,7 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       await expect(
         page.getByRole("heading", { name: l.chat.draftUnsent }),
       ).toBeVisible();
-      await expectScreen("chat", [DRAFT], [], 9);
+      await expectScreen("chat", [DRAFT], [], 10);
 
       await open([...people, sara]);
       await tab(l.tab.dates);
