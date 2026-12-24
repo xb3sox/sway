@@ -9,6 +9,9 @@ import { Layout } from "./_components/layout/layout";
 import type { CommonEmailProps, EmailTemplate } from "../types";
 import type { EmailVariables } from "../types";
 
+/** The form has no link of its own to take the site's address from. */
+const SITE_URL = "https://www.yovlo.co";
+
 type Props = EmailVariables[typeof EmailTemplate.CONTACT_FORM];
 
 /** The topic's label, e.g. "Billing or refund"; unknown topics pass through. */
@@ -19,23 +22,35 @@ const topicLabel = async (topic: string, locale?: string) => {
 };
 
 export const ContactForm = async (props: Props & CommonEmailProps) => {
-  const { t, i18n } = await getTranslation({ ns: ["common", "marketing"] });
+  const { t, i18n } = await getTranslation({
+    locale: props.locale,
+    ns: ["common", "marketing"],
+  });
   const topic = props.topic && (await topicLabel(props.topic, props.locale));
 
+  // Only what was sent: no "locale" row, no empty "topic" row.
+  const fields = Object.entries(props).filter(
+    ([key, value]) => key !== "locale" && value !== undefined,
+  );
+
   return (
-    <Layout>
+    <Layout origin={SITE_URL} locale={props.locale}>
       <Preview>{t("contact.email.subject")}</Preview>
-      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
+      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold">
         {t("contact.email.body")}
       </Heading>
 
-      {Object.entries(props).map(([key, value]) => (
+      {fields.map(([key, value]) => (
         <Row key={key}>
           <Column>
             <strong>
-              {isKey(key, i18n, "common") ? t(`common:${key}`) : key}
+              {key === "topic"
+                ? t("marketing:contact.form.topic.label")
+                : isKey(key, i18n, "common")
+                  ? t(`common:${key}`)
+                  : key}
             </strong>
-            : {key === "topic" ? topic : value}
+            : <span dir="auto">{key === "topic" ? topic : value}</span>
           </Column>
         </Row>
       ))}

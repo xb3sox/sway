@@ -11,6 +11,15 @@ export const faqQuestions = [
   "isItAllowedOnTinder",
 ] as const;
 
+/** The AI answer names YOVLO Cloud only while Plus can be bought. */
+export const getFaqAnswer = (
+  key: (typeof faqQuestions)[number],
+  isPlusOnSale: boolean,
+) =>
+  key === "whichAi" && !isPlusOnSale
+    ? (`faq.question.${key}.answerFree` as const)
+    : (`faq.question.${key}.answer` as const);
+
 export const panelCapture = { width: 760, height: 1520 } as const;
 
 export const heroImage = (locale: string) =>

@@ -261,7 +261,12 @@ export interface Conversation {
     kind?: AskWay;
     /** Other ways to say it (the chat screen offers all of them). */
     options?: string[];
+    /** The text and chat the model cleared of meeting (`clearedKey`). Local. */
+    cleared?: string;
   };
+  /** The AI's answer was no use for this chat (`clearedKey`): not asked again
+   * until something changes here, or for a while. Local. */
+  noDraft?: { chat: string; at: number };
   /** Date journey: a plan was proposed, then confirmed by the user. */
   date?: {
     stage: "proposed" | "confirmed";
@@ -382,6 +387,8 @@ export type ActivityKind =
 export interface Activity {
   kind: ActivityKind;
   name: string;
+  /** Sends only: which chat (two matches can share a name). Never uploaded. */
+  matchId?: string;
   at: number;
   /** Sends only: what triggered it (a panel tap or an auto permission). */
   via?: "panel" | "auto";
@@ -703,11 +710,12 @@ export const storage = {
     forMessageCount: number,
     kind?: AskWay,
     options?: string[],
+    cleared?: string,
   ) => {
     const at = Date.now(); // once, so a retried write stays the same
     return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at, kind, options } }
+        ? { ...c, draft: { text, at, kind, options, cleared } }
         : c,
     );
   },
@@ -726,6 +734,7 @@ export const storage = {
       c.name,
       via,
       as,
+      c.matchId,
     );
     const at = Date.now();
     await storage.updateConversation(c.matchId, (x) => ({
@@ -750,6 +759,7 @@ export const storage = {
     name: string,
     via?: Activity["via"],
     as?: SentAs,
+    matchId?: string,
   ) =>
     serial(async () =>
       set(
@@ -760,6 +770,7 @@ export const storage = {
           at: Date.now(),
           ...(via && { via }),
           ...(as && { as }),
+          ...(matchId && { matchId }),
         }),
       ),
     ),

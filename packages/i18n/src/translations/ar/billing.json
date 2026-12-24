@@ -3,6 +3,7 @@
     "label": "الأسعار",
     "title": "أسعار بسيطة وواضحة",
     "description": "ابدأ مجانًا. رقِّ عندما تُثبت YOVLO قيمتها — بدون رسوم مفاجئة.",
+    "descriptionFree": "‏YOVLO مجاني مع ذكائك الاصطناعي الخاص. أما YOVLO Plus فسيتوفر لاحقًا.",
     "disclaimer": "ابدأ بخطة Free — رقِّ في أي وقت. حدود الاستخدام معروضة داخل التطبيق قبل أي رسوم.",
     "note": "ألغِ في أي وقت. لا تُخصم أي رسوم قبل نهاية التجربة المجانية.",
     "refundLink": "سياسة الاسترداد",
@@ -46,6 +47,7 @@
   "upToIncluded": "حتى {{upTo}} {{unit}} مشمولة",
   "infiniteUsage": "فوق {{threshold}} {{unit}}",
   "currentBillingCycle": "دورة الفوترة الحالية",
+  "comingLater": "يتوفر لاحقًا",
   "subscribe": "اشترك الآن",
   "updatePlan": "تحديث الخطة",
   "getLifetimeAccess": "احصل على وصول مدى الحياة",
@@ -80,6 +82,7 @@
   },
   "error": {
     "checkout": "حدث خطأ أثناء إتمام الدفع.",
+    "plusNotOnSale": "‏YOVLO Plus غير متاح للشراء بعد.",
     "checkoutRetrieve": "حدث خطأ أثناء استرداد جلسة الدفع.",
     "portal": "حدث خطأ أثناء الحصول على رابط البوابة.",
     "invalidProvider": "مزود الفوترة غير صالح!",

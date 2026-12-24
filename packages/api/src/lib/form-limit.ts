@@ -1,3 +1,4 @@
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
 
 import { clientKey } from "../modules/waitlist/client";
@@ -19,6 +20,7 @@ export const admitFormSubmission = async (
     return await admitWaitlistAttempt(await clientKey(form, headers));
   } catch (error) {
     logger.error(`[${form}] rate limit unavailable`, error);
+    reportFailure(error, { area: "server" });
     return false;
   }
 };

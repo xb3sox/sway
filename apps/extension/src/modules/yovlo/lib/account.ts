@@ -12,6 +12,20 @@ import { planState } from "./plan-state";
 import { storage } from "./storage";
 
 /**
+ * Who is signed in, without asking for the plan: a part that mounts inside the
+ * account card must not start the plan check again.
+ */
+export const useSignedIn = () => {
+  const session = authClient.useSession();
+  const user = session.data?.user ?? null;
+  return {
+    user,
+    /** Nobody could say who is signed in (e.g. opened offline). */
+    isOffline: user === null && !!session.error,
+  };
+};
+
+/**
  * The signed-in user and whether their plan includes YOVLO Cloud. Mirrors the
  * answer into storage so drafting (Tinder tab, background) can use it.
  */
@@ -41,6 +55,10 @@ export const useAccount = () => {
     stored,
     storedFor,
   });
+  // Only a fresh "yes" from the server offers Plus: no answer means no offer.
+  const plusOnSale = !cloud.isError && cloud.data?.plusOnSale === true;
+  // Someone past due has no Cloud AI, but still has a subscription to manage.
+  const hasOpenSubscription = cloud.data?.hasOpenSubscription === true;
   const isPending = session.isPending || (!!user && cloud.isPending);
 
   useEffect(() => {
@@ -62,10 +80,10 @@ export const useAccount = () => {
 
   return {
     user,
-    /** Nobody could say who is signed in (e.g. opened offline). */
-    isOffline: user === null && !!session.error,
     plan: cloud.data?.plan,
     cloudAi,
+    plusOnSale,
+    hasOpenSubscription,
     isPending,
     watchCheckout,
   };

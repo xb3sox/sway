@@ -23,7 +23,7 @@ export const ConfirmEmail = async ({ url, locale }: Props) => {
   return (
     <Layout origin={origin} locale={locale}>
       <Preview>{t("account.email.confirm.email.preview")}</Preview>
-      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
+      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold">
         {t("account.email.confirm.email.subject")}
       </Heading>
 
@@ -33,11 +33,14 @@ export const ConfirmEmail = async ({ url, locale }: Props) => {
 
       <Text>{t("account.email.confirm.email.or")}</Text>
 
-      <code className="border-border bg-muted inline-block rounded-lg border border-solid px-4 py-3 font-mono text-xs break-all">
+      <code
+        dir="ltr"
+        className="em-code border-border bg-muted inline-block rounded-lg border border-solid px-4 py-3 font-mono text-xs break-all"
+      >
         {url}
       </code>
 
-      <Text className="text-muted-foreground">
+      <Text className="em-muted text-muted-foreground">
         {t("account.email.confirm.email.disclaimer")}
       </Text>
     </Layout>

@@ -203,16 +203,22 @@ const COUNT = "\\p{Nd}+|one|two|three|[abc]";
 const LABEL =
   "option|reply|message|opción|respuesta|mensaje|الخيار|خيار|الرد|رد";
 const PLACEHOLDER = new RegExp(
-  `^(|${COUNT}|${ORDINAL}|direct|playful|warm|text|string|(${LABEL}) ?(${COUNT}|${ORDINAL})|(${ORDINAL}) (${LABEL}))$`,
+  `^(|${COUNT}|${ORDINAL}|direct|playful|warm|text|string|(the |your )?message text( written out in full.*)?|(${LABEL}) ?(${COUNT}|${ORDINAL})|(${ORDINAL}) (${LABEL}))$`,
   "u",
 );
 
+/** The labeled answer's format, copied into the message itself. */
+const FORMAT =
+  /^\s*["']?message["']?\s*:|(?<!\p{L})(meeting|reuni[oó]n|quedar|اجتماع|لقاء)["']?\s*[:=]\s*["']?(yes|no|true|false|s[ií]|نعم|لا)(?!\p{L})/iu;
+
 /**
  * Not a message at all: a bare number, a label or punctuation that a model
- * copied from the answer format ("first", "2)", "Option 3", "الأول").
+ * copied from the answer format ("first", "2)", "Option 3", "الأول"), or a
+ * text with that format in it ("love it! meeting: no").
  */
 export const isPlaceholder = (text: string) => {
   if (!text.trim()) return false; // no reply at all, not a copied one
+  if (FORMAT.test(text)) return true;
   const words = text
     .toLowerCase()
     .replace(

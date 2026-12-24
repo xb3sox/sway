@@ -7,7 +7,7 @@ import { logger } from "@workspace/shared/logger";
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 
-import { useAccount } from "./account";
+import { useSignedIn } from "./account";
 import {
   CLOUD_MARKS,
   UNKNOWN_ACCOUNT,
@@ -173,7 +173,7 @@ export const dismissCloudNotice = async () => {
  * then every minute, when back online and on Retry, until it worked.
  */
 export const useCloudDelete = () => {
-  const userId = useAccount().user?.id ?? null;
+  const userId = useSignedIn().user?.id ?? null;
   const pending = useCloudMarks(CLOUD_MARKS.pending);
   const at = userId === null ? undefined : pending[userId];
 
@@ -212,7 +212,7 @@ export const useCloudDelete = () => {
 
 /** Where the synced data is right now, for whoever is signed in. */
 export const useCloudCopy = () => {
-  const { user, isOffline } = useAccount();
+  const { user, isOffline } = useSignedIn();
   const userId = user?.id ?? null;
   const settings = useSettings();
   const isOn =
@@ -235,7 +235,7 @@ export const useCloudCopy = () => {
  */
 export const useCloudSync = () => {
   useCloudDelete();
-  const { user } = useAccount();
+  const { user } = useSignedIn();
   const settings = useSettings();
   const pending = useCloudMarks(CLOUD_MARKS.pending);
   const goal = useGoal();

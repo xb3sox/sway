@@ -63,6 +63,7 @@ const createCheckoutSession = async (
     logger.error(e);
     throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, {
       code: "billing:error.checkout",
+      cause: e,
     });
   }
 };
@@ -76,6 +77,7 @@ const getCheckoutSession = async (sessionId: string) => {
     logger.error(e);
     throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, {
       code: "billing:error.checkoutRetrieve",
+      cause: e,
     });
   }
 };
@@ -199,6 +201,6 @@ export const checkout = async ({
     return { url: session.url };
   } catch (e) {
     logger.error(e);
-    throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR);
+    throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, { cause: e });
   }
 };

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
@@ -15,6 +16,7 @@ export const statusRouter = new Hono().get("/", async (c) => {
     return c.json({ status: "ok" as const });
   } catch (error) {
     logger.error("[status] database ping failed", error);
+    reportFailure(error, { area: "server", route: "/api/status" });
     return c.json(
       { status: "down" as const },
       HttpStatusCode.SERVICE_UNAVAILABLE,

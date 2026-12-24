@@ -3,6 +3,7 @@ import { waitUntil } from "@vercel/functions";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { getLocaleFromRequest } from "@workspace/i18n/server";
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
 
 import { VerificationType } from "../types";
@@ -50,8 +51,9 @@ export const sendConfirmEmail = async (
   request?: Request,
 ) => {
   waitUntil(
-    deliver(data, request).catch((error) =>
-      logger.error("Failed to send the confirmation email", error),
-    ),
+    deliver(data, request).catch((error) => {
+      logger.error("Failed to send the confirmation email", error);
+      reportFailure(error, { area: "email" });
+    }),
   );
 };

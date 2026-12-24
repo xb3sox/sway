@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 
 import { Permissions, User } from "@workspace/auth";
 import {
+  isPlusOnSale,
   isRegionalCountry,
   resolveVariantIdForCountry,
 } from "@workspace/billing";
@@ -111,6 +112,12 @@ export const billingRouter = new Hono()
     enforceAuth,
     enforceAccessToReference(["create"]),
     async (c) => {
+      // New purchases only: the portal and the webhooks never check this.
+      if (!isPlusOnSale()) {
+        throw new HttpException(HttpStatusCode.FORBIDDEN, {
+          code: "billing:error.plusNotOnSale",
+        });
+      }
       const payload = c.req.valid("json");
       // The visitor's country picks the price, never the client.
       const id = resolveVariantIdForCountry(

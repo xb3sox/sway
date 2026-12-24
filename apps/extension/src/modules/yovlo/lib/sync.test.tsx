@@ -64,7 +64,7 @@ vi.mock("~/lib/auth", () => ({
     },
   },
 }));
-vi.mock("./account", () => ({ useAccount: () => ({ user: state.user }) }));
+vi.mock("./account", () => ({ useSignedIn: () => ({ user: state.user }) }));
 vi.mock("./secrets", () => import("./secrets.fake"));
 vi.mock("./outbox", async (original) => {
   const actual = await original<typeof import("./outbox")>();
