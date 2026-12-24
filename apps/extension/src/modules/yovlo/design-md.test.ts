@@ -313,6 +313,10 @@ describe("what the brand removed stays removed", () => {
     ["#030712", /#030712/i],
     ["the old pale and dark peach", /#ffe5d2(?!" fill-rule)|#4b332b/i],
     ["persimmon", /#fa5425|#bc3209|#ff7043/i],
+    [
+      "the old orange of the tab glow and the likes chart",
+      /rgb\((240 76 20|255 120 60|255 150 90|255 236 220)\b|#b86c4f|#e6a583/i,
+    ],
     ["Instrument Serif", /instrument[ _-]?serif|font-accent/i],
   ])("no %s", (_, pattern) => {
     expect(using(pattern)).toEqual([]);
@@ -322,6 +326,17 @@ describe("what the brand removed stays removed", () => {
     expect(
       using(/\b(bg|text|border|from|to|via)-(peach|on-tint)\b/).filter((path) =>
         path.startsWith("apps/extension/"),
+      ),
+    ).toEqual([]);
+  });
+
+  // docs/BRAND.md, "The peach rule": nothing waits on the dashboard.
+  it("no peach on the dashboard or its billing page", () => {
+    expect(
+      using(/\b(bg|text|border)-(peach|draft|on-tint)\b/).filter((path) =>
+        /^apps\/web\/src\/(modules\/(yovlo|billing\/settings|common\/layout\/dashboard)|app\/\[locale\]\/dashboard)\//.test(
+          path,
+        ),
       ),
     ).toEqual([]);
   });

@@ -7,6 +7,8 @@ const locales = ["en", "es", "ar"] as const;
 const emptyKeys = [
   "title",
   "description",
+  "notOut",
+  "tester",
   "steps.install",
   "steps.signIn",
   "steps.sync",
@@ -33,6 +35,19 @@ const pick = (source: Record<string, unknown>, path: string) =>
     );
 
 describe("Nothing synced yet copy", () => {
+  it.each([
+    ["en", /not out yet/],
+    ["es", /aún no ha salido/],
+    ["ar", /لم يصدر/],
+  ] as const)(
+    "says in one line that YOVLO is not out in %s",
+    (locale, text) => {
+      const line = pick(read(locale).user.yovlo.empty, "notOut");
+      expect(line).toMatch(text);
+      expect(line).toContain("YOVLO");
+    },
+  );
+
   it.each(locales)("has every empty-state key in %s", (locale) => {
     const { empty } = read(locale).user.yovlo;
     for (const key of emptyKeys) {

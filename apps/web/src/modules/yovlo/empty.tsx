@@ -55,33 +55,45 @@ export const YovloInstallAction = async ({
 export const YovloEmpty = async () => {
   const { t, i18n } = await getTranslation({ ns: "dashboard" });
   const number = new Intl.NumberFormat(i18n.language);
+  const isOut = getInstallAction(appConfig.stores).external;
 
   return (
     <Empty className="bg-card min-h-[330px] rounded-xl border px-4 py-7 sm:px-8 sm:py-10">
       <EmptyHeader>
-        <EmptyMedia className="bg-peach text-on-tint size-12 rounded-xl">
+        <EmptyMedia className="bg-muted text-foreground size-12 rounded-xl">
           <Icons.RefreshCw className="size-6" aria-hidden />
         </EmptyMedia>
         <EmptyTitle>{t("user.yovlo.empty.title")}</EmptyTitle>
-        <EmptyDescription>{t("user.yovlo.empty.description")}</EmptyDescription>
+        <EmptyDescription>
+          {t(
+            isOut ? "user.yovlo.empty.description" : "user.yovlo.empty.notOut",
+          )}
+        </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <ItemGroup className="w-full max-w-md gap-2 text-start">
-          {steps.map((step, index) => (
-            <Item key={step} variant="outline" size="sm" render={<li />}>
-              <ItemMedia className="bg-muted text-muted-foreground size-6 rounded-full text-xs font-medium">
-                {number.format(index + 1)}
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>{t(`user.yovlo.empty.steps.${step}`)}</ItemTitle>
-              </ItemContent>
-            </Item>
-          ))}
-        </ItemGroup>
+        {isOut && (
+          <ItemGroup className="w-full max-w-md gap-2 text-start">
+            {steps.map((step, index) => (
+              <Item key={step} variant="outline" size="sm" render={<li />}>
+                <ItemMedia className="bg-muted text-muted-foreground size-6 rounded-full text-xs font-medium">
+                  {number.format(index + 1)}
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{t(`user.yovlo.empty.steps.${step}`)}</ItemTitle>
+                </ItemContent>
+              </Item>
+            ))}
+          </ItemGroup>
+        )}
         <p className="text-muted-foreground text-xs">
           {t("user.yovlo.empty.privacy")}
         </p>
         <YovloInstallAction primary />
+        {!isOut && (
+          <p className="text-muted-foreground text-xs">
+            {t("user.yovlo.empty.tester")}
+          </p>
+        )}
       </EmptyContent>
     </Empty>
   );

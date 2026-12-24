@@ -13,6 +13,12 @@ export const e2eUser = {
     process.env.E2E_USER_PASSWORD ?? process.env.SEED_PASSWORD ?? "Pa$$w0rd",
 };
 
+/** One user for each test that runs at the same time (`global-setup.ts`). */
+export const workerUser = (parallelIndex: number) => ({
+  email: `${localPart}+worker-${parallelIndex}@${domain ?? "example.com"}`,
+  password: process.env.SEED_PASSWORD ?? "Pa$$w0rd",
+});
+
 export const authStatePath = path.resolve(
   __dirname,
   ".playwright/auth/user.json",
