@@ -94,4 +94,26 @@ describe("YOVLO Cloud answers", () => {
     answer(503);
     expect((await draft()).error).toBe("cloud");
   });
+
+  it("no internet is said as such, never as an AI that is not running", async () => {
+    mocks.post.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect((await draft()).error).toBe("internet");
+  });
+
+  it.each([
+    ["was never set up", "", "setup"],
+    ["answered before", "m", "offline"],
+  ])("an Ollama that %s", async (_, ollamaModel, error) => {
+    mocks.settings = {
+      aiProvider: "auto",
+      aiOrder: ["ollama"],
+      ollamaModel,
+      ollamaUrl: "http://localhost:11434",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("refused")),
+    );
+    expect((await draft()).error).toBe(error);
+  });
 });

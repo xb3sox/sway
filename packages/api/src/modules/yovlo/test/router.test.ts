@@ -290,6 +290,7 @@ describe("yovlo router", () => {
       cloudAi: true,
       plusOnSale: false,
       hasOpenSubscription: false,
+      hasEndedPlan: false,
     });
   });
 });

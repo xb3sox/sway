@@ -56,7 +56,14 @@ type Result = TestResult | "busy";
  * Not installed, not offered by this browser, or not set up: a state, not an
  * error. Shown in grey, so a first run is not a wall of red.
  */
-const ABSENT = new Set(["offline", "unavailable", "setup", "plan", "download"]);
+const ABSENT = new Set([
+  "offline",
+  "internet",
+  "unavailable",
+  "setup",
+  "plan",
+  "download",
+]);
 
 const isFailure = (result?: Result): boolean =>
   !!result && result !== "busy" && !result.ok && !ABSENT.has(result.code);

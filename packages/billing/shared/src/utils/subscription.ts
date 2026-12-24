@@ -67,6 +67,20 @@ export const hasOpenSubscription = (
     customer.subscriptions?.some(({ status }) => OPEN_STATUSES.has(status)),
   );
 
+/**
+ * Whether they had a paid plan and it is over. A first payment never completed
+ * is not one, and neither is an old plan next to one that is still open.
+ */
+export const hasEndedSubscription = (
+  customers?: { subscriptions?: { status: SubscriptionStatus }[] }[],
+) =>
+  !hasOpenSubscription(customers) &&
+  !!customers?.some((customer) =>
+    customer.subscriptions?.some(
+      ({ status }) => status === SubscriptionStatus.CANCELED,
+    ),
+  );
+
 const OPEN_STATUSES = new Set<SubscriptionStatus>([
   SubscriptionStatus.ACTIVE,
   SubscriptionStatus.TRIALING,

@@ -30,10 +30,12 @@ import { PlanDate } from "~/modules/yovlo/components/screens/plan-date";
 import { SettingsScreen } from "~/modules/yovlo/components/screens/settings";
 import { Today } from "~/modules/yovlo/components/screens/today";
 import { useAccount } from "~/modules/yovlo/lib/account";
+import { AiNeedContext, useAiNeedState } from "~/modules/yovlo/lib/ai-need";
 import { chatListStore } from "~/modules/yovlo/lib/chat-list";
 import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useFlagGuards } from "~/modules/yovlo/lib/flags";
 import {
+  useAiOk,
   useAutomation,
   useConversations,
   useLocaleMirror,
@@ -118,11 +120,12 @@ export const App = () => {
   const { t, locale, rtl } = useT();
   useLocaleMirror();
   useFlagGuards();
-  useAccount();
+  const account = useAccount();
   useCloudSync();
   useActivityTracking();
   useSelectorBrokenTracking();
   const settings = useSettings();
+  const aiOk = useAiOk();
   const [tab, setTab] = useState<Tab>("today");
   const [stack, setStack] = useState<Detail[]>([]);
   const [arrival, setArrival] = useState<Arrival>("none");
@@ -216,6 +219,13 @@ export const App = () => {
       : tab
   }`;
 
+  const need = useAiNeedState(
+    account,
+    screenKey,
+    // Today shows it once a draft has failed.
+    detail !== null || tab === "matches" || (tab === "today" && aiOk === false),
+  );
+
   // Each keyed screen mounts once per navigation, including consecutive pushes.
   const focusScreen = useCallback(
     (node: HTMLDivElement | null) => {
@@ -280,27 +290,29 @@ export const App = () => {
               data-arrival={arrival}
               className="yovlo-screen outline-none"
             >
-              {detail?.screen === "chat" ? (
-                <ChatScreen
-                  key={detail.matchId}
-                  matchId={detail.matchId}
-                  write={detail.write}
-                />
-              ) : detail?.screen === "plan" ? (
-                <PlanDate matchId={detail.matchId} retry={detail.retry} />
-              ) : detail?.screen === "settings" ? (
-                <SettingsScreen initialTab={detail.tab} />
-              ) : tab === "today" ? (
-                <Today />
-              ) : tab === "matches" ? (
-                <Matches />
-              ) : tab === "chats" ? (
-                <Chats />
-              ) : tab === "dates" ? (
-                <Dates />
-              ) : (
-                <Insights />
-              )}
+              <AiNeedContext.Provider value={need}>
+                {detail?.screen === "chat" ? (
+                  <ChatScreen
+                    key={detail.matchId}
+                    matchId={detail.matchId}
+                    write={detail.write}
+                  />
+                ) : detail?.screen === "plan" ? (
+                  <PlanDate matchId={detail.matchId} retry={detail.retry} />
+                ) : detail?.screen === "settings" ? (
+                  <SettingsScreen initialTab={detail.tab} />
+                ) : tab === "today" ? (
+                  <Today />
+                ) : tab === "matches" ? (
+                  <Matches />
+                ) : tab === "chats" ? (
+                  <Chats />
+                ) : tab === "dates" ? (
+                  <Dates />
+                ) : (
+                  <Insights />
+                )}
+              </AiNeedContext.Provider>
             </div>
           </main>
 

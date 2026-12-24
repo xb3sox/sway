@@ -8,6 +8,7 @@ import {
   FEATURES,
   getActivePlan,
   getPlanFeatures,
+  hasEndedSubscription,
   hasOpenSubscription,
   isPlusOnSale,
 } from "@workspace/billing";
@@ -153,6 +154,7 @@ export const yovloRouter = new Hono()
       cloudAi: getPlanFeatures(plan).includes(CLOUD_AI),
       plusOnSale: isPlusOnSale(),
       hasOpenSubscription: hasOpenSubscription(customers),
+      hasEndedPlan: hasEndedSubscription(customers),
     });
   })
   /** One draft. Text in, text out; nothing is stored. */

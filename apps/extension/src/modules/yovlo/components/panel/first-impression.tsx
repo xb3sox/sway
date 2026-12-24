@@ -7,17 +7,20 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Message, sendMessage } from "~/lib/messaging";
 import { draftFor } from "~/modules/yovlo/lib/ai";
 import { useT } from "~/modules/yovlo/lib/hooks";
+import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 
+import { DraftProblem } from "./ai-notice";
 import { Card, HIT, RadioGroup } from "./kit";
 import { tinderTab } from "./shared";
 
 import type { CardInfoReply } from "~/lib/messaging";
+import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 
 type State =
   | { step: "idle" }
   | { step: "busy" }
   | { step: "noCard" }
-  | { step: "noAi" }
+  | { step: "noAi"; failed: DraftErrorKey }
   | { step: "ready"; name: string; options: string[]; picked: string }
   | {
       step: "filled" | "notOpen" | "copied";
@@ -65,11 +68,12 @@ export const FirstImpression = () => {
       "auto",
       undefined,
       true,
-    ).catch(() => ({ text: "", options: [] }));
+    ).catch(() => ({ text: "", options: [], error: undefined }));
     const options = [
       ...new Set([result.text, ...(result.options ?? [])].filter(Boolean)),
     ];
-    if (!options.length) return setState({ step: "noAi" });
+    if (!options.length)
+      return setState({ step: "noAi", failed: draftErrorKey(result.error) });
     setState({ step: "ready", name, options, picked: options[0]! });
   };
 
@@ -172,16 +176,18 @@ export const FirstImpression = () => {
       <p role="status" className="text-muted-foreground text-xs empty:-mt-3">
         {state.step === "noCard"
           ? t("impression.noCard")
-          : state.step === "noAi"
-            ? t("ai.none")
-            : state.step === "filled"
-              ? t("impression.filled")
-              : state.step === "notOpen"
-                ? t("impression.notOpen")
-                : state.step === "copied"
-                  ? t("impression.copied")
-                  : null}
+          : state.step === "filled"
+            ? t("impression.filled")
+            : state.step === "notOpen"
+              ? t("impression.notOpen")
+              : state.step === "copied"
+                ? t("impression.copied")
+                : null}
       </p>
+      <DraftProblem
+        failed={state.step === "noAi" ? state.failed : null}
+        onReady={() => setState({ step: "idle" })}
+      />
     </Card>
   );
 };

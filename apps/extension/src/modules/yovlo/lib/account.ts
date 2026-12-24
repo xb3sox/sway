@@ -59,6 +59,8 @@ export const useAccount = () => {
   const plusOnSale = !cloud.isError && cloud.data?.plusOnSale === true;
   // Someone past due has no Cloud AI, but still has a subscription to manage.
   const hasOpenSubscription = cloud.data?.hasOpenSubscription === true;
+  // They had a plan and it is over (an older server doesn't say).
+  const hasEndedPlan = cloud.data?.hasEndedPlan === true;
   const isPending = session.isPending || (!!user && cloud.isPending);
 
   useEffect(() => {
@@ -73,6 +75,23 @@ export const useAccount = () => {
     if (userId) void dropOtherConsent(userId);
   }, [userId]);
 
+  // A draft was refused (stored: no) while this still says yes: ask again, and
+  // let drafting use Cloud again if the plan is still there.
+  const isStale = !!user && cloudAi && !stored;
+  const { refetch } = cloud;
+  useEffect(() => {
+    if (!isStale) return;
+    let isCurrent = true;
+    void refetch().then(({ data, isSuccess }) =>
+      isCurrent && isSuccess && data.cloudAi
+        ? storage.setCloudAi(true)
+        : undefined,
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [isStale, refetch]);
+
   const watchCheckout = () => {
     markCheckout();
     if (user) void cloud.refetch();
@@ -84,6 +103,7 @@ export const useAccount = () => {
     cloudAi,
     plusOnSale,
     hasOpenSubscription,
+    hasEndedPlan,
     isPending,
     watchCheckout,
   };

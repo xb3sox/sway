@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
+import { storage } from "~/modules/yovlo/lib/storage";
+
 import { AccountCard, UpgradePrompt } from "./account";
 
 import type { Root } from "react-dom/client";
@@ -139,5 +141,21 @@ describe("Plus prompt in the panel", () => {
     expect(
       links.some((href) => href?.endsWith("/dashboard/settings/billing")),
     ).toBe(true);
+  });
+
+  it("a refused draft asks for the plan again, so an ended one is known", async () => {
+    cloud.mockResolvedValue(Response.json({ plan: "premium", cloudAi: true }));
+    await show();
+    expect(await storage.getCloudAi()).toBe(true);
+
+    cloud.mockResolvedValue(Response.json({ plan: "free", cloudAi: false }));
+    cloud.mockClear();
+    // What drafting does when the server refuses (llm.ts).
+    await act(async () => {
+      await storage.setCloudAi(false);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(cloud).toHaveBeenCalled();
+    expect(await storage.getCloudAi()).toBe(false);
   });
 });

@@ -10,6 +10,10 @@
   "ai": {
     "none": "No hay IA conectada.",
     "banner": "Conecta una IA para recibir borradores de mensajes",
+    "connect": "Conectar una IA",
+    "cloudOff": "YOVLO Cloud está apagado. Actívalo para tener borradores.",
+    "paymentDue": "Revisa tu pago: YOVLO Cloud no puede escribir borradores.",
+    "planEnded": "Tu plan terminó, así que YOVLO Cloud no puede escribir borradores.",
     "pick": "Añade una IA para tener borradores.",
     "browserReady": "IA del navegador disponible",
     "testConfigured": "Prueba la IA configurada",
@@ -53,6 +57,7 @@
       "model": "Modelo no encontrado. Elige otro.",
       "permission": "Aún no tiene acceso. Pulsa Probar y permítelo.",
       "offline": "No se puede conectar. ¿Está en marcha?",
+      "internet": "No se puede conectar. Revisa tu conexión a internet y vuelve a intentarlo.",
       "timeout": "Tardó demasiado en responder.",
       "download": "Necesita una descarga única.",
       "unavailable": "No disponible en este navegador.",

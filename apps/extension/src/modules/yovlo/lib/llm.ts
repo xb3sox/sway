@@ -3,9 +3,11 @@ import { authClient } from "~/lib/auth";
 import { Message, sendMessage } from "~/lib/messaging";
 
 import {
+  OLLAMA_URL,
   PRESETS,
   aiError,
   baseUrlOf,
+  isLocalUrl,
   isSafeAiUrl,
   errorCode,
   isPreset,
@@ -112,6 +114,12 @@ export const isSetUp = (
   return PRESETS[p].tier === "local" || hasKey;
 };
 
+/** Auto always tries Ollama; it is the user's own once it answered or was picked. */
+export const isOllamaSetUp = (settings: Settings): boolean =>
+  settings.aiProvider === "ollama" ||
+  Boolean(settings.ollamaModel) ||
+  settings.ollamaUrl !== OLLAMA_URL;
+
 /**
  * What chat() will try, in order. Cloud needs `cloudAllowed` even when
  * pinned; a Cloud pin without it falls back to Auto (minus Cloud), so it
@@ -126,15 +134,34 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
 const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
 // "It isn't there": weaker than a cause the user can fix on another provider.
 const ABSENT = new Set<AiErrorCode>(["offline", "unavailable", "setup"]);
-// A Cloud outage beats "it isn't there": the user pays for Cloud.
+// No internet, then a Cloud outage, beat "it isn't there": those are set up.
 const rank = (code: AiErrorCode) =>
-  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : code === "cloud" ? 2 : 3;
+  VAGUE.has(code)
+    ? 0
+    : ABSENT.has(code)
+      ? 1
+      : code === "internet"
+        ? 2
+        : code === "cloud"
+          ? 3
+          : 4;
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 
 /** The message for a failed draft: the specific cause when it has one. */
 export const draftErrorKey = (code?: AiErrorCode): DraftErrorKey =>
   code && !VAGUE.has(code) ? `ai.err.${code}` : "ai.none";
+
+/** Causes that only say no AI is there: what to do next says more. */
+const NOT_THERE = new Set<DraftErrorKey>([
+  "ai.none",
+  "ai.err.offline",
+  "ai.err.unavailable",
+  "ai.err.download",
+  "ai.err.setup",
+  "ai.err.plan",
+]);
+export const isNotThere = (key: DraftErrorKey) => NOT_THERE.has(key);
 
 /** chat()'s text, or "" with why nothing answered (for screens to explain). */
 export interface ChatResult {
@@ -187,7 +214,12 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
       }
       console.warn(`[yovlo] ${provider} answered empty`);
     } catch (error) {
-      const code = errorCode(error);
+      const cause = errorCode(error);
+      // Never set up: "is it running?" is not the question.
+      const code =
+        provider === "ollama" && cause === "offline" && !isOllamaSetUp(settings)
+          ? "setup"
+          : cause;
       if (provider === "cloud" && code === "cloud") await pauseCloud();
       // The most fixable cause wins; on a tie, the provider the user put first.
       if (!failure || rank(code) > rank(failure)) failure = code;
@@ -338,7 +370,7 @@ export async function runNetwork(
         json: { system: options.system, prompt: options.prompt, temperature },
       })
       .catch(() => null);
-    if (!response) throw aiError("offline");
+    if (!response) throw aiError("internet");
     // Busy: YOVLO Cloud's per-user cap, not the plan.
     if (response.status === 429) throw aiError("rate");
     if (response.status === 401 || response.status === 403) {
@@ -476,7 +508,8 @@ async function request(
       signal: AbortSignal.timeout(timeout),
     });
   } catch (error) {
-    throw aiError(errorCode(error));
+    const code = errorCode(error);
+    throw aiError(code === "offline" && !isLocalUrl(url) ? "internet" : code);
   }
   if (!response.ok) {
     const detail = await response.text().catch(() => "");

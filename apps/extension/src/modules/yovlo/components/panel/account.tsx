@@ -177,7 +177,7 @@ export const UpgradePrompt = () => {
   );
 };
 
-const BILLING_URL = `${appConfig.url}/dashboard/settings/billing`;
+export const BILLING_URL = `${appConfig.url}/dashboard/settings/billing`;
 
 const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
   const { t } = useT();
