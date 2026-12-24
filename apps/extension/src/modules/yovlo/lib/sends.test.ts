@@ -346,6 +346,28 @@ describe("an older message nobody saw land", () => {
   });
 });
 
+describe("a Send while the page has read less than the panel", () => {
+  const where: Message = { role: "me", content: "where?" };
+
+  it.each<[string, Message[], Message[]]>([
+    [
+      "only a word said before",
+      [them("ok"), where, them("here")],
+      [them("ok")],
+    ],
+    ["all but the last", [HI, where, them("here")], [HI, where]],
+    ["nothing yet", [HI, where, them("here")], []],
+  ])("cannot go out twice: %s", async (_, synced, thread) => {
+    await sync(...synced);
+    await tap(A);
+    const ref = (await storage.getOutbox())!;
+    await runOutboxOp({ kind: "claim", ref, thread });
+    later(MINUTE);
+    expect(await box(A)).toBe("unsure");
+    expect(await tap(A)).toBe(false);
+  });
+});
+
 const sentIn = async () => Object.keys(await storage.getSends()).toSorted();
 
 describe("what is kept of old chats", () => {

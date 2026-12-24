@@ -16,6 +16,13 @@ export interface SentWords {
 export const isSameText = (a: string, b: string) =>
   a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
 
+/** Whether `whole` holds `part` from message `i` on. */
+const isAt = (part: Thread, whole: Thread, i: number) =>
+  part.every(
+    (m, j) =>
+      m.role === whole[i + j]?.role && m.content === whole[i + j]?.content,
+  );
+
 /**
  * What came after `known`. Older history may since have loaded above it, or
  * this thread may start later than `known` does.
@@ -23,39 +30,33 @@ export const isSameText = (a: string, b: string) =>
 export const newerThan = (thread: Thread, known: Thread) => {
   // Nothing was known yet: only the end of the thread can be new.
   if (!known.length) return thread.slice(-3);
-  const isAt = (part: Thread, i: number) =>
-    i + part.length <= thread.length &&
-    part.every(
-      (m, j) =>
-        m.role === thread[i + j]?.role && m.content === thread[i + j]?.content,
-    );
-  const at = thread.findIndex((_, i) => isAt(known, i));
+  const at = thread.findIndex((_, i) => isAt(known, thread, i));
   if (at >= 0) return thread.slice(at + known.length);
-  const from = known.findIndex((_, i) => i > 0 && isAt(known.slice(i), 0));
+  const from = known.findIndex(
+    (_, i) => i > 0 && isAt(known.slice(i), thread, 0),
+  );
   if (from < 0) return [];
   // A short word can be at both ends: a thread that stops inside `known` is an
   // older copy, with nothing new in it.
   const isOlder = known.some(
     (_, i) =>
-      i >= known.length - from && isAt(known.slice(0, i), thread.length - i),
+      i >= known.length - from &&
+      isAt(known.slice(0, i), thread, thread.length - i),
   );
   return isOlder ? [] : thread.slice(known.length - from);
 };
 
 /**
  * The thread as the page shows it. It may have read only the last messages so
- * far: `synced` then says what came before them.
+ * far, or not the newest yet: `synced` then says the rest.
  */
 export const pageThread = (page: Thread, synced: Thread): Thread => {
-  const shared = page.findLastIndex((_, i) => {
-    const start = page.slice(0, i + 1);
-    const at = synced.length - start.length;
-    return start.every(
-      (m, j) =>
-        m.role === synced[at + j]?.role &&
-        m.content === synced[at + j]?.content,
-    );
-  });
+  if (page.some((_, i) => isAt(synced, page, i))) return page;
+  // Going back would make messages it already holds look newer than this one.
+  if (newerThan(synced, page).length) return synced;
+  const shared = page.findLastIndex((_, i) =>
+    isAt(page.slice(0, i + 1), synced, synced.length - i - 1),
+  );
   return shared < 0 ? page : [...synced, ...page.slice(shared + 1)];
 };
 

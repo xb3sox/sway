@@ -223,12 +223,25 @@ describe("pageThread", () => {
     ]);
   });
 
+  it("never goes back behind what is synced", () => {
+    const known = [them("ok"), me("where?"), them("here")];
+    // Only their new "ok" was read: it is not the first one.
+    expect(pageThread([them("ok")], known)).toEqual(known);
+    expect(pageThread([them("ok"), me("where?")], known)).toEqual(known);
+    expect(pageThread([them("hi"), them("ok")], known)).toEqual(known);
+    expect(pageThread([], known)).toEqual(known);
+  });
+
+  it("does not double what the page shows in full", () => {
+    const page = [them("ok"), me("ok"), them("ok")];
+    expect(pageThread(page, [me("ok"), them("ok")])).toEqual(page);
+  });
+
   it("goes by the page when it shows more, or nothing in common", () => {
     const more = [them("hi"), ...synced, them("here")];
     expect(pageThread(more, synced)).toEqual(more);
     expect(pageThread([them("new")], synced)).toEqual([them("new")]);
     expect(pageThread([them("new")], [])).toEqual([them("new")]);
-    expect(pageThread([], synced)).toEqual([]);
   });
 });
 
