@@ -16,7 +16,7 @@ const AREAS: readonly unknown[] = [
 const isArea = (value: unknown): value is FailureArea => AREAS.includes(value);
 
 // Errors always go to the server log. With `SENTRY_DSN` set, Sentry gets a
-// copy without personal data (see ./scrub.ts).
+// copy without personal data (see ./event.ts).
 export const strategy = {
   captureException: (exception, extra?: Record<string, unknown>) => {
     log.captureException(exception, extra);

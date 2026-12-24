@@ -1,6 +1,14 @@
 import { createServer } from "node:http";
 import { gunzipSync } from "node:zlib";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { areaOfRoute } from "../../../failure";
 
@@ -8,7 +16,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
 interface Reported {
-  tags: { area: string; route?: string };
+  tags: { area: string; route?: string; limit?: string };
 }
 
 const STATE = Symbol.for("yovlo.monitoring");
@@ -34,6 +42,9 @@ const load = async (dsn?: string) => {
 
 const dsn = () =>
   `http://public@127.0.0.1:${(server.address() as AddressInfo).port}/1`;
+
+// The first load of the SDK takes seconds.
+beforeAll(() => import("@sentry/nextjs"), 60_000);
 
 beforeEach(async () => {
   bodies = [];
@@ -123,17 +134,81 @@ describe("server monitoring", () => {
     expect(events().map(({ tags }) => tags.area)).toStrictEqual(["email"]);
   });
 
-  it("holds back repeats of the same failure", async () => {
+  it("holds back repeats, but not a different failure", async () => {
     const { reportFailure } = await load(dsn());
+    const fail = (extra: object, route = "/a") =>
+      reportFailure(Object.assign(new Error("x"), extra), {
+        area: "drafts",
+        route,
+      });
 
-    for (let i = 0; i < 20; i++) {
-      reportFailure(new Error(`down ${i}`), { area: "server", route: "/a" });
-    }
-    reportFailure(new Error("down"), { area: "server", route: "/b" });
+    for (let i = 0; i < 20; i++) fail({ status: 429 });
+    fail({ status: 401 });
+    fail({ status: 500 });
+    fail({ code: "42P01" });
+    fail({ status: 429 }, "/b");
+    // Unknown text never makes a new kind of failure.
+    for (let i = 0; i < 20; i++) fail({ code: `made-up-${i}` });
+
+    await vi.waitFor(() => expect(bodies).toHaveLength(6), 10_000);
+    await settle();
+    expect(bodies).toHaveLength(6);
+  });
+
+  it("sends the same failure again after ten minutes", async () => {
+    const { reportFailure } = await load(dsn());
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+
+    reportFailure(new Error("x"), { area: "email" });
+    now.mockReturnValue(1_000_000 + 10 * 60_000);
+    reportFailure(new Error("x"), { area: "email" });
 
     await vi.waitFor(() => expect(bodies).toHaveLength(2), 10_000);
+  });
+
+  it("tries again after a report that did not arrive", async () => {
+    answer = "error";
+    const { reportFailure } = await load(dsn());
+
+    reportFailure(new Error("x"), { area: "email" });
+    await vi.waitFor(() => expect(bodies).toHaveLength(1), 10_000);
     await settle();
-    expect(bodies).toHaveLength(2);
+    answer = "ok";
+    reportFailure(new Error("x"), { area: "email" });
+
+    await vi.waitFor(() => expect(bodies).toHaveLength(2), 10_000);
+  });
+
+  it("counts reports without an answer towards the limit", async () => {
+    answer = "hang";
+    const { reportFailure } = await load(dsn());
+
+    for (let i = 0; i < 40; i++) {
+      reportFailure(new Error("x"), { area: "server", route: `/${i}` });
+    }
+    await vi.waitFor(() => expect(bodies.length).toBeGreaterThan(5), 10_000);
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    const sent = bodies.length;
+    reportFailure(new Error("x"), { area: "server", route: "/late" });
+    await settle();
+
+    expect(sent).toBeLessThan(40);
+    expect(bodies).toHaveLength(sent);
+  }, 20_000);
+
+  it("stops at an hourly limit and says so in the last event", async () => {
+    const { reportFailure } = await load(dsn());
+
+    for (let i = 0; i < 40; i++) {
+      reportFailure(new Error("x"), { area: "server", route: `/${i}` });
+    }
+
+    await vi.waitFor(() => expect(bodies.length).toBeGreaterThan(5), 10_000);
+    await settle();
+    const marked = events().filter(({ tags }) => tags.limit === "reached");
+    expect(bodies.length).toBeLessThan(40);
+    expect(marked).toHaveLength(1);
+    expect(marked[0]?.tags.route).toBe(`/${bodies.length - 1}`);
   });
 
   it("sends the route pattern, never the path or headers", async () => {

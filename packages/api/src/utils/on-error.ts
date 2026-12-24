@@ -10,7 +10,7 @@ import { HttpException, getStatusCode } from "@workspace/shared/utils";
 
 import type { Context } from "hono";
 
-/** Refused on purpose: anyone can post these, or we don't use the event. */
+/** Refused on purpose: not from the provider, or an event we don't use. */
 const IGNORED = new Set<string | undefined>([
   "billing:error.webhook.signatureNotFound",
   "billing:error.webhook.unauthorized",
@@ -47,7 +47,9 @@ const isFailure = (e: unknown, status: number, route = "") => {
   return (
     route.startsWith(WEBHOOK) &&
     e instanceof HttpException &&
-    !IGNORED.has(e.code)
+    !IGNORED.has(e.code) &&
+    // A cause means the event was real, so our secret is wrong.
+    (e.code !== "billing:error.webhook.signatureInvalid" || !!e.cause)
   );
 };
 

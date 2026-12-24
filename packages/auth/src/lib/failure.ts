@@ -6,6 +6,19 @@ import { logger } from "@workspace/shared/logger";
 /** What Better Auth logs when a task after the answer fails. */
 const BACKGROUND_TASK = "Failed to run background task:";
 
+/**
+ * What Better Auth logs when Google or Apple sign-in breaks. The visitor only
+ * gets a redirect, whose address can also be written by hand, so our own log
+ * decides (a test keeps these in step with the library).
+ */
+export const CALLBACK_FAILURES: Record<string, string> = {
+  "Failed to validate authorization code": "invalid_code",
+  "Unable to get user info": "unable_to_get_user_info",
+  "Unable to derive provider account identity": "unable_to_get_user_info",
+  "Unable to create OAuth user": "unable_to_create_user",
+  unable_to_create_session: "unable_to_create_session",
+};
+
 const requests = new AsyncLocalStorage<{ error?: unknown }>();
 
 /**
@@ -23,6 +36,15 @@ export const logAuth = (
   const error = args.find((arg) => arg instanceof Error) ?? message;
   if (message === BACKGROUND_TASK) {
     reportFailure(error, { area: "sign-in" });
+    return;
+  }
+
+  if (Object.hasOwn(CALLBACK_FAILURES, message)) {
+    reportFailure(error instanceof Error ? error : new Error(message), {
+      area: "sign-in",
+      route: "/api/auth/callback/:id",
+      code: CALLBACK_FAILURES[message],
+    });
     return;
   }
 

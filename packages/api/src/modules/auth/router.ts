@@ -10,36 +10,18 @@ import type { AuthErrorCode } from "@workspace/auth";
 
 const FAILURE = { route: "/api/auth/*" };
 
-/** Better Auth's codes for a sign-in that broke on our or the provider's side. */
-const CALLBACK_FAILURE =
-  /^(invalid_code|unable_to_\w+|oauth_provider_not_found|issuer_\w+|nonce_binding_missing|no_callback_url)$/;
-
-/** A failed Google or Apple sign-in is a redirect with `?error=`, not a 5xx. */
-const getCallbackFailure = (request: Request, response: Response) => {
-  const location = response.headers.get("location");
-  if (!location || !new URL(request.url).pathname.includes("/auth/callback/")) {
-    return null;
-  }
-
-  const code = URL.canParse(location, request.url)
-    ? new URL(location, request.url).searchParams.get("error")
-    : null;
-  return code && CALLBACK_FAILURE.test(code) ? code : null;
-};
+/** Our database failed, but Better Auth answers with a 4xx. */
+const SAVE_FAILURES = new Set([
+  "FAILED_TO_CREATE_USER",
+  "FAILED_TO_CREATE_SESSION",
+  "FAILED_TO_CREATE_VERIFICATION",
+  "FAILED_TO_UPDATE_USER",
+]);
 
 export const authRouter = new Hono().on(["GET", "POST"], "*", async (c) => {
   const { response: res, error } = await handleAuth(c.req.raw);
 
   if (["2", "3"].includes(res.status.toString().slice(0, 1))) {
-    const code = getCallbackFailure(c.req.raw, res);
-    if (code) {
-      captureException(
-        Object.assign(new Error("Sign-in callback failed", { cause: error }), {
-          code,
-        }),
-        FAILURE,
-      );
-    }
     return res;
   }
 
@@ -67,12 +49,8 @@ export const authRouter = new Hono().on(["GET", "POST"], "*", async (c) => {
     },
   );
 
-  // Our database failed, but the answer is a 4xx. A 5xx is reported by `onError`.
-  if (
-    res.status < 500 &&
-    typeof json?.code === "string" &&
-    /^FAILED_TO_(CREATE|UPDATE)_/.test(json.code)
-  ) {
+  // A 5xx is reported by `onError`.
+  if (res.status < 500 && json && SAVE_FAILURES.has(json.code)) {
     captureException(exception, FAILURE);
   }
 

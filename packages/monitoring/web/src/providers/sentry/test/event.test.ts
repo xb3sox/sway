@@ -1,7 +1,7 @@
 import { defaultStackParser as parse } from "@sentry/nextjs";
 import { describe, expect, it } from "vitest";
 
-import { allowEvent, scrubText, toEvent } from "../scrub";
+import { allowEvent, toEvent } from "../event";
 
 const toText = (error: unknown) =>
   JSON.stringify(toEvent(error, { area: "server", route: "/api/test" }, parse));
@@ -29,7 +29,7 @@ const LEAKS: [string, unknown, string[]][] = [
         ),
       },
     ),
-    ["Anna", "Smith", "example.com", "pier", "already exists"],
+    ["Anna", "Smith", "example.com", "pier", "Key ("],
   ],
   [
     "a refused recipient",
@@ -102,6 +102,16 @@ const LEAKS: [string, unknown, string[]][] = [
     ),
     ["Nffr", "whsec_a", "0b9f7a3e", "1234567", "eyJ"],
   ],
+  ["a plain name", new Error("Meet Anna Smith at nine"), ["Anna", "nine"]],
+  [
+    "text in a code, a name or a status",
+    Object.assign(new Error("x"), {
+      code: "anna_smith",
+      name: "AnnaSmith",
+      status: "Anna",
+    }),
+    ["anna", "Anna"],
+  ],
   ["a thrown object", { email: "anna@example.com" }, ["anna"]],
   ["a thrown string", "no mailbox for anna@example.com", ["anna"]],
 ];
@@ -131,14 +141,14 @@ describe("toEvent", () => {
     });
     expect(exception?.type).toBe("PostgresError");
     expect(exception?.value).toBe(
-      'relation "yovlo_draft_call" does not exist (code 42P01)',
+      "A database table is missing: run the migrations (code 42P01)",
     );
     expect(exception?.stacktrace?.frames?.at(-1)?.filename).toMatch(
-      /^packages\/monitoring\/web\/.+scrub\.test\.ts$/,
+      /^packages\/monitoring\/web\/.+event\.test\.ts$/,
     );
   });
 
-  it("keeps the status of an AI provider error, not its text", () => {
+  it("explains a refused AI request by its status", () => {
     const event = toEvent(
       named("AI_APICallError", "Anna said hi", { statusCode: 429 }),
       { area: "drafts" },
@@ -146,7 +156,7 @@ describe("toEvent", () => {
     );
 
     expect(event.exception?.values?.[0]?.value).toBe(
-      "[text removed] (status 429)",
+      "The AI provider's limit or credit is used up (status 429)",
     );
   });
 
@@ -188,6 +198,14 @@ describe("toEvent", () => {
     expect(toText(error)).not.toContain("Anna");
   });
 
+  it("calls an unknown code other and rounds an unknown status", () => {
+    const error = named("Error", "x", { code: "whatever", status: 418 });
+
+    expect(
+      toEvent(error, { area: "server" }, parse).exception?.values?.[0]?.value,
+    ).toBe("The server failed (code other, status 4xx)");
+  });
+
   it("removes the home folder from file names", () => {
     const error = new Error("x");
     error.stack = "Error: x\n    at run (/home/anna/yovlo/job.js:1:2)";
@@ -195,25 +213,6 @@ describe("toEvent", () => {
     const text = toText(error);
     expect(text).toContain("job.js");
     expect(text).not.toContain("anna");
-  });
-});
-
-describe("scrubText", () => {
-  it("leaves plain words alone", () => {
-    expect(scrubText("Could not send email!")).toBe("Could not send email!");
-  });
-
-  it.each(["a", "a1", "=(", "a@", "1 ", "a:", '"a'])(
-    "stays fast on a huge message of %o",
-    (part) => {
-      const start = performance.now();
-      scrubText(part.repeat(500_000));
-      expect(performance.now() - start).toBeLessThan(250);
-    },
-  );
-
-  it("limits the length", () => {
-    expect(scrubText("word ".repeat(200)).length).toBeLessThanOrEqual(300);
   });
 });
 

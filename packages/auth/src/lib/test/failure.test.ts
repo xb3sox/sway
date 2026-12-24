@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reportFailure = vi.hoisted(() =>
@@ -6,7 +9,8 @@ const reportFailure = vi.hoisted(() =>
 vi.mock("@workspace/monitoring-web/server", () => ({ reportFailure }));
 
 const { logger } = await import("@workspace/shared/logger");
-const { logAuth, withAuthFailure } = await import("../failure");
+const { CALLBACK_FAILURES, logAuth, withAuthFailure } =
+  await import("../failure");
 
 describe("auth failures", () => {
   beforeEach(() => {
@@ -40,6 +44,45 @@ describe("auth failures", () => {
 
     const results = await Promise.all([run("a"), run("b")]);
     expect(results.map(({ error }) => error)).toStrictEqual(["a", "b"]);
+  });
+
+  it.each([
+    ["Failed to validate authorization code", "invalid_code"],
+    ["Unable to get user info", "unable_to_get_user_info"],
+    ["Unable to create OAuth user", "unable_to_create_user"],
+    ["unable_to_create_session", "unable_to_create_session"],
+  ])("reports a provider sign-in that broke: %s", (message, code) => {
+    logAuth("error", message);
+
+    expect(reportFailure).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      area: "sign-in",
+      route: "/api/auth/callback/:id",
+      code,
+    });
+  });
+
+  it.each([
+    "unable_to_x",
+    "State not found",
+    "invalid_code",
+    "signup_disabled",
+  ])("stays quiet for %s", (message) => {
+    logAuth("error", message);
+    expect(reportFailure).not.toHaveBeenCalled();
+  });
+
+  it("knows the messages this Better Auth version logs", () => {
+    const folder = join(
+      dirname(createRequire(import.meta.url).resolve("better-auth")),
+      "oauth2",
+    );
+    const source =
+      readFileSync(join(folder, "callback.mjs"), "utf8") +
+      readFileSync(join(folder, "link-account.mjs"), "utf8");
+
+    for (const message of Object.keys(CALLBACK_FAILURES)) {
+      expect(source).toContain(message.replaceAll("_", " "));
+    }
   });
 
   it("reports a background task, which no request can answer for", () => {

@@ -261,10 +261,10 @@ closed). Setup:
 
 **Failure alerts: Sentry** (server only; the browser never loads it). Without
 `SENTRY_DSN` nothing is sent and errors only go to the Vercel log. With it,
-each failure sends the error type, a scrubbed message, the route pattern and
-an `area` tag, never request data
-(`packages/monitoring/web/src/providers/sentry/scrub.ts`). The same failure is
-sent at most once in 15 minutes per server instance.
+each failure sends what [sub-processors](subprocessors.md) lists and a short
+fixed text that says what broke; the error's own message stays in the Vercel
+log. Repeats are held back. An event with the tag `limit: reached` means later
+failures may be missing: read the Vercel log.
 
 Owner setup (one time):
 
@@ -287,7 +287,11 @@ Owner setup (one time):
 | Sign-in       | `sign-in`  | Wrong `GOOGLE_CLIENT_SECRET`; sign in with Google                            |
 | Email         | `email`    | Wrong `RESEND_API_KEY`; ask for a password reset                             |
 | Cloud drafts  | `drafts`   | Wrong `OPENAI_API_KEY`; ask for a Cloud draft with a YOVLO Plus test account |
-| Payment event | `payments` | Wrong `STRIPE_WEBHOOK_SECRET`; send a test event from Stripe's webhook page  |
+| Payment event | `payments` | Wrong `STRIPE_WEBHOOK_SECRET`; buy a plan with a Stripe test card            |
+
+A payment event with a bad signature alerts only if Stripe confirms that it
+created the event, so `STRIPE_SECRET_KEY` must be allowed to read events.
+Other bad signatures are refused without an alert.
 
 Test the server error last, since nothing else works without the database.
 One email per row must arrive within 10 minutes. Put the right values back and

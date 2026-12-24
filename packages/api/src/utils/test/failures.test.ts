@@ -89,6 +89,7 @@ describe("failures that alert the owner", () => {
       "/api/billing/webhook/stripe",
       new HttpException(400, {
         code: "billing:error.webhook.signatureInvalid",
+        cause: new Error("our own event"),
       }),
       "/api/billing/webhook/stripe",
     ],
@@ -118,6 +119,13 @@ describe("failures that alert the owner", () => {
       "/api/billing/webhook/stripe",
       new HttpException(400, {
         code: "billing:error.webhook.signatureNotFound",
+      }),
+    ],
+    [
+      "a signature that is not from Stripe (400)",
+      "/api/billing/webhook/stripe",
+      new HttpException(400, {
+        code: "billing:error.webhook.signatureInvalid",
       }),
     ],
     [
@@ -156,18 +164,6 @@ describe("sign-in", () => {
     expect(reported()).toStrictEqual(["/api/auth/*"]);
   });
 
-  it("reports a Google or Apple sign-in that failed on our side", async () => {
-    answer(
-      new Response(null, {
-        status: 302,
-        headers: { location: "https://yovlo.co/auth/error?error=invalid_code" },
-      }),
-    );
-
-    expect((await request("/api/auth/callback/google")).status).toBe(302);
-    expect(reported()).toStrictEqual(["/api/auth/*"]);
-  });
-
   it.each([
     [
       "a wrong password",
@@ -182,6 +178,15 @@ describe("sign-in", () => {
         new Response(null, {
           status: 302,
           headers: { location: "/auth/error?error=access_denied" },
+        }),
+    ],
+    [
+      "a redirect whose address claims an error",
+      "/api/auth/callback/google?error=unable_to_x",
+      () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: "/?error=invalid_code" },
         }),
     ],
     [

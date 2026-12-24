@@ -10,6 +10,8 @@ export interface FailureContext {
   area: FailureArea;
   /** The route pattern (`/api/users/:id`), never the visited path. */
   route?: string;
+  /** A code from `CODES`, when the error itself has none. */
+  code?: string;
 }
 
 const AREAS: [RegExp, FailureArea][] = [
