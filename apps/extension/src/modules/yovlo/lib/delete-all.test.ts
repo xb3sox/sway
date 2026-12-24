@@ -104,10 +104,17 @@ describe("delete all data", () => {
     expect(await pending()).toEqual([]);
   });
 
-  it("this account's copy went, another one's still waits", async () => {
+  it("signed in: another account's copy is never deleted, only named", async () => {
     await browserStorage.setItem("local:cloudCopies", { a: 1 });
-    await expect(deleteAllData(USER)).resolves.toBe("waiting");
+    await expect(deleteAllData(USER)).resolves.toBe("unknown");
     expect(remove).toHaveBeenCalledTimes(1);
+    expect(await pending()).toEqual([]);
+    expect(await browserStorage.getItem("local:cloudCopies")).toEqual({ a: 1 });
+  });
+
+  it("signed in: a deletion another account asked for itself still waits", async () => {
+    await browserStorage.setItem("local:cloudDeletePending", { a: 1 });
+    await expect(deleteAllData(USER)).resolves.toBe("waiting");
     expect(await pending()).toEqual(["a"]);
   });
 });

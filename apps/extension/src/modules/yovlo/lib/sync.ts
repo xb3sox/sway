@@ -132,13 +132,14 @@ export type CloudLeft =
   | "done"
   /** Copies wait until their account is online here. */
   | "waiting"
-  /** There may be one, in an account YOVLO doesn't know. */
+  /** There may be one in another account, or in one YOVLO doesn't know. */
   | "unknown";
 
 /**
- * Settings → Delete all data: first saves the request to delete every cloud
- * copy this device knows of, signed in and online or not; then wipes the
- * device; then deletes this account's copy. `useCloudDelete` does the rest.
+ * Settings → Delete all data: first saves the request to delete the cloud
+ * copy; then wipes the device; then deletes this account's copy.
+ * `useCloudDelete` does the rest. Signed in, that is this account's copy and
+ * never another one's; signed out, every copy this device knows of.
  */
 export const deleteAllData = async (
   userId: string | null,
@@ -146,7 +147,10 @@ export const deleteAllData = async (
   await rememberOlderCopy(userId);
   if (userId) await addMark(CLOUD_MARKS.copies, userId);
   const asked = await readMarks(CLOUD_MARKS.pending);
-  for (const id of Object.keys(await readMarks(CLOUD_MARKS.copies)))
+  const own = userId
+    ? [userId]
+    : Object.keys(await readMarks(CLOUD_MARKS.copies));
+  for (const id of own)
     if (id !== UNKNOWN_ACCOUNT && asked[id] === undefined)
       await addMark(CLOUD_MARKS.pending, id);
   await storage.setSettings({ cloudSync: false });
