@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
-import { isSubscriptionActive } from "@workspace/billing";
+import { canStillCharge } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Alert, AlertTitle, AlertDescription } from "@workspace/ui-web/alert";
 import { Button } from "@workspace/ui-web/button";
@@ -53,10 +53,10 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
     enabled: !!user.id,
   });
 
-  const activeSubscriptions = useMemo(
+  const openSubscriptions = useMemo(
     () =>
       summary.data?.flatMap((customer) =>
-        customer.subscriptions.filter(isSubscriptionActive),
+        customer.subscriptions.filter(canStillCharge),
       ),
     [summary.data],
   );
@@ -64,12 +64,12 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
   const canDelete = useMemo(
     () =>
       !summary.isLoading &&
-      !activeSubscriptions?.length &&
+      !openSubscriptions?.length &&
       !organizations.isLoading &&
       !organizations.data?.length,
     [
       summary.isLoading,
-      activeSubscriptions,
+      openSubscriptions,
       organizations.isLoading,
       organizations.data?.length,
     ],
@@ -86,28 +86,34 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
 
       {!canDelete && (
         <SettingsCardContent className="flex flex-col gap-2">
-          {activeSubscriptions && activeSubscriptions.length > 0 && (
-            <TurboLink
-              href={pathsConfig.dashboard.user.settings.billing}
-              className="group"
-            >
-              <Alert
-                variant="destructive"
-                className="group-hover:bg-destructive/10 transition-colors"
+          {openSubscriptions && openSubscriptions.length > 0 && (
+            <>
+              <TurboLink
+                href={pathsConfig.dashboard.user.settings.billing}
+                className="group"
               >
-                <Icons.AlertTriangle />
-                <AlertTitle>
-                  {t("account.delete.blocker.subscriptions.title", {
-                    count: activeSubscriptions?.length ?? 0,
-                  })}
-                </AlertTitle>
-                <AlertDescription>
-                  {t("account.delete.blocker.subscriptions.description", {
-                    count: activeSubscriptions?.length ?? 0,
-                  })}
-                </AlertDescription>
-              </Alert>
-            </TurboLink>
+                <Alert
+                  variant="destructive"
+                  className="group-hover:bg-destructive/10 transition-colors"
+                >
+                  <Icons.AlertTriangle />
+                  <AlertTitle>
+                    {t("account.delete.blocker.subscriptions.title", {
+                      count: openSubscriptions?.length ?? 0,
+                    })}
+                  </AlertTitle>
+                  <AlertDescription>
+                    {t("account.delete.blocker.subscriptions.description")}
+                  </AlertDescription>
+                </Alert>
+              </TurboLink>
+              <TurboLink
+                href={pathsConfig.marketing.contact}
+                className="text-muted-foreground hover:text-foreground w-fit text-sm underline"
+              >
+                {t("account.delete.blocker.subscriptions.contact")}
+              </TurboLink>
+            </>
           )}
 
           {organizations.data?.[0] && (

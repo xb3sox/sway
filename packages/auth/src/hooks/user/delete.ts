@@ -2,16 +2,23 @@ import { eq } from "@workspace/db";
 import { member } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
-import { assertAccountCanBeDeleted } from "../../lib/account-deletion";
+import { assertDeletionMayGoOn, endDeletion } from "../../lib/account-deletion";
+import {
+  endLateSubscriptions,
+  getProviderCustomerIds,
+} from "../../lib/open-subscription";
 import { syncSubscriptionSeats } from "../../lib/server";
 import { DatabaseHooks } from "../types";
 
 const organizationIdsByDeletedUser = new WeakMap<object, string[]>();
+const customerIdsByDeletedUser = new WeakMap<object, string[]>();
 
 export const deleteUser = {
   before: async (user) => {
     // The last guard: whoever removes an account asks this before they start.
-    await assertAccountCanBeDeleted(user.id);
+    await assertDeletionMayGoOn(user.id);
+
+    customerIdsByDeletedUser.set(user, await getProviderCustomerIds(user.id));
 
     const memberships = await db
       .select({ organizationId: member.organizationId })
@@ -23,6 +30,10 @@ export const deleteUser = {
     ]);
   },
   after: async (user) => {
+    endDeletion(user.id);
+    await endLateSubscriptions(customerIdsByDeletedUser.get(user) ?? []);
+    customerIdsByDeletedUser.delete(user);
+
     const organizationIds = organizationIdsByDeletedUser.get(user);
     organizationIdsByDeletedUser.delete(user);
 

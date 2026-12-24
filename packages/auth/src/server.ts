@@ -29,7 +29,7 @@ import { env } from "./env";
 import { hooks } from "./hooks";
 import {
   accountRemovalHooks,
-  assertAccountCanBeDeleted,
+  assertDeletionMayGoOn,
 } from "./lib/account-deletion";
 import { sendConfirmEmail } from "./lib/confirm-email";
 import {
@@ -58,7 +58,7 @@ export const auth = betterAuth({
   user: {
     deleteUser: {
       enabled: true,
-      beforeDelete: ({ id }) => assertAccountCanBeDeleted(id),
+      beforeDelete: ({ id }) => assertDeletionMayGoOn(id),
       sendDeleteAccountVerification: async ({ user, url }, request) =>
         sendEmail({
           to: user.email,
@@ -314,4 +314,5 @@ export type Permissions = NonNullable<
 >;
 
 export * from "./hooks";
+export * from "./lib/open-subscription";
 export * from "./lib/server";

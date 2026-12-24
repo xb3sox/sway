@@ -15,7 +15,28 @@ const sendEmail = vi.hoisted(() =>
   ),
 );
 vi.mock("@workspace/email/server", () => ({ sendEmail }));
-vi.mock("@workspace/billing-web/server", () => ({}));
+/** What Stripe knows, which our database may not know yet. */
+const stripe = vi.hoisted(() => ({
+  open: new Set<string>(),
+  subscriptions: new Map<string, { externalId: string; status: string }[]>(),
+  /** Runs when the open checkout pages of a customer are closed. */
+  onClose: vi.fn<(customer: string) => void>(),
+  cancelled: [] as string[],
+}));
+vi.mock("@workspace/billing-web/server", () => ({
+  provider: "stripe",
+  closeCheckouts: (customer: string) => {
+    stripe.onClose(customer);
+    stripe.open.delete(customer);
+    return Promise.resolve();
+  },
+  listSubscriptions: (customer: string) =>
+    Promise.resolve(stripe.subscriptions.get(customer) ?? []),
+  cancelSubscription: (id: string) => {
+    stripe.cancelled.push(id);
+    return Promise.resolve();
+  },
+}));
 
 const ORIGIN = "http://localhost:3000";
 const PASSWORD = "a-long-password";
@@ -144,6 +165,64 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
     },
   };
 
+  const STATUSES = [
+    ["active", true],
+    ["trialing", true],
+    ["past_due", true],
+    ["unpaid", true],
+    ["paused", true],
+    ["incomplete", true],
+    ["canceled", false],
+    ["incomplete_expired", false],
+  ] as const;
+
+  /** Someone who has paid, or tried to: the database's side of it. */
+  const addCustomer = async (
+    referenceId: string,
+    status?: (typeof STATUSES)[number][0],
+  ) => {
+    const { db, schema } = app;
+    const id = `${prefix}-${count++}`;
+    await db
+      .insert(schema.customer)
+      .values({ id, referenceId, externalId: id, provider: "stripe" });
+    if (status) {
+      await db.insert(schema.subscription).values({
+        id,
+        customerId: id,
+        externalId: id,
+        variantId: "test",
+        status,
+        store: "stripe",
+        periodStartsAt: new Date(),
+        periodEndsAt: new Date(Date.now() + 86_400_000),
+      });
+    }
+    return id;
+  };
+
+  const createOrganization = async (userId: string) => {
+    const { db, schema } = app;
+    const id = `${prefix}-${count++}`;
+    const createdAt = new Date();
+    await db
+      .insert(schema.organization)
+      .values({ id, name: "Test", slug: id, createdAt });
+    await db
+      .insert(schema.member)
+      .values({ id, organizationId: id, userId, role: "owner", createdAt });
+    return id;
+  };
+
+  const organizationExists = async (id: string) => {
+    const { db, eq, schema } = app;
+    const rows = await db
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, id));
+    return rows.length > 0;
+  };
+
   type Account = Awaited<ReturnType<typeof createAccount>>;
 
   const askForLink = async ({ cookie }: Account) => {
@@ -242,6 +321,157 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
       expect((await stored(guest.id)).user).toEqual([]);
     });
   }
+
+  describe.each(STATUSES)("a subscription that is %s", (status, isKept) => {
+    it(`${isKept ? "keeps" : "lets go of"} the account`, async () => {
+      for (const path of ["the emailed link", "an admin"] as const) {
+        const account = await createAccount();
+        const remove = await PATHS[path](account);
+        await addCustomer(account.id, status);
+        await remove();
+        expect((await stored(account.id)).user).toHaveLength(isKept ? 1 : 0);
+      }
+    });
+
+    it(`${isKept ? "keeps" : "lets go of"} the organization`, async () => {
+      const { id: userId, cookie } = await createAccount();
+      const organizationId = await createOrganization(userId);
+      await addCustomer(organizationId, status);
+      const response = await post(
+        "organization/delete",
+        { organizationId },
+        cookie,
+      );
+      expect(response.status).toBe(isKept ? 400 : 200);
+      if (isKept) {
+        expect(await response.json()).toMatchObject({
+          code: "organization:error.openSubscription",
+        });
+      }
+      expect(await organizationExists(organizationId)).toBe(isKept);
+    });
+  });
+
+  it("lets an account go that only bought something once", async () => {
+    const { db, schema } = app;
+    const account = await createAccount();
+    const remove = await PATHS["the emailed link"](account);
+    const customerId = await addCustomer(account.id);
+    await db.insert(schema.order).values({
+      id: customerId,
+      customerId,
+      externalId: customerId,
+      variantId: "test",
+      status: "succeeded",
+      store: "stripe",
+    });
+    await remove();
+    expect((await stored(account.id)).user).toEqual([]);
+  });
+
+  describe("a checkout that finishes meanwhile", () => {
+    it("closes the open payment pages before the account goes", async () => {
+      const account = await createAccount();
+      const remove = await PATHS["the emailed link"](account);
+      const customer = await addCustomer(account.id);
+      stripe.open.add(customer);
+      await remove();
+      expect(stripe.open.has(customer)).toBe(false);
+      expect((await stored(account.id)).user).toEqual([]);
+    });
+
+    it("keeps the account when Stripe already has a subscription", async () => {
+      const account = await createAccount();
+      const remove = await PATHS["the emailed link"](account);
+      const customer = await addCustomer(account.id);
+      stripe.subscriptions.set(customer, [
+        { externalId: "sub_new", status: "trialing" },
+      ]);
+      await remove();
+      expect((await stored(account.id)).user).toHaveLength(1);
+      expect(stripe.cancelled).not.toContain("sub_new");
+    });
+
+    it("keeps everything when Stripe does not answer", async () => {
+      const account = await createAccount();
+      const remove = await PATHS["the emailed link"](account);
+      await addCustomer(account.id);
+      stripe.onClose.mockImplementationOnce(() => {
+        throw new Error("Stripe is down");
+      });
+      const before = await stored(account.id);
+      await remove();
+      expect(await stored(account.id)).toEqual(before);
+    });
+
+    it.each(["the emailed link", "an admin"] as const)(
+      "never stops halfway when Stripe fails later (%s)",
+      async (path) => {
+        const account = await createAccount();
+        const remove = await PATHS[path](account);
+        const customer = await addCustomer(account.id);
+        // Answers once, then fails while the rows are still going.
+        let asked = 0;
+        stripe.onClose.mockImplementation((id) => {
+          if (id === customer && ++asked > 1) throw new Error("Stripe is down");
+        });
+        await remove();
+        stripe.onClose.mockReset();
+        const { user, sessions } = await stored(account.id);
+        expect({ user, sessions }).toEqual({ user: [], sessions: [] });
+      },
+    );
+
+    /** Stripe hears of the payment only once the row is gone. */
+    const payOnceGone = (customer: string, isGone: () => Promise<boolean>) => {
+      const id = `sub_late_${customer}`;
+      const real = stripe.subscriptions.get.bind(stripe.subscriptions);
+      const spy = vi.spyOn(stripe.subscriptions, "get");
+      spy.mockImplementation((key) => {
+        const answer = key === customer && isGone();
+        return (
+          answer
+            ? answer.then((gone) =>
+                gone ? [{ externalId: id, status: "trialing" }] : [],
+              )
+            : real(key)
+        ) as ReturnType<typeof real>;
+      });
+      return { id, spy };
+    };
+
+    it("ends a subscription paid for while the account went", async () => {
+      const account = await createAccount();
+      const remove = await PATHS["the emailed link"](account);
+      const customer = await addCustomer(account.id);
+      const { id, spy } = payOnceGone(
+        customer,
+        async () => (await stored(account.id)).user.length === 0,
+      );
+      expect((await remove()).status).toBeLessThan(400);
+      spy.mockRestore();
+      expect((await stored(account.id)).user).toEqual([]);
+      expect(stripe.cancelled).toContain(id);
+    });
+
+    it("ends a subscription paid for while the organization went", async () => {
+      const { id: userId, cookie } = await createAccount();
+      const organizationId = await createOrganization(userId);
+      const customer = await addCustomer(organizationId);
+      const { id, spy } = payOnceGone(
+        customer,
+        async () => !(await organizationExists(organizationId)),
+      );
+      const response = await post(
+        "organization/delete",
+        { organizationId },
+        cookie,
+      );
+      spy.mockRestore();
+      expect(response.status).toBe(200);
+      expect(stripe.cancelled).toContain(id);
+    });
+  });
 
   it("doesn't stop someone else signing in after its session ended", async () => {
     const { db, eq, schema } = app;

@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 import { Alert } from "react-native";
 
-import { isSubscriptionActive } from "@workspace/billing";
+import { canStillCharge } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Icons } from "@workspace/ui-mobile/icons";
 import { Text } from "@workspace/ui-mobile/text";
@@ -29,10 +29,10 @@ export const DeleteAccount = () => {
     enabled: !!userId,
   });
 
-  const activeSubscriptions = useMemo(
+  const openSubscriptions = useMemo(
     () =>
       summary.data?.flatMap((customer) =>
-        customer.subscriptions.filter(isSubscriptionActive),
+        customer.subscriptions.filter(canStillCharge),
       ) ?? [],
     [summary.data],
   );
@@ -42,7 +42,7 @@ export const DeleteAccount = () => {
   const canDelete =
     !summary.isLoading &&
     !organizations.isLoading &&
-    activeSubscriptions.length === 0 &&
+    openSubscriptions.length === 0 &&
     blockingOrganizations.length === 0;
 
   const deleteUser = useMutation({
@@ -82,10 +82,8 @@ export const DeleteAccount = () => {
         onPress={() => {
           if (!canDelete) {
             const message = [
-              activeSubscriptions.length > 0
-                ? t("account.delete.blocker.subscriptions.description", {
-                    count: activeSubscriptions.length,
-                  })
+              openSubscriptions.length > 0
+                ? t("account.delete.blocker.subscriptions.description")
                 : null,
               blockingOrganizations.length > 0
                 ? t("account.delete.blocker.organizations.description", {
