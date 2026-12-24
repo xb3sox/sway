@@ -29,6 +29,9 @@ import { syncStatus, useSyncFailed } from "./sync-status";
 
 import type { Settings } from "./storage";
 
+/** Says whose copy a request is about; the body stays exactly `toSnapshot`. */
+const meantFor = (userId: string) => ({ "X-Yovlo-Account": userId });
+
 /** Wait for changes to settle before uploading. */
 const DEBOUNCE = 5_000;
 /** How often a waiting deletion is tried again while YOVLO is open. */
@@ -87,8 +90,8 @@ const deletePending = (userId: string) =>
         throw new Error("not this account");
       // The server checks the account too, and refuses any other.
       await handle(api.yovlo.sync.$delete)(
-        { json: { userId } },
-        { init: { signal } },
+        {},
+        { headers: meantFor(userId), init: { signal } },
       );
     } catch (error) {
       syncStatus.fail(userId);
@@ -257,8 +260,8 @@ export const useCloudSync = () => {
       await addMark(CLOUD_MARKS.copies, userId);
       await addMark(CLOUD_MARKS.unanswered, userId);
       const response = await api.yovlo.sync.$put(
-        { json: { ...toSnapshot(goal, conversations, activity), userId } },
-        { init: { signal } },
+        { json: toSnapshot(goal, conversations, activity) },
+        { headers: meantFor(userId), init: { signal } },
       );
       await dropMark(CLOUD_MARKS.unanswered, userId);
       await handle(async () => response)();

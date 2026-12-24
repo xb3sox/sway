@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { yovloSyncSchema } from "@workspace/api/schema";
+
 import { fakeLocks } from "./locks.fake";
 import { toSnapshot } from "./storage";
 
@@ -30,6 +32,7 @@ const ACTIVITY: Activity[] = [
 ];
 
 interface Options {
+  headers?: Record<string, string>;
   init?: { signal?: AbortSignal };
 }
 const { state, put, remove } = vi.hoisted(() => ({
@@ -46,10 +49,7 @@ const { state, put, remove } = vi.hoisted(() => ({
   >(),
   remove:
     vi.fn<
-      (
-        body: { json: { userId: string } },
-        options?: Options,
-      ) => Promise<Response>
+      (body: Record<string, never>, options?: Options) => Promise<Response>
     >(),
 }));
 // The cloud API, mocked: tests never call the real server.
@@ -201,13 +201,26 @@ describe("cloud sync", () => {
     const root = await mount();
 
     expect(put).toHaveBeenCalledTimes(1);
-    const [body] = put.mock.calls[0] ?? [];
-    // Plus whose account it is meant for, so the server can refuse another.
-    expect(body).toEqual({
-      json: { ...toSnapshot(GOAL, CHATS, ACTIVITY), userId: "user-1" },
-    });
+    const [body, options] = put.mock.calls[0] ?? [];
+    expect(body).toStrictEqual({ json: toSnapshot(GOAL, CHATS, ACTIVITY) });
+    // Whose account it is meant for, so the server can refuse another.
+    expect(options?.headers).toEqual({ "X-Yovlo-Account": "user-1" });
     // Names, chats and places stay on the device.
     expect(JSON.stringify(body)).not.toMatch(/Lina|hey|Cafe|find someone|m1/);
+    root.unmount();
+  });
+
+  it("uploads to an API that doesn't know the account header", async () => {
+    // Before the header: a strict body, every header ignored.
+    put.mockImplementation(async (body) =>
+      yovloSyncSchema.safeParse(body.json).success
+        ? Response.json({ ok: true })
+        : new Response(null, { status: 400 }),
+    );
+    await toggle(true);
+    const root = await mount();
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(status.get()).toBeNull();
     root.unmount();
   });
 
@@ -232,9 +245,9 @@ describe("cloud sync", () => {
       await toggle(false);
       const root = await open();
       expect(remove).toHaveBeenCalledTimes(1);
-      expect(remove.mock.calls[0]?.[0]).toEqual({
-        json: { userId: "user-1" },
-      });
+      const [body, options] = remove.mock.calls[0] ?? [];
+      expect(body).toEqual({});
+      expect(options?.headers).toEqual({ "X-Yovlo-Account": "user-1" });
       expect(await pending()).toEqual({});
       expect(await copies()).toEqual({});
       expect(status.get()).toBeNull();

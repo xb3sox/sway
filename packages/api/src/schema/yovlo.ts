@@ -35,18 +35,11 @@ const yovloActivitySchema = z.object({
   via: z.enum(["panel", "auto"]).optional(),
 });
 
-/** The account a request is meant for. Older extensions don't send it. */
-const syncAccount = { userId: z.string().optional() };
-
 /** What the extension uploads: no names, no chats (strict rejects extras). */
 export const yovloSyncSchema = z.strictObject({
   goal: yovloGoalSchema.strict().nullable(),
   dates: z.array(yovloDateSchema.strict()).max(YOVLO_MAX_DATES),
   activity: z.array(yovloActivitySchema.strict()).max(YOVLO_MAX_ACTIVITY),
-  ...syncAccount,
 });
 
-export const yovloUnsyncSchema = z.strictObject(syncAccount);
-
-/** The part that is stored. */
-export type YovloSyncInput = Omit<z.infer<typeof yovloSyncSchema>, "userId">;
+export type YovloSyncInput = z.infer<typeof yovloSyncSchema>;

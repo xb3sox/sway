@@ -16,11 +16,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { env } from "../../env";
 import { enforceAuth, validate } from "../../middleware";
-import {
-  yovloDraftSchema,
-  yovloSyncSchema,
-  yovloUnsyncSchema,
-} from "../../schema";
+import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
 import { isMissingTable } from "./errors";
 import { LIMITS } from "./limits";
 import {
@@ -83,13 +79,19 @@ const SERVER_RULES =
 
 /**
  * A sync request can arrive after another account signed in: refused, that
- * account's copy isn't meant.
+ * account's copy isn't meant. Older extensions don't say whose it is.
  */
-const requireAccount = (user: User, userId: string | undefined) => {
-  if (userId !== undefined && userId !== user.id) {
-    throw new HttpException(HttpStatusCode.CONFLICT, { code: "error.general" });
-  }
-};
+const enforceMeantAccount = createMiddleware<{ Variables: { user: User } }>(
+  async (c, next) => {
+    const account = c.req.header("X-Yovlo-Account");
+    if (account && account !== c.var.user.id) {
+      throw new HttpException(HttpStatusCode.CONFLICT, {
+        code: "error.general",
+      });
+    }
+    await next();
+  },
+);
 
 export const yovloRouter = new Hono()
   /**
@@ -140,20 +142,18 @@ export const yovloRouter = new Hono()
   .get("/sync", enforceAuth, async (c) =>
     c.json(await getYovloSnapshot(c.var.user.id)),
   )
-  .put("/sync", enforceAuth, validate("json", yovloSyncSchema), async (c) => {
-    const { userId, ...snapshot } = c.req.valid("json");
-    requireAccount(c.var.user, userId);
-    await saveYovloSnapshot(c.var.user.id, snapshot);
-    return c.json({ ok: true });
-  })
-  /** Sync turned off: the cloud copy is deleted, not kept. */
-  .delete(
+  .put(
     "/sync",
     enforceAuth,
-    validate("json", yovloUnsyncSchema),
+    enforceMeantAccount,
+    validate("json", yovloSyncSchema),
     async (c) => {
-      requireAccount(c.var.user, c.req.valid("json").userId);
-      await deleteYovloSnapshot(c.var.user.id);
+      await saveYovloSnapshot(c.var.user.id, c.req.valid("json"));
       return c.json({ ok: true });
     },
-  );
+  )
+  /** Sync turned off: the cloud copy is deleted, not kept. */
+  .delete("/sync", enforceAuth, enforceMeantAccount, async (c) => {
+    await deleteYovloSnapshot(c.var.user.id);
+    return c.json({ ok: true });
+  });

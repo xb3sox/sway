@@ -81,21 +81,19 @@ const app = new Hono()
     ),
   );
 
-const sync = (body: unknown) =>
+/** The account the extension means; undefined: an older one, no header. */
+const named = (account?: string) =>
+  account === undefined ? undefined : { "X-Yovlo-Account": account };
+
+const sync = (body: unknown, account?: string) =>
   app.request("/yovlo/sync", {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...named(account) },
     body: JSON.stringify(body),
   });
 
-const unsync = (body?: unknown) =>
-  app.request("/yovlo/sync", {
-    method: "DELETE",
-    ...(body !== undefined && {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  });
+const unsync = (account?: string) =>
+  app.request("/yovlo/sync", { method: "DELETE", headers: named(account) });
 
 const SNAPSHOT = {
   goal: null,
@@ -252,27 +250,38 @@ describe("yovlo sync", () => {
   });
 
   it("deletes the signed-in user's snapshot", async () => {
-    expect((await unsync({ userId: "u1" })).status).toBe(200);
+    expect((await unsync("u1")).status).toBe(200);
     expect(mocks.remove).toHaveBeenCalledWith("u1");
   });
 
   it("deletes nothing when the request was meant for another account", async () => {
-    expect((await unsync({ userId: "u2" })).status).toBe(409);
+    expect((await unsync("u2")).status).toBe(409);
     expect(mocks.remove).not.toHaveBeenCalled();
   });
 
-  it("still deletes for older extensions, which name no account", async () => {
-    expect((await unsync()).status).toBe(200);
-    expect(mocks.remove).toHaveBeenCalledWith("u1");
+  // An empty header counts as none.
+  it.each([undefined, ""])(
+    "still saves and deletes for older extensions, which name no account (%j)",
+    async (account) => {
+      expect((await sync(SNAPSHOT, account)).status).toBe(200);
+      expect(mocks.save).toHaveBeenCalledWith("u1", SNAPSHOT);
+      expect((await unsync(account)).status).toBe(200);
+      expect(mocks.remove).toHaveBeenCalledWith("u1");
+    },
+  );
+
+  it("takes only the snapshot in the body, never an account", async () => {
+    expect((await sync({ ...SNAPSHOT, userId: "u1" })).status).toBe(400);
+    expect(mocks.save).not.toHaveBeenCalled();
   });
 
-  it("saves for the account named in the upload, without storing the name", async () => {
-    expect((await sync({ ...SNAPSHOT, userId: "u1" })).status).toBe(200);
+  it("saves for the account the upload was meant for", async () => {
+    expect((await sync(SNAPSHOT, "u1")).status).toBe(200);
     expect(mocks.save).toHaveBeenCalledWith("u1", SNAPSHOT);
   });
 
   it("saves nothing when the upload was meant for another account", async () => {
-    expect((await sync({ ...SNAPSHOT, userId: "u2" })).status).toBe(409);
+    expect((await sync(SNAPSHOT, "u2")).status).toBe(409);
     expect(mocks.save).not.toHaveBeenCalled();
   });
 });
