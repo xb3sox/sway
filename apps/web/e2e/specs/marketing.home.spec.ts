@@ -85,7 +85,8 @@ for (const [locale, words] of Object.entries(HOME))
         page.on("request", (request) => {
           if (
             request.resourceType() === "image" &&
-            !/\/icon\.svg/.test(request.url())
+            // The browser's own tab icon: Firefox asks for the Apple one too.
+            !/\/(icon\.svg|apple-icon\.png)/.test(request.url())
           )
             pictures.push(request.url());
         });
