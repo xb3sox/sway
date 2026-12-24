@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { AuthProvider } from "@workspace/auth";
-import { PASSKEY_ERROR_CODES } from "@workspace/auth/client/web";
 import { useTranslation } from "@workspace/i18n";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
@@ -18,6 +17,7 @@ import { FormError } from "~/lib/query/failure-text";
 import { useFormMutation } from "~/lib/query/use-form-mutation";
 
 import { auth } from "../../lib/api";
+import { isPasskeyCancelled } from "../../lib/error";
 
 interface PasskeyLoginProps {
   readonly redirectTo?: string;
@@ -48,7 +48,7 @@ export const PasskeyLogin = ({
       router.replace(redirectTo);
     },
     onError: (error, ...args) => {
-      if (isCancelled(error)) {
+      if (isPasskeyCancelled(error)) {
         return;
       }
 
@@ -84,11 +84,7 @@ export const PasskeyLogin = ({
           </Badge>
         )}
       </Button>
-      {!isCancelled(error) && <FormError error={error} />}
+      {!isPasskeyCancelled(error) && <FormError error={error} />}
     </>
   );
 };
-
-/** They closed the prompt themselves. */
-const isCancelled = (error: Error | null) =>
-  error?.message === PASSKEY_ERROR_CODES.AUTH_CANCELLED.message;

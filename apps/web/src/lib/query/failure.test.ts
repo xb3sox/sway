@@ -26,6 +26,31 @@ describe("describeFailure", () => {
     expect(describeFailure(error)).toEqual({ key: "common:error.tooMany" });
   });
 
+  it("says how long a lock really is", () => {
+    const code = "auth:error.twoFactor.accountTemporarilyLocked";
+    expect(describeFailure(refused(429, { code, message: "x" })).key).toBe(
+      code,
+    );
+  });
+
+  it.each(["UNAUTHORIZED", "SESSION_EXPIRED", "SESSION_NOT_FRESH"])(
+    "asks to sign in again (%s)",
+    (code) => {
+      expect(
+        describeFailure(refused(401, { code, message: "Unauthorized" })),
+      ).toEqual({ key: "common:error.signInAgain" });
+    },
+  );
+
+  it.each([{ code: "SOME_NEW_CODE", message: "English" }, { message: "Raw" }])(
+    "never shows words nobody translated (%o)",
+    (answer) => {
+      expect(describeFailure(refused(400, answer))).toEqual({
+        key: "common:error.general",
+      });
+    },
+  );
+
   it.each([
     refused(500, { code: "common:error.general", message: "Oops" }),
     refused(502, "<html>Bad gateway</html>", "Bad Gateway"),

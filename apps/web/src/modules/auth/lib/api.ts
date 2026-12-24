@@ -60,9 +60,17 @@ const mutations = {
       mutationFn: async (
         params?: Parameters<typeof authClient.signIn.passkey>[0],
       ) => {
-        const response = await authClient.signIn.passkey(params);
+        let isSent = false;
+        const response = await authClient.signIn.passkey(params, {
+          onRequest: () => {
+            isSent = true;
+          },
+        });
         if (response.error) {
-          throw toPasskeyError(response.error);
+          throw toPasskeyError(response.error, {
+            isSent,
+            isAutoFill: params?.autoFill,
+          });
         }
         return response.data;
       },
@@ -192,9 +200,14 @@ const mutations = {
     add: mutationOptions({
       mutationKey: [KEY, "passkeys", "add"],
       mutationFn: async () => {
-        const response = await authClient.passkey.addPasskey();
+        let isSent = false;
+        const response = await authClient.passkey.addPasskey(undefined, {
+          onRequest: () => {
+            isSent = true;
+          },
+        });
         if (response.error) {
-          throw toPasskeyError(response.error);
+          throw toPasskeyError(response.error, { isSent });
         }
         return response.data;
       },

@@ -21,6 +21,12 @@ const COPY = {
       "You must be 18 or older to use YOVLO. Read our terms and privacy policy.",
     inbox: "Check your inbox",
     confirm: "Confirm your email address",
+    locked:
+      "Your account is temporarily locked due to too many failed verification attempts. Please try again later.",
+    signInAgain: "Sign in again to continue.",
+    addPasskey: "Add passkey",
+    alreadyAdded: "This passkey is already in your account.",
+    passkeyLogin: "Login with passkey",
   },
   es: {
     path: "/es",
@@ -34,6 +40,12 @@ const COPY = {
       "Debes tener 18 años o más para usar YOVLO. Lee nuestros términos y la política de privacidad.",
     inbox: "Revisa tu correo",
     confirm: "Confirma tu dirección de correo electrónico",
+    locked:
+      "Tu cuenta está bloqueada temporalmente por demasiados intentos fallidos de verificación. Inténtalo más tarde.",
+    signInAgain: "Inicia sesión otra vez para continuar.",
+    addPasskey: "Añadir llave de acceso",
+    alreadyAdded: "Esta llave de acceso ya está en tu cuenta.",
+    passkeyLogin: "Iniciar sesión con llave de acceso",
   },
   ar: {
     path: "/ar",
@@ -46,6 +58,12 @@ const COPY = {
       "يجب أن يكون عمرك 18 عامًا أو أكثر لاستخدام YOVLO. اقرأ الشروط وسياسة الخصوصية.",
     inbox: "تحقق من بريدك الوارد",
     confirm: "أكّد عنوان بريدك الإلكتروني",
+    locked:
+      "حسابك مقفل مؤقتًا بسبب كثرة محاولات التحقق الفاشلة. يرجى المحاولة لاحقًا.",
+    signInAgain: "سجّل الدخول مرة أخرى للمتابعة.",
+    addPasskey: "إضافة مفتاح مرور",
+    alreadyAdded: "مفتاح المرور هذا مضاف إلى حسابك من قبل.",
+    passkeyLogin: "تسجيل الدخول بمفتاح المرور",
   },
 } as const;
 
@@ -159,25 +177,117 @@ for (const [locale, copy] of Object.entries(COPY)) {
     test("signing up works from the form to the dashboard", async ({
       page,
     }) => {
-      const email = newAddress();
-      const { fill, submit } = await open(page, copy.path, "register");
-      await fill(email, PASSWORD);
-      await submit();
-      await expect(
-        page.getByRole("heading", { name: copy.inbox }),
-      ).toBeVisible();
-      await expectAccessible(page);
+      await signUp(page, copy);
+    });
 
-      let link: string | null = null;
-      await expect(async () => {
-        const html = await waitForEmailHtml(email, { subject: copy.confirm });
-        link = extractAuthLink(html ?? "", "verify-email");
-        expect(link).toBeTruthy();
-      }).toPass({ timeout: 15_000 });
-      await page.goto(link!);
-      await expect(page).toHaveURL(
-        new RegExp(`${copy.path}${pathsConfig.dashboard.user.index}`),
+    test("a lock says so, not to wait a minute", async ({ page }) => {
+      const { fill, submit, message } = await open(page, copy.path, "login");
+      // The server's own answer to a locked account.
+      await page.route("**/api/auth/sign-in/email", (route) =>
+        route.fulfill({
+          status: 429,
+          json: {
+            code: "auth:error.twoFactor.accountTemporarilyLocked",
+            message: "x",
+          },
+        }),
       );
+      await fill(newAddress(), PASSWORD);
+      await submit();
+      await expect(message).toHaveText(copy.locked);
+    });
+
+    test("passkeys and an ended session are explained", async ({
+      page,
+      context,
+    }) => {
+      const toast = page.locator("[data-slot=toast]");
+      const add = page.getByRole("button", { name: copy.addPasskey });
+      await signUp(page, copy);
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("WebAuthn.enable");
+      await cdp.send("WebAuthn.addVirtualAuthenticator", {
+        options: {
+          protocol: "ctap2",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          automaticPresenceSimulation: true,
+        },
+      });
+      await page.goto(
+        `${copy.path}${pathsConfig.dashboard.user.settings.security}`,
+      );
+
+      // Closing the prompt is their choice, not a problem.
+      await page.evaluate(() => {
+        Object.defineProperty(navigator.credentials, "create", {
+          configurable: true,
+          value: () => {
+            Reflect.deleteProperty(navigator.credentials, "create");
+            document.body.dataset.closed = "true";
+            return Promise.reject(
+              new DOMException("See: https://www.w3.org/", "NotAllowedError"),
+            );
+          },
+        });
+      });
+      await add.click();
+      await expect(page.locator("body[data-closed]")).toBeAttached();
+      await expect(add).toBeEnabled();
+      await expect(toast).toHaveCount(0);
+
+      await add.click();
+      await expect(toast).toHaveCount(1);
+      await page.reload();
+      await add.click();
+      await expect(toast).toContainText(copy.alreadyAdded);
+
+      // The session ends in another tab.
+      await page.reload();
+      await page.locator("#user-current-password").fill(PASSWORD);
+      await page.locator("#user-new-password").fill(`${PASSWORD}2`);
+      await context.clearCookies({ name: /session/ });
+      await page.locator("#user-new-password").press("Enter");
+      await expect(
+        page.locator("#user-edit-password-form [role=alert]"),
+      ).toHaveText(copy.signInAgain);
+
+      // The connection is lost after the browser did its part.
+      await page.route("**/passkey/verify-authentication", (route) =>
+        route.abort("internetdisconnected"),
+      );
+      await open(page, copy.path, "login");
+      await page.getByRole("button", { name: copy.passkeyLogin }).click();
+      await expect(page.locator("[data-slot=form-error]")).toHaveText(
+        copy.offline,
+      );
+      await expectAccessible(page);
     });
   });
 }
+
+/** From the form, through the email, to the dashboard. */
+const signUp = async (
+  page: Page,
+  copy: (typeof COPY)[keyof typeof COPY],
+): Promise<void> => {
+  const email = newAddress();
+  const { fill, submit } = await open(page, copy.path, "register");
+  await fill(email, PASSWORD);
+  await submit();
+  await expect(page.getByRole("heading", { name: copy.inbox })).toBeVisible();
+  await expectAccessible(page);
+
+  let link: string | null = null;
+  await expect(async () => {
+    const html = await waitForEmailHtml(email, { subject: copy.confirm });
+    link = extractAuthLink(html ?? "", "verify-email");
+    expect(link).toBeTruthy();
+  }).toPass({ timeout: 15_000 });
+  await page.goto(link!);
+  await expect(page).toHaveURL(
+    new RegExp(`${copy.path}${pathsConfig.dashboard.user.index}`),
+  );
+};

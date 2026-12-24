@@ -276,6 +276,7 @@
     "offline": "No podemos conectar con YOVLO. Revisa tu conexión a internet e inténtalo otra vez.",
     "tooMany": "Demasiados intentos. Espera un minuto e inténtalo otra vez.",
     "server": "Algo ha fallado por nuestra parte. Inténtalo otra vez en un minuto.",
+    "signInAgain": "Inicia sesión otra vez para continuar.",
     "apologies": "Lo sentimos, ocurrió un error al procesar tu solicitud. Por favor, contáctanos si el problema persiste.",
     "invalid": "¡Datos inválidos!",
     "notFound": "¡No encontrado!",

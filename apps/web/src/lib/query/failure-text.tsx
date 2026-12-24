@@ -13,11 +13,11 @@ interface FailureProps {
 export const FailureText = ({ error }: FailureProps) => {
   const { t, i18n } = useTranslation("common");
   const { key, message } = describeFailure(error);
-  const isOurs = isKey(key, i18n);
 
   // A key says it in the page's language; the server only guesses that one.
-  if (message && (!isOurs || key === "common:error.general")) return message;
-  return isOurs ? i18n.t(key) : t("error.general");
+  if (key !== "common:error.general" && isKey(key, i18n)) return i18n.t(key);
+  // Without a translation, the server sends the key itself as the message.
+  return message && message !== key ? message : t("error.general");
 };
 
 /** Beside the form, read out loud, and there until the next try. */

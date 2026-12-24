@@ -24,9 +24,21 @@ export const getFailure = (error: unknown): Answer & { status?: number } => {
     : { status, ...readAnswer(error.error) };
 };
 
+const GENERAL = "common:error.general";
+
+/** The session ended, or is too old for what was asked. */
+const SIGN_IN_AGAIN = new Set([
+  "UNAUTHORIZED",
+  "SESSION_EXPIRED",
+  "SESSION_NOT_FRESH",
+]);
+
+/** `namespace:key`, translated by us. Other codes come with English words. */
+const isTranslated = (code: string) => code.includes(":") && code !== GENERAL;
+
 /**
- * Why a request failed: a translation key, and the words to use when that key
- * is not one of ours. Every failed request becomes text here.
+ * Why a request failed: a translation key, and the words to use when the page
+ * does not have that key. Every failed request becomes text here.
  */
 export const describeFailure = (
   error: unknown,
@@ -34,14 +46,18 @@ export const describeFailure = (
   // What `fetch` throws, in every browser, when no answer came back.
   if (error instanceof TypeError) return { key: "common:error.offline" };
 
-  const {
-    status = 0,
-    code = "common:error.general",
-    message,
-  } = getFailure(error);
-  if (status === 429) return { key: "common:error.tooMany" };
-  if (status >= 500 && code === "common:error.general") {
-    return { key: "common:error.server" };
+  const { status, code, message } = getFailure(error);
+  if (code && isTranslated(code)) {
+    return message ? { key: code, message } : { key: code };
   }
-  return message ? { key: code, message } : { key: code };
+  if (code && SIGN_IN_AGAIN.has(code)) {
+    return { key: "common:error.signInAgain" };
+  }
+  if (status === 429) return { key: "common:error.tooMany" };
+  if (status && status >= 500) return { key: "common:error.server" };
+
+  // An error of our own, not an answer: its words are meant to be read.
+  return message && !status && !code
+    ? { key: GENERAL, message }
+    : { key: GENERAL };
 };
