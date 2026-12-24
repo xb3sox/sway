@@ -227,6 +227,7 @@ export type AiErrorCode =
   | "plan"
   | "cloud"
   | "slow"
+  | "paused"
   | "credit"
   | "empty"
   | "unusable"

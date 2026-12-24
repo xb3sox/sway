@@ -20,6 +20,7 @@ describe.skipIf(!testDatabase)("free drafts on the database", () => {
     last: {},
     crash: {},
     late: {},
+    rush: {},
     deleted: {},
     unverified: { emailVerified: false },
     banned: { banned: true },
@@ -97,14 +98,14 @@ describe.skipIf(!testDatabase)("free drafts on the database", () => {
     expect(await freeDraftsLeft(user)).toBe(0);
   });
 
-  it("costs nothing when given back, and limits such tries to 10 a day", async () => {
+  it("costs nothing when given back, and limits such tries to 30 a day", async () => {
     const { FREE_DRAFTS, dropFreeDraft, freeDraftsLeft, holdFreeDraft } =
       await load();
     const user = id("late");
     for (let i = 0; i < FREE_DRAFTS.tries.max; i++)
       await dropFreeDraft(Number(await holdFreeDraft(user)));
     expect(await freeDraftsLeft(user)).toBe(20);
-    expect(await holdFreeDraft(user)).toBe("busy");
+    expect(await holdFreeDraft(user)).toBe("paused");
     const tomorrow = new Date(Date.now() + FREE_DRAFTS.tries.window + 5000);
     expect(await holdFreeDraft(user, tomorrow)).toEqual(expect.any(Number));
     // Yesterday's tries are gone, not kept.
@@ -115,6 +116,22 @@ describe.skipIf(!testDatabase)("free drafts on the database", () => {
         .from(yovloFreeDraft)
         .where(eq(yovloFreeDraft.userId, user)),
     ).toHaveLength(1);
+  });
+
+  it("lets ten requests at once start only the tries that are left", async () => {
+    const { FREE_DRAFTS, db, holdFreeDraft, yovloFreeDraft } = await load();
+    const user = id("rush");
+    await db.insert(yovloFreeDraft).values(
+      Array.from({ length: FREE_DRAFTS.tries.max - 2 }, () => ({
+        userId: user,
+        reservedUntil: new Date(Date.now() - 60 * 60_000),
+      })),
+    );
+    const answers = await Promise.all(
+      Array.from({ length: 10 }, () => holdFreeDraft(user)),
+    );
+    expect(answers.filter((one) => typeof one === "number")).toHaveLength(2);
+    expect(answers.filter((one) => one === "busy")).toHaveLength(8);
   });
 
   it.each(["unverified", "banned", "nobody"])(

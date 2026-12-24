@@ -40,6 +40,7 @@ const CODES: AiErrorCode[] = [
   "plan",
   "cloud",
   "slow",
+  "paused",
   "credit",
   "setup",
 ];

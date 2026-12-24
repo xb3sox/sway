@@ -68,7 +68,8 @@
       "unusable": "La IA respondió, pero no con un mensaje que sirva. Inténtalo de nuevo o elige una IA más potente en Ajustes.",
       "setup": "Aún no está configurada.",
       "unknown": "No respondió.",
-      "slow": "YOVLO Cloud tardó más de 30 segundos y lo detuvimos. Ese intento no cuenta. Inténtalo de nuevo."
+      "slow": "YOVLO Cloud tardó más de 30 segundos y lo detuvimos. Ese intento no cuenta. Inténtalo de nuevo.",
+      "paused": "Demasiados intentos sin respuesta: los borradores gratis están en pausa. Podrás volver a intentarlo en 24 horas como máximo. Esos intentos no cuentan."
     },
     "noneHint": "Añade una abajo o revisa su clave.",
     "advanced": "Avanzado",

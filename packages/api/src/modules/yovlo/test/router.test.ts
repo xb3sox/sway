@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
       (options: {
         system: string;
         maxOutputTokens?: number;
+        maxRetries?: number;
         providerOptions?: unknown;
         abortSignal?: AbortSignal;
       }) => Promise<{ text: string; finishReason?: string }>
@@ -23,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   admit: vi.fn<() => Promise<boolean>>(),
   release: vi.fn<() => Promise<void>>(),
   failure: vi.fn<() => Promise<void>>(),
-  hold: vi.fn<() => Promise<number | "used" | "busy">>(),
+  hold: vi.fn<() => Promise<number | "used" | "busy" | "paused">>(),
   use: vi.fn<() => Promise<number | null>>(),
   drop: vi.fn<() => Promise<void>>(),
   giveBack: vi.fn<() => Promise<void>>(),
@@ -87,16 +88,17 @@ vi.mock("ai", () => ({ generateText: mocks.generateText }));
 
 const { yovloRouter } = await import("../router");
 
-const app = new Hono()
-  .route("/yovlo", yovloRouter)
-  .onError((error, c) =>
-    c.json(
-      { message: error.message },
-      error instanceof HttpException
-        ? (error.status as 401 | 403 | 409 | 429 | 503 | 504)
-        : 500,
-    ),
-  );
+const app = new Hono().route("/yovlo", yovloRouter).onError((error, c) =>
+  c.json(
+    {
+      message: error.message,
+      ...(error instanceof HttpException && { code: error.code }),
+    },
+    error instanceof HttpException
+      ? (error.status as 401 | 403 | 409 | 429 | 503 | 504)
+      : 500,
+  ),
+);
 
 /** The account the extension means; undefined: an older one, no header. */
 const named = (account?: string) =>
@@ -334,6 +336,9 @@ describe("yovlo router", () => {
   });
 });
 
+/** The provider answered with an error: normally not billed. */
+const refused = () => Object.assign(new Error("down"), { statusCode: 500 });
+
 describe("free drafts", () => {
   beforeEach(() => {
     mocks.user = { id: "u1" };
@@ -370,13 +375,16 @@ describe("free drafts", () => {
   });
 
   it.each([
-    ["used", 403],
-    ["busy", 429],
+    ["used", 403, "error.forbidden"],
+    ["busy", 429, "error.general"],
+    ["paused", 429, "extension:ai.err.paused"],
   ] as const)(
     "refuses when they are %s, and asks no AI",
-    async (why, status) => {
+    async (why, status, code) => {
       mocks.hold.mockResolvedValue(why);
-      expect((await freeDraft()).status).toBe(status);
+      const response = await freeDraft();
+      expect(response.status).toBe(status);
+      expect(await response.json()).toMatchObject({ code });
       expect(mocks.generateText).not.toHaveBeenCalled();
       expect(mocks.release).toHaveBeenCalledOnce();
     },
@@ -406,8 +414,25 @@ describe("free drafts", () => {
     expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
   });
 
-  it("costs nothing, not even a try, when the AI fails", async () => {
-    mocks.generateText.mockRejectedValue(new Error("down"));
+  it("asks the AI once, never again by itself", async () => {
+    await freeDraft();
+    expect(mocks.generateText.mock.calls[0]?.[0].maxRetries).toBe(0);
+    mocks.plan = "premium";
+    await freeDraft();
+    expect(mocks.generateText.mock.calls[1]?.[0].maxRetries).toBeUndefined();
+  });
+
+  it("is a try when the AI fails after it may have billed us", async () => {
+    mocks.generateText.mockRejectedValue(new Error("the line broke"));
+    expect((await freeDraft()).status).toBe(503);
+    expect(mocks.use).not.toHaveBeenCalled();
+    expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
+    expect(mocks.giveBack).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it("costs nothing, not even a try, when the AI refuses", async () => {
+    mocks.generateText.mockRejectedValue(refused());
     expect((await freeDraft()).status).toBe(503);
     expect(mocks.use).not.toHaveBeenCalled();
     expect(mocks.giveBack).toHaveBeenCalledExactlyOnceWith(7);
@@ -418,7 +443,7 @@ describe("free drafts", () => {
 
   it("is a try after all when the failure can't be counted", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    mocks.generateText.mockRejectedValue(new Error("down"));
+    mocks.generateText.mockRejectedValue(refused());
     mocks.failure.mockRejectedValue(new Error("no database"));
     expect((await freeDraft()).status).toBe(503);
     expect(mocks.giveBack).not.toHaveBeenCalled();
@@ -478,8 +503,9 @@ describe("free drafts", () => {
       );
       expect(mocks.release).toHaveBeenCalledOnce();
       expect(mocks.use).not.toHaveBeenCalled();
-      expect(mocks.giveBack).toHaveBeenCalledTimes(plan === "free" ? 1 : 0);
-      expect(mocks.drop).not.toHaveBeenCalled();
+      // It may be billed: a try, not given back at once.
+      expect(mocks.drop).toHaveBeenCalledTimes(plan === "free" ? 1 : 0);
+      expect(mocks.giveBack).not.toHaveBeenCalled();
     },
   );
 

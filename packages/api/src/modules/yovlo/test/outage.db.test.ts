@@ -135,15 +135,18 @@ describe.skipIf(!testDatabase)("our outage and the allowance", () => {
       waitlistAttempt,
     } = await load();
     mocks.plan = "free";
-    mocks.generateText.mockReset().mockRejectedValue(new Error("down"));
+    mocks.generateText
+      .mockReset()
+      .mockRejectedValue(Object.assign(new Error("down"), { statusCode: 500 }));
 
-    // At once: the holds and the ceiling bound what we ask of the provider.
+    // Refused calls cost nothing: only those already on their way when the
+    // ceiling is reached still go out.
     await Promise.all(Array.from({ length: 30 }, () => draftAs(free)));
     for (let i = 0; i < FAILED_DRAFTS.max + 3; i++) await draftAs(free);
-    expect(mocks.generateText.mock.calls.length).toBeLessThan(
-      2 * FAILED_DRAFTS.max,
-    );
+    const asked = mocks.generateText.mock.calls.length;
+    expect(asked).toBeLessThanOrEqual(30);
     expect(await draftAs(free)).toBe(503);
+    expect(mocks.generateText).toHaveBeenCalledTimes(asked);
     expect(await freeDraftsLeft(free)).toBe(20);
 
     // The ceiling's ten minutes are over: drafting works again at once.

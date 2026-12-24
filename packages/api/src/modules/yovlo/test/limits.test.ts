@@ -84,7 +84,16 @@ describe("fitsFreeDrafts (once per account)", () => {
       held(-1000),
     );
     expect(fitsFreeDrafts(failed.slice(1), at(now))).toBe("fits");
-    expect(fitsFreeDrafts(failed, at(now))).toBe("busy");
+    expect(fitsFreeDrafts(failed, at(now))).toBe("paused");
     expect(fitsFreeDrafts(failed, at(now + DAY))).toBe("fits");
+  });
+
+  it("counts drafts being written towards the tries, without calling it a pause", () => {
+    expect(FREE_DRAFTS.tries.max).toBe(30);
+    const failed = Array.from({ length: 28 }, () => held(-1000));
+    const one = [...failed, held(1000)];
+    expect(fitsFreeDrafts(one, at(now))).toBe("fits");
+    // They may still work out: soon, not tomorrow.
+    expect(fitsFreeDrafts([...one, held(1000)], at(now))).toBe("busy");
   });
 });

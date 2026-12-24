@@ -24,11 +24,12 @@ export const DRAFT_TIMEOUT_MS = 30_000;
 /**
  * Free drafts, once per account. One is held while it is written; a hold ends
  * by itself, so a crash neither loses a draft nor gives one away. Tries that
- * gave no answer (nothing to show, or the panel left) cost the user nothing but
- * may cost us: `tries` caps them. Our own failures are `FAILED_DRAFTS`' to cap.
+ * gave no answer (nothing to show, too slow, or the panel left) cost the user
+ * nothing but may cost us: `tries` caps them, see docs/unit-economics.md. Calls
+ * the provider refused cost nothing; `FAILED_DRAFTS` caps those.
  */
 export const FREE_DRAFTS = {
   total: FREE_CLOUD_DRAFTS,
   hold: 2 * 60_000,
-  tries: { window: 24 * 60 * 60_000, max: 10 },
+  tries: { window: 24 * 60 * 60_000, max: 30 },
 } as const;

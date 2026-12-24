@@ -156,6 +156,13 @@ describe("free Cloud drafts", () => {
 
   it.each([
     ["an outage", {}, 503, "cloud"],
+    [
+      "a pause after too many tries",
+      { code: "extension:ai.err.paused" },
+      429,
+      "paused",
+    ],
+    ["a draft being written", { code: "error.general" }, 429, "rate"],
     ["an empty answer", { text: "" }, 200, "unusable"],
   ])("%s is asked for once per tap", async (_, body, status, error) => {
     answers(body, status);

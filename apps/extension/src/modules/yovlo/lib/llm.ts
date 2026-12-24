@@ -402,7 +402,11 @@ export async function runNetwork(
       .catch(() => null);
     if (!response) throw aiError(signal.aborted ? "slow" : "internet");
     // Busy: YOVLO Cloud's per-user cap, not the plan.
-    if (response.status === 429) throw aiError("rate");
+    if (response.status === 429) {
+      const why = await response.text().catch(() => "");
+      // Free drafts only: too many tries without an answer.
+      throw aiError(why.includes("ai.err.paused") ? "paused" : "rate");
+    }
     if (response.status === 401 || response.status === 403) {
       // Signed out or the plan ended: stop trying Cloud until the panel
       // sees the plan again (Account card re-checks on open).

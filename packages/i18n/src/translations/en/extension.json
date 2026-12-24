@@ -68,7 +68,8 @@
       "unusable": "The AI answered, but not with a usable reply. Try again, or pick a stronger AI in Settings.",
       "setup": "Not set up yet.",
       "unknown": "Didn't answer.",
-      "slow": "YOVLO Cloud took longer than 30 seconds, so we stopped it. That try wasn't counted. Try again."
+      "slow": "YOVLO Cloud took longer than 30 seconds, so we stopped it. That try wasn't counted. Try again.",
+      "paused": "Too many tries without an answer, so free drafts are paused. Try again in 24 hours at the latest. Those tries weren't counted."
     },
     "noneHint": "Add one below, or check its key.",
     "advanced": "Advanced",

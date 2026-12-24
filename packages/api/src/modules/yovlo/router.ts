@@ -22,7 +22,7 @@ import { COUNTRY_HEADER, allowsAutomation } from "../../lib/country";
 import { enforceAuth, validate } from "../../middleware";
 import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
 import { readReplyOptions } from "../../utils/reply-options";
-import { isMissingTable, toSafeFailure } from "./errors";
+import { isMissingTable, isNotBilled, toSafeFailure } from "./errors";
 import { DRAFT_TIMEOUT_MS, LIMITS } from "./limits";
 import {
   admitDraft,
@@ -110,6 +110,11 @@ const enforceDraftLimit = createMiddleware<{
     });
   }
   if (held === "used") throw notInPlan();
+  if (held === "paused") {
+    throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
+      code: "extension:ai.err.paused",
+    });
+  }
   if (draft === false || held === "busy") {
     throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
       code: "error.general",
@@ -122,13 +127,20 @@ const enforceDraftLimit = createMiddleware<{
 
 /**
  * A draft we failed to write is not counted. Counted as a failure first: if
- * that can't be recorded, the draft stays counted rather than free.
+ * that can't be recorded, the draft stays counted rather than free. A free
+ * draft that may have been billed (`isUnbilled` false) stays a try.
  */
-const giveBack = async (userId: string, draft: number, held: number | null) => {
+const giveBack = async (
+  userId: string,
+  draft: number,
+  held: number | null,
+  isUnbilled: boolean,
+) => {
   try {
     await countFailure(userId);
     await releaseDraft(draft);
-    if (held !== null) await releaseFreeDraft(held);
+    if (held !== null && isUnbilled) await releaseFreeDraft(held);
+    else await giveBackFree(held);
   } catch (error) {
     logger.error("[yovlo] a failed draft was not given back", error);
     await giveBackFree(held);
@@ -236,6 +248,9 @@ export const yovloRouter = new Hono()
           maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
           // The privacy policy says drafts are not stored; the SDK defaults to storing.
           providerOptions: { openai: { store: false } },
+          // A free draft is one paid call at most: the SDK would ask again after
+          // a broken answer, too.
+          ...(held !== null && { maxRetries: 0 }),
           // Ends the paid request too, when we give up or the panel is gone.
           abortSignal: AbortSignal.any([timeout, left]),
         });
@@ -250,7 +265,7 @@ export const yovloRouter = new Hono()
         }
         // Our provider, our problem: its 401, 403, 402 or 429 must not reach
         // the extension, which would blame the user's plan or limit.
-        await giveBack(user.id, draft, held);
+        await giveBack(user.id, draft, held, isNotBilled(error));
         throw timeout.aborted
           ? cloudTimeout(toSafeFailure(error))
           : cloudUnavailable(toSafeFailure(error));

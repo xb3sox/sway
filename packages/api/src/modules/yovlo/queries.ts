@@ -124,12 +124,13 @@ export const releaseDraft = (id: number) =>
 
 /**
  * Whether the account has a free draft left: "used" when all are gone,
- * "busy" when the last ones are being written or too many tries failed today.
+ * "busy" when drafts being written may take the last ones (or the last tries),
+ * "paused" when too many tries failed today.
  */
 export const fitsFreeDrafts = (
   rows: { reservedUntil: Date | null }[],
   now: Date,
-): "fits" | "used" | "busy" => {
+): "fits" | "used" | "busy" | "paused" => {
   const used = rows.filter((row) => row.reservedUntil === null).length;
   if (used >= FREE_DRAFTS.total) return "used";
   const ages = rows.flatMap(({ reservedUntil }) =>
@@ -137,6 +138,7 @@ export const fitsFreeDrafts = (
   );
   const held = ages.filter((age) => age < 0).length;
   const tries = ages.filter((age) => age < FREE_DRAFTS.tries.window).length;
+  if (tries - held >= FREE_DRAFTS.tries.max) return "paused";
   return used + held >= FREE_DRAFTS.total || tries >= FREE_DRAFTS.tries.max
     ? "busy"
     : "fits";
@@ -230,7 +232,7 @@ export const dropFreeDraft = (id: number) =>
       and(eq(yovloFreeDraft.id, id), isNotNull(yovloFreeDraft.reservedUntil)),
     );
 
-/** The same after our own failure (see `FAILED_DRAFTS`): not even a try. */
+/** The same after a call that cost us nothing (`isNotBilled`): not even a try. */
 export const releaseFreeDraft = (id: number) =>
   db
     .delete(yovloFreeDraft)
