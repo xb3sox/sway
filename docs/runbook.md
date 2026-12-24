@@ -274,6 +274,12 @@ Both start closed. Set them in Vercel → Settings → Environment Variables →
 - **Rolling back:** a deployment from before this switch existed (#358) ignores it and accepts checkouts again. Do not roll back past it while Plus is off; if you must, archive the Plus prices in Stripe first, so no new checkout can start.
 - The panel reads the switch from `GET /api/yovlo/cloud` and shows no prompt without a clear yes.
 
+## Waitlist
+
+- **Export:** sign in as an admin and use **Download waitlist (CSV)** on `/admin`.
+- **Retention:** entries older than `WAITLIST_RETENTION_MONTHS` (`packages/api/src/modules/waitlist/queries.ts`) are deleted when the site's public forms are used. No timer runs, so on a quiet site they stay until the next submission.
+- **Launch email:** `sendLaunchEmail` (`packages/api/src/modules/waitlist/launch.ts`) sends to one entry, with its unsubscribe link. Nothing sends in bulk.
+
 ## Monitoring and paging
 
 An external uptime monitor (owner sets it up, #178) checks every 1–5 minutes:

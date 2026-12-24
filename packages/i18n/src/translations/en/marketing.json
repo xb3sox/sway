@@ -316,6 +316,14 @@
     "error": {
       "title": "We couldn't add you",
       "description": "Something went wrong. Please try again in a few minutes."
+    },
+    "unsubscribe": {
+      "title": "Leave the waitlist",
+      "description": "Press the button and we will delete your email address from the list.",
+      "submit": "Delete my email",
+      "done": "Done. Your email address is off the list.",
+      "error": "That did not work. Please try again.",
+      "invalid": "This link is not complete. Open the link in our email again."
     }
   },
   "status": {

@@ -20,10 +20,14 @@ describe.skipIf(!hasDb)("waitlist on the database", () => {
   const email = `waitlist-${stamp}@example.test`;
   const key = `waitlist-test-${stamp}`;
 
+  const emails = [email, `old-${email}`, `recent-${email}`, `gone-${email}`];
+
   afterAll(async () => {
-    const { db, eq, waitlist, waitlistAttempt } = await load();
-    await db.delete(waitlist).where(eq(waitlist.email, email));
-    await db.delete(waitlistAttempt).where(eq(waitlistAttempt.key, key));
+    const { db, inArray, waitlist, waitlistAttempt } = await load();
+    await db.delete(waitlist).where(inArray(waitlist.email, emails));
+    await db
+      .delete(waitlistAttempt)
+      .where(inArray(waitlistAttempt.key, [key, `${key}-sweep`]));
   });
 
   it("stores an email once, case-insensitively", async () => {
@@ -35,6 +39,74 @@ describe.skipIf(!hasDb)("waitlist on the database", () => {
       .from(waitlist)
       .where(eq(waitlist.email, email));
     expect(rows).toHaveLength(1);
+  });
+
+  it("stores the reader's language, and keeps it when none is sent", async () => {
+    const { addToWaitlist, db, eq, waitlist } = await load();
+    const read = async () =>
+      (await db.select().from(waitlist).where(eq(waitlist.email, email)))[0];
+    await addToWaitlist(email, "ar");
+    expect((await read())?.locale).toBe("ar");
+    await addToWaitlist(email, null);
+    expect((await read())?.locale).toBe("ar");
+  });
+
+  it("unsubscribes only the entry that owns the token", async () => {
+    const { addToWaitlist, db, eq, removeFromWaitlist, waitlist } =
+      await load();
+    const gone = `gone-${email}`;
+    await addToWaitlist(gone);
+    const [row] = await db
+      .select()
+      .from(waitlist)
+      .where(eq(waitlist.email, gone));
+    await removeFromWaitlist(crypto.randomUUID());
+    expect(
+      await db.select().from(waitlist).where(eq(waitlist.email, gone)),
+    ).toHaveLength(1);
+    await removeFromWaitlist(row!.unsubscribeToken);
+    expect(
+      await db.select().from(waitlist).where(eq(waitlist.email, gone)),
+    ).toHaveLength(0);
+    expect(
+      await db.select().from(waitlist).where(eq(waitlist.email, email)),
+    ).toHaveLength(1);
+  });
+
+  it("deletes entries past the retention period on the signup sweep", async () => {
+    const {
+      addToWaitlist,
+      admitWaitlistAttempt,
+      db,
+      eq,
+      sql,
+      waitlist,
+      WAITLIST_RETENTION_MONTHS,
+    } = await load();
+    const old = `old-${email}`;
+    const recent = `recent-${email}`;
+    await addToWaitlist(old);
+    await addToWaitlist(recent);
+    const age = (address: string, months: number) =>
+      db
+        .update(waitlist)
+        .set({ createdAt: sql`now() - make_interval(months => ${months})` })
+        .where(eq(waitlist.email, address));
+    await age(old, WAITLIST_RETENTION_MONTHS + 1);
+    await age(recent, WAITLIST_RETENTION_MONTHS - 1);
+    await admitWaitlistAttempt(`${key}-sweep`);
+    expect(
+      await db.select().from(waitlist).where(eq(waitlist.email, old)),
+    ).toHaveLength(0);
+    expect(
+      await db.select().from(waitlist).where(eq(waitlist.email, recent)),
+    ).toHaveLength(1);
+  });
+
+  it("lists entries for the export", async () => {
+    const { listWaitlist } = await load();
+    const row = (await listWaitlist()).find((entry) => entry.email === email);
+    expect(row).toMatchObject({ locale: "ar" });
   });
 
   it("admits up to the cap per window, concurrently", async () => {
