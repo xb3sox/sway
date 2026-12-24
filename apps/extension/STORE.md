@@ -190,4 +190,5 @@ Before launch, in your billing provider (not done by code):
 2. Set the price ids in the web app env: `NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID` and `NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID` (regional ones are optional). Amounts are in `packages/billing/shared/src/config/index.ts`.
 3. Set the provider keys and webhook secret in the web app env; point the provider's webhook at the web app.
 4. Review the refund policy text (`packages/cms/src/collections/legal/content/refund-policy/`) before taking payments.
-5. Test: sign in from the panel → Get YOVLO Plus → checkout (test mode) → panel shows Plus and Cloud drafts work; cancel → panel falls back to Free.
+5. Open sales: `NEXT_PUBLIC_BILLING_PLUS_ON_SALE=on` (see "Launch switches" in `docs/runbook.md`). Do it on staging first.
+6. Test: sign in from the panel → Get YOVLO Plus → checkout (test mode) → panel shows Plus and Cloud drafts work; cancel → panel falls back to Free.

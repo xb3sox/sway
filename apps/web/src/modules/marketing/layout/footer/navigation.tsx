@@ -17,6 +17,8 @@ const links = [
     items: [
       ...marketingLinks.map(({ label, href }) => ({ title: label, href })),
       { title: "marketing:safety.label", href: pathsConfig.marketing.safety },
+      // The header button leads to the waitlist before the store listing.
+      { title: "common:signIn", href: pathsConfig.auth.login },
     ],
   },
   {

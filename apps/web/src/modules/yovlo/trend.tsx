@@ -1,3 +1,4 @@
+import { isPlusOnSale } from "@workspace/billing";
 import { Badge } from "@workspace/ui-web/badge";
 import { buttonVariants } from "@workspace/ui-web/button";
 import {
@@ -41,17 +42,23 @@ export const YovloTrend = async ({ weeks, isPremium }: YovloTrendProps) => {
             {t("user.yovlo.trend.premium")}
           </p>
         </div>
-        <TurboLink
-          href={pathsConfig.dashboard.user.settings.billing}
-          className={buttonVariants({
-            variant: "outline",
-            size: "sm",
-            className: "col-start-2 justify-self-start sm:ms-auto",
-          })}
-        >
-          {t("user.yovlo.trend.upgrade")}
-          <Icons.ArrowUpRight className="size-4" aria-hidden />
-        </TurboLink>
+        {isPlusOnSale() ? (
+          <TurboLink
+            href={pathsConfig.dashboard.user.settings.billing}
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "col-start-2 justify-self-start sm:ms-auto",
+            })}
+          >
+            {t("user.yovlo.trend.upgrade")}
+            <Icons.ArrowUpRight className="size-4" aria-hidden />
+          </TurboLink>
+        ) : (
+          <span className="text-muted-foreground col-start-2 justify-self-start text-sm sm:ms-auto">
+            {t("billing:comingLater")}
+          </span>
+        )}
       </Card>
     );
   const number = new Intl.NumberFormat(i18n.language);

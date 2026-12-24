@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { PREMIUM_TRIAL_DAYS } from "@workspace/billing";
 
-import { billingFaq, refundPolicyHref } from "./content";
+import { billingFaq, getBillingFaq, refundPolicyHref } from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../../..");
 const locales = ["en", "ar", "es"] as const;
@@ -30,6 +30,9 @@ const keys = [
   "pricing.note",
   "pricing.refundLink",
   "pricing.faq.title",
+  "pricing.descriptionFree",
+  "comingLater",
+  "error.plusNotOnSale",
   ...billingFaq.flatMap((key) => [
     `pricing.faq.${key}.question`,
     `pricing.faq.${key}.answer`,
@@ -39,6 +42,11 @@ const keys = [
 describe("pricing billing FAQ", () => {
   it("covers trial, cancel and refund", () => {
     expect(billingFaq).toEqual(["trial", "cancel", "refund"]);
+  });
+
+  it("explains the trial only while Plus is on sale", () => {
+    expect(getBillingFaq(true)).toEqual(billingFaq);
+    expect(getBillingFaq(false)).toEqual(["cancel", "refund"]);
   });
 
   it("links the refund policy", () => {

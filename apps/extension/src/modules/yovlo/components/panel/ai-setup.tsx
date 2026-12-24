@@ -15,6 +15,7 @@ import {
 
 import { UpgradePrompt } from "~/modules/yovlo/components/panel/account";
 import { HIT } from "~/modules/yovlo/components/panel/kit";
+import { useAccount } from "~/modules/yovlo/lib/account";
 import {
   useCloudAi,
   useCloudConsent,
@@ -69,6 +70,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   const { t } = useT();
   const settings = useSettings();
   const cloudAi = useCloudAi();
+  const { plusOnSale } = useAccount();
   const consent = useCloudConsent();
   const [results, setResults] = useState<Partial<Record<Provider, Result>>>({});
   const [open, setOpen] = useState<Provider | null>(null);
@@ -93,8 +95,9 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     (p) =>
       p === "builtin" ||
       p === "ollama" ||
-      // Cloud is always offered; picking it without Premium shows Upgrade.
-      p === "cloud" ||
+      // Cloud needs the plan or a way to buy it; a picked one stays in view.
+      (p === "cloud" &&
+        (cloudAi || plusOnSale || settings.aiProvider === "cloud")) ||
       (isPreset(p) && settings.providers[p]),
   );
   const addable = PRESET_IDS.filter((id) => !settings.providers[id]);
@@ -872,7 +875,7 @@ const removeProvider = async (id: PresetId) => {
   });
 };
 
-/** Cloud row: what it is, then Upgrade (no Premium) or how to turn it on. */
+/** Cloud row: what it is, then Upgrade (no Premium, on sale) or how to turn it on. */
 const CloudBody = () => {
   const { t } = useT();
   const cloudAi = useCloudAi();

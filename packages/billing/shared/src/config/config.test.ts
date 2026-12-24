@@ -144,3 +144,20 @@ describe("YOVLO billing config", () => {
     expect(offered).not.toContain("core_premium_one_time_flat");
   });
 });
+
+describe("isPlusOnSale", () => {
+  it.each([undefined, "", "off", "true", "1", "ON", " on"])(
+    "is off for %j",
+    async (value) => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", value);
+      const { isPlusOnSale } = await import(".");
+      expect(isPlusOnSale()).toBe(false);
+    },
+  );
+
+  it("is on only for the exact word", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", "on");
+    const { isPlusOnSale } = await import(".");
+    expect(isPlusOnSale()).toBe(true);
+  });
+});
