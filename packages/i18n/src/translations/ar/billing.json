@@ -2,9 +2,9 @@
   "pricing": {
     "label": "الأسعار",
     "title": "أسعار بسيطة وواضحة",
-    "description": "ابدأ مجانًا. رقِّ عندما تُثبت YOVLO قيمتها — بدون رسوم مفاجئة.",
+    "description": "ابدأ مجانًا. رقِّ خطتك عندما يُثبت YOVLO قيمته، بدون رسوم مفاجئة.",
     "descriptionFree": "‏YOVLO مجاني مع ذكائك الاصطناعي الخاص. أما YOVLO Plus فسيتوفر لاحقًا.",
-    "disclaimer": "ابدأ بخطة Free — رقِّ في أي وقت. حدود الاستخدام معروضة داخل التطبيق قبل أي رسوم.",
+    "disclaimer": "ابدأ بالخطة المجانية — رقِّ خطتك في أي وقت. حدود الاستخدام معروضة داخل التطبيق قبل أي رسوم.",
     "note": "ألغِ في أي وقت. لا تُخصم أي رسوم قبل نهاية التجربة المجانية.",
     "refundLink": "سياسة الاسترداد",
     "faq": {
@@ -41,10 +41,10 @@
       "reviewInStore": "المراجعة في المتجر"
     }
   },
-  "additionalUsage": "{{unit}} إضافي",
+  "additionalUsage": "{{unit}} إضافية",
   "forFirst": "لأول {{upTo}} {{unit}}",
-  "forNext": "لـ {{upTo}} {{unit}} التالية",
-  "upToIncluded": "حتى {{upTo}} {{unit}} مشمولة",
+  "forNext": "لـ {{upTo}} {{unit}} بعدها",
+  "upToIncluded": "يشمل حتى {{upTo}} {{unit}}",
   "infiniteUsage": "فوق {{threshold}} {{unit}}",
   "currentBillingCycle": "دورة الفوترة الحالية",
   "comingLater": "يتوفر لاحقًا",
@@ -54,7 +54,12 @@
   "trial": {
     "label": "تجربة مجانية",
     "cta": "ابدأ مجانًا",
-    "period": "جرّب مجانًا لمدة {{period}} يوم"
+    "period_zero": "جرّب مجانًا",
+    "period_one": "جرّب مجانًا ليوم واحد",
+    "period_two": "جرّب مجانًا ليومين",
+    "period_few": "جرّب مجانًا لمدة {{count}} أيام",
+    "period_many": "جرّب مجانًا لمدة {{count}} يومًا",
+    "period_other": "جرّب مجانًا لمدة {{count}} يوم"
   },
   "discount": {
     "specialOffer": "عرض خاص: <bold>خصم {{discount}}</bold>"

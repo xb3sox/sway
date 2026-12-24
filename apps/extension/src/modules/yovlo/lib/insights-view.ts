@@ -1,3 +1,5 @@
+import { intlLocale } from "@workspace/shared/utils";
+
 const DAY = 24 * 60 * 60 * 1000;
 
 export interface DayLabel {
@@ -29,8 +31,12 @@ export const weekCounts = (
 
 /** One label per `weekCounts` bucket, oldest to newest; the last one is today. */
 export const dayLabels = (now: number, locale: string): DayLabel[] => {
-  const short = new Intl.DateTimeFormat(locale, { weekday: "short" });
-  const narrow = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
+  const short = new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "short",
+  });
+  const narrow = new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "narrow",
+  });
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(dayStart(now, 6 - i) + DAY / 2);
     return { short: short.format(day), narrow: narrow.format(day) };
@@ -43,7 +49,10 @@ export const activityList = (
   counts: number[],
   locale: string,
 ): string =>
-  new Intl.ListFormat(locale, { style: "short", type: "unit" }).format(
+  new Intl.ListFormat(intlLocale(locale), {
+    style: "short",
+    type: "unit",
+  }).format(
     dayLabels(now, locale).map((d, i) => `${d.short} ${counts[i] ?? 0}`),
   );
 

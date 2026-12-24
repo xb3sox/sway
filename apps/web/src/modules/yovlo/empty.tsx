@@ -1,3 +1,4 @@
+import { intlLocale } from "@workspace/shared/utils";
 import { buttonVariants } from "@workspace/ui-web/button";
 import {
   Empty,
@@ -54,7 +55,7 @@ export const YovloInstallAction = async ({
 
 export const YovloEmpty = async () => {
   const { t, i18n } = await getTranslation({ ns: "dashboard" });
-  const number = new Intl.NumberFormat(i18n.language);
+  const number = new Intl.NumberFormat(intlLocale(i18n.language));
   const isOut = getInstallAction(appConfig.stores).external;
 
   return (

@@ -27,7 +27,8 @@ export interface CoachNote {
   code: CoachCode;
   good: boolean;
   /** Numbers for the sentence ("62%", "3h"). */
-  values?: Record<string, string | number>;
+  /** `count` picks the plural form. */
+  values?: Record<string, string | number> & { count?: number };
   /** The ask way that works best ("bestWay"). */
   way?: AskWay;
 }
@@ -121,7 +122,7 @@ export const coach = (conversations: Conversation[]): CoachNote[] => {
       notes.push({
         code: "doubleText",
         good: false,
-        values: { n: doubled },
+        values: { count: doubled },
       });
   }
 
@@ -147,7 +148,7 @@ export const coach = (conversations: Conversation[]): CoachNote[] => {
   if (talked.length >= 4) {
     const long = talked.filter((c) => c.messages.length >= 20).length;
     if (long / talked.length >= 0.4)
-      notes.push({ code: "deep", good: true, values: { n: long } });
+      notes.push({ code: "deep", good: true, values: { count: long } });
   }
 
   // Taking it further: asks that land, and warm chats never taken further.
@@ -172,7 +173,11 @@ export const coach = (conversations: Conversation[]): CoachNote[] => {
     (c) => c.messages.length >= 16 && !c.askedFor && !c.date,
   ).length;
   if (lingering >= 3)
-    notes.push({ code: "askSooner", good: false, values: { n: lingering } });
+    notes.push({
+      code: "askSooner",
+      good: false,
+      values: { count: lingering },
+    });
 
   return notes;
 };

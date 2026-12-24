@@ -10,6 +10,7 @@ import {
   isSubscriptionActive,
 } from "@workspace/billing";
 import { isKey, useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { Badge } from "@workspace/ui-web/badge";
 import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
@@ -46,7 +47,7 @@ const Usage = ({
   const unit = variant.unit;
   const total = usage.data?.usage ?? 0;
 
-  const value = new Intl.NumberFormat(i18n.language, {
+  const value = new Intl.NumberFormat(intlLocale(i18n.language), {
     style: "decimal",
     maximumFractionDigits: 0,
   }).format(total);

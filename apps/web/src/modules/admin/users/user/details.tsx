@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { updateUserSchema, UserRole } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
 import { useDebounceCallback } from "@workspace/shared/hooks";
+import { intlLocale } from "@workspace/shared/utils";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
 import {
@@ -204,7 +205,9 @@ export const UserDetails = ({ id }: UserDetailsProps) => {
       component: (
         <div className="flex flex-col items-start gap-3">
           <span className="text-sm font-medium">{t("createdAt")}</span>
-          <span>{user?.createdAt.toLocaleString(i18n.language)}</span>
+          <span>
+            {user?.createdAt.toLocaleString(intlLocale(i18n.language))}
+          </span>
         </div>
       ),
       visible: true,
@@ -214,7 +217,9 @@ export const UserDetails = ({ id }: UserDetailsProps) => {
       component: (
         <div className="flex flex-col items-start gap-3">
           <span className="text-sm font-medium">{t("updatedAt")}</span>
-          <span>{user?.updatedAt.toLocaleString(i18n.language)}</span>
+          <span>
+            {user?.updatedAt.toLocaleString(intlLocale(i18n.language))}
+          </span>
         </div>
       ),
       visible: true,
@@ -225,7 +230,9 @@ export const UserDetails = ({ id }: UserDetailsProps) => {
         <div className="flex flex-col items-start gap-3">
           <span className="text-sm font-medium">{t("banExpiresIn")}</span>
           {user?.banExpires ? (
-            <span>{user.banExpires.toLocaleString(i18n.language)}</span>
+            <span>
+              {user.banExpires.toLocaleString(intlLocale(i18n.language))}
+            </span>
           ) : (
             <span>{t("never")}</span>
           )}

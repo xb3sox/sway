@@ -60,7 +60,7 @@ export const Matches = () => {
     <div className="flex flex-col gap-4">
       {waiting.length ? (
         <p className="text-muted-foreground text-xs">
-          {t("matches.count", { n: waiting.length })}
+          {t("matches.count", { count: waiting.length })}
         </p>
       ) : null}
       {ready.length ? (

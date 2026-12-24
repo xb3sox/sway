@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 
 import { Button } from "#components/button";
@@ -58,7 +59,7 @@ export function DataTableSliderFilter<TData extends RowData>({
 }: DataTableSliderFilterProps<TData>) {
   "use no memo";
 
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const id = React.useId();
 
   const columnFilterValue = parseValuesAsNumbers(column.getFilterValue());
@@ -101,9 +102,14 @@ export function DataTableSliderFilter<TData extends RowData>({
     return columnFilterValue ?? [min, max];
   }, [columnFilterValue, min, max]);
 
-  const formatValue = React.useCallback((value: number) => {
-    return value.toLocaleString(undefined, { maximumFractionDigits: 0 });
-  }, []);
+  const formatValue = React.useCallback(
+    (value: number) => {
+      return value.toLocaleString(intlLocale(i18n.language), {
+        maximumFractionDigits: 0,
+      });
+    },
+    [i18n.language],
+  );
 
   const onFromInputChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {

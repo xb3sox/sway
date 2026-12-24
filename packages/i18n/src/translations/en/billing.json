@@ -54,7 +54,12 @@
   "trial": {
     "label": "Free trial",
     "cta": "Start for free",
-    "period": "Try with {{period}}-days trial"
+    "period_zero": "Try with {{count}}-days trial",
+    "period_one": "Try with {{count}}-day trial",
+    "period_two": "Try with {{count}}-days trial",
+    "period_few": "Try with {{count}}-days trial",
+    "period_many": "Try with {{count}}-days trial",
+    "period_other": "Try with {{count}}-days trial"
   },
   "discount": {
     "specialOffer": "SPECIAL OFFER: <bold>-{{discount}} off</bold>"
