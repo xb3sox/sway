@@ -183,6 +183,8 @@ export interface Settings {
   usePhotos: boolean;
   /** Opt-in: goal, dates and activity (no names, no chats) sync to the account. */
   cloudSync: boolean;
+  /** The account that turned `cloudSync` on; no other one syncs. */
+  cloudSyncFor?: string;
 }
 
 export interface Goal {

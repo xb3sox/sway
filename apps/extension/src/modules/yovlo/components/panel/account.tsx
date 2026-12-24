@@ -9,7 +9,10 @@ import { useSignOut } from "~/modules/user/use-sign-out";
 import { Card, HIT, Pill } from "~/modules/yovlo/components/panel/kit";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { useCloudConsent, useT } from "~/modules/yovlo/lib/hooks";
-import { syncStatus, useSyncFailed } from "~/modules/yovlo/lib/sync-status";
+import { dismissCloudNotice, useCloudCopy } from "~/modules/yovlo/lib/sync";
+import { syncStatus } from "~/modules/yovlo/lib/sync-status";
+
+import type { ReactNode } from "react";
 
 /** Optional account: YOVLO works signed out; signing in unlocks paid extras. */
 export const AccountCard = () => {
@@ -43,6 +46,7 @@ export const AccountCard = () => {
         >
           <Icons.LogIn className="rtl:rotate-180" /> {t("account.signIn")}
         </a>
+        <CloudCopyNote />
       </Card>
     );
   }
@@ -87,7 +91,7 @@ export const AccountCard = () => {
       ) : plusOnSale ? (
         <UpgradeBody onUpgrade={watchCheckout} />
       ) : null}
-      <SyncFailedNote userId={user.id} />
+      <CloudCopyNote />
       <Button
         variant="ghost"
         size="sm"
@@ -101,29 +105,62 @@ export const AccountCard = () => {
   );
 };
 
-/** A short note with Retry when the last cloud sync didn't go through. */
-const SyncFailedNote = ({ userId }: { userId: string }) => {
+/**
+ * The cloud copy when there is something to say: a failed upload, a deletion
+ * running, waiting or failed, or a copy left in another account. Retry when a
+ * try by this account failed; Dismiss for a copy only its account can delete.
+ */
+export const CloudCopyNote = () => {
   const { t } = useT();
-  if (!useSyncFailed(userId)) return null;
+  const { notice, failed } = useCloudCopy();
+  const isOwn = notice === "deleting" || notice === "deleteFailed";
   return (
-    <div
-      role="status"
-      className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2"
-    >
-      <span className="text-muted-foreground min-w-40 flex-1 text-xs">
-        {t("account.syncFailed")}
-      </span>
-      <Button
-        variant="outline"
-        size="sm"
-        className={HIT}
-        onClick={syncStatus.retry}
-      >
-        <Icons.RefreshCw /> {t("account.syncRetry")}
-      </Button>
-    </div>
+    <>
+      {failed ? (
+        <Note
+          text={t(isOwn ? "settings.data.deleteFailed" : "account.syncFailed")}
+          action={
+            <>
+              <Icons.RefreshCw /> {t("account.syncRetry")}
+            </>
+          }
+          onAction={syncStatus.retry}
+        />
+      ) : null}
+      {notice && !(failed && isOwn) ? (
+        <Note
+          text={t(`settings.data.${notice}`)}
+          action={isOwn ? null : t("account.dismiss")}
+          onAction={() => void dismissCloudNotice()}
+        />
+      ) : null}
+    </>
   );
 };
+
+const Note = ({
+  text,
+  action,
+  onAction,
+}: {
+  text: string;
+  action: ReactNode;
+  onAction: () => void;
+}) => (
+  <div
+    role="status"
+    className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2"
+  >
+    <span className="text-muted-foreground min-w-40 flex-1 text-xs">
+      {text}
+    </span>
+    {action ? (
+      <Button variant="outline" size="sm" className={HIT} onClick={onAction}>
+        {action}
+      </Button>
+    ) : null}
+  </div>
+);
 
 /**
  * Shown where YOVLO Cloud is picked without Premium, once Plus is on sale:

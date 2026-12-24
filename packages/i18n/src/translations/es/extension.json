@@ -471,7 +471,10 @@
     "dangerDesc": "Acciones permanentes. No se pueden deshacer.",
     "wipe": "Borrar todos los datos",
     "wipeWarnCloud": "Borra todo lo que YOVLO guardó, en este dispositivo y tu copia en la nube. No se puede deshacer.",
-    "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se queda hasta que inicies sesión y borres de nuevo. No se puede deshacer.",
+    "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se borra cuando tengas conexión e inicies sesión aquí en su cuenta. No se puede deshacer.",
+    "wipeFailed": "No se pudieron borrar tus datos. Inténtalo de nuevo.",
+    "wipeCloudFailed": "Este dispositivo está limpio, pero puede que quede una copia en la nube",
+    "wipeCloudRetry": "YOVLO lo intentará de nuevo cuando esté abierto, con conexión y con la sesión iniciada en su cuenta.",
     "test": "Probar",
     "sync": "Sincronizar con mi cuenta",
     "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats se quedan aquí.",
@@ -489,6 +492,11 @@
       "keys": "Claves de IA",
       "device": "Solo este navegador",
       "synced": "Sincronizado con tu cuenta",
+      "deleting": "Borrando tu copia en la nube…",
+      "deleteFailed": "Tu copia en la nube aún no se ha borrado. YOVLO lo sigue intentando mientras esté abierto.",
+      "deleteWaiting": "Hay una copia en la nube pendiente de borrar. Si aún existe, se borra al iniciar sesión en su cuenta.",
+      "deleteOffline": "Una copia en la nube aún no se ha borrado. YOVLO continuará cuando vuelvas a tener conexión.",
+      "copyKept": "Puede que quede una copia en la cuenta con la que sincronizaste. Para borrarla, inicia sesión en esa cuenta y usa Borrar todos los datos.",
       "none": "Nada"
     },
     "tab": {
@@ -519,7 +527,8 @@
     "cloudOff": "YOVLO Cloud está listo. Actívalo en Privacidad y datos para usarlo en borradores.",
     "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. Prueba gratis: {{monthDays}} días el mensual, {{yearDays}} días el anual. Todo lo demás sigue gratis con tu propia IA.",
     "syncFailed": "No se pudo sincronizar. Tus datos siguen seguros en este dispositivo.",
-    "syncRetry": "Reintentar"
+    "syncRetry": "Reintentar",
+    "dismiss": "Descartar"
   },
   "options": {
     "description": "YOVLO vive en el panel lateral: haz clic en el icono de YOVLO en tu barra de herramientas. Aquí puedes gestionar tu cuenta."

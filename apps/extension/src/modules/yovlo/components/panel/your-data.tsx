@@ -9,8 +9,10 @@ import {
   useTaste,
 } from "~/modules/yovlo/lib/hooks";
 
+import type { DataPlace } from "~/modules/yovlo/lib/data-summary";
+
 /** What YOVLO holds and where it lives. Counts only: never names, chats or keys. */
-export const YourData = ({ signedIn }: { signedIn: boolean }) => {
+export const YourData = ({ cloud }: { cloud: DataPlace }) => {
   const { t, locale } = useT();
   const settings = useSettings();
   const conversations = useConversations();
@@ -28,8 +30,7 @@ export const YourData = ({ signedIn }: { signedIn: boolean }) => {
     profile,
     taste,
     keyCount,
-    cloudSync: settings.cloudSync,
-    signedIn,
+    cloud,
   });
 
   return (
