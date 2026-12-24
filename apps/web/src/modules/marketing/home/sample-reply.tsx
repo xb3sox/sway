@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -23,7 +23,6 @@ export const SampleReply = ({
     draft: string;
     sent: string;
     send: string;
-    sendNote: string;
     note: string;
     again: string;
   };
@@ -34,6 +33,11 @@ export const SampleReply = ({
   const [isSent, setIsSent] = useState(false);
   /** Empty until the visitor acts, so the page load announces nothing. */
   const [spoken, setSpoken] = useState("");
+  const isReady = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const StateIcon = isSent ? Icons.Check : Icons.Pencil;
 
   const handleClick = () => {
@@ -65,6 +69,7 @@ export const SampleReply = ({
 
       <Button
         onClick={handleClick}
+        disabled={!isReady}
         variant={isSent ? "outline" : "default"}
         className="ms-3 mt-1 min-h-12 text-[15px] font-bold md:ms-0"
       >
@@ -76,7 +81,7 @@ export const SampleReply = ({
         {isSent ? words.again : words.send}
       </Button>
       <p className="text-muted-foreground text-center text-[13px] leading-[18px]">
-        {isSent ? words.note : words.sendNote}
+        {words.note}
       </p>
       {isSent ? null : extras}
 
@@ -86,3 +91,6 @@ export const SampleReply = ({
     </div>
   );
 };
+
+/** Nothing to follow: a press works once the page has loaded its script. */
+const subscribe = () => () => undefined;

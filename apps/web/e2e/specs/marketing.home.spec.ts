@@ -14,7 +14,7 @@ const HOME = {
     send: "Send",
     sent: "Sent by you",
     again: "Try again",
-    nothingLeft: "Nothing left this page",
+    nothingLeaves: "Nothing leaves this page",
     madeUp: "names and chats on this page are made up",
     region: "not available in the EU, EEA and UK",
   },
@@ -25,7 +25,7 @@ const HOME = {
     send: "Enviar",
     sent: "Enviado por ti",
     again: "Probar otra vez",
-    nothingLeft: "No ha salido nada de esta página",
+    nothingLeaves: "No sale nada de esta página",
     madeUp: "nombres y los chats de esta página son inventados",
     region: "no están disponibles en la UE, el EEE ni el Reino Unido",
   },
@@ -36,7 +36,7 @@ const HOME = {
     send: "أرسل",
     sent: "أرسلتها أنت",
     again: "جرّب مرة أخرى",
-    nothingLeft: "لم يخرج شيء من هذه الصفحة",
+    nothingLeaves: "لا يخرج شيء من هذه الصفحة",
     madeUp: "الأسماء والمحادثات في هذه الصفحة خيالية",
     region: "غير متاحين في الاتحاد الأوروبي",
   },
@@ -59,15 +59,12 @@ const colorOf = (page: Page, token: string) =>
     return color;
   }, token);
 
-/** The button is server-rendered: a press before hydration does nothing. */
-const untilSent = (page: Page, press: () => Promise<void>) =>
-  expect(async () => {
-    if ((await bubble(page).getAttribute("data-sample")) === "draft")
-      await press();
-    await expect(bubble(page)).toHaveAttribute("data-sample", "sent", {
-      timeout: 1_000,
-    });
-  }).toPass({ timeout: 15_000 });
+/** One press is enough: the button waits until it can answer. */
+const send = async (page: Page, press: () => Promise<void>) => {
+  await expect(demo(page).getByRole("button")).toBeEnabled();
+  await press();
+  await expect(bubble(page)).toHaveAttribute("data-sample", "sent");
+};
 
 for (const [locale, words] of Object.entries(HOME))
   for (const width of WIDTHS)
@@ -78,7 +75,12 @@ for (const [locale, words] of Object.entries(HOME))
         const problems: string[] = [];
         const pictures: string[] = [];
         page.on("console", (message) => {
-          if (["error", "warning"].includes(message.type()))
+          if (
+            ["error", "warning"].includes(message.type()) &&
+            // Firefox notes the body direction the consent banner needs in
+            // Arabic (globals.css); it is on every page and harmless.
+            !message.text().includes("css-writing-modes-3/#principal-flow")
+          )
             problems.push(message.text());
         });
         page.on("pageerror", (error) => problems.push(error.message));
@@ -156,12 +158,15 @@ for (const [locale, words] of Object.entries(HOME))
     const spoken = demo(page).getByRole("status");
     await expect(spoken).toHaveText("");
 
+    await expect(demo(page).getByText(words.nothingLeaves)).toBeVisible();
+
+    await expect(button).toBeEnabled();
     await button.focus();
-    await untilSent(page, () => page.keyboard.press("Enter"));
+    await send(page, () => page.keyboard.press("Enter"));
     await expect(button).toBeFocused();
     await expect(button).toHaveAccessibleName(words.again);
     await expect(spoken).toContainText(words.sent);
-    await expect(spoken).toContainText(words.nothingLeft);
+    await expect(spoken).toContainText(words.nothingLeaves);
     await expect(demo(page).getByText(words.draft)).toHaveCount(0);
     await expect(bubble(page)).toHaveCSS(
       "background-color",
@@ -195,7 +200,7 @@ test("the sample asks for nothing, keeps nothing and works offline", async ({
   page.on("request", listen);
 
   const button = demo(page).getByRole("button");
-  await untilSent(page, () => button.click());
+  await send(page, () => button.click());
   await button.click();
   await expect(bubble(page)).toHaveAttribute("data-sample", "draft");
   await page.waitForTimeout(1_000); // a late request would show by now
@@ -205,7 +210,15 @@ test("the sample asks for nothing, keeps nothing and works offline", async ({
   // Next.js itself checks for the connection once it is gone.
   page.off("request", listen);
   await context.setOffline(true);
-  await untilSent(page, () => button.click());
+  await send(page, () => button.click());
+});
+
+test("Send waits until it can answer", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(demo(page).getByRole("button")).toBeDisabled();
+  await context.close();
 });
 
 test.describe("on a phone", () => {
@@ -215,7 +228,7 @@ test.describe("on a phone", () => {
     await page.goto("/");
     await dismissPreviewConsent(page);
     const button = demo(page).getByRole("button");
-    await untilSent(page, () => button.tap());
+    await send(page, () => button.tap());
     const box = await button.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
   });

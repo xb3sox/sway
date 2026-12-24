@@ -89,7 +89,6 @@ export const SampleChat = async () => {
             draft: t("extension:chat.draftUnsent"),
             sent: t("marketing:sample.sent"),
             send: t("extension:chat.send"),
-            sendNote: t("extension:chat.sendNote"),
             note: t("marketing:sample.note"),
             again: t("marketing:sample.again"),
           }}
@@ -104,7 +103,7 @@ export const SampleChat = async () => {
           }
           extras={
             <div aria-hidden="true" className="hidden lg:block">
-              <div className="flex min-h-11 items-center justify-between text-[13px] font-bold">
+              <div className="text-muted-foreground flex min-h-11 items-center justify-between text-[13px] font-semibold">
                 <span className="flex items-center gap-1.5">
                   <Icons.RefreshCw className="size-4" />
                   {t("extension:chat.redo")}
@@ -118,7 +117,9 @@ export const SampleChat = async () => {
                 <p className="text-muted-foreground mb-2 text-[13px]">
                   {t("extension:chat.options")}
                 </p>
-                <p>{t("marketing:sample.option")}</p>
+                <p className="text-muted-foreground">
+                  {t("marketing:sample.option")}
+                </p>
               </div>
             </div>
           }
