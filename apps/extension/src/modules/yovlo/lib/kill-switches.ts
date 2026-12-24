@@ -54,7 +54,6 @@ export const registerKillSwitches = ({
   const checkFlags = async () => {
     // A failed fetch writes nothing: the stored values stay (an Off stays off).
     await refresh?.();
-    await storage.setFlagsCheckedAt(Date.now());
     const [region, automation, photos, known] = await Promise.all([
       getBooleanFlag(Flag.YOVLO_AUTOMATION_REGION, false),
       getBooleanFlag(Flag.YOVLO_AUTOMATION, true),
@@ -80,6 +79,9 @@ export const registerKillSwitches = ({
       (await storage.getAutoHold())
     )
       await storage.setAutoHold(null);
+    // Last: a check cut short (the background stopped) is made again at the
+    // next start.
+    await storage.setFlagsCheckedAt(Date.now());
   };
   /** One check at a time, in order: an older read never lands after a newer one. */
   let checking = Promise.resolve();

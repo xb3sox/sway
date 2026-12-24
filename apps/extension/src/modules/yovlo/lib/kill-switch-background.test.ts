@@ -118,6 +118,20 @@ describe("background kill switches", () => {
       await vi.waitFor(() => expect(woken.reads.count).toBe(3));
     });
 
+    it("asks again at the next start when a check was cut short", async () => {
+      // The background can stop between two writes.
+      const cut = vi
+        .spyOn(storage, "setKillSwitches")
+        .mockRejectedValueOnce(new Error("stopped"));
+      const first = setup(ON);
+      await vi.waitFor(() => expect(cut).toHaveBeenCalled());
+      await settle();
+      expect(first.reads.count).toBe(3);
+
+      const next = setup(ON, 15);
+      await vi.waitFor(() => expect(next.reads.count).toBe(3));
+    });
+
     it("asks at the start when the last check is 15 minutes old", async () => {
       await storage.setFlagsCheckedAt(Date.now() - 15 * 60_000);
       const { reads } = setup(ON, 15);

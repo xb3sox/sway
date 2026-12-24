@@ -1,3 +1,5 @@
+import { expect } from "@playwright/test";
+
 import type { BrowserContext, Page } from "@playwright/test";
 
 /**
@@ -9,6 +11,17 @@ export const answerRegion = async (
   page: Page,
   allowed: boolean,
 ) => {
+  // The background's own first check may still be on its way: let it land, or
+  // it would overwrite this answer. Its time is saved last.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () =>
+          Object.keys(await chrome.storage.local.get("flagsCheckedAt")),
+        ),
+      { timeout: 20_000, message: "the background's first check landed" },
+    )
+    .toEqual(["flagsCheckedAt"]);
   // An idle worker sleeps, and evaluate would wait for its next alarm.
   await page.evaluate(() =>
     chrome.runtime.sendMessage({ type: "wake" }).catch(() => undefined),
