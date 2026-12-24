@@ -8,6 +8,9 @@ concurrency:
   group: publish-extension
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   version:
     name: 🏷️ Version guard
@@ -34,11 +37,25 @@ jobs:
     secrets: inherit
     uses: ./.github/workflows/tests.yml
 
+  e2e:
+    name: 🌐 E2E
+    needs: [version]
+    secrets:
+      TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+    uses: ./.github/workflows/e2e-extension.yml
+
   publish:
     name: 🚀 Publish
     runs-on: ubuntu-latest
     environment: Production
-    needs: [version, tests]
+    needs: [version, tests, e2e]
+    # Main only, and only after every gate succeeded (not skipped or cancelled).
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      needs.version.result == 'success' &&
+      needs.tests.result == 'success' &&
+      needs.e2e.result == 'success'
     permissions:
       contents: write
     env:
