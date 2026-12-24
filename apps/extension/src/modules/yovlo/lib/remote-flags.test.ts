@@ -27,6 +27,7 @@ const start = () => {
     refresh: flags.refresh,
     getBooleanFlag: flags.getBooleanFlag,
     alarms: {
+      get: () => Promise.resolve(undefined),
       create: () => undefined,
       onAlarm: { addListener: (listener) => (onAlarm = listener) },
     },
@@ -42,7 +43,11 @@ describe("remote kill switches", () => {
     fakeBrowser.reset();
     fetchMock.mockClear();
     vi.stubGlobal("fetch", fetchMock);
-    remote = { "yovlo-automation": true, "yovlo-photo-openers": true };
+    remote = {
+      "yovlo-automation": true,
+      "yovlo-automation-region": true,
+      "yovlo-photo-openers": true,
+    };
     await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -52,7 +57,11 @@ describe("remote kill switches", () => {
     await settle();
     expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
 
-    remote = { "yovlo-automation": false, "yovlo-photo-openers": false };
+    remote = {
+      "yovlo-automation": false,
+      "yovlo-automation-region": true,
+      "yovlo-photo-openers": false,
+    };
     tick();
     await settle();
 
@@ -63,7 +72,11 @@ describe("remote kill switches", () => {
   });
 
   it("keep the last known value when the fetch fails", async () => {
-    remote = { "yovlo-automation": false, "yovlo-photo-openers": true };
+    remote = {
+      "yovlo-automation": false,
+      "yovlo-automation-region": true,
+      "yovlo-photo-openers": true,
+    };
     const tick = start();
     await settle();
 
@@ -82,6 +95,7 @@ describe("remote kill switches", () => {
   it("still read the switches when the answer gains other fields", async () => {
     remote = {
       "yovlo-automation": false,
+      "yovlo-automation-region": true,
       "yovlo-photo-openers": true,
       version: 2,
     };

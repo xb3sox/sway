@@ -111,10 +111,14 @@ test("a reply can be written with no draft and no AI", async ({
   await expect(send).toBeEnabled();
   await expectNoA11yViolations(page, "own reply");
   await send.click();
-  const sent = await page.evaluate(
-    async () => (await chrome.storage.local.get("outbox")).outbox,
-  );
-  expect(sent).toMatchObject({ matchId: "m-none", text: "hey you", as: "own" });
+  // The background saves it a moment after the click.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () => (await chrome.storage.local.get("outbox")).outbox,
+      ),
+    )
+    .toMatchObject({ matchId: "m-none", text: "hey you", as: "own" });
 });
 
 test("a half-planned date survives Back", async ({ context, extensionId }) => {

@@ -323,6 +323,7 @@ describe("not sent yet is peach", () => {
           locale: "en",
           actions: { ...MODES.autopilot, askOut: "ask" },
         },
+        autoRegion: { allowed: true, at: NOW },
       },
     );
     const why = [...host.querySelectorAll("p > span")].find((el) =>

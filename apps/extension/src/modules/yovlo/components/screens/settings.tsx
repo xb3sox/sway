@@ -244,9 +244,11 @@ export const SettingsScreen = ({
           <Section title={t("settings.automation")}>
             <ModePicker />
             <Card className="flex flex-col gap-3">
-              <span className="text-muted-foreground text-xs">
-                {t("settings.actionsDesc")}
-              </span>
+              {flags.region ? (
+                <span className="text-muted-foreground text-xs">
+                  {t("settings.actionsDesc")}
+                </span>
+              ) : null}
               {ACTION_ROWS.map(
                 ([key, all]) =>
                   [
@@ -283,6 +285,7 @@ export const SettingsScreen = ({
               <SettingRow
                 label={t("settings.autoTo")}
                 desc={t("settings.autoToDesc")}
+                isHidden={!flags.region}
               >
                 <Segmented
                   className="w-full"
@@ -295,7 +298,7 @@ export const SettingsScreen = ({
                   ])}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.cap")}>
+              <SettingRow label={t("settings.cap")} isHidden={!flags.region}>
                 <Segmented
                   className="w-44 shrink-0"
                   label={t("settings.cap")}
@@ -309,6 +312,7 @@ export const SettingsScreen = ({
               <SettingRow
                 label={t("settings.superLikes")}
                 desc={t("settings.superLikesDesc")}
+                isHidden={!flags.region}
               >
                 <Segmented
                   className="w-44 shrink-0"
@@ -326,9 +330,11 @@ export const SettingsScreen = ({
             </Card>
           </Section>
 
-          <Section title={t("hubs.pick")} description={t("hubs.pickDesc")}>
-            <ExploreHubsPicker />
-          </Section>
+          {flags.region ? (
+            <Section title={t("hubs.pick")} description={t("hubs.pickDesc")}>
+              <ExploreHubsPicker />
+            </Section>
+          ) : null}
         </TabsContent>
 
         <TabsContent value="app" className="flex flex-col gap-6 pt-2">

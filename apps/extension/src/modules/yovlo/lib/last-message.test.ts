@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { AUTO_HOLD_MS, sendTick } from "./auto-draft";
+import { checkDone } from "./checked.fake";
 import { clearedKey } from "./meetup";
 import { runOutboxOp } from "./outbox";
 import { boxState } from "./sends";
@@ -69,11 +70,93 @@ describe("a message that arrives just before autopilot sends", () => {
     // The background remembers who typed a text: forget the last test's.
     await runOutboxOp({ kind: "wipe" });
     await storage.setSettings({ actions: MODES.autopilot });
+    await checkDone();
+    await storage.setAutoRegion(true);
     await storage.updateConversations(() => [c]);
   });
 
   it("sends when the chat is as it was", async () => {
     await ready();
+    await sendTick(document);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("never sends by itself where that is not offered", async () => {
+    await storage.setAutoRegion(false);
+    for (let i = 0; i < 3; i += 1) {
+      vi.useFakeTimers({ now: Date.now() + AUTO_HOLD_MS, toFake: ["Date"] });
+      await sendTick(document);
+    }
+    expect(await storage.getAutoHold()).toBeNull();
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it("stops a waiting message when the country's answer turns to no", async () => {
+    await ready();
+    await storage.setAutoRegion(false);
+    await sendTick(document);
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the country's answer", () => storage.setAutoRegion(false)],
+    [
+      "the emergency stop",
+      () => storage.setKillSwitches({ automation: false, photos: true }),
+    ],
+  ])(
+    "never clicks when %s turns to no while Send is still disabled",
+    async (_, stop) => {
+      await ready();
+      const button = document.querySelector("button")!;
+      button.disabled = true;
+      const sent = sendTick(document);
+      setTimeout(() => void stop(), 400);
+      setTimeout(() => (button.disabled = false), 900);
+      await sent;
+      expect(click).not.toHaveBeenCalled();
+      // Taken back whole: nothing half-typed, and free to send later.
+      expect(document.querySelector("textarea")!.value).toBe("");
+      expect((await storage.getConversations())[0]?.autoTried ?? []).toEqual(
+        [],
+      );
+    },
+    15_000,
+  );
+
+  it("still clicks for the user's own Send when the answer is no", async () => {
+    await runOutboxOp({
+      kind: "enqueue",
+      entry: { id: "1", matchId: ID, text: TEXT, at: Date.now() },
+      now: Date.now(),
+    });
+    const button = document.querySelector("button")!;
+    button.disabled = true;
+    const sent = sendTick(document);
+    setTimeout(() => {
+      void storage.setAutoRegion(false);
+      void storage.setKillSwitches({ automation: false, photos: true });
+    }, 400);
+    setTimeout(() => (button.disabled = false), 900);
+    await sent;
+    expect(click).toHaveBeenCalledOnce();
+  }, 15_000);
+
+  it("waits for the check asked for by a Resume; the user's own Send doesn't", async () => {
+    await ready();
+    await storage.setAutomation({ paused: true });
+    await storage.setAutomation({ paused: false });
+    for (let i = 0; i < 3; i += 1) {
+      vi.setSystemTime(Date.now() + AUTO_HOLD_MS);
+      await sendTick(document);
+    }
+    expect(click).not.toHaveBeenCalled();
+
+    await runOutboxOp({
+      kind: "enqueue",
+      entry: { id: "1", matchId: ID, text: TEXT, at: Date.now() },
+      now: Date.now(),
+    });
     await sendTick(document);
     expect(click).toHaveBeenCalledOnce();
   });

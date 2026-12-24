@@ -151,13 +151,17 @@ export const DEFAULT_ORDER: Provider[] = [
  */
 export const isSafeAiUrl = (url: string) => {
   if (!URL.canParse(url)) return false;
-  const { protocol, hostname } = new URL(url);
-  return (
-    protocol === "https:" ||
-    (protocol === "http:" &&
-      ["localhost", "127.0.0.1", "[::1]"].includes(hostname))
-  );
+  const { protocol } = new URL(url);
+  return protocol === "https:" || (protocol === "http:" && isLocalUrl(url));
 };
+
+/** Where Ollama answers unless the user changed it. */
+export const OLLAMA_URL = "http://localhost:11434";
+
+/** On this computer: "is it running?" is the question when it doesn't answer. */
+export const isLocalUrl = (url: string) =>
+  URL.canParse(url) &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
 
 /** Only these take a server URL from the user; presets use their own. */
 export const OWN_URL: ReadonlySet<PresetId> = new Set<PresetId>([
@@ -216,6 +220,7 @@ export type AiErrorCode =
   | "model"
   | "permission"
   | "offline"
+  | "internet"
   | "timeout"
   | "download"
   | "unavailable"

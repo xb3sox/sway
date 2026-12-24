@@ -170,13 +170,20 @@ export const Section = ({
 export const SettingRow = ({
   label,
   desc,
+  isHidden = false,
   children,
 }: {
   label: ReactNode;
   desc?: ReactNode;
+  isHidden?: boolean;
   children: ReactNode;
 }) => (
-  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+  <div
+    className={cn(
+      "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2",
+      isHidden && "hidden",
+    )}
+  >
     <span className="flex min-w-40 flex-1 flex-col">
       <span className="text-sm font-medium">{label}</span>
       {desc ? (
@@ -689,7 +696,7 @@ const apply = (m: Mode, from: Mode | "custom", riskAccepted?: true) => {
 export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useT();
   const { actions } = useSettings();
-  const { automation } = useYovloFlags();
+  const { automation, region } = useYovloFlags();
   const current = modeOf(actions);
   const [confirm, setConfirm] = useState(false);
   // Hover or focus a mode to watch it; otherwise the one being chosen.
@@ -770,6 +777,9 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
           );
         })}
       </RadioGroup>
+      {region ? null : (
+        <p className="text-muted-foreground text-xs">{t("mode.region")}</p>
+      )}
       {compact && confirm ? (
         <AutopilotConfirm
           onCancel={() => setConfirm(false)}

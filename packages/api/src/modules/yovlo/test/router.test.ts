@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
     YOVLO_DRAFT_MAX_OUTPUT_TOKENS: 321,
     YOVLO_AUTOMATION: "on",
     YOVLO_PHOTO_OPENERS: "on",
+    YOVLO_AUTOMATION_EU_UK: "off",
   },
 }));
 
@@ -98,6 +99,12 @@ const sync = (body: unknown, account?: string) =>
 const unsync = (account?: string) =>
   app.request("/yovlo/sync", { method: "DELETE", headers: named(account) });
 
+/** The switches as a visitor from `country` gets them (undefined: unknown). */
+const flags = (country?: string) =>
+  app.request("/yovlo/flags", {
+    headers: country === undefined ? {} : { "x-vercel-ip-country": country },
+  });
+
 const SNAPSHOT = {
   goal: null,
   dates: [{ stage: "confirmed", at: 1, when: "Fri 8pm" }],
@@ -120,17 +127,63 @@ describe("yovlo router", () => {
     mocks.responses.mockReset().mockReturnValue("model");
   });
 
-  it("serves the kill switches to anyone, cacheable, no user data", async () => {
+  it("serves the kill switches to anyone, no user data", async () => {
     mocks.user = null;
     mocks.env.YOVLO_AUTOMATION = "off";
-    const response = await app.request("/yovlo/flags");
+    const response = await flags("US");
     mocks.env.YOVLO_AUTOMATION = "on";
     expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toMatch(/public/);
     expect(await response.json()).toEqual({
       "yovlo-automation": false,
+      "yovlo-automation-region": true,
       "yovlo-photo-openers": true,
     });
+  });
+
+  it.each([
+    ["Germany", "DE", false],
+    ["Norway (EEA)", "NO", false],
+    ["Britain", "GB", false],
+    ["Réunion (EU)", "RE", false],
+    ["the US", "US", true],
+    ["a lower-case code", " de ", false],
+    ["no country", undefined, false],
+    ["an empty country", "", false],
+    ["a code that names no country", "XX", false],
+    ["Tor's code", "T1", false],
+  ])("offers automatic actions by country: %s", async (_, country, allowed) => {
+    expect(await (await flags(country)).json()).toEqual({
+      // Also off for versions that don't know the region answer yet.
+      "yovlo-automation": allowed,
+      "yovlo-automation-region": allowed,
+      "yovlo-photo-openers": true,
+    });
+  });
+
+  it("lets no cache keep one country's switches for another", async () => {
+    for (const country of ["US", "DE", undefined]) {
+      const { headers } = await flags(country);
+      expect(headers.get("cache-control")).toBe("private, no-store");
+      // Either would make Vercel's edge keep the answer anyway.
+      expect(headers.get("cdn-cache-control")).toBeNull();
+      expect(headers.get("vercel-cdn-cache-control")).toBeNull();
+    }
+    const [us, de] = [await flags("US"), await flags("DE")];
+    expect(await us.json()).not.toEqual(await de.json());
+  });
+
+  it("the owner can lift the country rule, not the kill switch", async () => {
+    mocks.env.YOVLO_AUTOMATION_EU_UK = "on";
+    const lifted: unknown = await (await flags("DE")).json();
+    mocks.env.YOVLO_AUTOMATION = "off";
+    const killed: unknown = await (await flags("DE")).json();
+    mocks.env.YOVLO_AUTOMATION_EU_UK = "off";
+    mocks.env.YOVLO_AUTOMATION = "on";
+    expect(lifted).toMatchObject({
+      "yovlo-automation": true,
+      "yovlo-automation-region": true,
+    });
+    expect(killed).toMatchObject({ "yovlo-automation": false });
   });
 
   it("rejects signed-out drafts", async () => {
@@ -237,6 +290,7 @@ describe("yovlo router", () => {
       cloudAi: true,
       plusOnSale: false,
       hasOpenSubscription: false,
+      hasEndedPlan: false,
     });
   });
 });
