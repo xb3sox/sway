@@ -99,7 +99,7 @@ export default async function UserPage() {
     {
       key: "sent",
       Icon: Icons.MessageCircle,
-      color: "bg-peach text-on-tint",
+      color: "bg-muted text-foreground",
     },
     {
       key: "likes",
@@ -118,7 +118,7 @@ export default async function UserPage() {
       {header}
 
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(270px,0.49fr)]">
-        <Card className="order-2 min-w-0 overflow-hidden rounded-2xl lg:order-1">
+        <Card className="order-2 min-w-0 overflow-hidden rounded-xl lg:order-1">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b p-4 sm:px-6 sm:py-5">
             <CardTitle className="text-base font-semibold">
               {t("user.yovlo.activity.period")}
@@ -176,7 +176,7 @@ export default async function UserPage() {
                 {
                   key: "likes",
                   label: t("user.yovlo.stats.likes.title"),
-                  color: "light-dark(#b86c4f, #e6a583)",
+                  color: "var(--chart-4)",
                 },
                 {
                   key: "dates",
@@ -188,7 +188,7 @@ export default async function UserPage() {
           </CardContent>
         </Card>
         <div className="order-1 grid min-w-0 items-start gap-3 sm:grid-cols-2 lg:order-2 lg:grid-cols-1">
-          <Card className="bg-primary text-primary-foreground min-w-0 rounded-2xl border-transparent">
+          <Card className="bg-primary text-primary-foreground min-w-0 rounded-xl border-transparent">
             <CardHeader className="gap-3 space-y-0 p-4 sm:p-5">
               <div className="flex items-center gap-2">
                 <Icons.Target className="size-4 shrink-0" aria-hidden />

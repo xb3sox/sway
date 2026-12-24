@@ -57,15 +57,65 @@ const ConsentBridge = () => {
     [],
   );
 
-  // Lets the page reserve room so the banner never covers its main action.
-  useEffect(() => {
-    document.documentElement.toggleAttribute(
-      "data-consent-banner",
-      isBannerOpen,
-    );
-    return () =>
-      document.documentElement.removeAttribute("data-consent-banner");
-  }, [isBannerOpen]);
+  useEffect(
+    () => (isBannerOpen ? makeRoomForBanner() : undefined),
+    [isBannerOpen],
+  );
 
   return null;
+};
+
+/**
+ * On a phone the page ends where the banner starts, instead of running under
+ * it: `data-consent-banner` moves the scrolling to the body (globals.css) and
+ * the measured height keeps both apart, in any language or text size.
+ */
+const makeRoomForBanner = () => {
+  const root = document.documentElement;
+  const card = document.querySelector('[data-testid="consent-banner-card"]');
+  if (!card) return;
+
+  const measure = () =>
+    root.style.setProperty(
+      "--consent-banner-height",
+      `${card.getBoundingClientRect().height}px`,
+    );
+  const observer = new ResizeObserver(measure);
+
+  const offset = window.scrollY;
+  measure();
+  root.toggleAttribute("data-consent-banner", true);
+  // Swapping the scroller must not lose the reader's place.
+  document.body.scrollTo({ top: offset, behavior: "instant" });
+  observer.observe(card, { box: "border-box" });
+  document.body.addEventListener("focusin", showWholeFocus);
+  // The on-screen keyboard opens after the field got its focus.
+  window.addEventListener("resize", showWholeFocus);
+
+  return () => {
+    observer.disconnect();
+    document.body.removeEventListener("focusin", showWholeFocus);
+    window.removeEventListener("resize", showWholeFocus);
+    const top = Math.max(document.body.scrollTop, window.scrollY);
+    root.removeAttribute("data-consent-banner");
+    root.style.removeProperty("--consent-banner-height");
+    window.scrollTo({ top, behavior: "instant" });
+  };
+};
+
+/**
+ * Firefox leaves a focused control where it is when only its edge shows. Not
+ * for a mouse press: moving the button under the pointer would lose the click.
+ */
+const showWholeFocus = () => {
+  const target = document.activeElement;
+  if (
+    target &&
+    target.matches(":focus-visible") &&
+    !target.closest('[data-testid="consent-banner-root"]') &&
+    target.getBoundingClientRect().bottom >
+      document.body.getBoundingClientRect().bottom
+  ) {
+    target.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
 };

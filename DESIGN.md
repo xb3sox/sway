@@ -166,6 +166,16 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 - Charts use the theme tokens, label axes with words and units, and never rely on colour
   alone. Numbers are real or absent; no sample data.
 
+- Before the store launch the empty dashboard says that YOVLO is not out yet and what will show.
+
+### Cookie banner
+
+- Under 640 px it is a bar at the bottom, and the page ends where it starts: the body scrolls
+  above it, so it never covers a button or a focused field (`consent-root.tsx`, `globals.css`).
+- From 640 px it is a card in the corner.
+- Customize, Reject all and Accept all look the same. Declining is never harder than accepting.
+- An open dialog or menu sits above it.
+
 ### Component sources
 
 - First `packages/ui/web` (shadcn/ui, style `base-vega` on Base UI).

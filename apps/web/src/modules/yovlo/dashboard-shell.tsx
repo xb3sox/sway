@@ -47,8 +47,9 @@ const usePage = () => {
 
 const navClass =
   "relative flex min-h-14 w-full flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-16";
+// The page you are on: a bar and bold text (docs/BRAND.md, "Components").
 const activeClass =
-  "bg-peach text-on-tint font-semibold md:before:absolute md:before:inset-y-4 md:before:start-0 md:before:w-[3px] md:before:rounded-full md:before:bg-on-tint";
+  "text-foreground font-bold before:bg-primary before:absolute before:inset-x-6 before:top-0 before:h-[3px] before:rounded-full md:before:inset-x-auto md:before:inset-y-4 md:before:start-0 md:before:h-auto md:before:w-[3px]";
 
 function PersonalNav({
   mobile = false,
@@ -239,7 +240,7 @@ export function PersonalDashboardShell({
           )}
         </div>
       </aside>
-      <SidebarInset className="bg-muted/35 w-full min-w-0 pb-[calc(68px+env(safe-area-inset-bottom))] md:ms-[94px] md:pb-0">
+      <SidebarInset className="w-full min-w-0 pb-[calc(68px+env(safe-area-inset-bottom))] md:ms-[94px] md:pb-0">
         <header className="flex h-14 shrink-0 items-center gap-2 px-4 md:justify-end md:px-7">
           <TurboLink
             href={paths.index}
@@ -270,7 +271,7 @@ export function PersonalDashboardShell({
           {children}
         </DashboardInset>
       </SidebarInset>
-      <div className="bg-sidebar fixed inset-x-0 bottom-0 z-30 border-t px-2 pt-1 pb-[max(4px,env(safe-area-inset-bottom))] md:hidden">
+      <div className="bg-sidebar fixed inset-x-0 bottom-(--consent-banner-height,0px) z-30 border-t px-2 pt-1 pb-[max(4px,env(safe-area-inset-bottom))] md:hidden">
         <PersonalNav mobile openSettings={open} />
       </div>
       {!onSettings && (
