@@ -1,5 +1,8 @@
 import { expect } from "@playwright/test";
 
+import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
+import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -7,6 +10,8 @@ import {
   expectTheme,
   watchErrors,
 } from "../helpers/a11y";
+
+import type { BrowserContext } from "@playwright/test";
 
 const LOCALES = {
   en: {
@@ -24,6 +29,12 @@ const LOCALES = {
     adult: "عمري 18 سنة أو أكثر",
   },
 } as const;
+
+/** No live call: a bare page stands in for Tinder. */
+const fakeTinder = (context: BrowserContext) =>
+  context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<main>Tinder</main>" }),
+  );
 
 test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
   const page = await context.newPage();
@@ -106,6 +117,60 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
   await page.close();
 });
 
+// Real strings, so the panel and the test can't drift apart.
+for (const [locale, copy] of Object.entries({ en, es, ar }))
+  test(`first run tells the truth, start to finish (${locale})`, async ({
+    context,
+    extensionId,
+  }, testInfo) => {
+    test.slow(); // four steps, then Finish opens a (fake) Tinder tab in front
+    await fakeTinder(context);
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 380, height: 760 });
+    await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+    await page.evaluate((data) => chrome.storage.local.set(data), {
+      settings: { locale },
+      uiLocale: locale,
+    });
+    await page.reload();
+
+    // Step 1, before any mode: the ban risk, and the 18+ checkbox.
+    await expect(page.getByText(copy.onb.tinderDesc)).toBeVisible();
+    await expect(
+      page.getByRole("radiogroup", { name: copy.mode.label }),
+    ).toHaveCount(0);
+    const start = page.getByRole("button", { name: copy.onb.start });
+    await expect(start).toBeDisabled();
+    await page.screenshot({
+      path: testInfo.outputPath(`first-run-1-${locale}.png`),
+      fullPage: true,
+    });
+    await page.getByRole("checkbox", { name: copy.onb.adult }).click();
+    await start.click();
+    await page.getByRole("button", { name: copy.disclosure.accept }).click();
+    await page.getByRole("button", { name: copy.onb.next }).click();
+
+    // Step 4: the mode, and a usage switch that is off and not "anonymous".
+    await expect(
+      page.getByRole("radiogroup", { name: copy.mode.label }),
+    ).toBeVisible();
+    await expect(page.getByText(copy.settings.usageDesc)).toBeVisible();
+    await expect(
+      page.getByRole("switch", { name: copy.settings.usage }),
+    ).not.toBeChecked();
+    await page.screenshot({
+      path: testInfo.outputPath(`first-run-4-${locale}.png`),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: copy.onb.finish }).click();
+    await expect(
+      page.getByRole("button", { name: copy.settings.title }),
+    ).toBeVisible({ timeout: 15_000 });
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
 for (const [locale, l] of Object.entries(LOCALES))
   for (const mode of ["light", "dark"] as const)
     test(`every first-run step is accessible (${locale}, ${mode})`, async ({
@@ -172,10 +237,7 @@ test("finishing the first run takes Tinder off the profile page", async ({
   context,
   extensionId,
 }) => {
-  // No live call: a bare page stands in for Tinder.
-  await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
-    route.fulfill({ contentType: "text/html", body: "<main>Tinder</main>" }),
-  );
+  await fakeTinder(context);
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   const tinder = await context.newPage();
