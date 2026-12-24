@@ -19,6 +19,7 @@ import { useAccount } from "~/modules/yovlo/lib/account";
 import {
   useCloudAi,
   useCloudConsent,
+  useFreeConsent,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
@@ -77,8 +78,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   const { t } = useT();
   const settings = useSettings();
   const cloudAi = useCloudAi();
-  const { plusOnSale } = useAccount();
+  const { user, plusOnSale, freeDrafts } = useAccount();
   const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
+  // Never in `candidates`: a test would take a free draft.
+  const isFreeOn =
+    !!user && !!freeDrafts && (consent ?? freeConsent) === user.id;
   const [results, setResults] = useState<Partial<Record<Provider, Result>>>({});
   const [open, setOpen] = useState<Provider | null>(null);
   const [browserStatus, setBrowserStatus] = useState<BuiltinStatus | null>(
@@ -102,9 +107,13 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     (p) =>
       p === "builtin" ||
       p === "ollama" ||
-      // Cloud needs the plan or a way to buy it; a picked one stays in view.
+      // Cloud needs the plan, a way to buy it or free drafts; a picked one
+      // stays in view.
       (p === "cloud" &&
-        (cloudAi || plusOnSale || settings.aiProvider === "cloud")) ||
+        (cloudAi ||
+          plusOnSale ||
+          freeDrafts !== null ||
+          settings.aiProvider === "cloud")) ||
       (isPreset(p) && settings.providers[p]),
   );
   const addable = PRESET_IDS.filter((id) => !settings.providers[id]);
@@ -164,7 +173,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   };
 
   const tested = candidates.some((p) => results[p] !== undefined);
-  const hasFailure = candidates.some((p) => isFailure(results[p]));
+  const hasFailure = !isFreeOn && candidates.some((p) => isFailure(results[p]));
 
   return (
     <div className="flex flex-col gap-3">
@@ -209,11 +218,13 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
                 ? t("ai.using", { name: nameOf(working, t) })
                 : browserReady && !tested
                   ? t("ai.browserReady")
-                  : tested
-                    ? t("ai.none")
-                    : t("ai.testConfigured")}
+                  : isFreeOn
+                    ? t("ai.using", { name: nameOf("cloud", t) })
+                    : tested
+                      ? t("ai.none")
+                      : t("ai.testConfigured")}
           </span>
-          {!busy && tested && !working ? (
+          {!busy && tested && !working && !isFreeOn ? (
             <span className="text-muted-foreground text-xs">
               {t("ai.noneHint")}
             </span>
@@ -238,7 +249,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
             provider={p}
             result={results[p]}
             open={open === p}
-            setUp={isSetUp(p, settings, cloudAllowed(cloudAi, consent))}
+            setUp={isSetUp(
+              p,
+              settings,
+              cloudAllowed(cloudAi, consent) || isFreeOn,
+            )}
+            canTest={p !== "cloud" || freeDrafts === null}
             accessUrl={
               isPreset(p)
                 ? urlOf(p, settings)
@@ -405,6 +421,7 @@ const ProviderRow = ({
   result,
   open,
   setUp,
+  canTest,
   accessUrl,
   onToggle,
   onTest,
@@ -413,6 +430,7 @@ const ProviderRow = ({
   result?: Result;
   open: boolean;
   setUp: boolean;
+  canTest: boolean;
   /** A hosted provider's site, asked for inside the Test click. */
   accessUrl?: string;
   onToggle: () => void;
@@ -437,7 +455,9 @@ const ProviderRow = ({
             <span className="text-sm font-medium [overflow-wrap:anywhere]">
               {name}
             </span>
-            <StatusLine result={result} setUp={setUp} />
+            {canTest || !setUp ? (
+              <StatusLine result={result} setUp={setUp} />
+            ) : null}
           </span>
           <Icons.ChevronDown
             className={cn(
@@ -459,20 +479,22 @@ const ProviderRow = ({
           ) : (
             <PresetBody id={p} />
           )}
-          <Button
-            size="sm"
-            className={HIT}
-            variant="outline"
-            disabled={result === "busy"}
-            onClick={() => {
-              // Asked inside the click: the permission prompt needs the gesture.
-              void (
-                accessUrl ? requestAccess([accessUrl]) : Promise.resolve(true)
-              ).then(onTest);
-            }}
-          >
-            {t("settings.test")}
-          </Button>
+          {canTest ? (
+            <Button
+              size="sm"
+              className={HIT}
+              variant="outline"
+              disabled={result === "busy"}
+              onClick={() => {
+                // Asked inside the click: the permission prompt needs the gesture.
+                void (
+                  accessUrl ? requestAccess([accessUrl]) : Promise.resolve(true)
+                ).then(onTest);
+              }}
+            >
+              {t("settings.test")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </li>
@@ -887,9 +909,19 @@ const CloudBody = () => {
   const { t } = useT();
   const cloudAi = useCloudAi();
   const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
+  const { freeDrafts } = useAccount();
   return (
     <>
       <span className="text-muted-foreground text-xs">{t("ai.cloudDesc")}</span>
+      {freeDrafts === null ? null : (
+        <span className="text-muted-foreground text-xs">
+          {t("ai.freeLeft", { count: freeDrafts })}
+          {freeDrafts && !consent && !freeConsent
+            ? `. ${t("account.cloudOff")}`
+            : null}
+        </span>
+      )}
       {cloudAi ? (
         consent ? null : (
           <span className="text-muted-foreground text-xs">

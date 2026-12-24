@@ -161,7 +161,7 @@
   "cta": {
     "question": "Ready to start?",
     "button": "Start for free",
-    "description": "Free with your own AI. No account needed."
+    "description": "Free with your own AI, no account needed. Or sign in for 20 free drafts from YOVLO's AI."
   },
   "getExtension": {
     "chrome": "Add to Chrome",
@@ -189,12 +189,12 @@
       },
       "whereDoesDataGo": {
         "question": "Where does my data go?",
-        "answer": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the AI you chose what the draft needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. With only a local AI set up, none of it leaves your computer. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+        "answer": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the AI you chose what the draft needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. The 20 free drafts of an account send the same to YOVLO's AI, only after you turn it on. With only a local AI set up, none of it leaves your computer. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
       },
       "whichAi": {
         "question": "Which AI does it use?",
-        "answer": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. On a paid plan you can also use YOVLO Cloud AI. With no AI set up, YOVLO writes no drafts.",
-        "answerFree": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. With no AI set up, YOVLO writes no drafts."
+        "answer": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or sign in and turn on YOVLO Cloud AI: every account gets 20 drafts free, once, no card; a paid plan adds more. With no AI set up, YOVLO writes no drafts.",
+        "answerFree": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or sign in and turn on YOVLO's AI: every account gets 20 drafts free, once, no card. With no AI set up, YOVLO writes no drafts."
       },
       "doesItWorkInArabic": {
         "question": "Does it work in Arabic?",
@@ -390,7 +390,7 @@
     },
     "device": {
       "title": "What stays on your device",
-      "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on in a paid plan. AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+      "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on (20 free drafts per account, or a paid plan). AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
     },
     "risk": {
       "title": "The real risk",

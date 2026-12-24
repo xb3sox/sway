@@ -21,6 +21,17 @@ A draft that fails on our side is given back. To bound what failures can ask of
 the model, a user gets 10 per 10 minutes, then `503` without a call (`FAILED_DRAFTS`);
 requests sent at once can overshoot that up to the 60 / 10 min cap.
 
+## Free drafts
+
+Every verified account gets 20 once (`FREE_DRAFTS`), at $0.10 / $0.50 per 1M tokens:
+
+| Per account                               | Typical | Hostile (bound) |
+| ----------------------------------------- | ------- | --------------- |
+| 20 answers, once                          | $0.007  | $0.07           |
+| Tries without an answer, up to 10 per day | $0.0035 | $0.035 / day    |
+
+The AI provider's own monthly budget is the last stop for all accounts together.
+
 ## Cost per draft
 
 With `P_in` and `P_out` the model's price in USD per 1M input and output

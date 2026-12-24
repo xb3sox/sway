@@ -597,6 +597,13 @@ export const KEYS = {
    * Its own key (not in settings) so no stale settings write can restore it.
    */
   cloudConsent: "cloudConsent",
+  /** Free Cloud drafts the account has left; null: none are offered. */
+  freeDrafts: "freeDrafts",
+  /**
+   * The same opt-in, given while only free drafts were on offer. Its own key:
+   * a plan bought later must not start Autopilot on Cloud by itself.
+   */
+  freeConsent: "freeConsent",
   /**
    * Remote flags as last read by the background. Applied on every settings
    * read, so the Tinder tab stops on its next tick, panel open or not.
@@ -993,6 +1000,10 @@ export const storage = {
   setCloudPause: (pause: CloudPause | null) => set(KEYS.cloudPause, pause),
   getCloudConsent: () => get<string | null>(KEYS.cloudConsent, null),
   setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
+  getFreeDrafts: () => get<number | null>(KEYS.freeDrafts, null),
+  setFreeDrafts: (left: number | null) => set(KEYS.freeDrafts, left),
+  getFreeConsent: () => get<string | null>(KEYS.freeConsent, null),
+  setFreeConsent: (userId: string | null) => set(KEYS.freeConsent, userId),
   getTrackedAt: () => get<number>(KEYS.trackedAt, 0),
   setTrackedAt: (at: number) => set(KEYS.trackedAt, at),
   getOptedInAt: () => get<number>(KEYS.optedInAt, 0),

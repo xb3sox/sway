@@ -20,6 +20,7 @@ vi.mock("./storage", () => ({
     getSettings: () => Promise.resolve(settings.current),
     getCloudAi: () => Promise.resolve(false),
     getCloudConsent: () => Promise.resolve(null),
+    getFreeDrafts: () => Promise.resolve(null),
     setAiOk: () => Promise.resolve(),
   },
 }));
@@ -38,6 +39,7 @@ const CODES: AiErrorCode[] = [
   "unavailable",
   "plan",
   "cloud",
+  "slow",
   "credit",
   "setup",
 ];

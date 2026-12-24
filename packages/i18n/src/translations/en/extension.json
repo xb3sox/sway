@@ -42,7 +42,7 @@
     "serverUrl": "Server URL",
     "remove": "Remove",
     "download": "Download the model (one time)",
-    "cloudDesc": "Runs on YOVLO's servers. Chat text is sent to write the reply and never stored. Included in plans with YOVLO Cloud AI.",
+    "cloudDesc": "Runs on YOVLO's servers. Chat text is sent to write the reply and never stored. Every account gets 20 drafts free, once.",
     "ollamaHint": "Free and private on this computer. If it's blocked, start Ollama with OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
       "available": "Ready. Runs privately in this browser.",
@@ -67,12 +67,22 @@
       "empty": "Answered with nothing.",
       "unusable": "The AI answered, but not with a usable reply. Try again, or pick a stronger AI in Settings.",
       "setup": "Not set up yet.",
-      "unknown": "Didn't answer."
+      "unknown": "Didn't answer.",
+      "slow": "YOVLO Cloud took longer than 30 seconds, so we stopped it. That try wasn't counted. Try again."
     },
     "noneHint": "Add one below, or check its key.",
     "advanced": "Advanced",
     "urlHttps": "Use an https:// address. Plain http works only for a server on this computer.",
-    "hostedNote": "An online AI gets the chat text and profile notes it writes for, under that company's privacy terms. Local AIs keep everything on this computer."
+    "hostedNote": "An online AI gets the chat text and profile notes it writes for, under that company's privacy terms. Local AIs keep everything on this computer.",
+    "signIn": "Or sign in: 20 free drafts",
+    "freeUsed": "You've used your 20 free drafts. Add your own AI.",
+    "byHand": "Free drafts are for replies you ask for yourself. Autopilot and notes on a match need your own AI or a paid plan.",
+    "freeLeft_zero": "No free drafts left",
+    "freeLeft_one": "{{count}} free draft left",
+    "freeLeft_two": "{{count}} free drafts left",
+    "freeLeft_few": "{{count}} free drafts left",
+    "freeLeft_many": "{{count}} free drafts left",
+    "freeLeft_other": "{{count}} free drafts left"
   },
   "tab": {
     "today": "Today",
@@ -512,7 +522,7 @@
       "title": "AI",
       "builtin": "Browser built-in AI",
       "ollama": "Ollama (this computer)",
-      "cloud": "YOVLO Cloud (paid plan)"
+      "cloud": "YOVLO Cloud"
     },
     "language": "Language",
     "privacy": "Privacy & data",
@@ -533,6 +543,7 @@
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
     "useCloud": "Use YOVLO Cloud for drafts",
     "useCloudDesc": "Sends each draft's prompt to YOVLO's AI: names, recent chat lines, your style notes and examples from your chats.",
+    "useCloudFree": "Sends names, recent chat lines, your style notes and chat examples to YOVLO's AI.",
     "useCloudPlan": "Needs a paid plan. Off until you turn it on.",
     "privacySynced": "Chats, names and memory stay in this browser. Goal, dates and activity sync to your account.",
     "data": {
@@ -563,11 +574,12 @@
     "usageDesc": "Shares usage counts and crash reports under a random ID, linked to your account once you sign in. Never names, chats or photos.",
     "autoTo": "Autopilot messages",
     "autoToDesc": "When you leave Tinder alone, Autopilot opens these chats and sends ready replies.",
-    "notAffiliated": "Not affiliated with Tinder or Match Group."
+    "notAffiliated": "Not affiliated with Tinder or Match Group.",
+    "useCloudSignIn": "Sign in to get 20 free drafts. Off until you turn it on."
   },
   "account": {
     "title": "Account",
-    "signedOutDesc": "Optional. YOVLO works without an account; sign in to use YOVLO Cloud (paid plan).",
+    "signedOutDesc": "Optional. YOVLO works without an account. Sign in to get 20 free drafts from YOVLO Cloud.",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "signOutFailed": "Couldn't sign out. You're still signed in. Try again.",

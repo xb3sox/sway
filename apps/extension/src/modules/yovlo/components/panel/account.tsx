@@ -8,7 +8,11 @@ import { appConfig } from "~/config/app";
 import { useSignOut } from "~/modules/user/use-sign-out";
 import { Card, HIT, Pill } from "~/modules/yovlo/components/panel/kit";
 import { useAccount } from "~/modules/yovlo/lib/account";
-import { useCloudConsent, useT } from "~/modules/yovlo/lib/hooks";
+import {
+  useCloudConsent,
+  useFreeConsent,
+  useT,
+} from "~/modules/yovlo/lib/hooks";
 import { dismissCloudNotice, useCloudCopy } from "~/modules/yovlo/lib/sync";
 import { syncStatus } from "~/modules/yovlo/lib/sync-status";
 
@@ -22,10 +26,12 @@ export const AccountCard = () => {
     cloudAi,
     plusOnSale,
     hasOpenSubscription,
+    freeDrafts,
     isPending,
     watchCheckout,
   } = useAccount();
   const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
   const signOut = useSignOut();
 
   if (isPending) {
@@ -39,7 +45,7 @@ export const AccountCard = () => {
           {t("account.signedOutDesc")}
         </span>
         <a
-          href={`${appConfig.url}/auth/login`}
+          href={SIGN_IN_URL}
           target="_blank"
           rel="noopener noreferrer"
           className={cn(buttonVariants({ variant: "outline" }), HIT)}
@@ -70,6 +76,22 @@ export const AccountCard = () => {
           {cloudAi ? t("account.pro") : t("account.free")}
         </Pill>
       </div>
+      {freeDrafts === null ? null : (
+        <span className="text-muted-foreground flex flex-col gap-1 text-xs">
+          {freeDrafts === 0 ? (
+            t("ai.freeUsed")
+          ) : (
+            <>
+              <strong className="text-foreground font-medium">
+                {t("ai.freeLeft", { count: freeDrafts })}
+              </strong>
+              {(consent ?? freeConsent) === user.id
+                ? t("ai.byHand")
+                : t("account.cloudOff")}
+            </>
+          )}
+        </span>
+      )}
       {cloudAi || hasOpenSubscription ? (
         <>
           {cloudAi ? (
@@ -177,6 +199,8 @@ export const UpgradePrompt = () => {
   );
 };
 
+export const SIGN_IN_URL = `${appConfig.url}/auth/login`;
+export const PRICING_URL = `${appConfig.url}/pricing`;
 export const BILLING_URL = `${appConfig.url}/dashboard/settings/billing`;
 
 const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
@@ -190,7 +214,7 @@ const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
         })}
       </span>
       <a
-        href={`${appConfig.url}/pricing`}
+        href={PRICING_URL}
         target="_blank"
         rel="noopener noreferrer"
         onClick={onUpgrade}

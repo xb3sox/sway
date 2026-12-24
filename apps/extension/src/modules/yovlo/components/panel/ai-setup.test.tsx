@@ -90,6 +90,20 @@ describe("YOVLO Cloud in the AI list", () => {
     expect(await show()).toContain("settings.ai.cloud");
   });
 
+  it("is listed with free drafts, and has no Test that would take one", async () => {
+    await storage.setFreeConsent("user-1");
+    cloud.mockResolvedValue(
+      Response.json({ plan: "free", cloudAi: false, freeDrafts: 20 }),
+    );
+    expect(await show()).toContain("settings.ai.cloud");
+    await act(async () =>
+      view.querySelector<HTMLElement>('[aria-controls="ai-cloud"]')?.click(),
+    );
+    const row = view.querySelector("#ai-cloud");
+    expect(row?.textContent).toContain("ai.freeLeft");
+    expect(row?.textContent).not.toContain("settings.test");
+  });
+
   it("stays listed for someone who already picked it", async () => {
     await fakeBrowser.storage.local.set({ settings: { aiProvider: "cloud" } });
     cloud.mockResolvedValue(

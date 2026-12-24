@@ -174,6 +174,12 @@ export const useCloudAiFor = () =>
 /** The account id that opted in to YOVLO Cloud drafts, or null. */
 export const useCloudConsent = () =>
   useWatch<string | null>(KEYS.cloudConsent, null);
+/** Free Cloud drafts left (mirrored by `useAccount`), or null. */
+export const useFreeDrafts = () =>
+  useWatch<number | null>(KEYS.freeDrafts, null);
+/** The account id that opted in to Cloud for its free drafts, or null. */
+export const useFreeConsent = () =>
+  useWatch<string | null>(KEYS.freeConsent, null);
 
 /** Accounts with a cloud copy to delete (`pending`) or maybe one (`copies`). */
 export const useCloudMarks = (

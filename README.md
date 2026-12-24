@@ -8,7 +8,7 @@ YOVLO is an AI dating assistant in a Chrome or Edge side panel, next to Tinder o
 - **Drafts in your voice:** openers, replies, follow-ups and date invitations in English, Arabic or Spanish.
 - **Plans the date** when a chat is ready for it.
 - **Leaves you in control:** Copilot (the default) prepares and you send. Autopilot is opt-in, acts within the limits you set, and one Pause stops everything.
-- **Local-first:** names, chats and places are stored in your browser, and no account is needed. Drafting sends the match's name, the chat, profile notes and any planned place to the AI you choose: one on your device (built-in browser AI, Ollama, LM Studio), your own API key, or YOVLO Cloud AI on YOVLO Plus.
+- **Local-first:** names, chats and places are stored in your browser, and no account is needed. Drafting sends the match's name, the chat, profile notes and any planned place to the AI you choose: one on your device (built-in browser AI, Ollama, LM Studio), your own API key, or, once you turn it on, YOVLO Cloud AI (20 free drafts per account, or YOVLO Plus).
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 
