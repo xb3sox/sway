@@ -184,7 +184,7 @@ Free: everything, with the user's own AI (built-in, Ollama, LM Studio, own key),
 Plus: YOVLO Cloud AI (server checks the plan on every draft; `YOVLO_CLOUD_AI` feature).
 
 Customer-facing name: **YOVLO Plus** everywhere (panel, pricing page, store listing, checkout, legal). `premium` is only the internal plan id.
-Free trial: 7 days monthly, 14 days yearly, set once in `PREMIUM_TRIAL_DAYS` (`packages/billing/shared/src/config/index.ts`); checkout, the pricing FAQ and the panel read it from there. Refunds: `/legal/refund-policy`, linked from pricing and checkout.
+Free trial: 7 days monthly, 14 days yearly, once per customer, set once in `PREMIUM_TRIAL_DAYS` (`packages/billing/shared/src/config/index.ts`); checkout, the pricing FAQ and the panel read it from there. Refunds: `/legal/refund-policy`, linked from pricing and checkout.
 
 Before launch, in your billing provider (not done by code):
 

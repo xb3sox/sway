@@ -28,6 +28,7 @@ const lookup = (tree: unknown, key: string): unknown =>
 
 const keys = [
   "pricing.note",
+  "pricing.noteNoTrial",
   "pricing.refundLink",
   "pricing.faq.title",
   "pricing.descriptionFree",

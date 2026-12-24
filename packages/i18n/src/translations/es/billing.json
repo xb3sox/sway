@@ -5,13 +5,14 @@
     "description": "Empieza gratis. Mejora tu plan cuando YOVLO te sea útil, sin cargos sorpresa.",
     "descriptionFree": "YOVLO es gratis con tu propia IA. Con una cuenta recibes además 20 borradores gratis de la IA de YOVLO, sin tarjeta. YOVLO Plus llegará más adelante.",
     "disclaimer": "Empieza con el plan Gratis y mejóralo cuando quieras. Los límites de uso se muestran en la app antes de cualquier cargo.",
-    "note": "Cancela cuando quieras. No se te cobra hasta que termine la prueba gratis.",
+    "note": "Cancela cuando quieras. Una prueba gratis por cliente, sin cobros hasta que termine.",
+    "noteNoTrial": "Cancela cuando quieras. Ya usaste tu prueba gratis, así que pagas desde el primer día.",
     "refundLink": "Política de reembolso",
     "faq": {
       "title": "Preguntas sobre pagos",
       "trial": {
         "question": "¿Cómo funciona la prueba gratis?",
-        "answer": "YOVLO Plus empieza con una prueba gratis: {{monthDays}} días en el plan mensual, {{yearDays}} días en el plan anual. No se te cobra hasta que termine la prueba, y puedes cancelar antes sin coste."
+        "answer": "YOVLO Plus empieza con una prueba gratis: {{monthDays}} días en el plan mensual, {{yearDays}} días en el plan anual. No se te cobra hasta que termine la prueba, y puedes cancelar antes sin coste. Cada cliente tiene una sola prueba gratis."
       },
       "cancel": {
         "question": "¿Cómo cancelo?",
@@ -88,6 +89,8 @@
   "error": {
     "checkout": "Ocurrió un error durante el proceso de pago.",
     "plusNotOnSale": "YOVLO Plus aún no está a la venta.",
+    "subscriptionOpen": "Ya tienes una suscripción. Gestiónala en Facturación.",
+    "checkoutReplaced": "Se abrió otra página de pago al mismo tiempo. Paga allí o inténtalo de nuevo aquí.",
     "checkoutRetrieve": "Ocurrió un error al recuperar la sesión de pago.",
     "portal": "Ocurrió un error al obtener la URL del portal.",
     "invalidProvider": "¡Proveedor de facturación inválido!",

@@ -80,6 +80,22 @@ describe("handle", () => {
     await expect(handler({})).rejects.toThrow(Error);
   });
 
+  it("keeps the server's code, so a page can act on it", async () => {
+    const body = {
+      code: "billing:error.subscriptionOpen",
+      message: "m",
+      timestamp: "t",
+      path: "/p",
+    };
+    const handler = handle(() =>
+      Promise.resolve({ ok: false, json: () => Promise.resolve(body) }),
+    );
+    await expect(handler({})).rejects.toMatchObject({
+      code: body.code,
+      message: "m",
+    });
+  });
+
   it("should return null on failure if throwOnError is false", async () => {
     const mockFn = vi.fn<MockRequest>().mockResolvedValue({
       ok: false,

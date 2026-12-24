@@ -59,8 +59,10 @@ vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "price_m");
 vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");
 vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_MONTHLY_PRICE_ID", "price_rm");
 vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_REGIONAL_YEARLY_PRICE_ID", "price_ry");
+vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_RETIRED_PRICE_IDS", "price_old");
 
 const { billingRouter } = await import("../router");
+const { findPlanByVariantId } = await import("@workspace/billing");
 
 const app = new Hono()
   .route("/billing", billingRouter)
@@ -123,6 +125,22 @@ describe("billing router: regional price", () => {
   it("keeps a full-price id at the full price without a header", async () => {
     await checkout("price_y");
     expect(chargedVariantId()).toBe("price_y");
+  });
+
+  it.each(["price_old", "core_premium_recurring_month_flat", "free", "nope"])(
+    "refuses %s, which is not on sale",
+    async (id) => {
+      const response = await checkout(id, "BR");
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        code: "billing:error.variantNotFound",
+      });
+      expect(mocks.checkout).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps the plan of people who pay a retired price", () => {
+    expect(findPlanByVariantId("price_old").plan?.id).toBe("premium");
   });
 
   it("tells the pricing page the region and forbids caching it", async () => {

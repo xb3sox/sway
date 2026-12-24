@@ -86,11 +86,10 @@ export const handle = <
 
     if (!response.ok) {
       if (throwOnError) {
-        throw new Error(
-          isAPIError(data)
-            ? data.message
-            : "Something went wrong. Please try again later.",
-        );
+        // The code lets a page translate the reason, or offer a next step.
+        throw isAPIError(data)
+          ? Object.assign(new Error(data.message), { code: data.code })
+          : new Error("Something went wrong. Please try again later.");
       }
       return null as HandleReturn<TResponse, E, S>;
     }

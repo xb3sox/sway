@@ -23,9 +23,14 @@ vi.mock("../customer", () => ({
   createOrRetrieveCustomer: () =>
     Promise.resolve({ stripeCustomer: { id: "cus_1" } }),
 }));
-vi.mock("../live", () => ({ closeCheckouts: mocks.closeCheckouts }));
+vi.mock("../live", () => ({
+  closeCheckouts: mocks.closeCheckouts,
+  keepNewestCheckout: () => Promise.resolve("cs_1"),
+  listSubscriptions: () => Promise.resolve([]),
+}));
 vi.mock("@workspace/billing/server", () => ({
   getCustomerByExternalId: vi.fn<Call>(),
+  getCustomersWithPurchasesByReferenceId: () => Promise.resolve([]),
   getOrganizationBillableSeatsCount: vi.fn<Call>(),
   referenceExists: mocks.referenceExists,
   upsertOrder: vi.fn<Call>(),
@@ -46,7 +51,7 @@ const payload = (variantId: string, code?: string) => ({
 describe("stripe checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.create.mockResolvedValue({ url: "https://stripe/cs" });
+    mocks.create.mockResolvedValue({ id: "cs_1", url: "https://stripe/cs" });
     mocks.referenceExists.mockResolvedValue(true);
     mocks.promotionCodes.mockResolvedValue({ data: [{ id: "promo_1" }] });
   });
