@@ -25,6 +25,8 @@ vi.mock("./storage", () => ({
     getCloudConsent: () => Promise.resolve("user-1"),
     setCloudAi: mocks.setCloudAi,
     setAiOk: () => Promise.resolve(),
+    getCloudPause: () => Promise.resolve(null),
+    setCloudPause: () => Promise.resolve(),
   },
 }));
 

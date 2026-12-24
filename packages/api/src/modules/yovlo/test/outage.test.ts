@@ -7,7 +7,10 @@ const mocks = vi.hoisted(() => ({
   captureException:
     vi.fn<(error: unknown, extra?: Record<string, unknown>) => void>(),
   generateText: vi.fn<() => Promise<{ text: string }>>(),
-  admit: vi.fn<() => Promise<boolean>>(),
+  admit: vi.fn<() => Promise<number | false>>(),
+  release: vi.fn<(id: number) => Promise<void>>(),
+  count: vi.fn<(userId: string) => Promise<void>>(),
+  tooMany: vi.fn<() => Promise<boolean>>(),
 }));
 
 vi.mock("@workspace/monitoring-web/server", () => ({
@@ -17,7 +20,12 @@ vi.mock("@workspace/i18n/server", () => ({
   getTranslation: () => Promise.resolve({ t: (key: string) => key, i18n: {} }),
 }));
 vi.mock("@workspace/i18n", () => ({ isKey: () => true }));
-vi.mock("../queries", () => ({ admitDraft: mocks.admit }));
+vi.mock("../queries", () => ({
+  admitDraft: mocks.admit,
+  releaseDraft: mocks.release,
+  countFailure: mocks.count,
+  tooManyFailures: mocks.tooMany,
+}));
 vi.mock("../../../env", () => ({ env: {} }));
 vi.mock("../../../middleware", () => ({
   enforceAuth: async (
@@ -71,7 +79,10 @@ const limited = refused(429);
 describe("our AI provider fails", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.admit.mockResolvedValue(true);
+    mocks.admit.mockResolvedValue(7);
+    mocks.release.mockResolvedValue();
+    mocks.count.mockResolvedValue();
+    mocks.tooMany.mockResolvedValue(false);
     vi.spyOn(console, "error").mockReturnValue();
   });
 
@@ -102,8 +113,50 @@ describe("our AI provider fails", () => {
     expect(body).not.toContain("sk-secret");
     expect(mocks.captureException).toHaveBeenCalledTimes(1);
     const [reported, extra] = mocks.captureException.mock.calls[0] ?? [];
-    expect((reported as Error).cause).toBe(error);
+    const last = error instanceof RetryError ? error.lastError : error;
+    expect((reported as Error).cause).toMatchObject({
+      name: (last as Error).name,
+    });
+    expect(mocks.count).toHaveBeenCalledWith("u1");
+    expect(mocks.release).toHaveBeenCalledWith(7);
     expect(extra).toMatchObject({ route: "/api/yovlo/draft" });
+  });
+
+  it.each([
+    ["giving the draft back", mocks.release],
+    ["counting the failure", mocks.count],
+  ])("still answers 503 when %s fails", async (_name, step) => {
+    mocks.generateText.mockRejectedValue(refused(500));
+    step.mockRejectedValue(new Error("database down"));
+
+    expect((await draft()).status).toBe(503);
+  });
+
+  it("keeps the draft counted when the failure can't be counted", async () => {
+    mocks.generateText.mockRejectedValue(refused(500));
+    mocks.count.mockRejectedValue(new Error("database down"));
+
+    await draft();
+
+    expect(mocks.release).not.toHaveBeenCalled();
+  });
+
+  it("stops asking the provider after too many failures", async () => {
+    mocks.tooMany.mockResolvedValue(true);
+
+    const response = await draft();
+
+    expect(response.status).toBe(503);
+    expect(mocks.admit).not.toHaveBeenCalled();
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("keeps a draft that was written", async () => {
+    mocks.generateText.mockResolvedValue({ text: "hey" });
+
+    expect((await draft()).status).toBe(200);
+    expect(mocks.release).not.toHaveBeenCalled();
+    expect(mocks.count).not.toHaveBeenCalled();
   });
 
   it("keeps the user's own daily limit a 429, with no alert", async () => {

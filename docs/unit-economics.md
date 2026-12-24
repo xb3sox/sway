@@ -17,6 +17,9 @@ and Chrome's built-in model cost us nothing.
 
 The caps are rolling windows in Postgres (`yovlo_draft_call`), shared by every
 server instance; a draft past any cap gets `429` and never reaches the model.
+A draft that fails on our side is given back. To bound what failures can ask of
+the model, a user gets 10 per 10 minutes, then `503` without a call (`FAILED_DRAFTS`);
+requests sent at once can overshoot that up to the 60 / 10 min cap.
 
 ## Cost per draft
 
