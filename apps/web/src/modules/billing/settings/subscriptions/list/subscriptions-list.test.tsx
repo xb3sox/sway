@@ -30,6 +30,14 @@ vi.mock("~/modules/billing/lib/api", () => ({
   },
 }));
 
+// The real client clears its session a second later, when jsdom may be gone.
+vi.mock("~/lib/auth/client", () => ({
+  authClient: {
+    useSession: () => ({ data: null }),
+    organization: { checkRolePermission: () => false },
+  },
+}));
+
 const NOW = new Date(2026, 11, 5, 12);
 const START = new Date(2026, 10, 24, 12);
 const END = new Date(2026, 11, 24, 13);

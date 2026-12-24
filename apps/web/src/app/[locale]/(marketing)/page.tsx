@@ -3,15 +3,14 @@ import { getLocale } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
 import { LandingView } from "~/modules/marketing/analytics/landing-view";
 import { Banner } from "~/modules/marketing/home/banner";
-import { DatePlan } from "~/modules/marketing/home/date-plan";
+import { Beside } from "~/modules/marketing/home/beside";
 import { Faq } from "~/modules/marketing/home/faq";
-import { Features } from "~/modules/marketing/home/features";
 import { Hero } from "~/modules/marketing/home/hero";
-import { Limits } from "~/modules/marketing/home/limits";
+import { How } from "~/modules/marketing/home/how";
+import { Plan } from "~/modules/marketing/home/plan";
 import { PricingSummary } from "~/modules/marketing/home/pricing-summary";
 import { Privacy } from "~/modules/marketing/home/privacy";
-import { ProductBand } from "~/modules/marketing/home/product-band";
-import { Steps } from "~/modules/marketing/home/steps";
+import { Safety } from "~/modules/marketing/home/safety";
 import { ProductJsonLd } from "~/modules/marketing/seo/product-json-ld";
 
 export const generateMetadata = getMetadata({
@@ -26,12 +25,11 @@ export default async function HomePage() {
       <ProductJsonLd />
       <LandingView locale={await getLocale()} />
       <Hero />
-      <ProductBand />
-      <Steps />
-      <Features />
-      <DatePlan />
+      <Beside />
+      <How />
+      <Plan />
+      <Safety />
       <Privacy />
-      <Limits />
       <PricingSummary />
       <Faq />
       <Banner />

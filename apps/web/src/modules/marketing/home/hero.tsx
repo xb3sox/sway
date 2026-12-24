@@ -1,98 +1,40 @@
-import Image from "next/image";
-
-import { buttonVariants } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
-
-import { appConfig } from "~/config/app";
-import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
-import { TurboLink } from "~/modules/common/turbo-link";
-import { heroFacts, heroPhoto } from "~/modules/marketing/home/content";
-import { StoreButtons } from "~/modules/marketing/install/store-buttons";
-import { Section, SectionBadge } from "~/modules/marketing/layout/section";
-import { YovloInstallAction } from "~/modules/yovlo/empty";
+import { HomeAction } from "~/modules/marketing/home/action";
+import { textLink } from "~/modules/marketing/home/layout";
+import { SampleChat } from "~/modules/marketing/home/sample-chat";
 
 export const Hero = async () => {
-  const { t } = await getTranslation();
+  const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <Section
+    <section
       id="hero"
-      className="gap-5 px-3 py-4 sm:gap-6 sm:py-6 md:gap-6 md:py-8 lg:gap-6 lg:py-8"
+      className="lg:grid lg:min-h-[min(calc(100svh-4rem),900px)] lg:grid-cols-[minmax(0,1fr)_380px] lg:border-b lg:ps-[max(2rem,calc((100%-80rem)/2+2rem))]"
     >
-      <div className="yovlo-hero">
-        <div className="relative z-10 flex min-w-0 flex-col items-start gap-5 px-6 pb-8 sm:px-10 lg:justify-center lg:py-14 lg:ps-14 lg:pe-0">
-          <TurboLink href="/pricing">
-            <SectionBadge>
-              {t("announcement")}
-
-              <Icons.ChevronRight className="text-foreground ms-1.5 size-3 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
-            </SectionBadge>
-          </TurboLink>
-          <h1 className="text-[clamp(2.15rem,6vw,4.5rem)] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance rtl:leading-tight rtl:tracking-normal">
+      <div className="mx-auto flex w-full flex-col px-6 sm:container lg:max-w-none lg:ps-0 lg:pe-12">
+        <div className="pt-7 md:pt-12 lg:my-auto lg:pt-6 lg:pb-10">
+          <h1 className="text-[min(13vw,60px)] leading-[0.98] font-extrabold tracking-[-0.05em] text-balance md:text-[12.7vw] lg:text-[clamp(46px,7.75vw,124px)] lg:leading-[0.94] rtl:leading-[1.22] rtl:tracking-normal lg:rtl:text-[clamp(44px,6.6vw,104px)] [&:lang(es)]:text-[11.6vw] lg:[&:lang(es)]:text-[clamp(46px,6.4vw,104px)]">
             {t("hero.headline.lead")}{" "}
             <span className="block">{t("hero.headline.accent")}</span>
           </h1>
-          <p className="text-muted-foreground max-w-[560px] text-base leading-relaxed text-pretty sm:text-lg">
+          <p className="mt-[18px] mb-[22px] max-w-[26em] text-lg leading-[1.5] text-pretty md:mt-8 md:mb-9 md:text-[22px] rtl:leading-[1.7] max-md:rtl:text-xl">
             {t("hero.lede")}
           </p>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:gap-3">
-            {appConfig.stores.length > 0 ? (
-              <StoreButtons links={appConfig.stores} />
-            ) : (
-              <YovloInstallAction primary />
-            )}
-
-            <TurboLink
-              href={pathsConfig.marketing.contact}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              {t("contact.cta")}
-            </TurboLink>
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+            <HomeAction />
+            <a href="#how" className={`${textLink} max-md:hidden`}>
+              {t("hero.how")}
+            </a>
           </div>
-          <ul className="text-muted-foreground flex flex-col gap-x-6 gap-y-2 text-sm sm:flex-row sm:flex-wrap ">
-            {heroFacts.map((fact) => (
-              <li key={fact} className="flex items-center gap-2">
-                <Icons.Check
-                  aria-hidden="true"
-                  className="text-primary size-4 shrink-0"
-                />
-                {t(`hero.facts.${fact}`)}
-              </li>
-            ))}
-          </ul>
+          <p className="text-muted-foreground mt-3 text-sm leading-[22px] text-pretty md:mt-5 md:text-[15px]">
+            {t("hero.under")}
+          </p>
         </div>
-
-        <div className="yovlo-scene">
-          <Image
-            src={heroPhoto.src}
-            alt={t("hero.photo")}
-            width={heroPhoto.width}
-            height={heroPhoto.height}
-            sizes="(max-width: 1024px) 100vw, 65vw"
-            className="yovlo-photo rtl:-scale-x-100"
-            loading="eager"
-            fetchPriority="high"
-          />
-          <div
-            aria-hidden="true"
-            className="bg-card/95 absolute end-5 bottom-5 hidden w-60 flex-col gap-2 rounded-3xl p-4 shadow-lg backdrop-blur lg:flex"
-          >
-            <span className="text-primary flex items-center gap-1.5 text-xs font-semibold">
-              <Icons.Sparkles className="size-3.5" />
-              {t("inside.demo.suggested")}
-            </span>
-            <p className="text-sm leading-snug">{t("inside.demo.draft1")}</p>
-            <span className="bg-primary text-primary-foreground flex items-center justify-center gap-1.5 self-end rounded-full px-3 py-1.5 text-xs font-semibold">
-              <Icons.Send className="size-3.5 rtl:-scale-x-100" />
-              {t("inside.demo.send")}
-            </span>
-          </div>
-        </div>
+        <p className="text-muted-foreground pt-2 text-sm text-pretty lg:pb-7">
+          {t("disclaimer")}
+        </p>
       </div>
-      <p className="text-muted-foreground max-w-2xl text-center text-sm text-balance lg:col-span-2 lg:mx-auto">
-        {t("disclaimer")}
-      </p>
-    </Section>
+      <SampleChat />
+    </section>
   );
 };

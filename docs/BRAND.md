@@ -93,7 +93,7 @@ One theme object holds them: `packages/ui/shared/src/styles/themes/colors/orange
 
 - **How to use a token:** panel and website, `bg-draft text-draft-foreground` (Tailwind) or `var(--draft)`. Emails and other places without CSS variables, `themes.orange.light.draft` with `toHex` from `@workspace/ui`.
 - **Quiet fills:** `muted`, `secondary` and `accent` (switch tracks, quiet buttons, hover) share the grey of `theirs`. `popover` is `card`, `sidebar` is `background`.
-- **Old names:** `bg-peach` and `text-on-tint` still work and point at `draft` and `draft-foreground`. Do not use them in new code. Only the marketing home and safety page still use them, until #352.
+- **Old names:** `bg-peach` and `text-on-tint` are gone. Use `draft` and `draft-foreground`.
 - **Focus ring on a fill:** inside peach the ring is ink in both modes; inside an ink (`primary`) card it is `primary-foreground`. `globals.css` does this for you.
 - **Contrast:** text 4.5:1; button and field edges, the focus ring and the edge of an editable draft 3:1. Dividing lines have no limit.
 - **Gone:** lavender, butter, violet, persimmon and the pale and dark peach (the icon keeps its own).
@@ -162,7 +162,6 @@ Short and calm, never in the way of sending. Rules and values: [`DESIGN.md`, Mot
 | Share picture: `apps/web/src/app/opengraph-image.png`              | 1200 × 630                                 | YOVLO                                                                                |
 | Store pictures: `apps/extension/store-assets/`                     | 1280 × 800, tiles 440 × 280 and 1400 × 560 | YOVLO                                                                                |
 | Panel captures: `apps/web/public/images/panel/`                    | 760 × 1520, 1280 × 800                     | YOVLO                                                                                |
-| Photos: `apps/web/public/images/editorial/`                        | 1536 × 1024, 1000 × 1250                   | Generated for YOVLO; the home photo goes                                             |
 | Launch film: `media/launch-film/renders/yovlo-launch.mp4`          | 19.6 s                                     | YOVLO; music in `assets/music/CREDITS.md`                                            |
 | Plus Jakarta Sans, IBM Plex Sans Arabic, Geist Mono                | Variable or 400 to 700                     | OFL 1.1: `apps/extension/public/fonts/`; Arabic also in `apps/web/src/assets/fonts/` |
 | Geist, Geist Mono, Source Serif 4 (mobile template)                | Variable                                   | OFL 1.1: `apps/mobile/public/fonts/`                                                 |
