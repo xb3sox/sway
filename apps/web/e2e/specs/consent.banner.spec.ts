@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { storeUrl } from "../launch";
+
 import type { Page } from "@playwright/test";
 
 const PHONE = { width: 390, height: 844 };
@@ -178,9 +180,9 @@ for (const locale of ["en", "ar"]) {
 
 test("home shows its main button on a first visit", async ({ page }) => {
   const banner = await openFirstVisit(page, "/");
-  const action = page
-    .locator("#hero")
-    .getByRole("link", { name: "Join the waitlist" });
+  const action = page.locator("#hero").getByRole("link", {
+    name: storeUrl ? "Add to Chrome" : "Join the waitlist",
+  });
   const [button, card] = [
     await action.boundingBox(),
     await banner.boundingBox(),
