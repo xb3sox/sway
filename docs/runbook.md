@@ -259,7 +259,17 @@ Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: du
 2. Actions → **CI / Publish / Web** → Run workflow on `main`, approve `Production`. A variable change only reaches a new deployment. This releases the newest commit on `main`, so anything merged and unreleased ships too.
 3. Set back to `on` (or remove) and publish again to undo.
 
-**How long:** plan on about 10 minutes, not seconds. The run took 6 minutes on 2026-12-15, plus the time you take to approve. After it goes live, allow 2 more minutes: `GET /api/yovlo/flags` is cached (`max-age=30`, `s-maxage=60`) and the extension reads it every minute. A computer that is asleep or a closed browser gets it when it wakes or opens. No store review or usage-stats opt-in is needed.
+**How long:** plan on about 10 minutes, not seconds. The run took 6 minutes on 2026-12-15, plus the time you take to approve. After it goes live, allow 1 more minute: `GET /api/yovlo/flags` is never cached and the extension reads it every minute. A computer that is asleep or a closed browser gets it when it wakes or opens. No store review or usage-stats opt-in is needed.
+
+### Autopilot in the EU, EEA and UK
+
+Off by default: there, and where the country is unknown, the panel offers only Copilot (#367, waiting for counsel in #183). The same answer carries it as `yovlo-automation-region`; `yovlo-automation` is off there too, so versions without the region answer stop as well.
+
+- **Lift it:** set `YOVLO_AUTOMATION_EU_UK=on` in Vercel → Production and publish as above. No store version is needed. People moved to Copilot turn Autopilot on again themselves.
+- **Restrict again:** set it to `off` (or remove it) and publish.
+- `YOVLO_AUTOMATION=off` still stops everyone, lifted or not.
+- Never make this answer cacheable: one country's answer would reach another. Every check therefore runs a function (one a minute for each open browser); watch the usage as installs grow.
+- **Rolling back** to a deployment from before this rule switches automatic actions off for everyone on a version that knows the rule, within an hour, and stops protecting older versions.
 
 ## Launch switches: store link and Plus
 

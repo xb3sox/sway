@@ -69,8 +69,9 @@ const drafts = async () =>
   (await storage.getConversations()).map((c) => c.draft?.text);
 
 describe("the model's own word on meeting", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     fakeBrowser.reset();
+    await storage.setAutoRegion(true);
     vi.mocked(chatResult).mockReset();
     vi.stubGlobal("document", { hidden: false });
   });
@@ -237,6 +238,8 @@ describe("the model's own word on meeting", () => {
 
     // Something new in the chat, or an hour later: worth another try.
     vi.setSystemTime(Date.now() + 61 * 60_000);
+    // The background asked for the country's answer again meanwhile.
+    await storage.setAutoRegion(true);
     await autoDraftTick();
     expect(vi.mocked(chatResult).mock.calls.length).toBe(calls + 1);
     await storage.updateConversation("m1", (c) => ({

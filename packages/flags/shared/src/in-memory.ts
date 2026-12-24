@@ -9,6 +9,14 @@ export const inMemoryConfig = {
     },
     defaultVariant: "on",
   },
+  [Flag.YOVLO_AUTOMATION_REGION]: {
+    disabled: false,
+    variants: {
+      on: true,
+      off: false,
+    },
+    defaultVariant: "off",
+  },
   [Flag.YOVLO_PHOTO_OPENERS]: {
     disabled: false,
     variants: {

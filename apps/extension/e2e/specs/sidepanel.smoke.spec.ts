@@ -10,6 +10,7 @@ import {
   expectTheme,
   watchErrors,
 } from "../helpers/a11y";
+import { answerRegion } from "../helpers/region";
 
 import type { BrowserContext } from "@playwright/test";
 
@@ -86,6 +87,7 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
       settings: { onboarded: true, disclosureAccepted: 1, adult: true },
     }),
   );
+  await answerRegion(context, page, true);
   await page.reload();
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("tab", { name: "Control" }).click();
@@ -118,55 +120,122 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
 });
 
 // Real strings, so the panel and the test can't drift apart.
-for (const [locale, copy] of Object.entries({ en, es, ar }))
-  test(`first run tells the truth, start to finish (${locale})`, async ({
+const COPY = { en, es, ar };
+
+for (const [locale, copy] of Object.entries(COPY))
+  for (const isOffered of [false, true])
+    test(`first run tells the truth, start to finish (${locale}, automatic actions ${isOffered ? "offered" : "not offered"})`, async ({
+      context,
+      extensionId,
+    }, testInfo) => {
+      test.slow(); // four steps, then Finish opens a (fake) Tinder tab in front
+      await fakeTinder(context);
+      const page = await context.newPage();
+      const errors = watchErrors(page);
+      const shot = (step: number) =>
+        page.screenshot({
+          path: testInfo.outputPath(
+            `first-run-${step}-${locale}-${isOffered ? "out" : "in"}.png`,
+          ),
+          fullPage: true,
+        });
+      await page.setViewportSize({ width: 380, height: 760 });
+      await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+      await page.evaluate((data) => chrome.storage.local.set(data), {
+        settings: { locale },
+        uiLocale: locale,
+      });
+      await answerRegion(context, page, isOffered);
+      await page.reload();
+
+      // Step 1, before any mode: the ban risk, and the 18+ checkbox.
+      await expect(page.getByText(copy.onb.tinderDesc)).toBeVisible();
+      await expect(
+        page.getByText(isOffered ? copy.onb.controlDesc : copy.onb.controlAsk),
+      ).toBeVisible();
+      const modes = page.getByRole("radiogroup", { name: copy.mode.label });
+      await expect(modes).toHaveCount(0);
+      const start = page.getByRole("button", { name: copy.onb.start });
+      await expect(start).toBeDisabled();
+      await shot(1);
+      await page.getByRole("checkbox", { name: copy.onb.adult }).click();
+      await start.click();
+      await page.getByRole("button", { name: copy.disclosure.accept }).click();
+      await page.getByRole("button", { name: copy.onb.next }).click();
+
+      // Step 4: the mode, and a usage switch that is off and not "anonymous".
+      await expect(modes).toBeVisible();
+      await expect(modes.getByRole("radio")).toHaveCount(isOffered ? 2 : 1);
+      await expect(page.getByText(copy.mode.region)).toHaveCount(
+        isOffered ? 0 : 1,
+      );
+      await expect(page.getByText(copy.settings.usageDesc)).toBeVisible();
+      await expect(
+        page.getByRole("switch", { name: copy.settings.usage }),
+      ).not.toBeChecked();
+      await shot(4);
+      await page.getByRole("button", { name: copy.onb.finish }).click();
+      await expect(
+        page.getByRole("button", { name: copy.settings.title }),
+      ).toBeVisible({ timeout: 15_000 });
+      expect(errors).toEqual([]);
+      await page.close();
+    });
+
+for (const [locale, copy] of Object.entries(COPY))
+  test(`Autopilot goes back to Copilot where it is not offered (${locale})`, async ({
     context,
     extensionId,
   }, testInfo) => {
-    test.slow(); // four steps, then Finish opens a (fake) Tinder tab in front
-    await fakeTinder(context);
+    test.slow();
     const page = await context.newPage();
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 380, height: 760 });
     await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
     await page.evaluate((data) => chrome.storage.local.set(data), {
-      settings: { locale },
+      settings: {
+        onboarded: true,
+        disclosureAccepted: 1,
+        adult: true,
+        riskAccepted: true,
+        locale,
+      },
       uiLocale: locale,
     });
+    await answerRegion(context, page, true);
     await page.reload();
+    await page.getByRole("button", { name: copy.settings.title }).click();
+    await page.getByRole("tab", { name: copy.settings.tab.safety }).click();
+    const modes = page.getByRole("radiogroup", { name: copy.mode.label });
+    await modes.getByRole("radio").nth(1).click();
+    await page.getByRole("button", { name: copy.mode.autopilotOn }).click();
+    const saved = () =>
+      page.evaluate(async () => {
+        const { settings } = await chrome.storage.local.get("settings");
+        return (settings as { actions?: unknown }).actions;
+      });
+    await expect.poll(saved).toMatchObject({ swipe: "auto", chat: "auto" });
 
-    // Step 1, before any mode: the ban risk, and the 18+ checkbox.
-    await expect(page.getByText(copy.onb.tinderDesc)).toBeVisible();
+    await answerRegion(context, page, false);
+
+    await expect
+      .poll(saved)
+      .toEqual({ swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" });
+    await expect(modes.getByRole("radio")).toHaveCount(1);
     await expect(
-      page.getByRole("radiogroup", { name: copy.mode.label }),
+      page.getByRole("radiogroup", { name: copy.action.swipe, exact: true }),
     ).toHaveCount(0);
-    const start = page.getByRole("button", { name: copy.onb.start });
-    await expect(start).toBeDisabled();
+    // Once with the mode, and once on top of the screen.
+    await expect(page.getByText(copy.mode.region)).toHaveCount(2, {
+      timeout: 15_000,
+    });
+    await expectNoA11yViolations(page, `copilot only ${locale}`);
     await page.screenshot({
-      path: testInfo.outputPath(`first-run-1-${locale}.png`),
+      path: testInfo.outputPath(`copilot-only-${locale}.png`),
       fullPage: true,
     });
-    await page.getByRole("checkbox", { name: copy.onb.adult }).click();
-    await start.click();
-    await page.getByRole("button", { name: copy.disclosure.accept }).click();
-    await page.getByRole("button", { name: copy.onb.next }).click();
-
-    // Step 4: the mode, and a usage switch that is off and not "anonymous".
-    await expect(
-      page.getByRole("radiogroup", { name: copy.mode.label }),
-    ).toBeVisible();
-    await expect(page.getByText(copy.settings.usageDesc)).toBeVisible();
-    await expect(
-      page.getByRole("switch", { name: copy.settings.usage }),
-    ).not.toBeChecked();
-    await page.screenshot({
-      path: testInfo.outputPath(`first-run-4-${locale}.png`),
-      fullPage: true,
-    });
-    await page.getByRole("button", { name: copy.onb.finish }).click();
-    await expect(
-      page.getByRole("button", { name: copy.settings.title }),
-    ).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: copy.account.dismiss }).click();
+    await expect(page.getByText(copy.mode.region)).toHaveCount(1);
     expect(errors).toEqual([]);
     await page.close();
   });

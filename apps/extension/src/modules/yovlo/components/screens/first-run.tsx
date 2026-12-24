@@ -21,6 +21,7 @@ import {
   openChat,
   openTinderProfile,
 } from "~/modules/yovlo/components/panel/shared";
+import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
   useProfile,
   useSetLocale,
@@ -178,9 +179,10 @@ const Welcome = ({
 }) => {
   const { t, locale } = useT();
   const setLocale = useSetLocale();
+  const { region } = useYovloFlags();
   const promises = [
     [Icons.Lock, "onb.private", "onb.privateDesc"],
-    [Icons.Hand, "onb.control", "onb.controlDesc"],
+    [Icons.Hand, "onb.control", region ? "onb.controlDesc" : "onb.controlAsk"],
     [Icons.TriangleAlert, "onb.tinder", "onb.tinderDesc"],
   ] as const;
 

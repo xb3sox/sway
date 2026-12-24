@@ -102,6 +102,28 @@ export const DEFAULT_KILL_SWITCHES: KillSwitches = {
   photos: true,
 };
 
+/** The server's last answer: are automatic actions offered in this country? */
+export interface AutoRegion {
+  allowed: boolean;
+  /** When the server last said so (ms). */
+  at: number;
+}
+
+/**
+ * How long a "yes" holds without a new one. The background asks every minute,
+ * so an hour rides out a network error or a server restart, and still ends
+ * soon for someone who travelled into the EU, EEA or UK.
+ */
+export const REGION_TRUST_MS = 60 * 60_000;
+/** A repeated answer is saved again only this often (each save is an event). */
+const REGION_RESAVE_MS = 10 * 60_000;
+
+/** No answer yet, a "no", or a "yes" that is too old: nothing runs by itself. */
+export const regionAllows = (region: AutoRegion | null, now = Date.now()) =>
+  region?.allowed === true &&
+  now >= region.at &&
+  now - region.at < REGION_TRUST_MS;
+
 /**
  * What a switched-off flag changes in the settings, or null when nothing
  * does. Automation off: nothing runs on its own ("auto" becomes "ask").
@@ -554,6 +576,10 @@ export const KEYS = {
    * read, so the Tinder tab stops on its next tick, panel open or not.
    */
   killSwitches: "killSwitches",
+  /** The server's last answer for this country (AutoRegion), applied like them. */
+  autoRegion: "autoRegion",
+  /** Autopilot was set back to Copilot here: the panel says why until dismissed. */
+  copilotNotice: "copilotNotice",
   /**
    * Set by the Tinder tab's DOM canary; applied like the automation kill
    * switch on every settings read. Cleared once Tinder reads fine again.
@@ -611,12 +637,13 @@ export interface AutoHold {
 export const storage = {
   /** The saved settings with the kill switches applied (what automation obeys). */
   getSettings: async () => {
-    const [settings, flags, changed] = await Promise.all([
+    const [settings, flags, changed, region] = await Promise.all([
       storage.getSavedSettings(),
       storage.getKillSwitches(),
       storage.getTinderChanged(),
+      storage.getAutoRegion(),
     ]);
-    const automation = flags.automation && !changed;
+    const automation = flags.automation && !changed && regionAllows(region);
     return {
       ...settings,
       ...killSwitchPatch(settings, { ...flags, automation }),
@@ -936,6 +963,15 @@ export const storage = {
     if (!same(await storage.getKillSwitches(), flags))
       await set(KEYS.killSwitches, flags);
   },
+  getAutoRegion: () => get<AutoRegion | null>(KEYS.autoRegion, null),
+  /** Records the server's answer for this country, just received. */
+  setAutoRegion: async (allowed: boolean) => {
+    const known = await storage.getAutoRegion();
+    const age = Date.now() - (known?.at ?? 0);
+    if (known?.allowed !== allowed || age < 0 || age >= REGION_RESAVE_MS)
+      await set(KEYS.autoRegion, { allowed, at: Date.now() });
+  },
+  setCopilotNotice: (on: boolean) => set(KEYS.copilotNotice, on),
   getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
   /** Writes only on a change, so a tick every few seconds costs no storage event. */
   setTinderChanged: async (changed: TinderChanged | null) => {

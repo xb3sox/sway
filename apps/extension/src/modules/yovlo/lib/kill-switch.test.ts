@@ -46,7 +46,10 @@ describe("killSwitchPatch", () => {
 });
 
 describe("stored kill switches", () => {
-  beforeEach(() => fakeBrowser.reset());
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await storage.setAutoRegion(true);
+  });
 
   it("apply to every settings read, without touching the saved ones", async () => {
     await storage.setSettings({ actions: MODES.autopilot, usePhotos: true });

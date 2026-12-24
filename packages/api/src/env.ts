@@ -29,6 +29,8 @@ export const preset = {
     /** Remote kill switches (GET /api/yovlo/flags): "off" stops it in every install. */
     YOVLO_AUTOMATION: z.enum(["on", "off"]).optional().default("on"),
     YOVLO_PHOTO_OPENERS: z.enum(["on", "off"]).optional().default("on"),
+    /** "on" offers Autopilot and auto-swipe in the EU, EEA and UK too. */
+    YOVLO_AUTOMATION_EU_UK: z.enum(["on", "off"]).optional().default("off"),
   },
   extends: [auth, billingWeb, billingMobile, db, email, storage, monitoring],
 } as const satisfies Preset;

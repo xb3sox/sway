@@ -69,6 +69,7 @@ describe("a message that arrives just before autopilot sends", () => {
     // The background remembers who typed a text: forget the last test's.
     await runOutboxOp({ kind: "wipe" });
     await storage.setSettings({ actions: MODES.autopilot });
+    await storage.setAutoRegion(true);
     await storage.updateConversations(() => [c]);
   });
 
@@ -76,6 +77,23 @@ describe("a message that arrives just before autopilot sends", () => {
     await ready();
     await sendTick(document);
     expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("never sends by itself where that is not offered", async () => {
+    await storage.setAutoRegion(false);
+    for (let i = 0; i < 3; i += 1) {
+      vi.useFakeTimers({ now: Date.now() + AUTO_HOLD_MS, toFake: ["Date"] });
+      await sendTick(document);
+    }
+    expect(await storage.getAutoHold()).toBeNull();
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it("stops a waiting message when the country's answer turns to no", async () => {
+    await ready();
+    await storage.setAutoRegion(false);
+    await sendTick(document);
+    expect(click).not.toHaveBeenCalled();
   });
 
   it("keeps a send it never saw as unsure, and logs it once it shows", async () => {

@@ -3,7 +3,7 @@ import { logger } from "@workspace/shared/logger";
 
 import { storage } from "./storage";
 
-/** Public kill-switch endpoint on the site (no auth, no user data sent). */
+/** Public switches endpoint on the site (no auth, no user data sent). */
 export const FLAGS_PATH = "/api/yovlo/flags";
 
 /** How often the kill switches are re-read with the panel closed. */
@@ -40,11 +40,15 @@ export const registerKillSwitches = ({
   const checkFlags = async () => {
     // A failed fetch writes nothing: the stored values stay (an Off stays off).
     await refresh?.();
-    const [automation, photos, known] = await Promise.all([
+    const [region, automation, photos, known] = await Promise.all([
+      getBooleanFlag(Flag.YOVLO_AUTOMATION_REGION, false),
       getBooleanFlag(Flag.YOVLO_AUTOMATION, true),
       getBooleanFlag(Flag.YOVLO_PHOTO_OPENERS, true),
       storage.getKillSwitches(),
     ]);
+    // First, so whoever sees automation go off can also see why. No answer:
+    // the last one runs out by itself (see regionAllows).
+    if (region !== null) await storage.setAutoRegion(region);
     // A flag that failed to evaluate keeps its last value (an Off stays off).
     await storage.setKillSwitches({
       automation: automation ?? known.automation,

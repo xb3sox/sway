@@ -138,12 +138,15 @@ export default defineContentScript({
         ("settings" in changes ||
           "automation" in changes ||
           "killSwitches" in changes ||
+          "autoRegion" in changes ||
           "tinderChanged" in changes)
       )
         syncGlow();
     };
     chrome.storage.onChanged.addListener(onStorage);
     syncGlow();
+    // A region answer also runs out with no storage change.
+    every(60_000, "glow", () => Promise.resolve(syncGlow()));
 
     // Panel → "show this page": switch like a click in Tinder, no reload.
     // A chat opened this way sends a queued panel message at once.

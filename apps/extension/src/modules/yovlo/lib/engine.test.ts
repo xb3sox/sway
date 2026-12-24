@@ -72,6 +72,7 @@ describe("startAutoSwipe", () => {
     // Midday: no local midnight resets the daily count mid-test.
     vi.setSystemTime(new Date(2026, 5, 15, 12));
     await saveSettings({ actions: AUTO, autoSwipeCap: 50 });
+    await storage.setAutoRegion(true);
   });
 
   afterEach(async () => {
@@ -93,6 +94,31 @@ describe("startAutoSwipe", () => {
 
     expect(swipe).toHaveBeenCalledTimes(2);
     expect(await status()).toBe("cap");
+  });
+
+  it.each(["no", "none"])(
+    "never swipes where it is not offered (answer: %s)",
+    async (answer) => {
+      if (answer === "no") await storage.setAutoRegion(false);
+      else await browserStorage.removeItem(`local:${KEYS.autoRegion}`);
+      const done = startAutoSwipe(platform);
+      await run(60_000);
+      await done;
+
+      expect(swipe).not.toHaveBeenCalled();
+    },
+  );
+
+  it("stops mid-run when the country's answer turns to no", async () => {
+    const done = startAutoSwipe(platform);
+    await run(20_000);
+    const before = swipe.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
+    await storage.setAutoRegion(false);
+    await run(60_000);
+    await done;
+
+    expect(swipe).toHaveBeenCalledTimes(before);
   });
 
   it("does not swipe once today's cap is already used", async () => {
@@ -180,6 +206,8 @@ describe("startAutoSwipe", () => {
 
     // Likes are back: swiping resumes.
     vi.setSystemTime((out.likesOutUntil ?? 0) + 1);
+    // The background asked again meanwhile.
+    await storage.setAutoRegion(true);
     await saveSettings({ autoSwipeCap: 1 });
     const again = startAutoSwipe(platform);
     await run(60_000);
