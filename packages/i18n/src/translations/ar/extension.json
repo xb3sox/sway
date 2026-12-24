@@ -517,6 +517,7 @@
     "signedOutDesc": "اختياري. YOVLO يشتغل بدون حساب؛ سجّل دخولك لتفعيل YOVLO Cloud.",
     "signIn": "تسجيل الدخول",
     "signOut": "تسجيل الخروج",
+    "signOutFailed": "تعذّر تسجيل الخروج. ما زال حسابك مفتوحًا. حاول مرة أخرى.",
     "free": "مجاني",
     "pro": "Plus",
     "upgrade": "احصل على YOVLO Plus",

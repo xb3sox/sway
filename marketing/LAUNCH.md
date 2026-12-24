@@ -1,6 +1,6 @@
 # Launch plan
 
-Plan only. The agent drafts; the owner posts, replies and spends. Sources: `marketing/BRAND.md`, `apps/extension/STORE.md`, `apps/extension/PRD.md`, `media/launch-film/SPEC.md`. Channel ranking, CAC hypotheses and the creator pilot: `marketing/CHANNELS.md`. Post drafts: `marketing/copy/social.md`.
+Plan only. The agent drafts; the owner posts, replies and spends. Sources: `docs/BRAND.md`, `apps/extension/STORE.md`, `apps/extension/PRD.md`, `media/launch-film/SPEC.md`. Channel ranking, CAC hypotheses and the creator pilot: `marketing/CHANNELS.md`. Post drafts: `marketing/copy/social.md`.
 
 ## Launch day (T)
 

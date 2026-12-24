@@ -1,6 +1,6 @@
 # Social posts (drafts)
 
-Drafts only; the owner posts. Rules: `marketing/BRAND.md` (voice, banned words) and `marketing/LAUNCH.md` (rules for every channel, timeline). Replace `<chrome>` and `<edge>` with the store links plus the UTM for that channel (`?utm_source=<channel>&utm_medium=organic&utm_campaign=launch`). The not-affiliated line goes in every post or, where the post is too short, in the first reply or comment.
+Drafts only; the owner posts. Rules: `docs/BRAND.md` (voice, banned words) and `marketing/LAUNCH.md` (rules for every channel, timeline). Replace `<chrome>` and `<edge>` with the store links plus the UTM for that channel (`?utm_source=<channel>&utm_medium=organic&utm_campaign=launch`). The not-affiliated line goes in every post or, where the post is too short, in the first reply or comment.
 
 A thread (posts 2 to 5) counts as one post: post 2 carries the line.
 

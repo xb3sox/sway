@@ -5,6 +5,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 import { createFlagsClient } from "@workspace/flags-extension/client";
 import { config as i18nConfig } from "@workspace/i18n";
 import { logger } from "@workspace/shared/logger";
+import { themes, toHex } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
 import { isSlop } from "~/modules/yovlo/lib/ai";
@@ -32,7 +33,10 @@ const updateBadge = async () => {
   const n = nextMoves(conversations, Infinity).filter(
     (m) => m.conversation.messages.length > 0,
   ).length;
-  await chrome.action.setBadgeBackgroundColor({ color: "#8b5cf6" });
+  // White with an ink number: it counts chats, it is not a draft (never peach).
+  const { background, foreground } = themes.orange.light;
+  await chrome.action.setBadgeBackgroundColor({ color: toHex(background) });
+  await chrome.action.setBadgeTextColor({ color: toHex(foreground) });
   await chrome.action.setBadgeText({ text: n ? String(n) : "" });
 };
 

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import "./e2e/env";
 import { authStatePath } from "./e2e/constants";
+import { BETA_EXTENSION_ID } from "./src/config/beta";
 
 const PORT = process.env.PORT ?? "3000";
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
@@ -64,6 +65,9 @@ export default defineConfig({
           path.dirname(fileURLToPath(import.meta.url)),
           "../..",
         ),
+        // Lets the tester build sign out and delete synced data, as on the
+        // live server.
+        env: { CHROME_EXTENSION_ID: BETA_EXTENSION_ID },
         reuseExistingServer: !isCI,
         url: `${baseURL}/api/status`,
         timeout: 300_000,

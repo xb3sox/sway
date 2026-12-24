@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:beta": "dotenv -c -v YOVLO_BETA_BUILD=1 -- wxt zip && dotenv -c -v YOVLO_BETA_BUILD=1 -- wxt zip -b edge",
     "build:chrome": "dotenv -c -- wxt zip",
     "build:chrome:unpacked": "dotenv -c -- wxt build -b chrome",
     "build:edge": "dotenv -c -- wxt zip -b edge",

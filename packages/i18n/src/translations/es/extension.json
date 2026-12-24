@@ -513,6 +513,7 @@
     "signedOutDesc": "Opcional. YOVLO funciona sin cuenta; inicia sesión para desbloquear YOVLO Cloud.",
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
+    "signOutFailed": "No se pudo cerrar la sesión. Tu sesión sigue abierta. Inténtalo de nuevo.",
     "free": "Gratis",
     "pro": "Plus",
     "upgrade": "Obtener YOVLO Plus",

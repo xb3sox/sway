@@ -15,10 +15,11 @@ pnpm with-env pnpm --filter extension dev                   # reloads; build/chr
 pnpm with-env pnpm --filter extension build:chrome:unpacked # production build; build/chrome-mv3
 pnpm with-env pnpm --filter extension build:chrome          # zip; build/yovlo-<version>-chrome.zip
 pnpm with-env pnpm --filter extension build:edge            # zip; build/yovlo-<version>-edge.zip
+pnpm with-env pnpm --filter extension build:beta            # tester zips with a fixed ID; build/yovlo-<version>-{chrome,edge}-beta.zip
 pnpm --filter extension test                                # unit tests
 ```
 
-Load the unpacked folder from `apps/extension/build/`. For a tester or store zip, set `PRODUCT_NAME=YOVLO` and `URL` (the YOVLO site) in the root `.env`, and `VITE_POSTHOG_KEY` in `apps/extension/.env.local`. "Invalid environment variables" means one is missing. Type checks run for the whole repo: `pnpm typecheck`.
+Load the unpacked folder from `apps/extension/build/`. Testers get the `-beta` zips, stores the others ([runbook](../../docs/runbook.md#tell-the-live-server-which-extension-ids-to-trust)). For either, set `PRODUCT_NAME=YOVLO` and `URL` (the YOVLO site) in the root `.env`, and `VITE_POSTHOG_KEY` in `apps/extension/.env.local`. "Invalid environment variables" means one is missing. Type checks run for the whole repo: `pnpm typecheck`.
 
 Click the toolbar icon to open the side panel and follow the 4-step first run.
 

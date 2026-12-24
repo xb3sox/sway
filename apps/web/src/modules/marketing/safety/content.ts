@@ -9,7 +9,7 @@ export const safetySections = [
   "report",
 ] as const;
 
-/** `marketing/BRAND.md`: words YOVLO never uses. */
+/** `docs/BRAND.md`: words YOVLO never uses. */
 export const bannedWords = [
   "guaranteed",
   "undetectable",

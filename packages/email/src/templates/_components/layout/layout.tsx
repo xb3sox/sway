@@ -2,7 +2,7 @@ import { formatHex, oklch } from "culori";
 import { Body, Container, Head, Html, Section, Tailwind } from "react-email";
 
 import { mapValues } from "@workspace/shared/utils";
-import { ThemeColor, ThemeMode, themes } from "@workspace/ui";
+import { ThemeMode, themes } from "@workspace/ui";
 
 import { env } from "../../../env";
 import { Footer } from "./footer";
@@ -10,32 +10,11 @@ import { Header } from "./header";
 
 import type { PropsWithChildren } from "react";
 
-/** Email-safe YOVLO palette (hex only: mail clients do not support CSS variables). */
-const yovlo = {
-  background: "#FAF8F5",
-  foreground: "#251B19",
-  card: "#FFFFFF",
-  "card-foreground": "#251B19",
-  border: "#EADFD6",
-  input: "#EADFD6",
-  muted: "#FFE1CC",
-  "muted-foreground": "#6B5B55",
-  // Espresso on Persimmon is 5.09:1; white would be 3.30:1.
-  primary: "#FA5425",
-  "primary-foreground": "#251B19",
-  secondary: "#FFE1CC",
-  "secondary-foreground": "#251B19",
-  destructive: "#B42318",
-  "destructive-foreground": "#FFFFFF",
-};
-
-/** The default theme gets the fixed palette; an explicit EMAIL_THEME keeps its own colours. */
-const colors =
-  env.EMAIL_THEME === ThemeColor.ORANGE
-    ? yovlo
-    : mapValues(themes[env.EMAIL_THEME][ThemeMode.LIGHT], ([l, c, h, alpha]) =>
-        formatHex(oklch({ mode: "oklch", l, c, h, alpha })),
-      );
+/** The shared theme as hex: mail clients do not support CSS variables. */
+const colors = mapValues(
+  themes[env.EMAIL_THEME][ThemeMode.LIGHT],
+  ([l, c, h, alpha]) => formatHex(oklch({ mode: "oklch", l, c, h, alpha })),
+);
 
 const FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
