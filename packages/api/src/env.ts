@@ -29,6 +29,8 @@ export const preset = {
     /** Remote kill switches (GET /api/yovlo/flags): "off" stops it in every install. */
     YOVLO_AUTOMATION: z.enum(["on", "off"]).optional().default("on"),
     YOVLO_PHOTO_OPENERS: z.enum(["on", "off"]).optional().default("on"),
+    /** Bearer of the daily cleanup (/api/waitlist/cleanup); unset refuses it. */
+    CRON_SECRET: z.string().optional(),
   },
   extends: [auth, billingWeb, billingMobile, db, email, storage, monitoring],
 } as const satisfies Preset;
@@ -38,9 +40,12 @@ export const env = defineEnv({
   ...preset,
   shared: {
     NODE_ENV: z.enum(NodeEnv).default(NodeEnv.DEVELOPMENT),
+    /** The site, for links that leave it. */
+    NEXT_PUBLIC_URL: z.url().optional(),
   },
   env: {
     ...process.env,
+    NEXT_PUBLIC_URL: process.env.NEXT_PUBLIC_URL,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,

@@ -17,6 +17,7 @@ import {
   Welcome,
   WinBack,
 } from "./lifecycle";
+import { WaitlistLaunch } from "./waitlist-launch";
 
 import type { CommonEmailProps, EmailVariables } from "../types";
 
@@ -48,6 +49,7 @@ export const templates: {
   [EmailTemplate.TRIAL_ENDING]: TrialEnding,
   [EmailTemplate.TRIAL_ENDED]: TrialEnded,
   [EmailTemplate.WIN_BACK]: WinBack,
+  [EmailTemplate.WAITLIST_LAUNCH]: WaitlistLaunch,
 } as const;
 
 export const getTemplate = async <T extends EmailTemplate>({

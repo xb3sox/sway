@@ -141,6 +141,13 @@
       "when": 1797865200000,
       "tag": "0019_rename_sway_to_yovlo",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798119739676,
+      "tag": "0020_waitlist_launch",
+      "breakpoints": true
     }
   ]
 }
