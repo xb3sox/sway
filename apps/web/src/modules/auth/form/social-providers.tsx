@@ -3,8 +3,6 @@
 import { memo, useEffect } from "react";
 
 import { SocialProvider as SocialProviderType } from "@workspace/auth";
-import { useTranslation } from "@workspace/i18n";
-import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
@@ -15,6 +13,7 @@ import { FormError } from "~/lib/query/failure-text";
 import { useFormMutation } from "~/lib/query/use-form-mutation";
 
 import { auth } from "../lib/api";
+import { LastUsedBadge } from "./last-used-badge";
 
 import type { Icon } from "@workspace/ui-web/icons";
 
@@ -43,7 +42,6 @@ const SocialProvider = ({
   context?: "signin" | "signup";
   redirectTo?: string;
 }) => {
-  const { t } = useTranslation("common");
   const Icon = SocialIcons[provider];
 
   useEffect(() => {
@@ -74,11 +72,7 @@ const SocialProvider = ({
         </>
       )}
 
-      {authClient.isLastUsedLoginMethod(provider) && (
-        <Badge className="absolute -end-4 top-0 z-10 -translate-y-1/2 shadow-sm">
-          {t("lastUsed")}
-        </Badge>
-      )}
+      <LastUsedBadge method={provider} />
     </Button>
   );
 };
