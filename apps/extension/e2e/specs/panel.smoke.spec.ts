@@ -831,6 +831,67 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       await page.close();
     });
 
+test("a refusal by YOVLO Cloud is said as such, and Cloud is tried again", async ({
+  context,
+  extensionId,
+}) => {
+  const l = en;
+  await context.route("**/api/auth/get-session", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: "user-1", name: "Sam", email: "sam@example.com" },
+        session: { id: "s-1", userId: "user-1" },
+      },
+    }),
+  );
+  await context.route("**/api/yovlo/cloud", (route) =>
+    route.fulfill({
+      json: { plan: "premium", cloudAi: true, plusOnSale: false },
+    }),
+  );
+  let refuse = true;
+  await context.route("**/api/yovlo/draft", (route) =>
+    refuse
+      ? route.fulfill({ status: 403, json: { code: "common:error.general" } })
+      : route.fulfill({ json: { text: "Which café is the best?" } }),
+  );
+  await context.route("http://localhost:11434/**", (route) =>
+    route.abort("connectionrefused"),
+  );
+  const page = await context.newPage();
+  await page.addInitScript(() =>
+    Object.defineProperty(globalThis, "LanguageModel", { value: undefined }),
+  );
+  await page.setViewportSize({ width: 380, height: 760 });
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const people: object[] = [noa, { ...chat, draft: null }, mia];
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    ...seed,
+    conversations: people,
+    uiLocale: "en",
+    cloudConsent: "user-1",
+  });
+  await page.reload();
+  const eligible = () =>
+    page.evaluate(
+      async () => (await chrome.storage.local.get("cloudAi")).cloudAi,
+    );
+  await expect.poll(eligible).toBe(true);
+  await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
+  await page.locator('[data-match="m-chat"]').click();
+  const write = page.getByRole("button", { name: l.chat.write, exact: true });
+  await write.click();
+  await expect(page.getByText(l.ai.err.plan)).toBeVisible();
+  await expect(page.getByText(l.ai.err.setup)).toHaveCount(0);
+
+  // The plan is still there: the next try asks Cloud again.
+  await expect.poll(eligible).toBe(true);
+  refuse = false;
+  await write.click();
+  await expect(page.getByText("Which café is the best?").first()).toBeVisible();
+  await page.close();
+});
+
 test("an Ollama nobody tested can write, and that clears the notice", async ({
   context,
   extensionId,

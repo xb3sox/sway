@@ -75,11 +75,21 @@ export const useAccount = () => {
     if (userId) void dropOtherConsent(userId);
   }, [userId]);
 
-  // A draft was refused (stored: no) while this still says yes: ask again.
+  // A draft was refused (stored: no) while this still says yes: ask again, and
+  // let drafting use Cloud again if the plan is still there.
   const isStale = !!user && cloudAi && !stored;
   const { refetch } = cloud;
   useEffect(() => {
-    if (isStale) void refetch();
+    if (!isStale) return;
+    let isCurrent = true;
+    void refetch().then(({ data, isSuccess }) =>
+      isCurrent && isSuccess && data.cloudAi
+        ? storage.setCloudAi(true)
+        : undefined,
+    );
+    return () => {
+      isCurrent = false;
+    };
   }, [isStale, refetch]);
 
   const watchCheckout = () => {

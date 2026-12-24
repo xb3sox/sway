@@ -641,7 +641,9 @@ export const draftFor = async (
       json: count === 3 || labeled,
       auto,
     });
-    error = result.error;
+    // A refusal switches Cloud off, so the retry finds nothing set up: the
+    // refusal is the reason.
+    if (!(error === "plan" && result.error === "setup")) error = result.error;
     answered = result.text !== "";
     return result.text;
   };
