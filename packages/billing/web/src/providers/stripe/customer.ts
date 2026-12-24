@@ -79,6 +79,7 @@ export const createBillingPortalSession = async (
     logger.error(e);
     throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, {
       code: "billing:error.portal",
+      cause: e,
     });
   }
 };
@@ -102,6 +103,6 @@ export const getBillingPortal = async ({
     return { url };
   } catch (e) {
     logger.error(e);
-    throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR);
+    throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, { cause: e });
   }
 };

@@ -296,13 +296,52 @@ closed). Setup:
 3. Alert contacts: your email and the UptimeRobot phone app (push).
 4. Pause a monitor during planned maintenance so it pages no one.
 
+**Failure alerts: Sentry** (server only; the browser never loads it). Without
+`SENTRY_DSN` nothing is sent and errors only go to the Vercel log. With it,
+each failure sends what [sub-processors](subprocessors.md) lists and a short
+fixed text that says what broke; the error's own message stays in the Vercel
+log. Repeats are held back. An event with the tag `limit: reached` means later
+failures may be missing: read the Vercel log.
+
+Owner setup (one time):
+
+1. sentry.io → free plan, **EU** data region → new project, platform
+   **Next.js**. Skip its install wizard. In the project's
+   **Security & Privacy** settings turn on the option that stops storing IP
+   addresses.
+2. Copy the DSN (Project settings → **Client Keys**). In Vercel →
+   Environment Variables add `SENTRY_DSN` for **Preview**, then redeploy.
+   Add it to **Production** only after the privacy policy names Sentry.
+3. **Monitors → Alerts** → create five alerts, one per row below:
+   When **An event or issue activity is captured**; If **Tagged event**
+   `area` equals the tag; Then **Notify on preferred channel** → you (email);
+   Throttling **30 minutes**. Do not use "A new issue is created" alone: it
+   stays silent when an old failure comes back.
+
+| Alert         | `area`     | Trigger it on staging (Preview values, then redeploy)                        |
+| ------------- | ---------- | ---------------------------------------------------------------------------- |
+| Server error  | `server`   | Wrong password in `DATABASE_URL`; open `/api/status`                         |
+| Sign-in       | `sign-in`  | Wrong `GOOGLE_CLIENT_SECRET`; sign in with Google                            |
+| Email         | `email`    | Wrong `RESEND_API_KEY`; ask for a password reset                             |
+| Cloud drafts  | `drafts`   | Wrong `OPENAI_API_KEY`; ask for a Cloud draft with a YOVLO Plus test account |
+| Payment event | `payments` | Wrong `STRIPE_WEBHOOK_SECRET`; buy a plan with a Stripe test card            |
+
+A payment event with a bad signature alerts only if Stripe confirms that it
+created the event, so `STRIPE_SECRET_KEY` must be allowed to read events.
+Other bad signatures are refused without an alert.
+
+Test the server error last, since nothing else works without the database.
+One email per row must arrive within 10 minutes. Put the right values back and
+redeploy.
+
 **Page speed:** no real-user tracking during the beta (too few visitors for
 useful numbers; Vercel Speed Insights needs a paid plan). Before a release
 that touches the website, run Lighthouse (phone) on `/`, `/ar` and
 `/auth/login` and compare with the last numbers in #290. Revisit real-user
 tracking at store launch.
 
-**Who is paged:** the owner, by email and phone push from the monitor app.
+**Who is paged:** the owner, by email and phone push from the monitor app, and
+by email from Sentry.
 There is no second on-call yet.
 
 **Escalation:**

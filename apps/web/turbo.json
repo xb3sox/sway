@@ -52,6 +52,8 @@
         "NODEMAILER_PORT",
 
         "SENTRY_AUTH_TOKEN",
+        "SENTRY_DSN",
+        "SENTRY_ENVIRONMENT",
 
         "OPEN_PANEL_SECRET",
         "GOOGLE_ANALYTICS_SECRET",

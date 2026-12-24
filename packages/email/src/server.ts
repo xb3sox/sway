@@ -1,3 +1,4 @@
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
 
 import { strategy } from "./providers";
@@ -31,6 +32,7 @@ const sendEmail = async <T extends EmailTemplate>({
     return result;
   } catch (error) {
     logger.error(error, `Failed to send email ${template} to ${to}`);
+    reportFailure(error, { area: "email" });
     throw error;
   }
 };

@@ -55,6 +55,7 @@ export const getPromotionCode = async (code: string) => {
     logger.error(e);
     throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, {
       code: "billing:error.promotionCodeRetrieve",
+      cause: e,
     });
   }
 };
