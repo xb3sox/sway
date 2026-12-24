@@ -15,11 +15,18 @@ const mocks = vi.hoisted(() => ({
         system: string;
         maxOutputTokens?: number;
         providerOptions?: unknown;
-      }) => Promise<{ text: string }>
+        abortSignal?: AbortSignal;
+      }) => Promise<{ text: string; finishReason?: string }>
     >(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
   remove: vi.fn<(userId: string) => Promise<void>>(),
   admit: vi.fn<() => Promise<boolean>>(),
+  release: vi.fn<() => Promise<void>>(),
+  failure: vi.fn<() => Promise<void>>(),
+  hold: vi.fn<() => Promise<number | "used" | "busy">>(),
+  use: vi.fn<() => Promise<number | null>>(),
+  drop: vi.fn<() => Promise<void>>(),
+  left: vi.fn<() => Promise<number | null>>(),
   responses: vi.fn<(model: string) => string>(),
   env: {
     YOVLO_DRAFT_MODEL: "model-from-env",
@@ -36,8 +43,12 @@ vi.mock("../queries", () => ({
     .mockResolvedValue({ dates: [] }),
   saveYovloSnapshot: mocks.save,
   deleteYovloSnapshot: mocks.remove,
-  releaseDraft: vi.fn<() => Promise<void>>(),
-  countFailure: vi.fn<() => Promise<void>>(),
+  releaseDraft: mocks.release,
+  countFailure: mocks.failure,
+  holdFreeDraft: mocks.hold,
+  countFreeDraft: mocks.use,
+  dropFreeDraft: mocks.drop,
+  freeDraftsLeft: mocks.left,
   tooManyFailures: vi.fn<() => Promise<boolean>>(),
   admitDraft: mocks.admit,
 }));
@@ -80,7 +91,7 @@ const app = new Hono()
     c.json(
       { message: error.message },
       error instanceof HttpException
-        ? (error.status as 401 | 403 | 409 | 429 | 503)
+        ? (error.status as 401 | 403 | 409 | 429 | 503 | 504)
         : 500,
     ),
   );
@@ -111,11 +122,21 @@ const SNAPSHOT = {
   activity: [{ kind: "sent", at: 2, via: "auto" }],
 };
 
-const draft = () =>
+const draft = (more: object = {}, signal?: AbortSignal) =>
   app.request("/yovlo/draft", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ system: "s", prompt: "p" }),
+    body: JSON.stringify({ system: "s", prompt: "p", ...more }),
+    signal,
+  });
+
+/** Asked for by hand, by a panel that knows free drafts. */
+const freeDraft = (signal?: AbortSignal) => draft({ free: true }, signal);
+
+/** Like the real SDK: answers never, and ends when it is told to stop. */
+const neverAnswers = ({ abortSignal }: { abortSignal?: AbortSignal }) =>
+  new Promise<never>((_, reject) => {
+    abortSignal?.addEventListener("abort", () => reject(abortSignal.reason));
   });
 
 describe("yovlo router", () => {
@@ -124,6 +145,12 @@ describe("yovlo router", () => {
     mocks.plan = "free";
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
     mocks.admit.mockReset().mockResolvedValue(true);
+    mocks.release.mockReset().mockResolvedValue();
+    mocks.failure.mockReset().mockResolvedValue();
+    mocks.hold.mockReset().mockResolvedValue(7);
+    mocks.use.mockReset().mockResolvedValue(19);
+    mocks.drop.mockReset().mockResolvedValue();
+    mocks.left.mockReset().mockResolvedValue(20);
     mocks.responses.mockReset().mockReturnValue("model");
   });
 
@@ -291,7 +318,158 @@ describe("yovlo router", () => {
       plusOnSale: false,
       hasOpenSubscription: false,
       hasEndedPlan: false,
+      freeDrafts: 20,
     });
+  });
+
+  it("offers free drafts without calling them a plan", async () => {
+    const response = await app.request("/yovlo/cloud");
+    // Installed panels go by `cloudAi`, Autopilot included: it stays no.
+    expect(await response.json()).toMatchObject({
+      cloudAi: false,
+      freeDrafts: 20,
+    });
+  });
+});
+
+describe("free drafts", () => {
+  beforeEach(() => {
+    mocks.user = { id: "u1" };
+    mocks.plan = "free";
+    mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
+    mocks.admit.mockReset().mockResolvedValue(true);
+    mocks.release.mockReset().mockResolvedValue();
+    mocks.failure.mockReset().mockResolvedValue();
+    mocks.hold.mockReset().mockResolvedValue(7);
+    mocks.use.mockReset().mockResolvedValue(19);
+    mocks.drop.mockReset().mockResolvedValue();
+  });
+
+  it("counts one when an answer goes back, and says how many are left", async () => {
+    const response = await freeDraft();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ text: "hey", freeDrafts: 19 });
+    expect(mocks.use).toHaveBeenCalledExactlyOnceWith("u1", 7);
+    expect(mocks.drop).not.toHaveBeenCalled();
+  });
+
+  it("spends none on a request that doesn't ask for one (older panels, Autopilot)", async () => {
+    expect((await draft()).status).toBe(403);
+    expect(mocks.hold).not.toHaveBeenCalled();
+  });
+
+  it("never uses one while the plan pays", async () => {
+    mocks.plan = "premium";
+    const response = await freeDraft();
+    expect(await response.json()).toEqual({ text: "hey" });
+    expect(mocks.hold).not.toHaveBeenCalled();
+    expect(mocks.use).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["used", 403],
+    ["busy", 429],
+  ] as const)(
+    "refuses when they are %s, and asks no AI",
+    async (why, status) => {
+      mocks.hold.mockResolvedValue(why);
+      expect((await freeDraft()).status).toBe(status);
+      expect(mocks.generateText).not.toHaveBeenCalled();
+      expect(mocks.release).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("keeps the daily and monthly limits, and holds nothing over them", async () => {
+    mocks.admit.mockResolvedValue(false);
+    expect((await freeDraft()).status).toBe(429);
+    expect(mocks.hold).not.toHaveBeenCalled();
+  });
+
+  it("holds nothing for a malformed request", async () => {
+    const response = await draft({ free: true, prompt: "" });
+    expect(response.status).toBe(400);
+    expect(mocks.hold).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an empty answer", { text: " \n" }],
+    ["a refused answer", { text: "I can", finishReason: "content-filter" }],
+  ])("costs nothing for %s", async (_, answer) => {
+    mocks.generateText.mockResolvedValue(answer);
+    const response = await freeDraft();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ text: "" });
+    expect(mocks.use).not.toHaveBeenCalled();
+    expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it("costs nothing when the AI fails", async () => {
+    mocks.generateText.mockRejectedValue(new Error("down"));
+    expect((await freeDraft()).status).toBe(503);
+    expect(mocks.use).not.toHaveBeenCalled();
+    expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it("gives no answer when it can't be counted", async () => {
+    mocks.use.mockResolvedValue(null);
+    const response = await freeDraft();
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("hey");
+  });
+
+  it.each(["free", "premium"] as const)(
+    "gives up on a slow AI after 30 seconds and stops the request (%s)",
+    async (plan) => {
+      mocks.plan = plan;
+      const timeout = vi
+        .spyOn(AbortSignal, "timeout")
+        .mockImplementation((ms) => {
+          const stop = new AbortController();
+          setTimeout(
+            () => stop.abort(new DOMException("slow", "TimeoutError")),
+            ms / 1000,
+          );
+          return stop.signal;
+        });
+      mocks.generateText.mockImplementation(neverAnswers);
+      const response = await freeDraft();
+      expect(timeout).toHaveBeenCalledExactlyOnceWith(30_000);
+      timeout.mockRestore();
+      expect(response.status).toBe(504);
+      expect(mocks.generateText.mock.calls[0]?.[0].abortSignal?.aborted).toBe(
+        true,
+      );
+      expect(mocks.release).toHaveBeenCalledOnce();
+      expect(mocks.use).not.toHaveBeenCalled();
+      expect(mocks.drop).toHaveBeenCalledTimes(plan === "free" ? 1 : 0);
+    },
+  );
+
+  it("stops the AI and costs nothing when the panel goes away", async () => {
+    const panel = new AbortController();
+    mocks.generateText.mockImplementation((options) => {
+      setTimeout(() => panel.abort());
+      return neverAnswers(options);
+    });
+    await freeDraft(panel.signal);
+    expect(mocks.generateText.mock.calls[0]?.[0].abortSignal?.aborted).toBe(
+      true,
+    );
+    expect(mocks.use).not.toHaveBeenCalled();
+    expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
+    // Still in the daily and monthly limits: the AI was asked.
+    expect(mocks.release).not.toHaveBeenCalled();
+  });
+
+  it("costs nothing when the panel left just before the answer", async () => {
+    const panel = new AbortController();
+    mocks.generateText.mockImplementation(() => {
+      panel.abort();
+      return Promise.resolve({ text: "hey" });
+    });
+    await freeDraft(panel.signal);
+    expect(mocks.use).not.toHaveBeenCalled();
+    expect(mocks.drop).toHaveBeenCalledOnce();
   });
 });
 

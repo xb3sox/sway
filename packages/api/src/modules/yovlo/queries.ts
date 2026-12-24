@@ -1,12 +1,14 @@
-import { and, eq, gte, inArray, lt, sql } from "@workspace/db";
+import { and, eq, gt, gte, inArray, isNotNull, lt, sql } from "@workspace/db";
 import {
+  user,
   waitlistAttempt,
   yovloDraftCall,
+  yovloFreeDraft,
   yovloSnapshot,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
-import { FAILED_DRAFTS, LIMITS } from "./limits";
+import { FAILED_DRAFTS, FREE_DRAFTS, LIMITS } from "./limits";
 
 import type { YovloSyncInput } from "../../schema";
 
@@ -65,6 +67,12 @@ const databaseNow = async (tx: Tx) => {
   return new Date(Math.floor(Number(row?.ms)));
 };
 
+/** One draft decision at a time per user, on every server instance. */
+const lockDrafts = (tx: Tx, userId: string) =>
+  tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${"yovlo_draft:" + userId}))`,
+  );
+
 /**
  * Admit one cloud draft or refuse it, atomically for this user on every
  * server instance: a per-user advisory lock serializes the check and the
@@ -79,9 +87,7 @@ export const admitDraft = async (
   at?: Date,
 ) => {
   const admitted = await db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${"yovlo_draft:" + userId}))`,
-    );
+    await lockDrafts(tx, userId);
     const now = at ?? (await databaseNow(tx));
     const longest = Math.max(...limits.map((limit) => limit.window));
     const since = new Date(now.getTime() - longest);
@@ -115,6 +121,114 @@ export const admitDraft = async (
 /** Give one reserved draft back: it failed on our side. */
 export const releaseDraft = (id: number) =>
   db.delete(yovloDraftCall).where(eq(yovloDraftCall.id, id));
+
+/**
+ * Whether the account has a free draft left: "used" when all are gone,
+ * "busy" when the last ones are being written or too many tries failed today.
+ */
+export const fitsFreeDrafts = (
+  rows: { reservedUntil: Date | null }[],
+  now: Date,
+): "fits" | "used" | "busy" => {
+  const used = rows.filter((row) => row.reservedUntil === null).length;
+  if (used >= FREE_DRAFTS.total) return "used";
+  const ages = rows.flatMap(({ reservedUntil }) =>
+    reservedUntil ? [now.getTime() - reservedUntil.getTime()] : [],
+  );
+  const held = ages.filter((age) => age < 0).length;
+  const tries = ages.filter((age) => age < FREE_DRAFTS.tries.window).length;
+  return used + held >= FREE_DRAFTS.total || tries >= FREE_DRAFTS.tries.max
+    ? "busy"
+    : "fits";
+};
+
+/** Read from the table, not the session, which can be minutes old. */
+const mayDraftFree = async (tx: Tx | typeof db, userId: string) => {
+  const [row] = await tx
+    .select({ isVerified: user.emailVerified, isBanned: user.banned })
+    .from(user)
+    .where(eq(user.id, userId));
+  return !!row?.isVerified && !row.isBanned;
+};
+
+const freeRows = (tx: Tx | typeof db, userId: string) =>
+  tx
+    .select({ reservedUntil: yovloFreeDraft.reservedUntil })
+    .from(yovloFreeDraft)
+    .where(eq(yovloFreeDraft.userId, userId));
+
+/** The used ones, not those held: a held one may come back. */
+const leftOf = (rows: { reservedUntil: Date | null }[]) =>
+  Math.max(
+    0,
+    FREE_DRAFTS.total - rows.filter((row) => row.reservedUntil === null).length,
+  );
+
+/** Free drafts left, or null for an account that gets none. */
+export const freeDraftsLeft = async (userId: string) =>
+  (await mayDraftFree(db, userId)) ? leftOf(await freeRows(db, userId)) : null;
+
+/**
+ * Hold one free draft while the AI writes it: returns the hold's id, or why
+ * not. `countFreeDraft` counts it, `dropFreeDraft` gives it back; if the server
+ * dies before either, the hold runs out by itself. (`at` is for tests.)
+ */
+export const holdFreeDraft = (userId: string, at?: Date) =>
+  db.transaction(async (tx) => {
+    await lockDrafts(tx, userId);
+    if (!(await mayDraftFree(tx, userId))) return "used";
+    const now = at ?? (await databaseNow(tx));
+    // Null (used) never matches: only tries older than their window go.
+    await tx
+      .delete(yovloFreeDraft)
+      .where(
+        and(
+          eq(yovloFreeDraft.userId, userId),
+          lt(
+            yovloFreeDraft.reservedUntil,
+            new Date(now.getTime() - FREE_DRAFTS.tries.window),
+          ),
+        ),
+      );
+    const answer = fitsFreeDrafts(await freeRows(tx, userId), now);
+    if (answer !== "fits") return answer;
+    const [row] = await tx
+      .insert(yovloFreeDraft)
+      .values({
+        userId,
+        reservedUntil: new Date(now.getTime() + FREE_DRAFTS.hold),
+      })
+      .returning({ id: yovloFreeDraft.id });
+    return row?.id ?? "busy";
+  });
+
+/**
+ * Count a held draft, just before its answer goes out. Returns how many are
+ * left, or null when the hold is over: someone else may have it, so the
+ * answer must not go out.
+ */
+export const countFreeDraft = (userId: string, id: number, at?: Date) =>
+  db.transaction(async (tx) => {
+    await lockDrafts(tx, userId);
+    const now = at ?? (await databaseNow(tx));
+    const [row] = await tx
+      .update(yovloFreeDraft)
+      .set({ reservedUntil: null })
+      .where(
+        and(eq(yovloFreeDraft.id, id), gt(yovloFreeDraft.reservedUntil, now)),
+      )
+      .returning({ id: yovloFreeDraft.id });
+    return row ? leftOf(await freeRows(tx, userId)) : null;
+  });
+
+/** Give a held draft back: the hold ends now, and counts as a failed try. */
+export const dropFreeDraft = (id: number) =>
+  db
+    .update(yovloFreeDraft)
+    .set({ reservedUntil: sql`clock_timestamp() at time zone 'utc'` })
+    .where(
+      and(eq(yovloFreeDraft.id, id), isNotNull(yovloFreeDraft.reservedUntil)),
+    );
 
 /**
  * Failed drafts share the waitlist's counter table (a key and a fixed

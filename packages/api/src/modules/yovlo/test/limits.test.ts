@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@workspace/db/server", () => ({ db: {} }));
 
-const { fitsLimits } = await import("../queries");
-const { LIMITS } = await import("../limits");
+const { fitsFreeDrafts, fitsLimits } = await import("../queries");
+const { DRAFT_TIMEOUT_MS, FREE_DRAFTS, LIMITS } = await import("../limits");
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -48,5 +48,43 @@ describe("fitsLimits (rolling windows)", () => {
     expect(fitsLimits(spread, LIMITS, at(now))).toBe(false);
     // Once the oldest leave the 30-day window, room again.
     expect(fitsLimits(spread, LIMITS, at(now + 2 * DAY))).toBe(true);
+  });
+});
+
+const used = (count: number) =>
+  Array.from({ length: count }, () => ({ reservedUntil: null }));
+
+describe("fitsFreeDrafts (once per account)", () => {
+  const now = 100 * DAY;
+  const held = (ms: number) => ({ reservedUntil: at(now + ms) });
+
+  it("gives draft 20 and refuses draft 21", () => {
+    expect(fitsFreeDrafts(used(19), at(now))).toBe("fits");
+    expect(fitsFreeDrafts(used(20), at(now))).toBe("used");
+  });
+
+  it("lets one of two requests at once have draft 20", () => {
+    // The other holds it, and may still give it back: wait, not "used up".
+    expect(fitsFreeDrafts([...used(19), held(1000)], at(now))).toBe("busy");
+  });
+
+  it("frees a draft whose server crashed, on its own", () => {
+    const crashed = [...used(19), held(1000)];
+    expect(fitsFreeDrafts(crashed, at(now + 999))).toBe("busy");
+    expect(fitsFreeDrafts(crashed, at(now + 1000))).toBe("fits");
+  });
+
+  it("holds a draft for longer than the server may take to write it", () => {
+    expect(DRAFT_TIMEOUT_MS).toBe(30_000);
+    expect(FREE_DRAFTS.hold).toBeGreaterThan(DRAFT_TIMEOUT_MS * 2);
+  });
+
+  it("stops tries that gave no draft for a day: they cost us money", () => {
+    const failed = Array.from({ length: FREE_DRAFTS.tries.max }, () =>
+      held(-1000),
+    );
+    expect(fitsFreeDrafts(failed.slice(1), at(now))).toBe("fits");
+    expect(fitsFreeDrafts(failed, at(now))).toBe("busy");
+    expect(fitsFreeDrafts(failed, at(now + DAY))).toBe("fits");
   });
 });

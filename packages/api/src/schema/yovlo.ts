@@ -8,6 +8,8 @@ export const yovloDraftSchema = z.object({
   system: z.string().min(1).max(YOVLO_MAX_SYSTEM),
   prompt: z.string().min(1).max(YOVLO_MAX_PROMPT),
   temperature: z.number().min(0).max(2).optional(),
+  /** Asked for by hand: may use a free draft when there is no plan. */
+  free: z.boolean().optional(),
 });
 
 export type YovloDraftInput = z.infer<typeof yovloDraftSchema>;
