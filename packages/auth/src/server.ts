@@ -23,12 +23,12 @@ import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { config, Locale } from "@workspace/i18n";
 import { getLocaleFromRequest } from "@workspace/i18n/server";
-import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
 import { sendConfirmEmail } from "./lib/confirm-email";
 import { notifyExistingAccount } from "./lib/existing-account";
+import { logAuth, withAuthFailure } from "./lib/failure";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
 import { ac, roles } from "./rbac";
@@ -250,9 +250,13 @@ export const auth = betterAuth({
     },
   },
   logger: {
-    log: (level, ...args) => logger[level](...args),
+    log: logAuth,
   },
 });
+
+/** Answers an auth request and says why, when it failed. */
+export const handleAuth = (request: Request) =>
+  withAuthFailure(() => auth.handler(request));
 
 export type AuthErrorCode = keyof typeof auth.$ERROR_CODES;
 export type Session = typeof auth.$Infer.Session;
