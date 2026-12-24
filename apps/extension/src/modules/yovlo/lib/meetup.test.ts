@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { setsPlan } from "./meetup";
+import { planInChat, setsPlan } from "./meetup";
 
 /** Proposes, accepts or may accept a meeting: only the user sends these. */
 const MEETING = [
+  "you should come to the beach with my friends Saturday",
+  "Friday, 8 pm.",
   "Maybe Saturday",
   "Saturday or Sunday?",
   "I had fun Friday, same time tomorrow?",
@@ -165,6 +167,11 @@ const MEETING = [
 
 /** Everyday replies, many naming a day, a time or a drink. */
 const ORDINARY = [
+  "el sábado voy a ver a mi familia",
+  "busy day tomorrow, you?",
+  "ugh monday tomorrow",
+  "going to the beach Saturday with friends!",
+  "can't wait for Friday haha",
   "I see you love coffee",
   "I had a long day",
   "Good morning! how did you sleep?",
@@ -295,6 +302,8 @@ const ORDINARY = [
   "الويكند كان حلو",
 ];
 
+const SMALL_TALK = "haha same, what do you do?";
+
 describe("setsPlan", () => {
   it.each(MEETING)("a meeting: %s", (text) => {
     expect(setsPlan(text)).toBe(true);
@@ -302,6 +311,27 @@ describe("setsPlan", () => {
 
   it.each(ORDINARY)("not a meeting: %s", (text) => {
     expect(setsPlan(text)).toBe(false);
+  });
+
+  // [what they wrote, our reply, waits for the user]
+  it.each([
+    ["busy day tomorrow, you?", SMALL_TALK, false],
+    ["I finish on Monday the 4th, new job on Tuesday", SMALL_TALK, false],
+    ["Tuesday is laundry day", SMALL_TALK, false],
+    ["بكرة يوم طويل", SMALL_TALK, false],
+    ["mañana toca limpiar", SMALL_TALK, false],
+    ["drink Friday?", SMALL_TALK, true],
+    ["wanna meet?", SMALL_TALK, true],
+    ["نتقابل بكرة؟", SMALL_TALK, true],
+    // Only names a day: a yes to it may still be a yes to meeting.
+    ["8 on friday", "perfect!", true],
+    ["8 on friday", SMALL_TALK, false],
+  ])("after %s, %s: waits %s", (theirs, text, waits) => {
+    const chat = [
+      { role: "me" as const, content: "hi" },
+      { role: "them" as const, content: theirs },
+    ];
+    expect(planInChat(chat, text)).toBe(waits);
   });
 
   it("stays fast on a very long message", () => {
