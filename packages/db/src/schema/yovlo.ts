@@ -71,3 +71,20 @@ export const yovloDraftCall = pgTable(
   },
   (table) => [index().on(table.userId, table.at), index().on(table.at)],
 );
+
+/**
+ * The free Cloud drafts of an account, one row each, for as long as the
+ * account exists. `reservedUntil` null: used, with no record of when. A time:
+ * held for a draft being written, and free again once it has passed.
+ */
+export const yovloFreeDraft = pgTable(
+  "yovlo_free_draft",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    reservedUntil: timestamp(),
+  },
+  (table) => [index().on(table.userId)],
+);

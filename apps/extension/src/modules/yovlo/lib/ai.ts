@@ -1,3 +1,5 @@
+import { readReplyOptions } from "@workspace/api/utils";
+
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import {
   DIALECT_EXAMPLES,
@@ -595,7 +597,11 @@ export const draftFor = async (
   // Why the latest call got nothing: kept per draft, never shared.
   let error: AiErrorCode | undefined;
   let answered = false;
+  // One tap asks for one free draft at most (a failed one counts as a try),
+  // and never waits for a slow Cloud again: what came back is all there is.
+  let isOver = false;
   const request = async (count: 1 | 3) => {
+    if (isOver) return "";
     const result = await chatResult({
       system: await voiceSystem(
         `${facts}\n${
@@ -640,7 +646,9 @@ export const draftFor = async (
       arabic: language.lang === "ar",
       json: count === 3 || labeled,
       auto,
+      free: !auto,
     });
+    isOver = result.isFree === true || result.error === "slow";
     // A refusal switches Cloud off, so the retry finds nothing set up: the
     // refusal is the reason.
     if (!(error === "plan" && result.error === "setup")) error = result.error;
@@ -668,11 +676,8 @@ export const draftFor = async (
   const options = many
     ? [
         ...new Set(
-          strings(
-            asObject<{ options?: unknown }>(await request(3).catch(() => ""))
-              ?.options,
-            3,
-          )
+          readReplyOptions(await request(3).catch(() => ""))
+            .slice(0, 3)
             .map(cleanLine)
             .filter((t) => !bad(t)),
         ),

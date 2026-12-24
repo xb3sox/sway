@@ -1,7 +1,12 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useMemo } from "react";
 
-import { useCloudAi, useCloudConsent, useSettings } from "./hooks";
+import {
+  useCloudAi,
+  useCloudConsent,
+  useFreeConsent,
+  useSettings,
+} from "./hooks";
 import {
   builtinStatus,
   chainOf,
@@ -17,11 +22,19 @@ import type { Settings } from "./storage";
 /**
  * What someone without a working AI has to do before YOVLO can draft:
  * - connect: nothing is set up
- * - cloudOff: the plan includes YOVLO Cloud, the user has not turned it on
+ * - signIn: the same, signed out: an account has free drafts
+ * - cloudOff: YOVLO Cloud is there (a plan or free drafts), and not turned on
+ * - freeUsed: the free drafts are all used
  * - paymentDue: the plan is there, and waits for a payment
  * - planEnded: the plan is over
  */
-export type AiNeed = "connect" | "cloudOff" | "paymentDue" | "planEnded";
+export type AiNeed =
+  | "connect"
+  | "signIn"
+  | "cloudOff"
+  | "freeUsed"
+  | "paymentDue"
+  | "planEnded";
 
 export interface AiNeedInput {
   settings: Settings;
@@ -34,24 +47,31 @@ export interface AiNeedInput {
     cloudAi: boolean;
     hasOpenSubscription?: boolean;
     hasEndedPlan?: boolean;
+    /** Free Cloud drafts left; null: none offered. */
+    freeDrafts?: number | null;
   };
   /** The stored eligibility and opt-in: what drafting itself goes by. */
   cloudAi: boolean;
   consent: string | null;
+  /** The opt-in that is only for free drafts. */
+  freeConsent?: string | null;
 }
 
-/** The one place that decides it. null: an AI is set up, or nobody knows yet. */
-export const aiNeed = ({
-  settings,
-  builtin,
-  account,
-  cloudAi,
-  consent,
-}: AiNeedInput): AiNeed | null => {
+/** Drafts asked for by hand may use this account's free ones. */
+const canUseFree = ({ account, consent, freeConsent }: AiNeedInput): boolean =>
+  account.userId !== null &&
+  !account.cloudAi &&
+  !!account.freeDrafts &&
+  (consent ?? freeConsent) === account.userId;
+
+/** The AI a tap on Write would use, as far as anyone knows. */
+const readyAi = (input: AiNeedInput) => {
+  const { settings, builtin, account, cloudAi, consent } = input;
   // Another account's opt-in is dropped a moment after signing in.
   const isMine = account.userId === null || consent === account.userId;
-  const allowed = isMine && cloudAllowed(cloudAi, consent);
-  const isReady = chainOf(settings, allowed).some((p) =>
+  const allowed =
+    (isMine && cloudAllowed(cloudAi, consent)) || canUseFree(input);
+  return chainOf(settings, allowed).find((p) =>
     // These two are always tried, set up or not.
     p === "builtin"
       ? builtin === "available"
@@ -59,16 +79,30 @@ export const aiNeed = ({
         ? isOllamaSetUp(settings)
         : isSetUp(p, settings, allowed),
   );
-  if (isReady || builtin === null || account.isPending) return null;
+};
+
+/** Free drafts left, when the next draft would take one. */
+export const freeDraftsShown = (input: AiNeedInput): number | null =>
+  canUseFree(input) && readyAi(input) === "cloud"
+    ? (input.account.freeDrafts ?? null)
+    : null;
+
+/** The one place that decides it. null: an AI is set up, or nobody knows yet. */
+export const aiNeed = (input: AiNeedInput): AiNeed | null => {
+  const { settings, builtin, account, consent } = input;
+  if (readyAi(input) || builtin === null || account.isPending) return null;
 
   // With one other AI picked, Cloud would not be tried.
   const usesCloud =
     settings.aiProvider === "auto" || settings.aiProvider === "cloud";
-  if (!usesCloud || account.userId === null) return "connect";
+  if (!usesCloud) return "connect";
+  if (account.userId === null) return "signIn";
   // Cloud is on and yet refused: why it did says more than a next step.
-  if (account.cloudAi) return isMine ? null : "cloudOff";
+  if (account.cloudAi) return consent === account.userId ? null : "cloudOff";
   if (account.hasOpenSubscription) return "paymentDue";
-  return account.hasEndedPlan ? "planEnded" : "connect";
+  if (account.freeDrafts) return "cloudOff";
+  if (account.hasEndedPlan) return "planEnded";
+  return account.freeDrafts === 0 ? "freeUsed" : "connect";
 };
 
 /**
@@ -82,6 +116,9 @@ export interface AiNeedState {
   need: AiNeed | null;
   /** A draft can still be asked for: something untested may answer. */
   canTry: boolean;
+  /** Free drafts left, when the next draft would take one. */
+  freeDrafts: number | null;
+  plusOnSale: boolean;
 }
 
 /**
@@ -97,6 +134,7 @@ export const useAiNeedState = (
   const settings = useSettings();
   const cloudAi = useCloudAi();
   const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
   const { data: builtin = null } = useQuery({
     queryKey: ["yovlo", "builtin", screen],
     queryFn: builtinStatus,
@@ -105,20 +143,29 @@ export const useAiNeedState = (
     placeholderData: keepPreviousData,
   });
 
-  const need = aiNeed({
+  const input = {
     settings,
     builtin,
     account: { ...account, userId: account.user?.id ?? null },
     cloudAi,
     consent,
-  });
+    freeConsent,
+  };
+  const need = aiNeed(input);
+  const freeDrafts = freeDraftsShown(input);
+  const { plusOnSale } = account;
   const canTry = canTryAnyway(settings, cloudAllowed(cloudAi, consent));
-  return useMemo(() => ({ need, canTry }), [need, canTry]);
+  return useMemo(
+    () => ({ need, canTry, freeDrafts, plusOnSale }),
+    [need, canTry, freeDrafts, plusOnSale],
+  );
 };
 
 /** Set once by the app shell, read wherever a draft can be asked for. */
 export const AiNeedContext = createContext<AiNeedState>({
   need: null,
   canTry: false,
+  freeDrafts: null,
+  plusOnSale: false,
 });
 export const useAiNeed = () => useContext(AiNeedContext);

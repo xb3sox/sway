@@ -629,7 +629,16 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
  * and nothing answers on this computer.
  */
 const NO_AI = {
-  connect: { plan: null, consent: null },
+  connect: { plan: { plan: "free", cloudAi: false }, consent: null },
+  signIn: { plan: null, consent: null },
+  freeOff: {
+    plan: { plan: "free", cloudAi: false, freeDrafts: 20 },
+    consent: null,
+  },
+  freeUsed: {
+    plan: { plan: "free", cloudAi: false, freeDrafts: 0, plusOnSale: true },
+    consent: null,
+  },
   cloudOff: { plan: { plan: "premium", cloudAi: true }, consent: null },
   // Cloud was never on: the plan still ended.
   planEnded: {
@@ -660,12 +669,23 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       );
       await context.route("**/api/yovlo/cloud", (route) =>
         route.fulfill({
-          json: { plusOnSale: false, hasOpenSubscription: false, ...plan },
+          json: {
+            plusOnSale: false,
+            hasOpenSubscription: false,
+            ...plan,
+            ...(state === "freeOff" && { freeDrafts: 20 - drafts.length }),
+          },
         }),
       );
       await context.route("**/api/yovlo/draft", (route) => {
         drafts.push(route.request().postData() ?? "");
-        return route.fulfill({ json: { text: "Which café is the best?" } });
+        const text = "Which café is the best?";
+        return route.fulfill({
+          json:
+            state === "freeOff"
+              ? { text, freeDrafts: 20 - drafts.length }
+              : { text },
+        });
       });
       await context.route("http://localhost:11434/**", (route) =>
         route.abort("connectionrefused"),
@@ -677,7 +697,8 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
           value: undefined,
         }),
       );
-      const mode = state === "planEnded" ? "dark" : "light";
+      const mode =
+        state === "planEnded" || state === "freeUsed" ? "dark" : "light";
       const errors = watchErrors(page);
       await page.setViewportSize({ width: 380, height: 760 });
       await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
@@ -711,6 +732,9 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       });
       const says = {
         connect: l.ai.pick,
+        signIn: l.ai.pick,
+        freeOff: l.ai.cloudOff,
+        freeUsed: l.ai.freeUsed,
         cloudOff: l.ai.cloudOff,
         planEnded: l.ai.planEnded,
         paymentDue: l.ai.paymentDue,
@@ -722,11 +746,19 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       const manage = page.getByRole("link", { name: l.account.manage });
       const step = {
         connect,
+        signIn: connect,
+        freeOff: cloud,
+        freeUsed: connect,
         cloudOff: cloud,
         planEnded: connect,
         paymentDue: manage,
       }[state as keyof typeof NO_AI];
-      const opensHere = state === "cloudOff" || state === "paymentDue";
+      const isOff = state === "cloudOff" || state === "freeOff";
+      const opensHere = isOff || state === "paymentDue";
+      const link = {
+        signIn: { name: l.ai.signIn, href: /\/auth\/login$/ },
+        freeUsed: { name: l.account.upgrade, href: /\/pricing$/ },
+      }[state];
       const floor = async () =>
         (await page.getByRole("navigation").boundingBox())?.y ?? 0;
       /** The words and the button, whole and above the tabs. */
@@ -738,7 +770,11 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
           await floor(),
         );
         await expect(page.getByText(l.ai.err.offline)).toHaveCount(0);
-        if (state === "cloudOff") await expect(cloud).not.toBeChecked();
+        if (isOff) await expect(cloud).not.toBeChecked();
+        if (link)
+          await expect(
+            page.getByRole("link", { name: link.name }).first(),
+          ).toHaveAttribute("href", link.href);
         await page.screenshot({
           animations: "disabled",
           path: testInfo.outputPath(`${name}-${state}-${locale}.png`),
@@ -776,7 +812,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       await expect(page.getByRole("alert").getByText(says)).toHaveCount(2);
       await page.getByRole("navigation").getByRole("button").first().click();
       const banner = page.getByRole("button", {
-        name: state === "connect" ? l.ai.banner : says,
+        name: state === "connect" || state === "signIn" ? l.ai.banner : says,
       });
       await expect(banner).toBeInViewport();
       await expectHealthy(page, errors, `today (${state})`);
@@ -785,8 +821,13 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         path: testInfo.outputPath(`today-${state}-${locale}.png`),
       });
       await banner.click();
-      if (state === "cloudOff") await expect(cloud).not.toBeChecked();
+      if (isOff) await expect(cloud).not.toBeChecked();
       if (opensHere) await expect(step).toBeInViewport();
+      else if (state === "freeUsed")
+        // On sale, the offer comes before the AI list.
+        await expect(
+          page.getByRole("link", { name: l.account.upgrade }),
+        ).toBeInViewport();
       else
         await expect(
           page.getByRole("button", { name: l.ai.add }),
@@ -805,7 +846,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         ),
       ).toBe(consent);
 
-      if (state === "cloudOff") {
+      if (isOff) {
         // Only this tap turns it on; then the same button writes.
         await cloud.click();
         await expect(cloud).toHaveCount(0);
@@ -814,6 +855,41 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
           "Which café is the best?",
         );
         expect(drafts.length).toBeGreaterThan(0);
+        if (state === "freeOff") {
+          // One tap, one draft; and the count follows, here and in Settings.
+          expect(drafts).toHaveLength(1);
+          const forms = { en: "other", es: "other", ar: "many" } as const;
+          const form = forms[locale as keyof typeof forms];
+          const left = l.ai[`freeLeft_${form}`].replace("{{count}}", "19");
+          const show = async (name: string) => {
+            for (const look of ["light", "dark"] as const) {
+              await page.evaluate((data) => chrome.storage.local.set(data), {
+                theme: brandTheme(look),
+              });
+              await expectTheme(page, look);
+              await expect(page.getByText(left).first()).toBeVisible();
+              await expectHealthy(page, errors, `${name} (${look})`);
+              await page.screenshot({
+                animations: "disabled",
+                path: testInfo.outputPath(`${name}-${look}-${locale}.png`),
+              });
+            }
+          };
+          await show("left-plan");
+          await page.reload();
+          await openChat();
+          await expect(write).toBeVisible();
+          await show("left-chat");
+          await page.reload();
+          await page
+            .getByRole("button", {
+              name: LOCALES[locale as keyof typeof LOCALES].settings,
+            })
+            .click();
+          await page.getByRole("tab", { name: l.settings.tab.app }).click();
+          await expect(page.getByText(l.ai.byHand)).toBeVisible();
+          await show("left-account");
+        }
       } else if (state === "paymentDue") {
         await expect(manage).toHaveAttribute(
           "href",
@@ -824,9 +900,9 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         await expect(
           page.getByRole("tab", { name: l.settings.tab.app }),
         ).toHaveAttribute("aria-selected", "true");
-        await expect(
-          page.getByRole("button", { name: l.ai.add }),
-        ).toBeInViewport();
+        const add = page.getByRole("button", { name: l.ai.add });
+        if (state === "freeUsed") await expect(add).toBeVisible();
+        else await expect(add).toBeInViewport();
       }
       await page.close();
     });

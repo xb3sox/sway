@@ -21,38 +21,51 @@ import { env } from "../../env";
 import { COUNTRY_HEADER, allowsAutomation } from "../../lib/country";
 import { enforceAuth, validate } from "../../middleware";
 import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
-import { isMissingTable, toSafeFailure } from "./errors";
-import { LIMITS } from "./limits";
+import { readReplyOptions } from "../../utils/reply-options";
+import { isMissingTable, isNotBilled, toSafeFailure } from "./errors";
+import { DRAFT_TIMEOUT_MS, LIMITS } from "./limits";
 import {
   admitDraft,
   countFailure,
   deleteYovloSnapshot,
+  dropFreeDraft,
+  freeDraftsLeft,
   getYovloSnapshot,
+  holdFreeDraft,
   releaseDraft,
+  releaseFreeDraft,
   saveYovloSnapshot,
   tooManyFailures,
+  countFreeDraft,
 } from "./queries";
 
+import type { YovloDraftInput } from "../../schema";
 import type { User } from "@workspace/auth";
 
 const CLOUD_AI = FEATURES[BillingPlan.PREMIUM].YOVLO_CLOUD_AI;
 
-/** YOVLO Cloud AI is a paid feature: the user's own plan must include it. */
-const enforceCloudAi = createMiddleware<{ Variables: { user: User } }>(
-  async (c, next) => {
-    const plan = getActivePlan(
-      await getCustomersWithPurchasesByReferenceId(c.var.user.id),
-    );
+const notInPlan = () =>
+  new HttpException(HttpStatusCode.FORBIDDEN, { code: "error.forbidden" });
 
-    if (!getPlanFeatures(plan).includes(CLOUD_AI)) {
-      throw new HttpException(HttpStatusCode.FORBIDDEN, {
-        code: "error.forbidden",
-      });
-    }
+/**
+ * YOVLO Cloud AI is a paid feature: the user's own plan must include it, or
+ * the user asks for one of their free drafts. Installed panels that don't ask,
+ * and automatic drafts, never spend a free one.
+ */
+const enforceCloudAi = createMiddleware<
+  { Variables: { user: User; isFree: boolean } },
+  string,
+  { out: { json: YovloDraftInput } }
+>(async (c, next) => {
+  const plan = getActivePlan(
+    await getCustomersWithPurchasesByReferenceId(c.var.user.id),
+  );
+  const isFree = !getPlanFeatures(plan).includes(CLOUD_AI);
+  if (isFree && !c.req.valid("json").free) throw notInPlan();
 
-    await next();
-  },
-);
+  c.set("isFree", isFree);
+  await next();
+});
 
 /** The server or its AI provider failed: never the user's plan or limit. */
 const cloudUnavailable = (cause?: unknown) =>
@@ -61,16 +74,34 @@ const cloudUnavailable = (cause?: unknown) =>
     cause,
   });
 
+/** The AI took too long, and was stopped. */
+const cloudTimeout = (cause: unknown) =>
+  new HttpException(HttpStatusCode.GATEWAY_TIMEOUT, {
+    code: "extension:ai.err.slow",
+    cause,
+  });
+
 const enforceDraftLimit = createMiddleware<{
-  Variables: { user: User; draft: number };
+  Variables: {
+    user: User;
+    isFree: boolean;
+    draft: number;
+    /** The free draft held for this request; null on a plan. */
+    held: number | null;
+  };
 }>(async (c, next) => {
   let draft: number | false;
+  let held: Awaited<ReturnType<typeof holdFreeDraft>> | null = null;
   try {
     // Failed drafts are given back, so they have a ceiling of their own.
     if (await tooManyFailures(c.var.user.id)) throw cloudUnavailable();
     draft = await admitDraft(c.var.user.id, LIMITS);
+    if (draft !== false && c.var.isFree) {
+      held = await holdFreeDraft(c.var.user.id);
+      if (typeof held === "string") await releaseDraft(draft);
+    }
   } catch (error) {
-    // Deployed before migration 0017: say so instead of a bare 500, and
+    // Deployed before migration 0017 or 0021: say so instead of a bare 500, and
     // fail closed (no draft without a rate limit).
     if (!isMissingTable(error)) throw error;
     logger.error("[yovlo] draft limits table missing: run db:migrate", error);
@@ -78,27 +109,62 @@ const enforceDraftLimit = createMiddleware<{
       code: "error.general",
     });
   }
-  if (draft === false) {
+  if (held === "used") throw notInPlan();
+  if (held === "paused") {
+    throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
+      code: "extension:ai.err.paused",
+    });
+  }
+  if (draft === false || held === "busy") {
     throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
       code: "error.general",
     });
   }
   c.set("draft", draft);
+  c.set("held", held);
   await next();
 });
 
 /**
  * A draft we failed to write is not counted. Counted as a failure first: if
- * that can't be recorded, the draft stays counted rather than free.
+ * that can't be recorded, the draft stays counted rather than free. A free
+ * draft that may have been billed (`isUnbilled` false) stays a try.
  */
-const giveBack = async (userId: string, draft: number) => {
+const giveBack = async (
+  userId: string,
+  draft: number,
+  held: number | null,
+  isUnbilled: boolean,
+) => {
   try {
     await countFailure(userId);
     await releaseDraft(draft);
+    if (held !== null && isUnbilled) await releaseFreeDraft(held);
+    else await giveBackFree(held);
   } catch (error) {
     logger.error("[yovlo] a failed draft was not given back", error);
+    await giveBackFree(held);
   }
 };
+
+/** A free draft that gave no answer: a try. Failing this is safe: the hold runs out. */
+const giveBackFree = (held: number | null) =>
+  held === null
+    ? undefined
+    : dropFreeDraft(held).catch((error: unknown) =>
+        logger.error("[yovlo] a free draft waits for its hold to end", error),
+      );
+
+/** Whether the panel gets something to show; `json`: it asked for options. */
+const hasReply = (text: string, isCut: boolean, json = false) =>
+  json ? readReplyOptions(text).length > 0 : !isCut && text.trim() !== "";
+
+/** What the plan check says of free drafts; a missing table never breaks it. */
+const freeDraftsOf = (userId: string) =>
+  freeDraftsLeft(userId).catch((error: unknown) => {
+    if (!isMissingTable(error)) throw error;
+    return null;
+  });
 
 /**
  * Always first, whatever the extension sends: this endpoint only writes
@@ -155,20 +221,26 @@ export const yovloRouter = new Hono()
       plusOnSale: isPlusOnSale(),
       hasOpenSubscription: hasOpenSubscription(customers),
       hasEndedPlan: hasEndedSubscription(customers),
+      freeDrafts: await freeDraftsOf(c.var.user.id),
     });
   })
   /** One draft. Text in, text out; nothing is stored. */
   .post(
     "/draft",
     enforceAuth,
-    enforceCloudAi,
     // Before the limit: a malformed body must not spend the user's allowance.
     validate("json", yovloDraftSchema),
+    enforceCloudAi,
     enforceDraftLimit,
     async (c) => {
-      const { system, prompt, temperature } = c.req.valid("json");
+      const { system, prompt, temperature, json } = c.req.valid("json");
+      const { user, draft, held } = c.var;
+      const timeout = AbortSignal.timeout(DRAFT_TIMEOUT_MS);
+      const left = c.req.raw.signal;
+      let answer: string;
+      let isCut: boolean;
       try {
-        const { text } = await generateText({
+        const { text, finishReason } = await generateText({
           model: openai.responses(env.YOVLO_DRAFT_MODEL),
           system: `${SERVER_RULES}\n\n${system}`,
           prompt,
@@ -176,16 +248,38 @@ export const yovloRouter = new Hono()
           maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
           // The privacy policy says drafts are not stored; the SDK defaults to storing.
           providerOptions: { openai: { store: false } },
-          // Ends before the platform cuts us off, so the draft is given back.
-          abortSignal: AbortSignal.timeout(60_000),
+          // A free draft is one paid call at most: the SDK would ask again after
+          // a broken answer, too.
+          ...(held !== null && { maxRetries: 0 }),
+          // Ends the paid request too, when we give up or the panel is gone.
+          abortSignal: AbortSignal.any([timeout, left]),
         });
-        return c.json({ text });
+        answer = finishReason === "content-filter" ? "" : text;
+        isCut = finishReason === "length";
       } catch (error) {
+        // The panel is gone. Not given back to the daily and monthly limits:
+        // the AI was asked, and leaving must not make that endless.
+        if (left.aborted) {
+          await giveBackFree(held);
+          return c.json({ text: "" });
+        }
         // Our provider, our problem: its 401, 403, 402 or 429 must not reach
         // the extension, which would blame the user's plan or limit.
-        await giveBack(c.var.user.id, c.var.draft);
-        throw cloudUnavailable(toSafeFailure(error));
+        await giveBack(user.id, draft, held, isNotBilled(error));
+        throw timeout.aborted
+          ? cloudTimeout(toSafeFailure(error))
+          : cloudUnavailable(toSafeFailure(error));
       }
+      if (held === null) return c.json({ text: answer });
+
+      if (!hasReply(answer, isCut, json) || left.aborted) {
+        await giveBackFree(held);
+        return c.json({ text: "" });
+      }
+      // Counted first: an answer that can't be counted doesn't go out.
+      const freeDrafts = await countFreeDraft(user.id, held);
+      if (freeDrafts === null) throw cloudUnavailable();
+      return c.json({ text: answer, freeDrafts });
     },
   )
   /** Opt-in sync: the signed-in user's own snapshot (web dashboard). */

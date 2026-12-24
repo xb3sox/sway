@@ -97,6 +97,7 @@ const homeKeys = [
   "limits.link",
   "limits.control",
   "pricingSummary.body",
+  "pricingSummary.free",
   "pricingSummary.later",
   "pricingSummary.link",
   "cta.question",

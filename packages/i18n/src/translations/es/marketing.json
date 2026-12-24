@@ -122,12 +122,12 @@
       },
       "whereDoesDataGo": {
         "question": "¿Adónde van mis datos?",
-        "answer": "Tus matches, chats y ajustes se guardan en tu navegador, y no necesitas cuenta. Para escribir un borrador, YOVLO envía a la IA que elegiste lo que el borrador necesita: nombres, texto de perfiles, mensajes de chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir. Si solo tienes configurada una IA local, nada de eso sale de tu ordenador. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
+        "answer": "Tus matches, chats y ajustes se guardan en tu navegador, y no necesitas cuenta. Para escribir un borrador, YOVLO envía a la IA que elegiste lo que el borrador necesita: nombres, texto de perfiles, mensajes de chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir. Los 20 borradores gratis de una cuenta envían lo mismo a la IA de YOVLO, solo después de que la actives. Si solo tienes configurada una IA local, nada de eso sale de tu ordenador. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
       },
       "whichAi": {
         "question": "¿Qué IA usa?",
-        "answer": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. Con un plan de pago también puedes usar YOVLO Cloud AI. Sin una IA configurada, YOVLO no escribe borradores.",
-        "answerFree": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. Sin una IA configurada, YOVLO no escribe borradores."
+        "answer": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O inicia sesión y activa YOVLO Cloud AI: cada cuenta recibe 20 borradores gratis, una sola vez y sin tarjeta; un plan de pago añade más. Sin una IA configurada, YOVLO no escribe borradores.",
+        "answerFree": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O inicia sesión y activa la IA de YOVLO: cada cuenta recibe 20 borradores gratis, una sola vez y sin tarjeta. Sin una IA configurada, YOVLO no escribe borradores."
       },
       "doesItWorkInArabic": {
         "question": "¿Funciona en árabe?",
@@ -323,7 +323,7 @@
     },
     "device": {
       "title": "Lo que se queda en tu dispositivo",
-      "body": "Tus matches, chats y ajustes se guardan en tu navegador, sin necesidad de cuenta. Para escribir un borrador, YOVLO envía nombres, texto de perfiles, mensajes de chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir a la IA que elegiste: en tu ordenador (IA integrada del navegador, Ollama, LM Studio), un proveedor que elegiste con tu propia clave, o YOVLO Cloud AI si lo activas en un plan de pago. Las claves de IA se guardan donde la pestaña de Tinder no puede leerlas. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
+      "body": "Tus matches, chats y ajustes se guardan en tu navegador, sin necesidad de cuenta. Para escribir un borrador, YOVLO envía nombres, texto de perfiles, mensajes de chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir a la IA que elegiste: en tu ordenador (IA integrada del navegador, Ollama, LM Studio), un proveedor que elegiste con tu propia clave, o YOVLO Cloud AI si lo activas (20 borradores gratis por cuenta, o un plan de pago). Las claves de IA se guardan donde la pestaña de Tinder no puede leerlas. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
     },
     "risk": {
       "title": "El riesgo real",
@@ -348,6 +348,7 @@
   "pricingSummary": {
     "link": "Ver planes y precios",
     "body": "Usa la IA integrada en tu navegador, una en tu ordenador o tu propia clave. Sin cuenta.",
+    "free": "Con una cuenta recibes además 20 borradores de la IA de YOVLO, una sola vez y sin tarjeta. La activas tú.",
     "later": "YOVLO Plus llegará más adelante."
   },
   "sample": {

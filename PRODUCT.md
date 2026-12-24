@@ -11,4 +11,4 @@ YOVLO: an AI dating assistant in a Chrome/Edge side panel, starting with Tinder.
   - Auto-swipes by the user's deal-breakers and learned taste, human-paced with a daily cap.
 - **What it will not do:** judge people on looks, body or ethnicity; push chats off-app unasked; sync names, chats or places (draft prompts, which include them, go only to the AI the user chose); claim automation is safe (Tinder may restrict it).
 - **How we know it works (one metric):** confirmed dates per active tester per week.
-- **Business model:** free and local-first; YOVLO Plus (account + billing) adds YOVLO Cloud drafts.
+- **Business model:** free and local-first; YOVLO Plus (account + billing) adds YOVLO Cloud drafts; every account can try 20 of them free.

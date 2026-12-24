@@ -5,8 +5,9 @@ import { Icons } from "@workspace/ui-web/icons";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { useT } from "~/modules/yovlo/lib/hooks";
 import { isNotThere } from "~/modules/yovlo/lib/llm";
+import { markCheckout } from "~/modules/yovlo/lib/plan-refresh";
 
-import { BILLING_URL } from "./account";
+import { BILLING_URL, PRICING_URL, SIGN_IN_URL } from "./account";
 import { CloudConsent } from "./consent";
 import { useNav } from "./kit";
 
@@ -16,7 +17,9 @@ import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 /** What happened, in words. */
 export const AI_NEED_TEXT = {
   connect: "ai.pick",
+  signIn: "ai.pick",
   cloudOff: "ai.cloudOff",
+  freeUsed: "ai.freeUsed",
   paymentDue: "ai.paymentDue",
   planEnded: "ai.planEnded",
 } as const satisfies Record<AiNeed, string>;
@@ -57,8 +60,16 @@ export const AiNotice = ({
 }) => {
   const { t } = useT();
   const nav = useNav();
-  const { need, canTry } = useAiNeed();
+  const { need, canTry, plusOnSale } = useAiNeed();
   if (!need) return null;
+
+  // In the sentence, not one more row: that would push buttons out of view.
+  const link =
+    need === "signIn"
+      ? ({ href: SIGN_IN_URL, text: "ai.signIn" } as const)
+      : need === "freeUsed" && plusOnSale
+        ? ({ href: PRICING_URL, text: "account.upgrade" } as const)
+        : null;
 
   const write =
     tryWriting && canTry ? (
@@ -90,8 +101,24 @@ export const AiNotice = ({
         }
       >
         {/* A try that found nothing must not look like nothing happened. */}
-        {isAnswer && need === "connect" ? `${t("ai.none")} ` : null}
+        {isAnswer && (need === "connect" || need === "signIn")
+          ? `${t("ai.none")} `
+          : null}
         {t(AI_NEED_TEXT[need])}
+        {link ? (
+          <>
+            {" "}
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={need === "freeUsed" ? () => markCheckout() : undefined}
+              className="underline underline-offset-2"
+            >
+              {t(link.text)}
+            </a>
+          </>
+        ) : null}
       </p>
       {need === "cloudOff" ? (
         <>
@@ -135,6 +162,17 @@ export const AiNotice = ({
         </div>
       )}
     </div>
+  );
+};
+
+/** How many free drafts are left, where the next one would take one. */
+export const FreeDraftsLeft = () => {
+  const { t } = useT();
+  const { freeDrafts } = useAiNeed();
+  return freeDrafts === null ? null : (
+    <p className="text-muted-foreground text-center text-xs">
+      {t("ai.freeLeft", { count: freeDrafts })}
+    </p>
   );
 };
 

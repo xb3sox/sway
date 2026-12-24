@@ -58,11 +58,11 @@ before drafting; sending on its own only when `settings.actions[...] ===
 
 **Which provider.** The user's chain (`lib/llm.ts`, `chainOf`):
 
-| Provider                               | Where data goes                           | Evidence                                                                                                                                                   |
-| -------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Built-in browser AI, Ollama, LM Studio | Stays on the device                       | `lib/llm.ts`, `lib/ai.ts` (`builtinVision`, `ollamaVision`)                                                                                                |
-| Online AI with the user's key          | That company, under the user's account    | `lib/providers.ts`, `lib/ai.ts` (`hostedVision`)                                                                                                           |
-| YOVLO Cloud AI (paid plan + opt-in)    | Our API on Vercel, then OpenAI; no photos | `lib/llm.ts` (`runNetwork`, `hasCloudConsent`); `packages/api/src/modules/yovlo/router.ts` (`/draft`); `lib/ai.ts` (`describePhoto` has no `cloud` branch) |
+| Provider                                         | Where data goes                           | Evidence                                                                                                                                                   |
+| ------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Built-in browser AI, Ollama, LM Studio           | Stays on the device                       | `lib/llm.ts`, `lib/ai.ts` (`builtinVision`, `ollamaVision`)                                                                                                |
+| Online AI with the user's key                    | That company, under the user's account    | `lib/providers.ts`, `lib/ai.ts` (`hostedVision`)                                                                                                           |
+| YOVLO Cloud AI (plan or 20 free drafts + opt-in) | Our API on Vercel, then OpenAI; no photos | `lib/llm.ts` (`runNetwork`, `hasCloudConsent`); `packages/api/src/modules/yovlo/router.ts` (`/draft`); `lib/ai.ts` (`describePhoto` has no `cloud` branch) |
 
 **Retention.**
 
@@ -78,7 +78,7 @@ before drafting; sending on its own only when `settings.actions[...] ===
 - Local-first: chats, matches, notes, places stay in extension storage; sync
   sends only `toSnapshot` (goal, date stage and time, action kinds and times),
   guarded by `apps/extension/src/modules/yovlo/lib/storage.test.ts`.
-- Cloud AI needs a plan and an opt-in bound to the signed-in account,
+- Cloud AI needs a plan or free drafts left, and an opt-in bound to the signed-in account,
   re-checked right before every send (`lib/llm.ts`, `hasCloudConsent`); a
   401/403 turns it off (`runNetwork`).
 - Actions gate: every automatic Tinder action follows `actions`

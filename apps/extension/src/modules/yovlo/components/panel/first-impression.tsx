@@ -9,7 +9,7 @@ import { draftFor } from "~/modules/yovlo/lib/ai";
 import { useT } from "~/modules/yovlo/lib/hooks";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 
-import { DraftProblem } from "./ai-notice";
+import { DraftProblem, FreeDraftsLeft } from "./ai-notice";
 import { Card, HIT, RadioGroup } from "./kit";
 import { tinderTab } from "./shared";
 
@@ -173,6 +173,7 @@ export const FirstImpression = () => {
           {state.step === "busy" ? t("chat.writing") : t("impression.write")}
         </Button>
       )}
+      <FreeDraftsLeft />
       <p role="status" className="text-muted-foreground text-xs empty:-mt-3">
         {state.step === "noCard"
           ? t("impression.noCard")

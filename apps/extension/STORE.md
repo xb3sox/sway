@@ -61,7 +61,7 @@ None. All code ships in the package. Fonts are bundled (no Google Fonts).
 Tick (and why):
 
 - [x] **Personally identifiable information** (email, name): only if the user signs in, to run their account.
-- [x] **Personal communications** (Tinder chat text): read from the open page to sort chats and write drafts. Stays on the device with built-in or local AI; goes to the online AI the user adds (their key) or, on Plus, through YOVLO Cloud AI to our AI provider, only to write the reply. Not stored on our server.
+- [x] **Personal communications** (Tinder chat text): read from the open page to sort chats and write drafts. Stays on the device with built-in or local AI; goes to the online AI the user adds (their key) or, once a signed-in user turns it on (20 free drafts per account, or Plus), through YOVLO Cloud AI to our AI provider, only to write the reply. Not stored on our server.
 - [x] **Website content** (profile text; a match's photo only with "Use photos for openers" on): same path as chats.
 - [x] **User activity** (counts of swipes and sends): on the device; sent only with opt-in sync or opt-in usage stats.
 
@@ -122,7 +122,7 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 - Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
 - Copilot (you send) or Autopilot (YOVLO sends safe replies for you), and Pause at any time. Autopilot and auto-swipe are not available in the EU, EEA and UK.
-- Your own AI: built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or YOVLO Cloud AI on a paid plan.
+- Your own AI: built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or YOVLO Cloud AI, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. It gets names, profile text, recent chat text, your notes and your writing style, only to write the draft.
 
 Private by design: your chats stay in your browser. No account needed. Nothing sold, nothing used for ads.
 
@@ -144,7 +144,7 @@ YOVLO vive en un panel lateral junto a Tinder en la web y te ayuda a convertir m
 - Borradores con tu estilo, en inglés, árabe o español, listos para editar o enviar
 - Planificación de citas cuando el chat está listo
 - Copiloto (tú envías) o Piloto automático (YOVLO envía respuestas seguras por ti), y Pausa en cualquier momento. El Piloto automático y el deslizamiento automático no están disponibles en la UE, el EEE ni el Reino Unido.
-- Tu propia IA: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O YOVLO Cloud AI con un plan de pago.
+- Tu propia IA: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O YOVLO Cloud AI, si inicias sesión y lo activas: 20 borradores gratis por cuenta, sin tarjeta, y más con un plan de pago. Recibe nombres, texto de perfiles, el texto reciente del chat, tus notas y tu estilo al escribir, solo para escribir el borrador.
 
 Privado por diseño: tus chats se quedan en tu navegador. No necesitas cuenta. No vendemos nada ni usamos nada para anuncios.
 
@@ -166,7 +166,7 @@ YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede re
 - مسودات بأسلوبك، بالعربية أو الإنجليزية أو الإسبانية، جاهزة للتعديل أو الإرسال
 - تخطيط الموعد عندما تكون المحادثة جاهزة له
 - وضع المساعد (أنت ترسل) أو الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك)، مع إيقاف مؤقت في أي وقت. الوضع التلقائي والسحب التلقائي غير متاحين في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة.
-- ذكاؤك الاصطناعي الخاص: ذكاء المتصفح المدمج، أو Ollama أو LM Studio على جهازك، أو مفتاح API الخاص بك. أو YOVLO Cloud AI في الخطة المدفوعة.
+- ذكاؤك الاصطناعي الخاص: ذكاء المتصفح المدمج، أو Ollama أو LM Studio على جهازك، أو مفتاح API الخاص بك. أو YOVLO Cloud AI إذا سجّلت دخولك وشغّلته: 20 مسودة مجانية لكل حساب بدون بطاقة، والمزيد في الخطة المدفوعة. تصله الأسماء ونصوص الملفات الشخصية ونص المحادثة الأخير وملاحظاتك وأسلوبك في الكتابة، فقط لكتابة المسودة.
 
 خصوصيتك أولًا: محادثاتك تبقى في متصفحك. لا حاجة لحساب. لا نبيع شيئًا ولا نستخدم شيئًا للإعلانات.
 
@@ -180,7 +180,7 @@ YOVLO غير تابع لتيندر أو Match Group ولا معتمد منهما
 
 ## YOVLO Plus (billing) — owner setup
 
-Free: everything, with the user's own AI (built-in, Ollama, LM Studio, own key).
+Free: everything, with the user's own AI (built-in, Ollama, LM Studio, own key), plus 20 YOVLO Cloud drafts per account, once, no card, only for drafts asked for by hand.
 Plus: YOVLO Cloud AI (server checks the plan on every draft; `YOVLO_CLOUD_AI` feature).
 
 Customer-facing name: **YOVLO Plus** everywhere (panel, pricing page, store listing, checkout, legal). `premium` is only the internal plan id.

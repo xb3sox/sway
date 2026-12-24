@@ -16,6 +16,7 @@ import {
 import {
   AiNotice,
   DraftProblem,
+  FreeDraftsLeft,
   useNeedsAi,
 } from "~/modules/yovlo/components/panel/ai-notice";
 import {
@@ -784,6 +785,7 @@ const Suggestion = ({
               {writeLabel}
             </Button>
           )}
+          <FreeDraftsLeft />
           <p
             id={`send-note-${c.matchId}`}
             // Nothing to send yet: the room goes to the notice.
@@ -881,6 +883,7 @@ const Memory = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"noAi" | "unreadable" | null>(null);
+  const { freeDrafts } = useAiNeed();
   const insight = c.insight;
   const canLearn = c.messages.some((m) => m.role === "them");
 
@@ -904,6 +907,10 @@ const Memory = ({ c }: { c: Conversation }) => {
     error === "unreadable" ? (
       <span role="alert" className="text-destructive text-xs">
         {t("memory.unreadable")}
+      </span>
+    ) : error && freeDrafts !== null ? (
+      <span role="alert" className="text-muted-foreground text-xs">
+        {t("ai.byHand")}
       </span>
     ) : (
       <DraftProblem

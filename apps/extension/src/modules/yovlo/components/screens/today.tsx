@@ -216,7 +216,11 @@ const AiBanner = () => {
     >
       <span className="flex items-center gap-2">
         <Icons.Zap className="size-4 shrink-0" />{" "}
-        {t(need && need !== "connect" ? AI_NEED_TEXT[need] : "ai.banner")}
+        {t(
+          need && need !== "connect" && need !== "signIn"
+            ? AI_NEED_TEXT[need]
+            : "ai.banner",
+        )}
       </span>
       <Icons.ArrowRight
         className={cn(

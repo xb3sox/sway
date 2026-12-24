@@ -9,6 +9,7 @@ import { Input } from "@workspace/ui-web/input";
 import {
   AiNotice,
   DraftProblem,
+  FreeDraftsLeft,
   useNeedsAi,
 } from "~/modules/yovlo/components/panel/ai-notice";
 import {
@@ -574,6 +575,7 @@ const PlanForm = ({
                   ? t("chat.justSent", { name: c.name })
                   : t("chat.sendNote")}
               </p>
+              <FreeDraftsLeft />
             </>
           )}
         </Card>
@@ -605,6 +607,7 @@ const PlanForm = ({
               {busy ? t("chat.writing") : t("plan.write")}
             </Button>
           )}
+          <FreeDraftsLeft />
         </div>
       )}
       <DraftProblem

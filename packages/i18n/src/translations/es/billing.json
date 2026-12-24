@@ -3,7 +3,7 @@
     "label": "Precios",
     "title": "Precios simples y claros",
     "description": "Empieza gratis. Mejora tu plan cuando YOVLO te sea útil, sin cargos sorpresa.",
-    "descriptionFree": "YOVLO es gratis con tu propia IA. YOVLO Plus llegará más adelante.",
+    "descriptionFree": "YOVLO es gratis con tu propia IA. Con una cuenta recibes además 20 borradores gratis de la IA de YOVLO, sin tarjeta. YOVLO Plus llegará más adelante.",
     "disclaimer": "Empieza con el plan Gratis y mejóralo cuando quieras. Los límites de uso se muestran en la app antes de cualquier cargo.",
     "note": "Cancela cuando quieras. No se te cobra hasta que termine la prueba gratis.",
     "refundLink": "Política de reembolso",
@@ -67,7 +67,7 @@
   "plan": {
     "free": {
       "name": "Gratis",
-      "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Tus datos se guardan en tu dispositivo; los borradores van solo a la IA que elijas."
+      "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Tus datos se guardan en tu dispositivo; los borradores van solo a la IA que elijas. Con una cuenta recibes además 20 borradores de la IA de YOVLO, una sola vez y sin tarjeta. Le envían nombres, texto de perfiles, el texto reciente del chat, tus notas y tu estilo al escribir."
     },
     "premium": {
       "name": "YOVLO Plus",
@@ -83,7 +83,7 @@
     "ownAi": "Borradores con IA usando un modelo local o tu propia clave",
     "onDevice": "Nombres, chats y lugares se guardan en tu dispositivo y nunca se sincronizan",
     "sync": "Sincronización opcional de metas, citas y conteos de actividad",
-    "yovloCloudAi": "Borradores con IA sin configuración (YOVLO Cloud)"
+    "yovloCloudAi": "Borradores con IA sin configuración después de los 20 gratis (YOVLO Cloud)"
   },
   "error": {
     "checkout": "Ocurrió un error durante el proceso de pago.",

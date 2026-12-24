@@ -35,6 +35,7 @@ vi.mock("../queries", () => ({
   releaseDraft: vi.fn<() => Promise<void>>(),
   countFailure: vi.fn<() => Promise<void>>(),
   tooManyFailures: vi.fn<() => Promise<boolean>>(),
+  freeDraftsLeft: vi.fn<() => Promise<null>>().mockResolvedValue(null),
   admitDraft: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
 }));
 
@@ -198,6 +199,7 @@ describe("yovlo Cloud AI entitlement", () => {
       plusOnSale: false,
       hasOpenSubscription: expect.any(Boolean) as boolean,
       hasEndedPlan: expect.any(Boolean) as boolean,
+      freeDrafts: null,
     });
   });
 });

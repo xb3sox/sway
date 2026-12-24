@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aiNeed, canTryAnyway } from "./ai-need";
+import { aiNeed, canTryAnyway, freeDraftsShown } from "./ai-need";
 import { DEFAULT_SETTINGS } from "./storage";
 
 import type { AiNeedInput } from "./ai-need";
@@ -15,6 +15,7 @@ const nothing: AiNeedInput = {
 };
 const free = nothing.account;
 const plus = { ...free, cloudAi: true };
+const left = (freeDrafts: number) => ({ ...free, freeDrafts });
 const settings = (more: Partial<AiNeedInput["settings"]>) => ({
   settings: { ...DEFAULT_SETTINGS, ...more },
 });
@@ -24,7 +25,15 @@ describe("what someone without a working AI has to do", () => {
     // Nothing set up. Ollama and the browser's AI are always tried, so their
     // place in the order says nothing.
     ["nothing set up", {}, "connect"],
-    ["signed out", { account: { ...free, userId: null } }, "connect"],
+    ["signed out", { account: { ...free, userId: null } }, "signIn"],
+    [
+      "signed out, but only another AI may be used",
+      {
+        account: { ...free, userId: null },
+        ...settings({ aiProvider: "openai" }),
+      },
+      "connect",
+    ],
     ["a browser AI to download first", { builtin: "downloadable" }, "connect"],
     [
       "a hosted AI without its key",
@@ -77,6 +86,40 @@ describe("what someone without a working AI has to do", () => {
       "paymentDue",
     ],
 
+    // Free drafts.
+    ["free drafts, Cloud off", { account: left(20) }, "cloudOff"],
+    [
+      "free drafts, Cloud turned on by another account",
+      { account: left(20), freeConsent: "user-2" },
+      "cloudOff",
+    ],
+    [
+      "free drafts, Cloud on",
+      { account: left(1), freeConsent: "user-1" },
+      null,
+    ],
+    [
+      "the plan ended, free drafts are still there",
+      { account: { ...left(20), hasEndedPlan: true }, consent: "user-1" },
+      null,
+    ],
+    ["none left", { account: left(0), freeConsent: "user-1" }, "freeUsed"],
+    [
+      "none left and the plan ended",
+      { account: { ...left(0), hasEndedPlan: true } },
+      "planEnded",
+    ],
+    [
+      "Plus bought after free drafts: Cloud is turned on again by hand",
+      { account: plus, cloudAi: true, freeConsent: "user-1" },
+      "cloudOff",
+    ],
+    [
+      "an account that gets none",
+      { account: { ...free, freeDrafts: null } },
+      "connect",
+    ],
+
     // Something can write, or nobody knows yet.
     ["Cloud on", { account: plus, cloudAi: true, consent: "user-1" }, null],
     [
@@ -108,6 +151,19 @@ describe("what someone without a working AI has to do", () => {
     ["still asking the browser", { builtin: null }, null],
   ])("%s", (_, more, need) => {
     expect(aiNeed({ ...nothing, ...more })).toBe(need);
+  });
+});
+
+describe("how many free drafts are left, next to Write", () => {
+  const on: Partial<AiNeedInput> = { account: left(7), freeConsent: "user-1" };
+  it.each<[string, Partial<AiNeedInput>, number | null]>([
+    ["Cloud would write it", on, 7],
+    ["Cloud is off", { account: left(7) }, null],
+    ["none left", { ...on, account: left(0) }, null],
+    ["a plan pays", { ...on, account: { ...left(7), cloudAi: true } }, null],
+    ["the browser's AI goes first", { ...on, builtin: "available" }, null],
+  ])("%s", (_, more, expected) => {
+    expect(freeDraftsShown({ ...nothing, ...more })).toBe(expected);
   });
 });
 

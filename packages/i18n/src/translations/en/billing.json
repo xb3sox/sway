@@ -3,7 +3,7 @@
     "label": "Pricing",
     "title": "Simple, transparent pricing",
     "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
-    "descriptionFree": "YOVLO is free with your own AI. YOVLO Plus comes later.",
+    "descriptionFree": "YOVLO is free with your own AI. An account adds 20 free drafts from YOVLO's AI, no card. YOVLO Plus comes later.",
     "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge.",
     "note": "Cancel anytime. You are not charged until the free trial ends.",
     "refundLink": "Refund policy",
@@ -67,7 +67,7 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick."
+      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick. With an account you also get 20 drafts from YOVLO's AI, once, no card. They send names, profile text, recent chat text, your notes and your writing style to it."
     },
     "premium": {
       "name": "YOVLO Plus",
@@ -83,7 +83,7 @@
     "ownAi": "AI drafts with a local model or your own key",
     "onDevice": "Names, chats and places are stored on your device and never synced",
     "sync": "Opt-in sync of goals, dates and activity counts",
-    "yovloCloudAi": "AI drafts with no setup (YOVLO Cloud)"
+    "yovloCloudAi": "AI drafts with no setup after the 20 free ones (YOVLO Cloud)"
   },
   "error": {
     "checkout": "An error occurred while checking out.",

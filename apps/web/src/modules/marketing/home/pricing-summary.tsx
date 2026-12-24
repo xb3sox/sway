@@ -24,6 +24,7 @@ export const PricingSummary = async () => {
         <RailTitle>{t("marketing:announcement")}</RailTitle>
         <div className="grid max-w-[36em] justify-items-start gap-3.5 text-[17px] leading-[1.55] text-pretty md:text-lg">
           <p>{t("marketing:pricingSummary.body")}</p>
+          <p>{t("marketing:pricingSummary.free")}</p>
           {isPlusOnSale() ? (
             <p>
               <b>{t("billing:plan.premium.name")}</b>{" "}

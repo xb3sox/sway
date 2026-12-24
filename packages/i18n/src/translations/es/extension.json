@@ -42,7 +42,7 @@
     "serverUrl": "URL del servidor",
     "remove": "Quitar",
     "download": "Descargar el modelo (una sola vez)",
-    "cloudDesc": "Funciona en los servidores de YOVLO. El texto del chat se envía para escribir la respuesta y nunca se guarda. Incluido en los planes con YOVLO Cloud AI.",
+    "cloudDesc": "Funciona en los servidores de YOVLO. El texto del chat se envía para escribir la respuesta y nunca se guarda. Cada cuenta recibe 20 borradores gratis, una sola vez.",
     "ollamaHint": "Gratis y privado en este equipo. Si está bloqueado, inicia Ollama con OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
       "available": "Listo. Funciona en privado en este navegador.",
@@ -67,12 +67,23 @@
       "empty": "Respondió sin texto.",
       "unusable": "La IA respondió, pero no con un mensaje que sirva. Inténtalo de nuevo o elige una IA más potente en Ajustes.",
       "setup": "Aún no está configurada.",
-      "unknown": "No respondió."
+      "unknown": "No respondió.",
+      "slow": "YOVLO Cloud tardó más de 30 segundos y lo detuvimos. Ese intento no cuenta. Inténtalo de nuevo.",
+      "paused": "Demasiados intentos sin respuesta: los borradores gratis están en pausa. Podrás volver a intentarlo en 24 horas como máximo. Esos intentos no cuentan."
     },
     "noneHint": "Añade una abajo o revisa su clave.",
     "advanced": "Avanzado",
     "urlHttps": "Usa una dirección https://. http sin cifrar solo sirve para un servidor en este equipo.",
-    "hostedNote": "Una IA en línea recibe el texto del chat y las notas del perfil para los que escribe, bajo los términos de privacidad de esa empresa. Las IA locales lo dejan todo en este equipo."
+    "hostedNote": "Una IA en línea recibe el texto del chat y las notas del perfil para los que escribe, bajo los términos de privacidad de esa empresa. Las IA locales lo dejan todo en este equipo.",
+    "signIn": "O inicia sesión: 20 borradores gratis",
+    "freeUsed": "Usaste tus 20 borradores gratis. Añade tu propia IA.",
+    "byHand": "Los borradores gratis son para las respuestas que pides tú. Autopilot y las notas sobre un match necesitan tu propia IA o un plan de pago.",
+    "freeLeft_zero": "No te quedan borradores gratis",
+    "freeLeft_one": "Te queda {{count}} borrador gratis",
+    "freeLeft_two": "Te quedan {{count}} borradores gratis",
+    "freeLeft_few": "Te quedan {{count}} borradores gratis",
+    "freeLeft_many": "Te quedan {{count}} borradores gratis",
+    "freeLeft_other": "Te quedan {{count}} borradores gratis"
   },
   "tab": {
     "today": "Hoy",
@@ -512,7 +523,7 @@
       "title": "IA",
       "builtin": "IA integrada del navegador",
       "ollama": "Ollama (este equipo)",
-      "cloud": "YOVLO Cloud (plan de pago)"
+      "cloud": "YOVLO Cloud"
     },
     "language": "Idioma",
     "privacy": "Privacidad y datos",
@@ -533,6 +544,7 @@
     "syncSignIn": "Inicia sesión para sincronizar tu objetivo y tus citas con el panel web.",
     "useCloud": "Usar YOVLO Cloud para borradores",
     "useCloudDesc": "Envía la petición de cada borrador a la IA de YOVLO: nombres, últimas líneas del chat, tus notas de estilo y ejemplos de tus chats.",
+    "useCloudFree": "Envía nombres, chat reciente, notas de estilo y ejemplos de tus chats a la IA de YOVLO.",
     "useCloudPlan": "Requiere un plan de pago. Apagado hasta que lo actives.",
     "privacySynced": "Los chats, nombres y memoria se quedan en este navegador. El objetivo, las citas y la actividad se sincronizan con tu cuenta.",
     "data": {
@@ -563,11 +575,12 @@
     "usageDesc": "Comparte recuentos de uso e informes de errores con un ID aleatorio, vinculado a tu cuenta en cuanto inicias sesión. Nunca nombres, chats ni fotos.",
     "autoTo": "Mensajes de Autopilot",
     "autoToDesc": "Cuando dejas Tinder un rato, Autopilot abre estos chats y envía las respuestas listas.",
-    "notAffiliated": "Sin afiliación con Tinder ni Match Group."
+    "notAffiliated": "Sin afiliación con Tinder ni Match Group.",
+    "useCloudSignIn": "Inicia sesión para recibir 20 borradores gratis. Apagado hasta que lo actives."
   },
   "account": {
     "title": "Cuenta",
-    "signedOutDesc": "Opcional. YOVLO funciona sin cuenta; inicia sesión para usar YOVLO Cloud (plan de pago).",
+    "signedOutDesc": "Opcional. YOVLO funciona sin cuenta. Inicia sesión para recibir 20 borradores gratis de YOVLO Cloud.",
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
     "signOutFailed": "No se pudo cerrar la sesión. Tu sesión sigue abierta. Inténtalo de nuevo.",
