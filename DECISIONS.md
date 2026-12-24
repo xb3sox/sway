@@ -107,7 +107,7 @@ One entry per decision that would be expensive to reverse. Newest first.
 ## 2026-12-24 - Server failures alert the owner through Sentry (#360)
 
 - **Status:** Accepted for the code. Off until the owner sets `SENTRY_DSN`; in production only after the privacy policy names Sentry.
-- **Decision:** The server reports failures to Sentry (free plan, EU) from fixed lists only: type, code, status, area, route pattern, release and stack frames. Never the error's message, a request or an account. `@vercel/functions` is new, for `waitUntil`: the report is sent after the answer.
+- **Decision:** The server reports failures to Sentry (free plan, EU) from fixed lists only: type, code, status, area, route pattern, release and stack frames. Never the error's message, a request or an account. The monitoring package now uses `@vercel/functions` (already in the auth package) for `waitUntil`: the report is sent after the answer.
 - **Why:** errors only went to the Vercel log, which nobody watches. Cleaning free text let names through in review, so no free text is sent.
 - **Alternatives rejected:** the full Sentry SDK setup (collects requests and runs in the browser); waiting for the report before answering (slows every failure).
 - **Revisit when:** the free plan's monthly limit is reached.
