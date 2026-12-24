@@ -73,7 +73,8 @@ export const useAccount = () => {
   const hasAnswer = cloud.data !== undefined;
   // Free Cloud drafts left; null when none are offered (or a plan pays).
   const isMine = hasAnswer || (userId !== null && storedFor === userId);
-  const freeDrafts = isMine && !cloudAi ? storedFree : null;
+  // Not while the check is on its way: a plan may have started since.
+  const freeDrafts = isMine && !cloudAi && !isPending ? storedFree : null;
 
   useEffect(() => {
     if (isPending || mirror === null) return;

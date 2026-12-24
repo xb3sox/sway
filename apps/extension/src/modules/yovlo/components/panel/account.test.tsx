@@ -207,6 +207,22 @@ describe("free Cloud drafts in the panel", () => {
     expect(await storage.getFreeConsent()).toBeNull();
   });
 
+  it("says nothing of them while the plan check is on its way", async () => {
+    await storage.setCloudAiFor(USER.id);
+    await storage.setFreeDrafts(20);
+    cloud.mockReturnValue(new Promise(() => undefined));
+    const { text, toggle } = await show();
+    expect(text).not.toMatch(/ai\.free|useCloudPlan/);
+    expect(toggle?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("offline, keeps the last count", async () => {
+    await storage.setCloudAiFor(USER.id);
+    await storage.setFreeDrafts(20);
+    cloud.mockRejectedValue(new TypeError("offline"));
+    expect((await show()).text).toContain("ai.freeLeft");
+  });
+
   it("a plan bought later starts with Cloud off", async () => {
     await storage.setFreeConsent(USER.id);
     answers({ plan: "premium", cloudAi: true, freeDrafts: 12 });

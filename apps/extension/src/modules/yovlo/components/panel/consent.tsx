@@ -17,7 +17,7 @@ import { CONSENT_KEY, storage } from "~/modules/yovlo/lib/storage";
  */
 export const CloudConsent = ({ onTurnedOn }: { onTurnedOn?: () => void }) => {
   const { t } = useT();
-  const { user, cloudAi, freeDrafts } = useAccount();
+  const { user, cloudAi, freeDrafts, isPending } = useAccount();
   const consent = useCloudConsent();
   const freeConsent = useFreeConsent();
   const isOn =
@@ -42,7 +42,7 @@ export const CloudConsent = ({ onTurnedOn }: { onTurnedOn?: () => void }) => {
           </>
         ) : freeDrafts === 0 ? (
           t("ai.freeUsed")
-        ) : (
+        ) : user && isPending ? null : (
           t(user ? "settings.useCloudPlan" : "settings.useCloudSignIn")
         )
       }
