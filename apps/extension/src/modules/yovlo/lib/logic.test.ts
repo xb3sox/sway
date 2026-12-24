@@ -928,7 +928,7 @@ describe("autopilot asks before a meeting", () => {
     expect(sends(c, dates)).toEqual([text, text]);
   });
 
-  it("waits on a yes while a plan is still being talked about", () => {
+  it("waits on every reply while a meeting is being talked about", () => {
     const talk = [
       them("drink Friday at 8?"),
       me("haha which bar?"),
@@ -936,7 +936,8 @@ describe("autopilot asks before a meeting", () => {
     ];
     expect(sends(drafted("yes, perfect!", talk), asks)).toEqual([null, null]);
     const chat = drafted("haha that park is lovely", talk);
-    expect(sends(chat, asks)).toEqual([chat.draft?.text, chat.draft?.text]);
+    expect(sends(chat, asks)).toEqual([null, null]);
+    expect(waitsForPlan(chat, asks)).toBe(true);
     const calm = [me("I was hiking Saturday"), them("nice, was it fun?")];
     expect(sends(drafted("yes, so much!", calm), asks)[0]).toBe(
       "yes, so much!",
@@ -966,6 +967,14 @@ describe("autopilot asks before a meeting", () => {
     expect(waitsForPlan(c, settings({ chat: "ask" }))).toBe(false);
     expect(waitsForPlan({ ...c, excluded: true }, settings({}))).toBe(false);
     expect(waitsForPlan(drafted("how was it?"), settings({}))).toBe(false);
+    // Warm chat, date removed: an ordinary draft is not about meeting.
+    const warm = Array.from({ length: 5 }, () => [
+      me("I love jazz, what about you?"),
+      them("same here, it is so good live"),
+    ]).flat();
+    const jazz = drafted("haha jazz is great, who do you listen to?", warm);
+    expect(actionFor(jazz)).toBe("askOut");
+    expect(waitsForPlan(jazz, settings({}))).toBe(false);
     // A YOVLO invitation waits for the same reason.
     const invite = { ...c.draft!, kind: "date" as const };
     expect(waitsForPlan({ ...c, draft: invite }, settings({}))).toBe(true);

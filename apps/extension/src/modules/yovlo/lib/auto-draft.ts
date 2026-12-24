@@ -509,13 +509,13 @@ const draftAllowed = (c: Conversation, actions: Actions) => {
   return (
     action !== null &&
     actions[action] === "auto" &&
-    (actions.askOut === "auto" || !planInChat(c.messages, c.draft.text))
+    (actions.askOut === "auto" || !planInChat(c, c.draft.text))
   );
 };
 
 /**
- * Autopilot handles this chat but leaves this draft to the user, only
- * because it is about meeting and "Ask out" isn't automatic.
+ * Autopilot handles this chat but leaves this draft to the user, because a
+ * meeting may be on the table here and "Ask out" isn't automatic.
  */
 export const waitsForPlan = (
   c: Conversation,
@@ -525,8 +525,12 @@ export const waitsForPlan = (
   const own = actionFor(c) === "followUp" ? "followUp" : "chat";
   const askOut = "auto" as const;
   const mayAsk = { ...settings, actions: { ...actions, askOut } };
+  const { draft } = c;
   return (
+    draft !== undefined &&
     actions[own] === "auto" &&
+    // A warm chat also waits for "Ask out" with a draft about anything else.
+    (draft.kind === "date" || planInChat(c, draft.text)) &&
     autoText(c, settings, false, false) === null &&
     autoText(c, mayAsk, false, false) !== null
   );

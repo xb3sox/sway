@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import phrases from "./__fixtures__/meetup-phrases.json";
 import { planInChat, setsPlan } from "./meetup";
 
 /** Proposes, accepts or may accept a meeting: only the user sends these. */
 const MEETING = [
+  "Fancy a pint later?",
+  "We should check out that new ramen spot together",
+  "Let's continue this over a glass of wine",
+  "Why don't you show me your favorite bar?",
+  "Let's hop on a video call later",
+  "Tú eliges el lugar",
+  "¿te vienes a la fiesta?",
+  "ودي أطلع معك",
+  "ممكن نتعرف على أرض الواقع؟",
+  "maybe 8?",
+  "eight?",
   "you should come to the beach with my friends Saturday",
   "Friday, 8 pm.",
   "Maybe Saturday",
@@ -167,6 +179,9 @@ const MEETING = [
 
 /** Everyday replies, many naming a day, a time or a drink. */
 const ORDINARY = [
+  "بتفرج على مسلسل الليلة، عندك اقتراح؟",
+  "watching a show tonight, any suggestions?",
+  "viendo una serie esta noche, ¿alguna idea?",
   "el sábado voy a ver a mi familia",
   "busy day tomorrow, you?",
   "ugh monday tomorrow",
@@ -302,14 +317,16 @@ const ORDINARY = [
   "الويكند كان حلو",
 ];
 
+const me = (content: string) => ({ role: "me" as const, content });
+const them = (content: string) => ({ role: "them" as const, content });
 const SMALL_TALK = "haha same, what do you do?";
 
 describe("setsPlan", () => {
-  it.each(MEETING)("a meeting: %s", (text) => {
+  it.each([...MEETING, ...phrases.meeting])("a meeting: %s", (text) => {
     expect(setsPlan(text)).toBe(true);
   });
 
-  it.each(ORDINARY)("not a meeting: %s", (text) => {
+  it.each([...ORDINARY, ...phrases.ordinary])("not a meeting: %s", (text) => {
     expect(setsPlan(text)).toBe(false);
   });
 
@@ -324,21 +341,73 @@ describe("setsPlan", () => {
     ["wanna meet?", SMALL_TALK, true],
     ["نتقابل بكرة؟", SMALL_TALK, true],
     // Only names a day: a yes to it may still be a yes to meeting.
-    ["8 on friday", "perfect!", true],
-    ["8 on friday", SMALL_TALK, false],
+    ["Friday, I think", "perfect!", true],
+    ["Friday, I think", "can't wait", true],
+    ["Friday, I think", "haha", true],
+    ["Friday, I think", "where should I park the car?", true],
+    ["Friday, I think", SMALL_TALK, false],
+    ["8 on friday", SMALL_TALK, true],
   ])("after %s, %s: waits %s", (theirs, text, waits) => {
-    const chat = [
-      { role: "me" as const, content: "hi" },
-      { role: "them" as const, content: theirs },
-    ];
-    expect(planInChat(chat, text)).toBe(waits);
+    expect(planInChat({ messages: [me("hi"), them(theirs)] }, text)).toBe(
+      waits,
+    );
   });
 
-  it("stays fast on a very long message", () => {
+  const talk = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      i % 2 ? me("haha same") : them("lol what do you do?"),
+    );
+
+  it.each([
+    ["the match", them("dinner Friday?")],
+    ["the user", me("dinner Friday?")],
+  ])("holds every reply once %s raised a meeting", (_, raised) => {
+    for (const text of ["I love jazz too", "maybe 8?", "haha"])
+      expect(planInChat({ messages: [raised, me("sure!")] }, text)).toBe(true);
+    // Filler can't push it out; far enough back, it is over.
+    const later = (n: number) => ({ messages: [raised, ...talk(n)] });
+    expect(planInChat(later(29), "I love jazz too")).toBe(true);
+    expect(planInChat(later(30), "I love jazz too")).toBe(false);
+  });
+
+  it("holds until the planned time, then only for a new meeting", () => {
+    const when = "2026-12-20T20:00:00.000Z";
+    const at = Date.parse(when);
+    const date = { stage: "confirmed" as const, at: 0, when };
+    const before = {
+      ...them("dinner Friday?"),
+      sentAt: "2026-12-18T10:00:00.000Z",
+    };
+    const after = { ...them("that was fun"), sentAt: "2026-12-21T10:00:00Z" };
+    const text = "haha yes, so much fun";
+    // Upcoming: waits even when the invitation is far back.
+    expect(planInChat({ messages: talk(40), date }, text, at - 1)).toBe(true);
+    const messages = [before, after];
+    expect(planInChat({ messages, date }, text, at - 1)).toBe(true);
+    expect(planInChat({ messages, date }, text, at + 1)).toBe(false);
+    const again = { ...them("dinner again?"), sentAt: "2026-12-21T11:00:00Z" };
+    expect(
+      planInChat({ messages: [...messages, again], date }, text, at + 1),
+    ).toBe(true);
+  });
+
+  it("cuts a very long text, and waits because the rest is unread", () => {
+    const long = "ﷺ".repeat(5000);
+    const messages = Array.from({ length: 30 }, () => them(long));
+    planInChat({ messages }, "hi");
     const start = performance.now();
-    setsPlan("i would love to go to the un una the a ".repeat(200));
-    setsPlan("يوم و ".repeat(1000));
-    setsPlan("a".repeat(8000));
-    expect(performance.now() - start).toBeLessThan(1000);
+    expect(planInChat({ messages }, "I love jazz too")).toBe(true);
+    expect(performance.now() - start).toBeLessThan(100);
+    expect(setsPlan("ha ".repeat(1000))).toBe(true);
+  });
+
+  it("stays fast on a chat full of long messages", () => {
+    const worst = ["the way we could be a ", "يوم و ", "a", "un una el la "];
+    const messages = Array.from({ length: 30 }, (_, i) =>
+      them(worst[i % 4]!.repeat(999).slice(0, 999)),
+    );
+    const start = performance.now();
+    planInChat({ messages }, "I love jazz too");
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });
