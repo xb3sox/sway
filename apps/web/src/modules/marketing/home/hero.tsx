@@ -17,7 +17,7 @@ export const Hero = async () => {
             {t("hero.headline.lead")}{" "}
             <span className="block">{t("hero.headline.accent")}</span>
           </h1>
-          <p className="mt-[18px] mb-[22px] max-w-[26em] text-lg leading-[1.5] text-pretty md:mt-8 md:mb-9 md:text-[22px] rtl:leading-[1.7]">
+          <p className="mt-[18px] mb-[22px] max-w-[26em] text-lg leading-[1.5] text-pretty md:mt-8 md:mb-9 md:text-[22px] rtl:leading-[1.7] max-md:rtl:text-xl">
             {t("hero.lede")}
           </p>
           <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
