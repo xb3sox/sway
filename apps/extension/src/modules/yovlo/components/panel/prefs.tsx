@@ -11,6 +11,10 @@ import { Textarea } from "@workspace/ui-web/textarea";
 
 import { ASK_WAYS, askStats } from "~/modules/yovlo/lib/ask";
 import {
+  dealBreakerLabel,
+  SUGGESTED_DEAL_BREAKERS,
+} from "~/modules/yovlo/lib/deal-breakers";
+import {
   useConversations,
   useSettings,
   useT,
@@ -385,26 +389,12 @@ export const AskPicker = () => {
   );
 };
 
-/**
- * One-tap common deal-breakers. The English value is what is stored, matched
- * as words in profiles and respected by drafts; the user sees the label.
- */
-const SUGGESTED = {
-  smoker: "prefs.dealBreaker.smoker",
-  married: "prefs.dealBreaker.married",
-  "long distance": "prefs.dealBreaker.longDistance",
-  "no kids": "prefs.dealBreaker.noKids",
-} as const;
-
-const isSuggested = (value: string): value is keyof typeof SUGGESTED =>
-  Object.hasOwn(SUGGESTED, value);
-
 /** Deal-breakers as removable chips; type one word, Enter adds it. */
 export const Boundaries = () => {
   const { boundaries: value } = useSettings();
   const { t } = useT();
   const [draft, setDraft] = useState("");
-  const label = (b: string) => (isSuggested(b) ? t(SUGGESTED[b]) : b);
+  const label = (b: string) => dealBreakerLabel(b, t);
 
   return (
     <div className="flex flex-col gap-2">
@@ -436,7 +426,7 @@ export const Boundaries = () => {
         </div>
       ) : null}
       <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
-        {Object.keys(SUGGESTED)
+        {Object.keys(SUGGESTED_DEAL_BREAKERS)
           .filter((b) => !value.includes(b))
           .map((b) => (
             <button

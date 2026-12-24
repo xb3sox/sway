@@ -25,6 +25,7 @@ import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
+import { swipeActionLabel } from "~/modules/yovlo/lib/deal-breakers";
 import {
   useActivity,
   useAiOk,
@@ -391,7 +392,7 @@ const StatusCard = () => {
   const line = paused
     ? t("status.pausedLine")
     : actions.swipe === "auto" && swipe.status !== "idle"
-      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipe.lastAction}` : ""}`
+      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipeActionLabel(swipe.lastAction, t)}` : ""}`
       : t(automated ? `status.${mode}Line` : "status.offLine");
   const Icon = paused
     ? Icons.Pause
