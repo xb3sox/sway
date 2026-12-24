@@ -83,7 +83,7 @@
     "ownAi": "Borradores con IA usando un modelo local o tu propia clave",
     "onDevice": "Nombres, chats y lugares se guardan en tu dispositivo y nunca se sincronizan",
     "sync": "Sincronización opcional de metas, citas y conteos de actividad",
-    "yovloCloudAi": "Borradores con IA sin configuración (YOVLO Cloud)"
+    "yovloCloudAi": "Borradores con IA sin configuración después de los 20 gratis (YOVLO Cloud)"
   },
   "error": {
     "checkout": "Ocurrió un error durante el proceso de pago.",
