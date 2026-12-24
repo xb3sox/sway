@@ -23,14 +23,14 @@ import { prefetchPhotoNotes } from "~/modules/yovlo/lib/ai";
 import { useSiteConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { matchesOf } from "~/modules/yovlo/lib/journey";
 import { groupMatches } from "~/modules/yovlo/lib/matches-view";
-import { isOut, useSendStates } from "~/modules/yovlo/lib/send-state";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
 
 /** New matches nobody wrote to yet — each one is a chance to open. */
 export const Matches = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const conversations = useSiteConversations();
-  const { reply } = useSendStates();
+  const { out } = useSendStates();
   const matches = useMemo(() => matchesOf(conversations), [conversations]);
   useEffect(() => void prefetchPhotoNotes(matches), [matches]);
 
@@ -52,8 +52,8 @@ export const Matches = () => {
   }
 
   // An opener that is out waits for Tinder's thread, not for the user.
-  const states = matches.map((c) => ({ c, state: reply(c) }));
-  const waiting = states.flatMap(({ c, state }) => (isOut(state) ? [] : [c]));
+  const states = matches.map((c) => ({ c, state: out(c)?.state }));
+  const waiting = states.flatMap(({ c, state }) => (state ? [] : [c]));
   const { ready, sayHi } = groupMatches(waiting);
 
   return (
@@ -122,7 +122,7 @@ export const Matches = () => {
       {waiting.length < matches.length ? (
         <ul className={ROWS}>
           {states.map(({ c, state }) =>
-            isOut(state) ? (
+            state ? (
               <li key={c.matchId}>
                 <Row
                   name={c.name}

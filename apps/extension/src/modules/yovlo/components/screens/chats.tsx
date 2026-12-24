@@ -33,7 +33,7 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { chatsOf } from "~/modules/yovlo/lib/journey";
 import { nextRowIndex, tabStopId } from "~/modules/yovlo/lib/list-keys";
-import { isOut, useSendStates } from "~/modules/yovlo/lib/send-state";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
 
 import type { KeyboardEvent } from "react";
 import type { Filter } from "~/modules/yovlo/lib/chat-list";
@@ -44,7 +44,7 @@ export const Chats = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const { actions, autoTo } = useSettings();
-  const { reply } = useSendStates();
+  const { out } = useSendStates();
   const raw = useSiteConversations();
   const { filter, query } = useSyncExternalStore(
     chatListStore.subscribe,
@@ -224,7 +224,7 @@ export const Chats = () => {
           onKeyDown={moveFocus}
         >
           {visible.map((c) => {
-            const state = reply(c);
+            const state = out(c)?.state;
             return (
               <li key={c.matchId}>
                 <Row
@@ -246,12 +246,12 @@ export const Chats = () => {
                   subtitle={
                     c.flags?.length
                       ? flagText(c, t)
-                      : isOut(state)
+                      : state
                         ? t(`chat.status.${state}`)
                         : lastLine(c, t("common.you"))
                   }
                   right={
-                    c.draft && !isOut(state) ? (
+                    c.draft && !state ? (
                       <Pill tone="draft">
                         <Icons.Pencil /> {t("chat.ready")}
                       </Pill>

@@ -34,16 +34,13 @@ import {
   useAutomation,
   useConversations,
   useLocaleMirror,
-  useOutbox,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
-import {
-  BUSY_MS,
-  awaitingDelivery,
-  outboxOp,
-} from "~/modules/yovlo/lib/outbox";
+import { outboxOp } from "~/modules/yovlo/lib/outbox";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
+import { isSlotUnsure } from "~/modules/yovlo/lib/sends";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   setPaused,
@@ -54,22 +51,23 @@ import { forgetUnsent } from "~/modules/yovlo/lib/unsent";
 
 import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
 
-const DeliveryCheck = () => {
+/** A message that may be out: the open chat's, else the one holding up Send. */
+const DeliveryCheck = ({ matchId }: { matchId?: string }) => {
   const { t } = useT();
-  const entry = useOutbox();
+  const { log, out } = useSendStates();
   const conversations = useConversations();
-  const [expired, setExpired] = useState(0);
-  const deadline = entry && awaitingDelivery(entry) ? entry.at + BUSY_MS : 0;
-  useEffect(() => {
-    if (!deadline) return;
-    const timer = setTimeout(
-      () => setExpired(deadline),
-      Math.max(0, deadline - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [deadline]);
-  if (!entry || !deadline || expired !== deadline) return null;
-  const chat = conversations.find((c) => c.matchId === entry.matchId);
+  const find = (id?: string) => conversations.find((c) => c.matchId === id);
+  const open = find(matchId);
+  const mine = open && out(open);
+  const slot = log.outbox;
+  const entry =
+    open && mine?.state === "unsure"
+      ? { matchId: open.matchId, text: mine.record.text }
+      : slot && isSlotUnsure(log, find(slot.matchId))
+        ? slot
+        : null;
+  if (!entry) return null;
+  const chat = find(entry.matchId);
   return (
     <section className="bg-muted mb-4 grid gap-2 rounded-xl p-3 text-sm">
       <p role="status" className="break-words">
@@ -90,7 +88,11 @@ const DeliveryCheck = () => {
         onClick={() => {
           // This card goes away: keep the keyboard on the screen under it.
           document.querySelector<HTMLElement>(".yovlo-screen")?.focus();
-          void outboxOp({ kind: "replace", ref: entry, next: null });
+          void outboxOp({
+            kind: "checked",
+            matchId: entry.matchId,
+            text: entry.text,
+          });
         }}
       >
         {t("chat.checked")}
@@ -261,7 +263,11 @@ export const App = () => {
               </h1>
             ) : null}
             <AutoPausedBanner />
-            <DeliveryCheck />
+            <DeliveryCheck
+              matchId={
+                detail && "matchId" in detail ? detail.matchId : undefined
+              }
+            />
             <AutoHoldBar />
             <div
               ref={focusScreen}

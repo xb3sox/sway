@@ -275,6 +275,87 @@ test("checking an uncertain delivery unlocks Send without resending", async ({
   expect((await read()) ?? null).toBeNull();
 });
 
+test("an option that went out is not sent twice from a reopened panel", async ({
+  context,
+  extensionId,
+}) => {
+  const url = `chrome-extension://${extensionId}/sidepanel.html`;
+  const open = async () => {
+    const panel = await context.newPage();
+    await panel.goto(url);
+    return panel;
+  };
+  let page = await open();
+  const text = "How about Saturday?";
+  const messages = seed.conversations.find(
+    (c) => c.matchId === "m-chat",
+  )?.messages;
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    ...seed,
+    uiLocale: "en",
+    settings: { ...seed.settings, locale: "en" },
+    conversations: [
+      {
+        matchId: "m-chat",
+        name: "Lea",
+        messages,
+        updatedAt: Date.now(),
+        draft: {
+          text: "Coffee?",
+          at: Date.now() - 1_000,
+          options: ["Coffee?", text],
+        },
+      },
+    ],
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Chats", exact: true }).click();
+  await page.locator('[data-match="m-chat"]').click();
+  await page.getByRole("button", { name: text }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.locator("#state-m-chat")).toHaveText(/Sending/);
+  // Tinder takes it, but YOVLO never reads the chat again.
+  await page.evaluate(async () => {
+    const { outbox, sends } = await chrome.storage.local.get<{
+      outbox: { at: number };
+      sends: Record<string, object[]>;
+    }>(["outbox", "sends"]);
+    const at = Date.now() - 11 * 60_000;
+    await chrome.storage.local.set({
+      outbox: null,
+      activity: [
+        { kind: "sent", name: "Lea", matchId: "m-chat", via: "panel", at },
+      ],
+      sends: {
+        "m-chat": sends["m-chat"]?.map((r) => ({
+          ...r,
+          at: outbox.at - 12 * 60_000,
+          tried: true,
+        })),
+      },
+    });
+  });
+  await page.close();
+
+  page = await open();
+  // Something to check on Today, in plain style, and no number on the icon.
+  const row = page.getByRole("button", { name: /Lea.*It may have sent/ });
+  await expect(row).toBeVisible();
+  const [worker] = context.serviceWorkers();
+  await expect
+    .poll(() => worker?.evaluate(() => chrome.action.getBadgeText({})))
+    .toBe("");
+  await expectNoA11yViolations(page, "a message to check on Today");
+  await row.click();
+  const box = page.getByRole("textbox", { name: "Suggested reply" });
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await expect(box).toHaveValue(text);
+  await expect(send).toBeDisabled();
+  await page.getByRole("button", { name: "I checked the chat" }).click();
+  await expect(box).toHaveValue(text);
+  await expect(send).toBeEnabled();
+});
+
 const DRAFT = "Coffee sounds perfect, any favorite spot?";
 const INVITE = "You had me at coffee. Café Sol on Saturday, around 7?";
 const evening = (days: number) => {

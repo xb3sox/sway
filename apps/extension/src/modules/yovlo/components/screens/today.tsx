@@ -37,11 +37,11 @@ import {
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
 import { datesOf, whenOf } from "~/modules/yovlo/lib/journey";
-import { looksConfirmed, nextMoves } from "~/modules/yovlo/lib/learn";
-import { isOut, useSendStates } from "~/modules/yovlo/lib/send-state";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { hasAuto, isAllOff, modeOf } from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
+import type { Move } from "~/modules/yovlo/lib/learn";
 import type { ActivityKind } from "~/modules/yovlo/lib/storage";
 
 /** Today: what YOVLO is doing, what needs you, what just happened. */
@@ -53,18 +53,10 @@ export const Today = () => {
   const raw = useSiteConversations();
   // Re-triage at render: ages move on even without a sync.
   const conversations = useMemo(() => raw.map((c) => withTriage(c)), [raw]);
-  const { reply } = useSendStates();
-  // A reply that is out, or may be, is nobody's next move: only a date they
-  // said yes to still is.
-  const moves = nextMoves(
-    conversations.flatMap((c) =>
-      !isOut(reply(c))
-        ? [c]
-        : looksConfirmed(c)
-          ? [{ ...c, draft: undefined }]
-          : [],
-    ),
-  );
+  const { moves: movesOf, out } = useSendStates();
+  const moves = movesOf(conversations);
+  // Nobody knows if these went out: only the user can look.
+  const toCheck = conversations.filter((c) => out(c)?.state === "unsure");
   // One recommendation leads; the rest wait below it.
   const [next, ...later] = moves;
   // Confirmed only: a proposal that is unanswered or unsent is not a date yet.
@@ -105,7 +97,7 @@ export const Today = () => {
 
       {next ? (
         <NextMove key={next.conversation.matchId} move={next} />
-      ) : conversations.length ? (
+      ) : toCheck.length ? null : conversations.length ? (
         <EmptyState icon={<Icons.PartyPopper />} text={t("today.caughtUp")} />
       ) : (
         <EmptyState
@@ -119,9 +111,27 @@ export const Today = () => {
         />
       )}
 
-      {later.length ? (
-        <Section title={t("today.alsoNeedsYou")}>
+      {later.length || toCheck.length ? (
+        <Section title={next ? t("today.alsoNeedsYou") : undefined}>
           <ul className={ROWS}>
+            {toCheck.map((c) => (
+              <li key={`check-${c.matchId}`}>
+                <Row
+                  name={c.name}
+                  photo={c.photo}
+                  title={c.name}
+                  subtitle={
+                    <span className="whitespace-normal">
+                      {t("chat.status.unsure")}
+                    </span>
+                  }
+                  right={<Icons.CircleAlert aria-hidden className="size-4" />}
+                  onClick={() =>
+                    nav.open({ screen: "chat", matchId: c.matchId })
+                  }
+                />
+              </li>
+            ))}
             {later.map((m) => (
               <li key={m.conversation.matchId}>
                 <LaterRow move={m} />
@@ -321,8 +331,6 @@ const NextMove = ({ move }: { move: Move }) => {
     </Card>
   );
 };
-
-type Move = ReturnType<typeof nextMoves>[number];
 
 const shortDate = (locale: string) =>
   new Intl.DateTimeFormat(locale, {

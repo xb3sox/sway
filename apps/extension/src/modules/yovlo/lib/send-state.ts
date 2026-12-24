@@ -1,29 +1,46 @@
 import { useEffect, useState } from "react";
 
-import { boxState } from "./auto-draft";
-import { useActivity, useAutomation, useManualSends, useOutbox } from "./hooks";
-import { BUSY_MS } from "./outbox";
-import { reopenBox } from "./reply-box";
+import {
+  useActivity,
+  useAutomation,
+  useManualSends,
+  useOutbox,
+  useSends,
+} from "./hooks";
+import {
+  BUSY_MS,
+  SEND_GAP,
+  boxState,
+  hasEnded,
+  movesOf,
+  outOf,
+  wordsOf,
+} from "./sends";
 import { cancelQueued } from "./storage";
-import { unsentReplies } from "./unsent";
 
-import type { BoxState } from "./auto-draft";
+import type { SendLog, SendRecord } from "./sends";
 import type { Conversation } from "./storage";
 
 /**
- * The one answer to "is this message still a draft?", kept up to date: for a
- * message box (`box`), and for a chat in a list (`reply`), which asks about
- * the words its box would show when opened.
+ * The rule in sends.ts for the panel, kept up to date as storage changes and
+ * time passes.
  */
 export const useSendStates = () => {
   const { pausedAt } = useAutomation();
-  const outbox = cancelQueued(useOutbox(), pausedAt);
-  const activity = useActivity();
   const manual = useManualSends();
+  const log: SendLog = {
+    sends: useSends(),
+    outbox: cancelQueued(useOutbox(), pausedAt),
+    activity: useActivity(),
+  };
   const [, tick] = useState(0);
-  // Re-check while sending, so an expired send turns into "not sent" or
-  // "may have sent".
-  const deadline = outbox && !outbox.failed ? outbox.at + BUSY_MS : 0;
+  // The last moment time alone still changes a state.
+  const deadline = Math.max(
+    log.outbox && !log.outbox.failed ? log.outbox.at + BUSY_MS : 0,
+    ...[...Object.values(log.sends).flat(), ...log.activity].map(
+      ({ at }) => at + SEND_GAP,
+    ),
+  );
   useEffect(() => {
     if (Date.now() >= deadline) return;
     const id = setInterval(() => {
@@ -33,27 +50,18 @@ export const useSendStates = () => {
     return () => clearInterval(id);
   }, [deadline]);
 
-  const box = (
-    c: Conversation,
-    text: string,
-    sent?: { text: string; at?: number },
-  ): BoxState =>
-    boxState(
-      text,
-      { ...c, manual: [...(c.manual ?? []), ...(manual[c.matchId] ?? [])] },
-      outbox,
-      activity,
-      sent,
-    );
-  const reply = (c: Conversation) => {
-    const { text, sent } = reopenBox(c, unsentReplies.get(c.matchId));
-    return box(c, text, sent);
+  // The panel's own list has no taps in it (see `getConversations`).
+  const full = (c: Conversation): Conversation => ({
+    ...c,
+    manual: [...(c.manual ?? []), ...(manual[c.matchId] ?? [])],
+  });
+  return {
+    log,
+    box: (c: Conversation, text: string) => boxState(text, full(c), log),
+    out: (c: Conversation) => outOf(full(c), log),
+    words: (c: Conversation) => wordsOf(full(c), log),
+    hasEnded: (held: SendRecord, c: Conversation) => hasEnded(held, c, log),
+    moves: (list: Conversation[], limit?: number) =>
+      movesOf(list.map(full), log, limit),
   };
-  return { outbox, activity, box, reply };
 };
-
-/** On its way, out, or maybe out: never shown or counted as a draft. */
-export const isOut = (
-  state: BoxState,
-): state is Exclude<BoxState, "draft" | "empty"> =>
-  state !== "draft" && state !== "empty";

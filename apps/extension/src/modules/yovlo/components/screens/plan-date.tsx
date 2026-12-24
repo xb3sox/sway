@@ -16,16 +16,17 @@ import {
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { draftFor } from "~/modules/yovlo/lib/ai";
-import { sentRecently } from "~/modules/yovlo/lib/auto-draft";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
-import { useActivity, useConversations, useT } from "~/modules/yovlo/lib/hooks";
+import { useConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { whenOf } from "~/modules/yovlo/lib/journey";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 import { planSummary, dayKey, slotError } from "~/modules/yovlo/lib/plan-view";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
+import { isResting } from "~/modules/yovlo/lib/sends";
 import { storage } from "~/modules/yovlo/lib/storage";
 import { unsentPlans } from "~/modules/yovlo/lib/unsent";
 
-import { BoxLabel, sendNow, useSend } from "./chat";
+import { BoxLabel, sendNow } from "./chat";
 
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { Conversation, Outbox } from "~/modules/yovlo/lib/storage";
@@ -193,12 +194,9 @@ const PlanForm = ({
     left,
   ]);
   const stale = details !== reviewed;
-  const justSent = sentRecently(useActivity(), c);
-  const { box: state } = useSend(
-    c,
-    text,
-    left?.sentAt ? { text: left.text, at: left.sentAt } : undefined,
-  );
+  const { log, box: boxOf } = useSendStates();
+  const justSent = isResting(log, c, "panel");
+  const state = boxOf(c, text);
   const refocus = useRef(false);
   const check = (list: typeof conversations) =>
     slotError(

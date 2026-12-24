@@ -21,6 +21,7 @@ import { EMPTY_TASTE } from "./taste";
 
 import type { Locale } from "./i18n";
 import type { TinderPrefs } from "./prefs";
+import type { SendRecords } from "./sends";
 import type {
   AutoHold,
   AutomationState,
@@ -110,6 +111,10 @@ export const useTinderChanged = () =>
 const NO_SENDS: Record<string, string[]> = {};
 /** What the user tapped Send on, per chat (see KEYS.manualSends). */
 export const useManualSends = () => useWatch(KEYS.manualSends, NO_SENDS);
+
+const NO_RECORDS: SendRecords = {};
+/** What went out per chat (see KEYS.sends). */
+export const useSends = () => useWatch<SendRecords>(KEYS.sends, NO_RECORDS);
 
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);

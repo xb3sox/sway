@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
-import { sendMessage } from "~/lib/messaging";
+import { Message, sendMessage } from "~/lib/messaging";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { draftFor } from "../lib/ai";
-import { MODES } from "../lib/storage";
+import { runOutboxOp } from "../lib/outbox";
+import { MODES, storage } from "../lib/storage";
 import { checkSurvey } from "../lib/survey";
 import { unsentPlans, unsentReplies } from "../lib/unsent";
 import { AutoHoldBar } from "./panel/auto-hold";
@@ -23,6 +24,7 @@ import { Matches } from "./screens/matches";
 import { PlanDate } from "./screens/plan-date";
 import { Today } from "./screens/today";
 
+import type { OutboxOp } from "../lib/outbox";
 import type { Conversation, Outbox } from "../lib/storage";
 import type { Nav } from "./panel/kit";
 import type { ReactNode } from "react";
@@ -55,7 +57,7 @@ vi.mock("@workspace/i18n", async (original) => ({
 /** The Tinder tab and the AI answer only what a test tells them to. */
 vi.mock("~/lib/messaging", async (original) => ({
   ...(await original<object>()),
-  sendMessage: vi.fn<() => Promise<unknown>>(() => Promise.resolve(null)),
+  sendMessage: vi.fn<(type: string, data?: unknown) => Promise<unknown>>(),
 }));
 vi.mock("../lib/ai", async (original) => ({
   ...(await original<object>()),
@@ -71,6 +73,12 @@ vi.mock("./panel/shared", async (original) => ({
   ...(await original<object>()),
   tinderTab: () => Promise.resolve({ id: 1 }),
 }));
+
+/** The background, as it is: it keeps what went out. */
+const background = (type: string, data?: unknown) =>
+  type === Message.OUTBOX
+    ? runOutboxOp(data as OutboxOp)
+    : Promise.resolve(null);
 
 const NOW = new Date(2026, 11, 24, 10, 0).getTime();
 const HOUR = 3_600_000;
@@ -143,6 +151,7 @@ beforeEach(() => {
   vi.stubGlobal("chrome", fakeBrowser);
   vi.useFakeTimers({ now: NOW });
   fakeBrowser.reset();
+  vi.mocked(sendMessage).mockImplementation(background);
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -197,6 +206,9 @@ const queued = (text: string, ago: number, more: Partial<Outbox> = {}) => ({
 const landed = (text: string, ago: number, kind: "sent" | "invite") => ({
   outbox: null,
   manualSends: { lea: [text] },
+  sends: {
+    lea: [{ text, at: NOW - ago - 5_000, tried: true, thread: lea.messages }],
+  },
   activity: [
     { kind, name: "Lea", matchId: "lea", via: "panel", at: NOW - ago },
   ],
@@ -243,7 +255,11 @@ const QUEUE: [
     "sent",
     (text, kind) => landed(text, 5 * MINUTE, kind),
   ],
-  ["sent an hour ago", "sent", (text, kind) => landed(text, HOUR, kind)],
+  [
+    "sent an hour ago, never seen in the thread",
+    "unsure",
+    (text, kind) => landed(text, HOUR, kind),
+  ],
   [
     "another chat's message on its way",
     "draft",
@@ -378,6 +394,8 @@ describe("not sent yet is peach", () => {
   });
 });
 
+const them = (content: string) => ({ role: "them" as const, content });
+
 /** Types over what the box holds, as a user would. */
 const type = async (text: string) => {
   const box = host.querySelector("textarea")!;
@@ -511,6 +529,24 @@ describe.each(BOXES)("Send, in a box with a %s", (kind, text) => {
   });
 });
 
+/** The Tinder tab types the queued Send and sees it land. */
+const goesOut = () =>
+  act(async () => {
+    // Storage writes wait on timers: let them pass while this runs.
+    await vi.advanceTimersByTimeAsync(300);
+    const out = (async () => {
+      const ref = (await storage.getOutbox())!;
+      await runOutboxOp({ kind: "claim", ref });
+      const c = (await storage.getConversations()).find(
+        (x) => x.matchId === ref.matchId,
+      )!;
+      await storage.markSent(c, false, "panel", ref.as);
+      await runOutboxOp({ kind: "replace", ref, next: null });
+    })();
+    await vi.advanceTimersByTimeAsync(300);
+    await out;
+  });
+
 /** The three lists, each with Lea's reply (or opener) in it. */
 const LISTS: [string, ReactNode, Conversation["messages"], RegExp][] = [
   ["Chats", <Chats key="c" />, lea.messages, /Ready/],
@@ -532,11 +568,11 @@ describe.each(LISTS)("Lea's reply on %s", (_, screen, messages, ready) => {
   });
 
   it("agrees with the box on words of your own", async () => {
-    vi.mocked(sendMessage).mockResolvedValue(true);
     await show(<ChatScreen matchId="lea" />, [chat]);
     await type("My own words");
     await act(async () => sendButton()?.click());
-    await show(screen, [chat], landed("My own words", -MINUTE, "sent"));
+    await goesOut();
+    await show(screen, [chat]);
     expect(ready.test(row())).toBe(false);
     expect(peach()).toEqual([]);
     await show(<ChatScreen matchId="lea" />, [chat]);
@@ -568,19 +604,91 @@ it.each([
 );
 
 describe("a message that is out is never peach", () => {
-  it("your own words stay Sent after leaving the chat", async () => {
-    vi.mocked(sendMessage).mockResolvedValue(true);
-    await show(<ChatScreen matchId="lea" />, [lea]);
-    await type("My own words");
+  /** The panel is closed (its memory is gone) and opened on Lea's chat. */
+  const reopen = async (conversations: Conversation[]) => {
+    await act(async () => root.render(null));
+    unsentReplies.reset();
+    await show(<ChatScreen matchId="lea" />, conversations);
+  };
+
+  it.each([
+    ["the draft", null, DRAFT],
+    ["another option", "How about Saturday?", "How about Saturday?"],
+    ["your own words", null, "My own words"],
+  ])("%s stays out in a reopened panel", async (_, option, text) => {
+    const chats = [{ ...lea, draft: { ...lea.draft!, at: DRAFTED } }];
+    await show(<ChatScreen matchId="lea" />, chats);
+    if (option)
+      await act(async () => (byText(option) as HTMLButtonElement).click());
+    else await type(text);
     await act(async () => sendButton()?.click());
-    await show(<Chats />, [lea], landed("My own words", -MINUTE, "sent"));
-    await show(
-      <ChatScreen matchId="lea" />,
-      [lea],
-      landed("My own words", -MINUTE, "sent"),
-    );
-    expect(host.querySelector("textarea")?.value).toBe("My own words");
+    await goesOut();
+    await reopen(chats);
+    expect(host.querySelector("textarea")?.value).toBe(text);
     expect(boxNow()).toEqual(looks("sent", en.chat.draftUnsent));
+
+    // Never "Sent" for ever, and never one tap from going out again.
+    vi.setSystemTime(Date.now() + 11 * MINUTE);
+    await reopen(chats);
+    expect(host.querySelector("textarea")?.value).toBe(text);
+    expect(boxNow()).toEqual(looks("unsure", en.chat.draftUnsent));
+    await show(<Today />, chats);
+    expect(fillOf(byText(en.chat.status.unsure))).toBe("none");
+
+    // The user looked: the words are a draft again, and can go out.
+    await runOutboxOp({ kind: "checked", matchId: "lea", text });
+    await reopen(chats);
+    expect(host.querySelector("textarea")?.value).toBe(text);
+    expect(boxNow()).toEqual({
+      ...looks("draft", en.chat.draftUnsent),
+      isSendOff: true,
+    });
+    expect(sendButton()?.disabled).toBe(false);
+  });
+
+  it("three replies to your opener free the box for the next draft", async () => {
+    const opener = { ...lea, messages: [], draft: undefined };
+    await show(<ChatScreen matchId="lea" />, [opener]);
+    await type("Hey you");
+    await act(async () => sendButton()?.click());
+    await goesOut();
+    await show(<ChatScreen matchId="lea" />, [
+      {
+        ...lea,
+        messages: [
+          { role: "me", content: "Hey you" },
+          them("Hey!"),
+          them("Nice profile"),
+          them("Coffee sometime?"),
+        ],
+        draft: { text: "Sure, Saturday?", at: Date.now() },
+      },
+    ]);
+    expect(host.querySelector("textarea")?.value).toBe("Sure, Saturday?");
+    expect(boxNow()).toEqual(looks("draft", en.chat.draftUnsent));
+  });
+
+  it("Autopilot's unsure message is something to check on Today", async () => {
+    const chats = [
+      { ...lea, autoTried: [DRAFT], draft: { text: DRAFT, at: DRAFTED } },
+    ];
+    await show(<Today />, chats, {
+      sends: {
+        lea: [
+          {
+            text: DRAFT,
+            at: NOW - 3 * HOUR,
+            tried: true,
+            auto: true,
+            thread: lea.messages,
+          },
+        ],
+      },
+    });
+    expect(byText(en.chat.status.unsure)).toBeTruthy();
+    expect(host.textContent).not.toContain(en.today.caughtUp);
+    await show(<ChatScreen matchId="lea" />, chats);
+    expect(boxNow()).toEqual(looks("unsure", en.chat.draftUnsent));
   });
 
   it("a draft that was edited before Send is still a draft", async () => {

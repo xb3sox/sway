@@ -28,35 +28,26 @@ import { checkPhoto, openChat } from "~/modules/yovlo/components/panel/shared";
 import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { ASK_WAYS, bestWay } from "~/modules/yovlo/lib/ask";
-import {
-  isStub,
-  sendStatus,
-  sentRecently,
-  waitsForPlan,
-} from "~/modules/yovlo/lib/auto-draft";
+import { isStub, waitsForPlan } from "~/modules/yovlo/lib/auto-draft";
 import {
   NEW_ACCOUNT_DAYS,
   accountCreated,
   ageInDays,
 } from "~/modules/yovlo/lib/fake";
-import {
-  useActivity,
-  useConversations,
-  useOutbox,
-  useSettings,
-  useT,
-} from "~/modules/yovlo/lib/hooks";
+import { useConversations, useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/yovlo/lib/learn";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
-import { awaitingDelivery, outboxOp } from "~/modules/yovlo/lib/outbox";
+import { outboxOp } from "~/modules/yovlo/lib/outbox";
 import {
-  reopenBox,
+  afterArrival,
+  isEdit,
+  isSameText,
+  openBox,
   syncDraft,
   wordsToRestore,
-  afterArrival,
-  hasArrived,
 } from "~/modules/yovlo/lib/reply-box";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
+import { isResting, isSlotBusy, sendStatus } from "~/modules/yovlo/lib/sends";
 import { FLAVORS, storage } from "~/modules/yovlo/lib/storage";
 import {
   YovloEvent,
@@ -67,10 +58,10 @@ import {
 import { unsentReplies } from "~/modules/yovlo/lib/unsent";
 
 import type { AskWay } from "~/modules/yovlo/lib/ask";
-import type { BoxState, SendStatus } from "~/modules/yovlo/lib/auto-draft";
 import type { DateReadiness } from "~/modules/yovlo/lib/learn";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { DraftRequest } from "~/modules/yovlo/lib/reply-box";
+import type { BoxState, SendStatus } from "~/modules/yovlo/lib/sends";
 import type {
   Conversation,
   Flavor,
@@ -404,20 +395,6 @@ const Thread = ({
   );
 };
 
-/** This chat's last Send and the box holding `text`, kept up to date. */
-export const useSend = (
-  c: Conversation,
-  text: string,
-  sent?: { text: string; at?: number },
-) => {
-  const { outbox, activity, box } = useSendStates();
-  return {
-    status: sendStatus(outbox, activity, c),
-    outbox,
-    box: box(c, text, sent),
-  };
-};
-
 /** What the words in a message box are: a draft, on their way, or sent. */
 export const BoxLabel = ({
   state,
@@ -528,7 +505,6 @@ const Suggestion = ({
   onAsked: (asked: DraftRequest | null) => void;
 }) => {
   const { t } = useT();
-  const justSent = sentRecently(useActivity(), c);
   const settings = useSettings();
   const { tone } = settings;
   const [busy, setBusy] = useState(false);
@@ -537,12 +513,19 @@ const Suggestion = ({
   const [picked, setFlavor] = useState<Flavor | null>(null);
   const flavor = picked ?? tone;
   // What the user left here (Notes, Back, another chat) comes first.
-  const [opened] = useState(() => reopenBox(c, unsentReplies.get(c.matchId)));
+  const [opened] = useState(() => {
+    const left = unsentReplies.get(c.matchId);
+    return {
+      ...openBox(c.draft, left),
+      previous: left?.previous,
+      sent: left?.sent,
+    };
+  });
   const [text, setText] = useState(opened.text);
   // The option the user started from, so edits are learned against it.
   const [base, setBase] = useState(opened.base);
   const [synced, setSynced] = useState(c.draft?.text);
-  // Handed over by Send: kept as the user's words until the thread shows them.
+  // This chat's message that is out: its words stay until the thread moves on.
   const [sent, setSent] = useState(opened.sent);
   // The request this box has already answered: each one replaces once.
   const [spent, setSpent] = useState<DraftRequest | null>(null);
@@ -551,14 +534,27 @@ const Suggestion = ({
   // Counts replacements (not typing); its parity picks the fade's keyframe name.
   const [swaps, setSwaps] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
+  const states = useSendStates();
+  const words = states.words(c);
   // A new draft replaces what's in the box, unless it arrived by itself
   // (auto-drafted) while the user was editing: their words stay.
-  if (sent && hasArrived(c.messages, sent)) {
+  if (sent && states.hasEnded(sent, c)) {
     const next = afterArrival({ text, base, previous }, sent, c.draft?.text);
     setSent(undefined);
     setText(next.text);
     setBase(next.base);
     setPrevious(next.previous);
+  } else if (words && words.at !== sent?.at) {
+    // Sent here, in another panel or by Autopilot: that is what the box is
+    // about, unless the user is writing something else.
+    const isOther =
+      isEdit({ text, base }) && !(sent && isSameText(text, sent.text));
+    setSent(words);
+    if (!isOther && !isSameText(text, words.text)) {
+      setText(words.text);
+      // An option is a suggestion; anything else is the user's own.
+      setBase(c.draft?.options?.find((option) => option === words.text));
+    }
   } else if (synced !== c.draft?.text) {
     const next = syncDraft(
       { text, base, spent },
@@ -626,22 +622,17 @@ const Suggestion = ({
     return () => clearTimeout(start);
   });
 
-  const pending = awaitingDelivery(useOutbox());
-  const { status, outbox, box: state } = useSend(c, text, sent);
+  const { log } = states;
+  const { outbox } = log;
+  const inSlot = useConversations().find((x) => x.matchId === outbox?.matchId);
+  const pending = isSlotBusy(log, inSlot);
+  const justSent = isResting(log, c, "panel");
+  const status = sendStatus(outbox, log.activity, c);
+  const state = states.box(c, text);
   // Words that are out, or may be, are never one tap from going out again.
   const canSend = state === "draft" && !justSent && !busy && !pending;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
-  const send = async () => {
-    const words = { text: text.trim(), thread: c.messages, at: Date.now() };
-    setSent(words);
-    let queued = false;
-    try {
-      queued = await sendNow(c, words.text, base);
-    } finally {
-      // Refused: an earlier Send of this box may still be on its way.
-      if (!queued) setSent((now) => (now === words ? sent : now));
-    }
-  };
+  const send = () => sendNow(c, text.trim(), base);
 
   // One tree with or without a draft, so one that arrives while the user is
   // typing never remounts the box (and drops their focus).
