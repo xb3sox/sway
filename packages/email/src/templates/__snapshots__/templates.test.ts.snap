@@ -190,7 +190,7 @@ exports[`contact-form email (ar) > matches the snapshot 1`] = `
 
 الرسالة: Where is my invoice?
 
-YOVLO https://www.yovlo.co",
+YOVLO https://yovlo.co",
 }
 `;
 
@@ -207,7 +207,7 @@ Email: sam@example.com
 
 Message: Where is my invoice?
 
-YOVLO https://www.yovlo.co",
+YOVLO https://yovlo.co",
 }
 `;
 
@@ -224,7 +224,7 @@ Correo electrónico: sam@example.com
 
 Mensaje: Where is my invoice?
 
-YOVLO https://www.yovlo.co",
+YOVLO https://yovlo.co",
 }
 `;
 

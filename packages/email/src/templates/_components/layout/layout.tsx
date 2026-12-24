@@ -1,5 +1,13 @@
 import { formatHex, oklch } from "culori";
-import { Body, Container, Head, Html, Section, Tailwind } from "react-email";
+import {
+  Body,
+  Container,
+  Head,
+  Html,
+  pixelBasedPreset,
+  Section,
+  Tailwind,
+} from "react-email";
 
 import { mapValues } from "@workspace/shared/utils";
 import { ThemeMode, themes } from "@workspace/ui";
@@ -51,7 +59,13 @@ export const Layout = ({
         <meta name="supported-color-schemes" content="light dark" />
         <style>{DARK_STYLES}</style>
       </Head>
-      <Tailwind config={{ theme: { extend: { colors } } }}>
+      <Tailwind
+        config={{
+          // Pixels, not rem: Outlook on Windows ignores rem.
+          presets: [pixelBasedPreset],
+          theme: { extend: { colors } },
+        }}
+      >
         <Body
           lang={locale}
           dir={dir}

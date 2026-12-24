@@ -47,9 +47,10 @@ const variables: { [K in EmailTemplate]: EmailVariables[K] } = {
 
 const themeColors = new Set(
   [ThemeMode.LIGHT, ThemeMode.DARK].flatMap((mode) =>
-    Object.values(themes.orange[mode]).map((color) =>
-      toHex(color).toLowerCase(),
-    ),
+    Object.entries(themes.orange[mode])
+      // Peach marks what you have not sent: no email has that.
+      .filter(([token]) => !token.startsWith("draft"))
+      .map(([, color]) => toHex(color).toLowerCase()),
   ),
 );
 
@@ -59,7 +60,7 @@ const OLD_COLORS = new Set([
   "#4b332b",
   "#ffc497",
   "#fa5425",
-  "#f14a0f",
+  "#f2490c",
   "#bc3209",
   "#ff7043",
   "#eadcf8",
