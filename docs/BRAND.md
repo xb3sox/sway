@@ -145,6 +145,7 @@ Short and calm, never in the way of sending. Rules and values: [`DESIGN.md`, Mot
 | Icon: `apps/extension/store-assets/src/mark.svg`, `mark-small.svg` | Vector                                     | YOVLO                                      |
 | Icon PNG: `apps/extension/store-assets/icon-1024.png`              | 1024 × 1024                                | YOVLO                                      |
 | Toolbar icons: `apps/extension/public/icons/`                      | 16, 32, 48, 128 px                         | YOVLO                                      |
+| Email icon: `apps/web/public/images/email-icon.png`                | 128 × 128, shown at 48                     | YOVLO                                      |
 | Wordmark: `packages/ui/shared/src/assets/svg/logo-text.svg`        | Vector                                     | YOVLO                                      |
 | Wordmark PNG: `apps/web/public/images/logo-text.png`               | 898 × 208                                  | YOVLO                                      |
 | Web icons: `apps/web/src/app/icon.svg`, `apple-icon.png`           | Vector, 180 × 180                          | YOVLO                                      |

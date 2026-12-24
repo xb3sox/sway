@@ -1,3 +1,4 @@
+import type { FailureContext } from "../failure";
 import type { MonitoringProviderStrategy } from "@workspace/monitoring";
 
 export interface MonitoringProviderClientStrategy extends MonitoringProviderStrategy {
@@ -11,6 +12,8 @@ export interface MonitoringProviderServerStrategy extends Omit<
   MonitoringProviderStrategy,
   "identify"
 > {
+  reportFailure?: (error: unknown, context: FailureContext) => void;
+
   onRequestError: (
     error: unknown,
     errorRequest: Readonly<{

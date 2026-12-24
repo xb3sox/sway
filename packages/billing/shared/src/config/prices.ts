@@ -10,6 +10,15 @@ export const PREMIUM_PRICE_IDS = {
 } as const;
 
 /**
+ * Whether YOVLO Plus can be bought. Off unless the variable is exactly "on",
+ * so a missing or mistyped value never opens sales. Next.js inlines it at
+ * build time for browser and server alike, so the site and the API agree.
+ * Not for the extension's bundle: the panel asks `GET /api/yovlo/cloud`.
+ */
+export const isPlusOnSale = () =>
+  process.env.NEXT_PUBLIC_BILLING_PLUS_ON_SALE === "on";
+
+/**
  * Web price ids for the regional Premium price (REGIONAL_PRICE_COUNTRIES).
  * Unset → no regional offer: every country pays PREMIUM_PRICE_IDS.
  */

@@ -58,7 +58,8 @@ export const Dates = () => {
     <Button
       size="sm"
       variant="outline"
-      className="min-h-11 flex-1"
+      // Solid in dark: it can sit on the peach card.
+      className="text-foreground dark:bg-background dark:hover:bg-muted min-h-11 flex-1"
       onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
     >
       {t("plan.edit")}

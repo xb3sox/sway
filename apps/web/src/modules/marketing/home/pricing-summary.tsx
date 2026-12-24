@@ -1,3 +1,4 @@
+import { isPlusOnSale } from "@workspace/billing";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -26,7 +27,11 @@ export const PricingSummary = async () => {
       <SectionHeader>
         <SectionTitle>{t("billing:pricing.title")}</SectionTitle>
         <SectionDescription>
-          {t("billing:pricing.description")}
+          {t(
+            isPlusOnSale()
+              ? "billing:pricing.description"
+              : "billing:pricing.descriptionFree",
+          )}
         </SectionDescription>
       </SectionHeader>
 

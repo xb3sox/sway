@@ -32,6 +32,7 @@ import {
   isStub,
   sendStatus,
   sentRecently,
+  waitsForPlan,
 } from "~/modules/yovlo/lib/auto-draft";
 import {
   NEW_ACCOUNT_DAYS,
@@ -479,8 +480,9 @@ const Suggestion = ({
   onAsked: (asked: DraftRequest | null) => void;
 }) => {
   const { t } = useT();
-  const justSent = sentRecently(useActivity(), c.name);
-  const { tone } = useSettings();
+  const justSent = sentRecently(useActivity(), c);
+  const settings = useSettings();
+  const { tone } = settings;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   // This chat's mood: starts at the user's default, one tap to re-draft.
@@ -719,8 +721,12 @@ const Suggestion = ({
         )}
         <p
           id={`send-note-${c.matchId}`}
-          className="text-muted-foreground text-center text-xs"
+          className="text-muted-foreground text-center text-xs text-balance"
         >
+          {/* Autopilot left this one to the user: say why. */}
+          {!justSent && waitsForPlan(c, settings) ? (
+            <span className="text-foreground block">{t("chat.planWaits")}</span>
+          ) : null}
           {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
         </p>
       </div>

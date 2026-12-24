@@ -6,6 +6,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import { MODES } from "../lib/storage";
 import { AutoHoldBar } from "./panel/auto-hold";
 import { ChoiceCard, NavContext } from "./panel/kit";
 import { ChatScreen } from "./screens/chat";
@@ -191,6 +192,28 @@ describe("not sent yet is peach", () => {
       { ...lea, draft: { text: "Dinner?", at: NOW, kind: "date" } },
     ]);
     expect(byText("Invitation, not sent")).toBeTruthy();
+  });
+
+  it("a message Autopilot leaves to you is marked once, with the reason", async () => {
+    const text = "Dinner on Saturday at 7?";
+    await show(
+      <ChatScreen matchId="lea" />,
+      [{ ...lea, draft: { text, at: NOW, kind: "date" } }],
+      {
+        settings: {
+          onboarded: true,
+          disclosureAccepted: 1,
+          locale: "en",
+          actions: { ...MODES.autopilot, askOut: "ask" },
+        },
+      },
+    );
+    const why = [...host.querySelectorAll("p > span")].find((el) =>
+      el.textContent?.includes("it waits for you to send this"),
+    );
+    expect(why).toBeTruthy();
+    expect(hasIcon(byText("Invitation, not sent"), "pencil")).toBe(true);
+    expect(peach()).toEqual([host.querySelector("textarea")]);
   });
 
   it("Autopilot's message while it waits, and nothing else on its card", async () => {

@@ -7,10 +7,16 @@ import { env } from "../env";
 import { chargeRevokeHandler, isChargeback } from "../refund";
 import { subscriptionStatusChangeHandler } from "../subscription";
 import { STRIPE_SIGNATURE_HEADER } from "./constants";
-import { constructEvent } from "./event";
+import { constructEvent, isOwnEvent } from "./event";
 
 import type { WebhookCallbacks } from "../../types";
 import type { Stripe } from "stripe";
+
+/** For the alert: Stripe sent this event, so our webhook secret is wrong. */
+const secretMismatch = () =>
+  Object.assign(new Error("Stripe webhook secret is wrong"), {
+    code: "webhook_secret_mismatch",
+  });
 
 export const webhookHandler = async (
   req: Request,
@@ -35,6 +41,7 @@ export const webhookHandler = async (
   } catch {
     throw new HttpException(HttpStatusCode.BAD_REQUEST, {
       code: "billing:error.webhook.signatureInvalid",
+      cause: (await isOwnEvent(body)) ? secretMismatch() : undefined,
     });
   }
 

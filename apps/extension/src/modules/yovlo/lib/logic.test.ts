@@ -9,8 +9,10 @@ import {
   autoTriedBefore,
   withoutTried,
   needsInsight,
+  nextAutoChat,
   sendStatus,
   sentRecently,
+  waitsForPlan,
   withTried,
 } from "./auto-draft";
 import { decideSwipe, sameCard, swipeAllowed, swipedToday } from "./engine";
@@ -23,6 +25,7 @@ import {
   looksConfirmed,
   nextMoves,
 } from "./learn";
+import { clearedKey } from "./meetup";
 import {
   MODES,
   countSince,
@@ -30,6 +33,7 @@ import {
   modeOf,
   serial,
   settle,
+  storage,
   toSnapshot,
   withoutAuto,
 } from "./storage";
@@ -43,7 +47,7 @@ import {
 } from "./tinder";
 import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
 
-import type { Conversation, Message } from "./storage";
+import type { Conversation, Message, Settings } from "./storage";
 
 const me = (content: string, sentAt?: string): Message => ({
   role: "me",
@@ -57,20 +61,35 @@ const them = (content: string, sentAt?: string): Message => ({
 });
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
+/** The model cleared the draft of meeting, so only the other rules decide. */
+const labeled = (c: Conversation): Conversation =>
+  c.draft
+    ? { ...c, draft: { ...c.draft, cleared: clearedKey(c, c.draft.text) } }
+    : c;
+
 const convo = (
   messages: Message[],
   extra: Partial<Conversation> = {},
 ): Conversation =>
   withTriage(
-    {
+    labeled({
       matchId: extra.matchId ?? "m",
       name: "Sam",
       updatedAt: 0,
       messages,
       ...extra,
-    },
+    }),
     NOW,
   );
+
+/** What autopilot would type in the open chat, and in its chat round. */
+const sends = (
+  c: Conversation,
+  settings: Pick<Settings, "actions" | "autoTo">,
+) => [
+  autoText(c, settings, false, false),
+  nextAutoChat([c], settings, [])?.draft?.text ?? null,
+];
 
 const ids = (cs: Conversation[]) =>
   nextMoves(cs).map((m) => `${m.kind}:${m.conversation.matchId}`);
@@ -769,12 +788,203 @@ describe("send safety net", () => {
     const log = [
       { kind: "sent" as const, name: "Stacy", at: NOW - 4 * 60_000 },
     ];
-    expect(sentRecently(log, "Stacy", NOW)).toBe(true);
-    expect(sentRecently(log, "Jany", NOW)).toBe(false);
-    expect(sentRecently(log, "Stacy", NOW + 7 * 60_000)).toBe(false);
+    const stacy = { matchId: "s", name: "Stacy" };
+    expect(sentRecently(log, stacy, NOW)).toBe(true);
+    expect(sentRecently(log, { matchId: "j", name: "Jany" }, NOW)).toBe(false);
+    expect(sentRecently(log, stacy, NOW + 7 * 60_000)).toBe(false);
     expect(
-      sentRecently([{ kind: "like", name: "Stacy", at: NOW }], "Stacy", NOW),
+      sentRecently([{ kind: "like", name: "Stacy", at: NOW }], stacy, NOW),
     ).toBe(false);
+  });
+
+  it("keeps two matches called Sara apart", async () => {
+    const draft = { text: "how was your day?", at: NOW };
+    const chat = [me("hi"), them("hey!")];
+    const one = convo(chat, { matchId: "sara-1", name: "Sara", draft });
+    const two = convo(chat, { matchId: "sara-2", name: "Sara", draft });
+    await storage.markSent(one, false, "panel");
+    const log = await storage.getActivity();
+
+    expect(sentRecently(log, one)).toBe(true);
+    expect(sentRecently(log, two)).toBe(false);
+    expect(sendStatus(null, log, one)).toBe("sent");
+    expect(sendStatus(null, log, two)).toBeNull();
+    const settings = { actions: MODES.autopilot, autoTo: "both" } as const;
+    expect(nextAutoChat([one, two], settings, log)?.matchId).toBe("sara-2");
+
+    // Logged before ids were kept: which Sara is unknown, so both wait.
+    const old = log.map(({ kind, name, at, via }) => ({ kind, name, at, via }));
+    expect(sentRecently(old, one)).toBe(true);
+    expect(sentRecently(old, two)).toBe(true);
+    await wxtStorage.removeItem("local:activity");
+  });
+});
+
+describe("autopilot asks before a meeting", () => {
+  const actions = {
+    swipe: "off",
+    chat: "auto",
+    followUp: "auto",
+    askOut: "ask",
+  } as const;
+  const asks = { actions, autoTo: "both" } as const;
+  const dates = { ...asks, actions: { ...actions, askOut: "auto" } } as const;
+  const drafted = (text: string, messages = [me("hi"), them("hey!")]) =>
+    convo(messages, { draft: { text, at: NOW } });
+
+  const MEETING = [
+    // English
+    "drink Friday at 8?",
+    "yes, Saturday 5 pm works",
+    "yes, Saturday",
+    "Saturday at eight then",
+    "let's grab a coffee sometime",
+    "sure, see you there!",
+    "it would be great to meet you in person",
+    "I was hiking Saturday, are you free Sunday?",
+    "I was hiking Saturday, Sunday at 5?",
+    "I was thinking drinks on Friday",
+    "I can do Friday",
+    "I'll be there at 8",
+    "I'm down, what time?",
+    "how about dinner this week?",
+    "want to come over tonight?",
+    "count me in",
+    "tomorrow?",
+    // Spanish
+    "¿una copa el viernes a las 8?",
+    "sí, el sábado a las 5 me va bien",
+    "sí, el sábado",
+    "¿te apetece un café?",
+    "¡vale, nos vemos allí!",
+    "¿quedamos mañana?",
+    "el sábado fui al monte, ¿estás libre el domingo?",
+    "me encantaría conocerte en persona",
+    "¿qué tal el viernes?",
+    "te invito a cenar",
+    "me apunto, ¿a qué hora?",
+    // Arabic
+    "نشرب شي الجمعة الساعة ٨؟",
+    "نعم، السبت الساعة ٥ مساءً يناسبني",
+    "إيه، السبت",
+    "وش رايك نتقابل؟",
+    "تمام، أشوفك هناك",
+    "فاضية بكرة؟",
+    "كنت في البر السبت، فاضي الأحد؟",
+    "خلينا نطلع نتقهوى",
+    "ما رأيك بفنجان قهوة هذا الأسبوع؟",
+    "هنتقابل فين؟",
+    "موافق، الخميس بعد المغرب",
+  ];
+  it.each(MEETING)("waits for the user: %s", (text) => {
+    expect(sends(drafted(text), asks)).toEqual([null, null]);
+    expect(sends(drafted(text), dates)).toEqual([text, text]);
+  });
+
+  const ORDINARY = [
+    // English
+    "I was hiking Saturday",
+    "I was hiking Saturday and Sunday, so tired now haha",
+    "Saturday, I went hiking with my sister",
+    "how was your Friday?",
+    "I work every Saturday, what about you?",
+    "I'm working Friday, it's going to be a long one",
+    "I love lazy Sundays, what do you do on weekends?",
+    "happy Friday! how's your week going?",
+    "good luck tomorrow!",
+    "any plans for the weekend?",
+    "nice to meet you! where are you from?",
+    "I see you like hiking, which trail is your favorite?",
+    "coffee or tea?",
+    "yes, I had dinner with my family on Sunday",
+    "yeah I love coffee, how do you take yours?",
+    "I wake up at 6 every day, are you a morning person?",
+    // Spanish
+    "el sábado fui de excursión",
+    "¿cómo fue tu viernes?",
+    "trabajo todos los sábados, ¿y tú?",
+    "¡feliz viernes! ¿cómo va tu semana?",
+    "suerte mañana!",
+    "por la mañana siempre tomo café, ¿y tú?",
+    "encantado de conocerte, ¿de dónde eres?",
+    "¿café o té?",
+    "sí, el domingo estuve con mi familia",
+    "me gustaría conocerte mejor, ¿qué música escuchas?",
+    // Arabic
+    "كنت في البر السبت",
+    "كيف كان يوم الجمعة عندك؟",
+    "أشتغل كل سبت، وأنت؟",
+    "جمعة مباركة! كيف حالك؟",
+    "بالتوفيق بكرة!",
+    "تشرفت بمعرفتك، من وين أنت؟",
+    "قهوة ولا شاي؟",
+    "إيه، يوم الأحد رحت البحر مع أهلي",
+    "تحبين القهوة؟",
+  ];
+  it.each(ORDINARY)("still sends: %s", (text) => {
+    expect(sends(drafted(text), asks)).toEqual([text, text]);
+  });
+
+  it.each([
+    ["drink Friday at 8?", "sounds perfect!"],
+    ["¿una copa el viernes a las 8?", "¡me encanta la idea!"],
+    ["نشرب قهوة الجمعة الساعة ٨؟", "أكيد، فكرة حلوة"],
+  ])("waits when the match just suggested it: %s", (theirs, text) => {
+    const c = drafted(text, [me("hi"), them(theirs), them("haha")]);
+    expect(sends(c, asks)).toEqual([null, null]);
+    expect(sends(c, dates)).toEqual([text, text]);
+  });
+
+  it("waits on every reply while a meeting is being talked about", () => {
+    const talk = [
+      them("drink Friday at 8?"),
+      me("haha which bar?"),
+      them("the small one near the park"),
+    ];
+    expect(sends(drafted("yes, perfect!", talk), asks)).toEqual([null, null]);
+    const chat = drafted("haha that park is lovely", talk);
+    expect(sends(chat, asks)).toEqual([null, null]);
+    expect(waitsForPlan(chat, asks)).toBe(true);
+    const calm = [me("I was hiking Saturday"), them("nice, was it fun?")];
+    expect(sends(drafted("yes, so much!", calm), asks)[0]).toBe(
+      "yes, so much!",
+    );
+  });
+
+  it("covers a follow-up in a quiet chat too", () => {
+    const quiet = [
+      them("hey", daysAgo(9)),
+      them("how are you?", daysAgo(9)),
+      me("good!", daysAgo(8)),
+    ];
+    const c = drafted("still up for a drink on Friday?", quiet);
+    expect(actionFor(c)).toBe("followUp");
+    expect(sends(c, asks)).toEqual([null, null]);
+  });
+
+  it("tells the panel why, only when autopilot would send otherwise", () => {
+    const c = drafted("drink Friday at 8?");
+    const settings = (patch: Partial<typeof MODES.copilot>) => ({
+      actions: { ...actions, ...patch },
+      autoTo: "both" as const,
+    });
+    expect(waitsForPlan(c, settings({}))).toBe(true);
+    expect(waitsForPlan(c, settings({ askOut: "off" }))).toBe(true);
+    expect(waitsForPlan(c, settings({ askOut: "auto" }))).toBe(false);
+    expect(waitsForPlan(c, settings({ chat: "ask" }))).toBe(false);
+    expect(waitsForPlan({ ...c, excluded: true }, settings({}))).toBe(false);
+    expect(waitsForPlan(drafted("how was it?"), settings({}))).toBe(false);
+    // Warm chat, date removed: an ordinary draft is not about meeting.
+    const warm = Array.from({ length: 5 }, () => [
+      me("I love jazz, what about you?"),
+      them("same here, it is so good live"),
+    ]).flat();
+    const jazz = drafted("haha jazz is great, who do you listen to?", warm);
+    expect(actionFor(jazz)).toBe("askOut");
+    expect(waitsForPlan(jazz, settings({}))).toBe(false);
+    // A YOVLO invitation waits for the same reason.
+    const invite = { ...c.draft!, kind: "date" as const };
+    expect(waitsForPlan({ ...c, draft: invite }, settings({}))).toBe(true);
   });
 });
 

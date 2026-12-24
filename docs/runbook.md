@@ -261,6 +261,19 @@ Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: du
 
 **How long:** plan on about 10 minutes, not seconds. The run took 6 minutes on 2026-12-15, plus the time you take to approve. After it goes live, allow 2 more minutes: `GET /api/yovlo/flags` is cached (`max-age=30`, `s-maxage=60`) and the extension reads it every minute. A computer that is asleep or a closed browser gets it when it wakes or opens. No store review or usage-stats opt-in is needed.
 
+## Launch switches: store link and Plus
+
+Both start closed. Set them in Vercel → Settings → Environment Variables → **Production**, then run **CI / Publish / Web**: the values are built in, so a change only reaches a new deployment.
+
+| Variable                                                     | Set it                                                                                                   | Not set                                                        |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `NEXT_PUBLIC_CHROME_STORE_URL`, `NEXT_PUBLIC_EDGE_STORE_URL` | To the full `https://` listing URL, once that listing is public. One is enough.                          | Every main button joins the waitlist.                          |
+| `NEXT_PUBLIC_BILLING_PLUS_ON_SALE`                           | To exactly `on`, once the billing setup in `apps/extension/STORE.md` is done and a test purchase worked. | No trial, Subscribe or Upgrade; the server refuses a checkout. |
+
+- To stop sales, set `NEXT_PUBLIC_BILLING_PLUS_ON_SALE=off` (or remove it) and publish again. People who already pay keep Plus, the billing portal and cancel; webhooks keep working. A checkout page that is already open can still be paid.
+- **Rolling back:** a deployment from before this switch existed (#358) ignores it and accepts checkouts again. Do not roll back past it while Plus is off; if you must, archive the Plus prices in Stripe first, so no new checkout can start.
+- The panel reads the switch from `GET /api/yovlo/cloud` and shows no prompt without a clear yes.
+
 ## Monitoring and paging
 
 An external uptime monitor (owner sets it up, #178) checks every 1–5 minutes:
@@ -283,13 +296,52 @@ closed). Setup:
 3. Alert contacts: your email and the UptimeRobot phone app (push).
 4. Pause a monitor during planned maintenance so it pages no one.
 
+**Failure alerts: Sentry** (server only; the browser never loads it). Without
+`SENTRY_DSN` nothing is sent and errors only go to the Vercel log. With it,
+each failure sends what [sub-processors](subprocessors.md) lists and a short
+fixed text that says what broke; the error's own message stays in the Vercel
+log. Repeats are held back. An event with the tag `limit: reached` means later
+failures may be missing: read the Vercel log.
+
+Owner setup (one time):
+
+1. sentry.io → free plan, **EU** data region → new project, platform
+   **Next.js**. Skip its install wizard. In the project's
+   **Security & Privacy** settings turn on the option that stops storing IP
+   addresses.
+2. Copy the DSN (Project settings → **Client Keys**). In Vercel →
+   Environment Variables add `SENTRY_DSN` for **Preview**, then redeploy.
+   Add it to **Production** only after the privacy policy names Sentry.
+3. **Monitors → Alerts** → create five alerts, one per row below:
+   When **An event or issue activity is captured**; If **Tagged event**
+   `area` equals the tag; Then **Notify on preferred channel** → you (email);
+   Throttling **30 minutes**. Do not use "A new issue is created" alone: it
+   stays silent when an old failure comes back.
+
+| Alert         | `area`     | Trigger it on staging (Preview values, then redeploy)                        |
+| ------------- | ---------- | ---------------------------------------------------------------------------- |
+| Server error  | `server`   | Wrong password in `DATABASE_URL`; open `/api/status`                         |
+| Sign-in       | `sign-in`  | Wrong `GOOGLE_CLIENT_SECRET`; sign in with Google                            |
+| Email         | `email`    | Wrong `RESEND_API_KEY`; ask for a password reset                             |
+| Cloud drafts  | `drafts`   | Wrong `OPENAI_API_KEY`; ask for a Cloud draft with a YOVLO Plus test account |
+| Payment event | `payments` | Wrong `STRIPE_WEBHOOK_SECRET`; buy a plan with a Stripe test card            |
+
+A payment event with a bad signature alerts only if Stripe confirms that it
+created the event, so `STRIPE_SECRET_KEY` must be allowed to read events.
+Other bad signatures are refused without an alert.
+
+Test the server error last, since nothing else works without the database.
+One email per row must arrive within 10 minutes. Put the right values back and
+redeploy.
+
 **Page speed:** no real-user tracking during the beta (too few visitors for
 useful numbers; Vercel Speed Insights needs a paid plan). Before a release
 that touches the website, run Lighthouse (phone) on `/`, `/ar` and
 `/auth/login` and compare with the last numbers in #290. Revisit real-user
 tracking at store launch.
 
-**Who is paged:** the owner, by email and phone push from the monitor app.
+**Who is paged:** the owner, by email and phone push from the monitor app, and
+by email from Sentry.
 There is no second on-call yet.
 
 **Escalation:**

@@ -4,7 +4,7 @@ import { getTranslation } from "@workspace/i18n/server";
 import { getOrigin } from "@workspace/shared/utils";
 
 import { Button } from "./button";
-import { Layout } from "./layout/layout";
+import { colors, Layout } from "./layout/layout";
 
 import type { CommonEmailProps } from "../../types";
 
@@ -32,7 +32,7 @@ export const createLifecycleEmail = (key: LifecycleKey) => {
     return (
       <Layout origin={getOrigin(url)} locale={locale}>
         <Preview>{t(`lifecycle.${key}.preview`)}</Preview>
-        <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
+        <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold">
           {t(`lifecycle.${key}.heading`)}
         </Heading>
 
@@ -41,18 +41,22 @@ export const createLifecycleEmail = (key: LifecycleKey) => {
 
         <Button href={url}>{t(`lifecycle.${key}.cta`)}</Button>
 
-        <Hr className="border-border mt-10 border-solid" />
-        <Text className="text-muted-foreground text-xs">
+        <Hr
+          className="em-rule mt-10"
+          // Its own default line is not a theme color.
+          style={{ borderTop: `1px solid ${colors.border}` }}
+        />
+        <Text className="em-muted text-muted-foreground text-xs">
           {t("lifecycle.footer.reason")}{" "}
           <Link
             href={unsubscribeUrl}
-            className="text-muted-foreground"
+            className="em-muted text-muted-foreground"
             style={{ textDecoration: "underline" }}
           >
             {t("lifecycle.footer.unsubscribe")}
           </Link>
         </Text>
-        <Text className="text-muted-foreground text-xs">
+        <Text className="em-muted text-muted-foreground text-xs">
           {t("lifecycle.footer.disclaimer")}
         </Text>
       </Layout>
