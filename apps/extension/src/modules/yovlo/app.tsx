@@ -311,10 +311,11 @@ export const App = () => {
                   aria-current={on ? "page" : undefined}
                   onClick={() => nav.go(value)}
                   className={cn(
-                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs font-semibold wrap-anywhere transition-colors",
+                    "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs wrap-anywhere transition-colors",
+                    // The bar hangs from the line above the tabs.
                     on
-                      ? "bg-peach text-on-tint"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "text-foreground before:bg-foreground font-extrabold before:absolute before:-top-2 before:h-[3px] before:w-10 before:rounded-b-[3px]"
+                      : "text-muted-foreground hover:text-foreground font-semibold",
                   )}
                 >
                   <Icon aria-hidden className="size-5" />

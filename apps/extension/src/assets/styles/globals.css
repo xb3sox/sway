@@ -220,8 +220,11 @@
   }
 }
 
-/* Keep focused rows clear of the persistent three-item navigation. */
+/* The page color reaches the panel's edge: no strip kept free for a scrollbar.
+   Focused rows stay clear of the persistent three-item navigation. */
 html {
+  background: var(--background);
+  scrollbar-gutter: auto;
   scroll-padding-block-end: 6rem;
 }
 .yovlo-screen {

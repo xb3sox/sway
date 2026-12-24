@@ -5,9 +5,11 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 
 import {
+  DatePill,
   EmptyState,
   HIT,
   Pill,
+  ROWS,
   Row,
   FilterChips,
   ago,
@@ -24,7 +26,6 @@ import {
   countByFilter,
   filterChats,
 } from "~/modules/yovlo/lib/chat-list";
-import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
 import {
   useSiteConversations,
   useSettings,
@@ -217,7 +218,7 @@ export const Chats = () => {
         <ul
           ref={listRef}
           aria-label={t("tab.chats")}
-          className="flex flex-col gap-2"
+          className={ROWS}
           onKeyDown={moveFocus}
         >
           {visible.map((c) => (
@@ -235,16 +236,7 @@ export const Chats = () => {
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                     <span className="min-w-[4ch] truncate">{c.name}</span>
                     <HandledBy mark={markOf(c)} />
-                    {c.date ? (
-                      <Pill tone={DATE_TONE[dateLabel(c.date)]}>
-                        {dateLabel(c.date) === "confirmed" ? (
-                          <Icons.CalendarCheck />
-                        ) : (
-                          <Icons.Clock />
-                        )}{" "}
-                        {t(`date.${dateLabel(c.date)}`)}
-                      </Pill>
-                    ) : null}
+                    {c.date ? <DatePill date={c.date} /> : null}
                   </span>
                 }
                 subtitle={
@@ -254,8 +246,8 @@ export const Chats = () => {
                 }
                 right={
                   c.draft ? (
-                    <Pill tone="primary">
-                      <Icons.Sparkles /> {t("chat.ready")}
+                    <Pill tone="draft">
+                      <Icons.Pencil /> {t("chat.ready")}
                     </Pill>
                   ) : c.messages.at(-1)?.sentAt ? (
                     <span className="text-muted-foreground text-xs tabular-nums">

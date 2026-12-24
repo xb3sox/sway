@@ -318,8 +318,8 @@ const Thread = ({
                 "max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-sm leading-relaxed break-words",
                 i > 0 && (startsRun ? "mt-3" : "mt-0.5"),
                 m.role === "me"
-                  ? "bg-primary text-primary-foreground self-end"
-                  : "bg-card text-foreground self-start border",
+                  ? "bg-sent text-sent-foreground self-end"
+                  : "bg-theirs text-theirs-foreground self-start",
                 endsRun &&
                   (m.role === "me" ? "rounded-ee-md" : "rounded-es-md"),
               )}
@@ -364,7 +364,7 @@ const Thread = ({
 
       {!stub && !flagged && confirmable ? (
         <Card className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Icons.CalendarCheck className="text-success size-5 shrink-0" />
+          <Icons.CalendarCheck className="size-5 shrink-0" />
           <span className="min-w-32 flex-1 text-sm break-words">
             {t("chat.saidYes", { name: c.name })}
           </span>
@@ -600,19 +600,22 @@ const Suggestion = ({
     : c.messages.length
       ? t("chat.write")
       : t("chat.writeOpener");
-  const title = !c.draft
+  // Words in the box are not sent yet, whoever wrote them; an empty box is not.
+  const isUnsent = Boolean(text.trim());
+  const title = !isUnsent
     ? t("chat.yourMessage")
     : kind === "date"
-      ? t("chat.inviteSuggested")
-      : kind
-        ? t("ask.suggested")
-        : t("chat.suggested");
+      ? t("plan.invitationUnsent")
+      : t("chat.draftUnsent");
 
   return (
     <Card className="border-primary/40 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-          {c.draft ? <Icons.Sparkles aria-hidden className="size-4" /> : null}
+        <h2
+          id={`state-${c.matchId}`}
+          className="flex items-center gap-1.5 text-sm font-semibold"
+        >
+          {isUnsent ? <Icons.Pencil aria-hidden className="size-4" /> : null}
           {title}
         </h2>
         <Select
@@ -664,9 +667,12 @@ const Suggestion = ({
         aria-label={c.draft ? t("chat.suggested") : t("chat.yourMessage")}
         placeholder={t("chat.typeOwn")}
         aria-busy={busy}
-        aria-describedby={`send-note-${c.matchId}`}
+        aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
         className={cn(
-          "border-draft-edge bg-peach text-on-tint placeholder:text-on-tint/75 focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+          "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+          isUnsent
+            ? "border-draft-edge bg-draft text-draft-foreground"
+            : "border-input placeholder:text-muted-foreground bg-transparent",
           busy && "opacity-50",
           swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
         )}
@@ -1024,8 +1030,8 @@ const TakeItFurther = ({
               onClick={() => void pick(way)}
               className={cn(
                 "bg-card hover:border-primary/60 flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-start transition-colors disabled:opacity-60",
-                // Opaque peach, never a primary tint under primary text.
-                top && "bg-peach text-on-tint border-primary",
+                // A hint, not a pick: a stronger outline, no fill.
+                top && "border-primary inset-ring-primary inset-ring-1",
               )}
             >
               {busy === way ? (

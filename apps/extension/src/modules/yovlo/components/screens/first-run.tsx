@@ -193,7 +193,7 @@ const Welcome = ({
           <li key={title} className="flex items-start gap-3">
             <span
               aria-hidden
-              className="bg-peach text-on-tint flex size-9 shrink-0 items-center justify-center rounded-full"
+              className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full"
             >
               <Icon className="size-4" />
             </span>

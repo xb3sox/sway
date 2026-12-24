@@ -1,5 +1,8 @@
 import { expect } from "@playwright/test";
 
+import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
+import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -271,3 +274,191 @@ test("checking an uncertain delivery unlocks Send without resending", async ({
   await expect(send).toBeEnabled();
   expect((await read()) ?? null).toBeNull();
 });
+
+const DRAFT = "Coffee sounds perfect, any favorite spot?";
+const INVITE = "You had me at coffee. Café Sol on Saturday, around 7?";
+const evening = (days: number) => {
+  const d = new Date(now + days * DAY);
+  d.setHours(19, 0, 0, 0);
+  return d.toISOString();
+};
+const [noa = {}, chat = {}, date = {}] = seed.conversations;
+const lea = { ...chat, draft: { text: DRAFT, at: now } };
+const mia = {
+  ...date,
+  date: { stage: "proposed", at: now, when: evening(2), place: "Café Sol" },
+};
+const sara = {
+  matchId: "m-sara",
+  name: "Sara",
+  messages: [{ role: "them", content: "See you there!" }],
+  updatedAt: now - 3 * 60_000,
+  date: { stage: "confirmed", at: now, when: evening(5), place: "Museum café" },
+};
+const tom = {
+  matchId: "m-tom",
+  name: "Tom",
+  messages: [{ role: "them", content: "yes" }],
+  updatedAt: now - 4 * 60_000,
+  // They agreed, but no day YOVLO can read yet.
+  date: { stage: "confirmed", at: now, when: "Sat 7 pm" },
+};
+const jess = {
+  matchId: "m-scam",
+  name: "Jess",
+  messages: [
+    {
+      role: "them",
+      content: "Add me on WhatsApp +1 555 010 2030, I trade crypto",
+    },
+  ],
+  updatedAt: now - 5 * 60_000,
+};
+const people = [noa, lea, mia, jess];
+
+/** Words or values of everything painted in a theme color, top to bottom. */
+const paintedIn = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.background = `var(--${name})`;
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((el) => getComputedStyle(el).backgroundColor === color)
+      .map((el) =>
+        el instanceof HTMLTextAreaElement ? el.value : el.innerText.trim(),
+      );
+  }, token);
+
+/** Controls that are whole on the screen, above the tabs. */
+const wholeControls = (page: Page) =>
+  page.evaluate(() => {
+    const floor = document.querySelector("nav")!.getBoundingClientRect().top;
+    return [
+      ...document.querySelectorAll("button, a[href], textarea, input"),
+    ].filter((el) => {
+      const box = el.getBoundingClientRect();
+      return (
+        !el.closest("nav") &&
+        box.width > 0 &&
+        box.top >= 0 &&
+        box.bottom <= floor
+      );
+    }).length;
+  });
+
+// Peach is for what is yours and not final (docs/BRAND.md, "The peach rule").
+for (const [locale, l] of Object.entries({ en, ar, es }))
+  for (const mode of ["light", "dark"] as const)
+    test(`peach marks only what is not final (${locale}, ${mode})`, async ({
+      context,
+      extensionId,
+    }) => {
+      test.slow(); // an axe scan per screen
+      const page = await context.newPage();
+      const errors = watchErrors(page);
+      await page.setViewportSize({ width: 380, height: 760 });
+      await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+      const open = async (conversations: object[], outbox?: object) => {
+        await page.evaluate((data) => chrome.storage.local.set(data), {
+          ...seed,
+          conversations,
+          outbox: outbox ?? null,
+          uiLocale: locale,
+          settings: { ...seed.settings, locale },
+          theme: brandTheme(mode),
+        });
+        await page.reload();
+        await expectTheme(page, mode);
+      };
+      const tab = (name: string) =>
+        page.getByRole("button", { name, exact: true }).click();
+      /**
+       * What is peach, what is green, and that no control that was whole on
+       * this screen before the plan box and labels came (#351) is pushed out.
+       */
+      const expectScreen = async (
+        name: string,
+        peach: (string | RegExp)[],
+        green: (string | RegExp)[],
+        controls: number,
+      ) => {
+        for (const [token, texts] of [
+          ["draft", peach],
+          ["success", green],
+        ] as const) {
+          await expect
+            .poll(async () => (await paintedIn(page, token)).length)
+            .toBe(texts.length);
+          const painted = await paintedIn(page, token);
+          for (const [i, text] of texts.entries())
+            expect(painted[i], `${name}: ${token}`).toMatch(text);
+        }
+        expect(await wholeControls(page), name).toBeGreaterThanOrEqual(
+          controls,
+        );
+        await expectHealthy(page, errors, name);
+      };
+
+      await open(people);
+      await expect(page.getByText(l.plan.unconfirmed)).toBeVisible();
+      await expectScreen(
+        "today",
+        [l.plan.unconfirmed, DRAFT],
+        [],
+        locale === "en" ? 6 : 8,
+      );
+      // The page color reaches the edge: no strip beside the page.
+      expect(
+        await page.evaluate(
+          () => innerWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      expect(
+        await page.evaluate(() => {
+          const [root, screen] = [
+            document.documentElement,
+            document.querySelector("#main")!,
+          ].map((el) => getComputedStyle(el).backgroundColor);
+          return root === screen;
+        }),
+      ).toBe(true);
+
+      await open([...people, sara, tom]);
+      await tab(l.tab.chats);
+      await expectScreen(
+        "chats",
+        [l.chat.ready, l.date.proposed, l.date.agreed],
+        [l.date.confirmed],
+        11,
+      );
+
+      await page.getByText("Lea", { exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name: l.chat.draftUnsent }),
+      ).toBeVisible();
+      await expectScreen("chat", [DRAFT], [], 9);
+
+      await open([...people, sara]);
+      await tab(l.tab.dates);
+      await expectScreen("dates", [l.date.proposed], ["Museum café"], 9);
+
+      await open([noa, lea, jess], {
+        id: "p1",
+        matchId: "m-chat",
+        text: INVITE,
+        at: Date.now(),
+        failed: true,
+        tried: true,
+        plan: { when: evening(2), place: "Café Sol" },
+      });
+      await tab(l.tab.chats);
+      await page.getByText("Lea", { exact: true }).click();
+      await page.getByRole("button", { name: l.plan.edit }).click();
+      await expect(page.getByLabel(l.plan.invitationUnsent)).toHaveValue(
+        INVITE,
+      );
+      await page.evaluate(() => window.scrollTo(0, 9e9));
+      await expectScreen("plan", ["Café Sol", INVITE], [], 14);
+      await page.close();
+    });

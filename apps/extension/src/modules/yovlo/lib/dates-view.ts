@@ -75,9 +75,9 @@ export const dateLabel = (date: {
       ? "agreed"
       : "confirmed";
 
-/** Pill tone per label: done, needs the user (pick a day), waiting. */
+/** Pill tone per label: only a confirmed date is final, the rest is a draft. */
 export const DATE_TONE = {
   confirmed: "success",
-  agreed: "primary",
-  proposed: "muted",
+  agreed: "draft",
+  proposed: "draft",
 } as const satisfies Record<DateLabel, string>;

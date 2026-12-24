@@ -128,7 +128,7 @@ describe("dateLabel", () => {
 
   it("gives each label its pill tone", () => {
     expect(DATE_TONE.confirmed).toBe("success");
-    expect(DATE_TONE.agreed).toBe("primary");
-    expect(DATE_TONE.proposed).toBe("muted");
+    expect(DATE_TONE.agreed).toBe("draft");
+    expect(DATE_TONE.proposed).toBe("draft");
   });
 });

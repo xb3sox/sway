@@ -1,0 +1,364 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+import { storage as browserStorage } from "wxt/utils/storage";
+
+import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import { AutoHoldBar } from "./panel/auto-hold";
+import { ChoiceCard, NavContext } from "./panel/kit";
+import { ChatScreen } from "./screens/chat";
+import { Chats } from "./screens/chats";
+import { Dates } from "./screens/dates";
+import { PlanDate } from "./screens/plan-date";
+import { Today } from "./screens/today";
+
+import type { Conversation, Outbox } from "../lib/storage";
+import type { Nav } from "./panel/kit";
+import type { ReactNode } from "react";
+import type { Root } from "react-dom/client";
+
+// Peach means "yours, and not final yet" (docs/BRAND.md, "The peach rule").
+// Each state is rendered by its real screen; the fill it sits on must be the
+// right one, and a word plus an icon must say the same.
+
+/** The real English text, without loading the i18n runtime. */
+vi.mock("@workspace/i18n", async (original) => ({
+  ...(await original<object>()),
+  useTranslation: () => ({
+    t: (key: string, values: Record<string, unknown> = {}) => {
+      const text = key
+        .split(".")
+        .reduce<unknown>(
+          (at, part) => (at as Record<string, unknown> | undefined)?.[part],
+          en,
+        );
+      return (typeof text === "string" ? text : key).replace(
+        /\{\{(\w+)\}\}/g,
+        (_, name: string) => String(values[name]),
+      );
+    },
+    i18n: { language: "en" },
+  }),
+}));
+
+const NOW = new Date(2026, 11, 24, 10, 0).getTime();
+const HOUR = 3_600_000;
+const DRAFT = "Coffee sounds perfect, any favorite spot?";
+const SATURDAY = new Date(2026, 11, 26, 19, 0).toISOString();
+
+const person = (
+  matchId: string,
+  name: string,
+  more: Partial<Conversation> = {},
+): Conversation => ({
+  matchId,
+  name,
+  messages: [
+    { role: "me", content: "Great, went hiking. Yours?" },
+    { role: "them", content: "Lazy one, lots of coffee :)" },
+  ],
+  updatedAt: NOW - 60_000,
+  ...more,
+});
+
+const lea = person("lea", "Lea", {
+  draft: { text: DRAFT, at: NOW, options: [DRAFT, "How about Saturday?"] },
+});
+const mia = person("mia", "Mia", {
+  messages: [{ role: "them", content: "Saturday works!" }],
+  date: { stage: "proposed", at: NOW, when: SATURDAY, place: "Café Sol" },
+});
+const sara = person("sara", "Sara", {
+  date: { stage: "confirmed", at: NOW, when: SATURDAY, place: "Museum café" },
+});
+/** They agreed, but no day YOVLO can read yet. */
+const tom = person("tom", "Tom", {
+  date: { stage: "confirmed", at: NOW, when: "Sat 7 pm" },
+});
+
+const nav: Nav = {
+  tab: "today",
+  detail: null,
+  go: () => undefined,
+  open: () => undefined,
+  back: () => undefined,
+};
+
+let root: Root;
+let host: HTMLElement;
+
+const show = async (
+  screen: ReactNode,
+  conversations: Conversation[],
+  stored: Record<string, unknown> = {},
+) => {
+  await browserStorage.setItems(
+    Object.entries({
+      settings: { onboarded: true, disclosureAccepted: 1, locale: "en" },
+      conversations,
+      ...stored,
+    }).map(([key, value]) => ({ key: `local:${key}` as const, value })),
+  );
+  await act(async () => {
+    root.render(
+      <NavContext.Provider value={nav}>{screen}</NavContext.Provider>,
+    );
+  });
+  await act(() => vi.advanceTimersByTimeAsync(300));
+};
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("chrome", fakeBrowser);
+  vi.useFakeTimers({ now: NOW });
+  fakeBrowser.reset();
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+/** The innermost element that holds exactly this text. */
+const byText = (text: string, scope: Element = host) => {
+  const found = [...scope.querySelectorAll("*")].filter(
+    (el) => el.textContent?.trim() === text,
+  );
+  const last = found.at(-1);
+  if (!last) throw new Error(`"${text}" is not on the screen`);
+  return last;
+};
+
+/** The fill an element sits on: its own `bg-…`, else the nearest one around. */
+const fillOf = (el: Element | null): string => {
+  for (let at = el; at && at !== host; at = at.parentElement) {
+    const fill = [...at.classList].find((c) => /^bg-[a-z]/.test(c));
+    if (fill) return fill;
+  }
+  return "none";
+};
+
+const hasIcon = (el: Element | null, name: string) =>
+  Boolean(el?.querySelector(`svg.lucide-${name}`));
+
+const peach = () =>
+  [...host.querySelectorAll("*")].filter((el) =>
+    [...el.classList].some((c) => /^bg-(draft|peach)/.test(c)),
+  );
+
+describe("not sent yet is peach", () => {
+  it("a draft: peach, a pencil and the words", async () => {
+    await show(<ChatScreen matchId="lea" />, [lea]);
+    expect(fillOf(host.querySelector("textarea"))).toBe("bg-draft");
+    const label = byText("Draft, not sent");
+    expect(hasIcon(label, "pencil")).toBe(true);
+    // The state is read out with the box, not only shown above it.
+    expect(
+      host.querySelector("textarea")?.getAttribute("aria-describedby"),
+    ).toContain(label.id);
+  });
+
+  it("an empty reply box is not a draft", async () => {
+    await show(<ChatScreen matchId="mia" />, [mia]);
+    expect(fillOf(host.querySelector("textarea"))).not.toBe("bg-draft");
+    expect(host.textContent).not.toContain("not sent");
+  });
+
+  it("an invitation: peach, a pencil and the words", async () => {
+    const retry = {
+      id: "1",
+      matchId: "lea",
+      text: "Café Sol on Saturday?",
+      at: NOW,
+      failed: true,
+      plan: { when: SATURDAY, place: "Café Sol" },
+    } satisfies Outbox;
+    await show(<PlanDate matchId="lea" retry={retry} />, [lea]);
+    const box = host.querySelector("textarea");
+    expect(box?.value).toBe("Café Sol on Saturday?");
+    expect(fillOf(box)).toBe("bg-draft");
+    expect(hasIcon(byText("Invitation, not sent"), "pencil")).toBe(true);
+  });
+
+  it("an invitation drafted in the chat says so", async () => {
+    await show(<ChatScreen matchId="lea" />, [
+      { ...lea, draft: { text: "Dinner?", at: NOW, kind: "date" } },
+    ]);
+    expect(byText("Invitation, not sent")).toBeTruthy();
+  });
+
+  it("Autopilot's message while it waits, and nothing else on its card", async () => {
+    await show(<AutoHoldBar />, [lea], {
+      autoHold: {
+        matchId: "lea",
+        text: DRAFT,
+        at: NOW,
+      },
+    });
+    expect(fillOf(byText(DRAFT))).toBe("bg-draft");
+    expect(peach()).toHaveLength(1);
+  });
+
+  it("a waiting reply sits on peach in its row on Today", async () => {
+    await show(<Today />, [mia, lea]);
+    expect(fillOf(byText(DRAFT))).toBe("bg-draft");
+  });
+
+  it("in Chats the row says Ready with a pencil", async () => {
+    await show(<Chats />, [lea]);
+    const ready = byText("Ready");
+    expect(fillOf(ready)).toBe("bg-draft");
+    expect(hasIcon(ready, "pencil")).toBe(true);
+  });
+});
+
+describe("a message that is out is never peach", () => {
+  it("yours is the sent color, theirs the quiet one", async () => {
+    await show(<ChatScreen matchId="mia" />, [
+      { ...mia, messages: lea.messages },
+    ]);
+    expect(fillOf(byText("Great, went hiking. Yours?"))).toBe("bg-sent");
+    expect(fillOf(byText("Lazy one, lots of coffee :)"))).toBe("bg-theirs");
+  });
+});
+
+describe("a plan is peach until it is confirmed, then green", () => {
+  it("a pending date has a peach label with a clock", async () => {
+    await show(<Dates />, [mia]);
+    const label = byText("Pending");
+    expect(fillOf(label)).toBe("bg-draft");
+    expect(hasIcon(label, "clock")).toBe(true);
+  });
+
+  it.each([
+    ["Dates", <Dates key="d" />],
+    ["Chats", <Chats key="c" />],
+    ["Plan a date", <PlanDate key="p" matchId="tom" />],
+  ])("Yes · day open is peach with a clock on %s", async (_, screen) => {
+    await show(screen, [tom]);
+    const label = byText("Yes · day open");
+    expect(fillOf(label)).toBe("bg-draft");
+    expect(hasIcon(label, "clock")).toBe(true);
+  });
+
+  it("the next move shows the waiting plan as one peach box", async () => {
+    await show(<Today />, [mia]);
+    const label = byText("Your plan, not confirmed");
+    expect(fillOf(label)).toBe("bg-draft");
+    expect(hasIcon(label, "clock")).toBe(true);
+    expect(label.parentElement?.textContent).toMatch(
+      /Sat, Dec 26, 7:00\sPM · Café Sol$/,
+    );
+    expect(label.parentElement?.children).toHaveLength(2);
+    // The card itself is an outline, not an ink fill.
+    expect(fillOf(byText("Confirm the date with Mia"))).toBe("bg-card");
+  });
+
+  it("the Summary in Plan a date is peach and says it is not confirmed", async () => {
+    await show(<PlanDate matchId="mia" />, [mia]);
+    expect(fillOf(byText("Saturday, December 26 at 7:00 PM"))).toBe("bg-draft");
+    expect(hasIcon(byText("Your plan, not confirmed"), "clock")).toBe(true);
+  });
+
+  it("the Summary of a confirmed date turns peach only once it changes", async () => {
+    await show(<PlanDate matchId="sara" />, [sara]);
+    expect(fillOf(byText("Saturday, December 26 at 7:00 PM"))).toBe(
+      "bg-success",
+    );
+    const nine = [...host.querySelectorAll("button")].find((b) =>
+      /^9\sPM$/.test(b.textContent ?? ""),
+    );
+    await act(async () => nine?.click());
+    expect(fillOf(byText("Saturday, December 26 at 9:00 PM"))).toBe("bg-draft");
+  });
+
+  it("a confirmed date is green with a check, up close on Dates", async () => {
+    await show(<Dates />, [sara]);
+    expect(fillOf(byText("Museum café"))).toBe("bg-success");
+    expect(hasIcon(byText("Confirmed"), "check")).toBe(true);
+    expect(peach()).toEqual([]);
+  });
+
+  it.each([
+    ["Chats", <Chats key="c" />],
+    ["Today", <Today key="t" />],
+    ["Plan a date", <PlanDate key="p" matchId="sara" />],
+  ])("a confirmed date is green with a check on %s", async (_, screen) => {
+    await show(screen, [sara]);
+    const label = [...host.querySelectorAll("span")].find(
+      (el) => el.textContent?.trim() === "Confirmed" && hasIcon(el, "check"),
+    );
+    expect(fillOf(label ?? null)).toBe("bg-success");
+  });
+});
+
+describe("what you picked is ink", () => {
+  it("every picked option in Plan a date", async () => {
+    await show(<PlanDate matchId="mia" />, [mia]);
+    const picked = [
+      ...host.querySelectorAll('[role="radio"][aria-checked="true"]'),
+    ];
+    expect(picked).toHaveLength(3);
+    for (const el of picked) expect(fillOf(el)).toBe("bg-primary");
+  });
+
+  it("a picked choice card", async () => {
+    await show(<ChoiceCard on title="Copilot" onPick={() => undefined} />, []);
+    expect(fillOf(host.querySelector('[role="radio"]'))).toBe("bg-primary");
+  });
+
+  it("the ask YOVLO marks is outlined, never peach", async () => {
+    await show(<ChatScreen matchId="kim" />, [
+      person("kim", "Kim", {
+        messages: [
+          { role: "me", content: "Do you have Instagram?" },
+          { role: "them", content: "Yes! What's your Instagram? 😊" },
+        ],
+      }),
+    ]);
+    const marked = [...host.querySelectorAll("button")].filter((b) =>
+      b.classList.contains("border-primary"),
+    );
+    expect(marked).toHaveLength(1);
+    expect(marked[0]?.textContent).toContain("Instagram");
+    expect(fillOf(marked[0] ?? null)).toBe("bg-card");
+  });
+});
+
+describe("the rest is never peach", () => {
+  it("pages with nothing waiting have no peach at all", async () => {
+    const quiet = person("noa", "Noa", { updatedAt: NOW - HOUR });
+    for (const screen of [
+      <Today key="t" />,
+      <Chats key="c" />,
+      <ChatScreen key="m" matchId="noa" />,
+    ]) {
+      await show(screen, [quiet], { aiOk: false });
+      expect(peach().map((el) => el.outerHTML)).toEqual([]);
+    }
+  });
+
+  it("people are plain rows; a possible scam keeps its red outline", async () => {
+    await show(<Chats />, [
+      lea,
+      person("jess", "Jess", {
+        messages: [
+          {
+            role: "them",
+            content: "Add me on WhatsApp +1 555 010 2030, I trade crypto",
+          },
+        ],
+      }),
+    ]);
+    const row = (id: string) => host.querySelector(`[data-match="${id}"]`);
+    expect(fillOf(row("lea"))).toBe("none");
+    expect(row("lea")?.className).not.toContain("destructive");
+    expect(row("jess")?.className).toContain("border-destructive");
+  });
+});

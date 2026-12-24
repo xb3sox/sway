@@ -8,8 +8,8 @@ import { Input } from "@workspace/ui-web/input";
 import {
   Avatar,
   Card,
+  DatePill,
   HIT,
-  Pill,
   RadioGroup,
   ScreenHeader,
   Section,
@@ -17,7 +17,7 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { draftFor } from "~/modules/yovlo/lib/ai";
 import { sentRecently } from "~/modules/yovlo/lib/auto-draft";
-import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
+import { dateLabel } from "~/modules/yovlo/lib/dates-view";
 import { useActivity, useConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { whenOf } from "~/modules/yovlo/lib/journey";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
@@ -140,6 +140,14 @@ const PlanForm = ({
   const dayLabel = week.find(([d]) => d === day)?.[1] ?? day;
   const when = new Date(`${day}T${time}`).toISOString();
   const summary = planSummary(when, place, locale);
+  // The date they said yes to, as it is; any change is a new plan again.
+  const isSettled =
+    !!c.date &&
+    dateLabel(c.date) === "confirmed" &&
+    planned !== null &&
+    day === dayKey(new Date(whenOf(c.date.when) ?? 0)) &&
+    time === new Date(whenOf(c.date.when) ?? 0).toTimeString().slice(0, 5) &&
+    place.trim() === (c.date.place ?? "").trim();
 
   const details = JSON.stringify([kind, when, place.trim(), c.messages.length]);
   /** What the invitation was last checked against: the plan and the chat. */
@@ -333,11 +341,7 @@ const PlanForm = ({
           <span className="min-w-0 flex-1 truncate text-sm font-medium">
             {c.name}
           </span>
-          {c.date ? (
-            <Pill tone={DATE_TONE[dateLabel(c.date)]}>
-              {t(`date.${dateLabel(c.date)}`)}
-            </Pill>
-          ) : null}
+          {c.date ? <DatePill date={c.date} /> : null}
         </div>
       </Section>
 
@@ -353,7 +357,7 @@ const PlanForm = ({
               className={cn(
                 "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-xs font-medium transition-colors",
                 kind === k
-                  ? "bg-peach text-on-tint border-primary"
+                  ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-muted-foreground hover:border-primary/50",
               )}
             >
@@ -433,9 +437,30 @@ const PlanForm = ({
         ) : null}
       </Section>
 
-      <Section title={t("plan.summary")}>
+      <Section
+        title={t("plan.summary")}
+        action={
+          summary ? (
+            <span className="flex items-center gap-1 text-xs font-medium">
+              {isSettled ? (
+                <Icons.Check aria-hidden className="size-3 shrink-0" />
+              ) : (
+                <Icons.Clock aria-hidden className="size-3 shrink-0" />
+              )}
+              {t(isSettled ? "date.confirmed" : "plan.unconfirmed")}
+            </span>
+          ) : null
+        }
+      >
         {summary ? (
-          <Card className="bg-peach text-on-tint flex flex-col gap-1 border-transparent">
+          <Card
+            className={cn(
+              "flex flex-col gap-1 border-transparent",
+              isSettled
+                ? "bg-success text-success-foreground"
+                : "bg-draft text-draft-foreground",
+            )}
+          >
             <span className="text-base font-semibold">{summary.when}</span>
             {summary.place ? (
               <span className="flex min-w-0 items-center gap-1 text-sm">
@@ -456,8 +481,12 @@ const PlanForm = ({
       ) : null}
       {written ? (
         <Card className="flex flex-col gap-2">
-          <label htmlFor={textId} className="text-sm font-medium">
-            {t("plan.invitation")}
+          <label
+            htmlFor={textId}
+            className="flex items-center gap-1.5 text-sm font-semibold"
+          >
+            <Icons.Pencil aria-hidden className="size-3.5 shrink-0" />
+            {t("plan.invitationUnsent")}
           </label>
           <textarea
             id={textId}
@@ -465,7 +494,12 @@ const PlanForm = ({
             onChange={(e) => setText(e.target.value)}
             rows={3}
             dir="auto"
-            className="border-input focus-visible:ring-ring/50 w-full resize-none rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
+            className={cn(
+              "focus-visible:ring-ring/50 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]",
+              text.trim()
+                ? "border-draft-edge bg-draft text-draft-foreground"
+                : "border-input bg-transparent",
+            )}
           />
           {previous && previous !== text ? (
             <Button
@@ -597,7 +631,7 @@ const Chip = ({
       HIT,
       "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
       on
-        ? "bg-peach text-on-tint border-primary"
+        ? "bg-primary text-primary-foreground border-primary"
         : "bg-card text-foreground hover:border-primary/60",
     )}
   >

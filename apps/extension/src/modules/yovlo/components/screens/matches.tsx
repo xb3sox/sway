@@ -70,12 +70,14 @@ export const Matches = () => {
                   </p>
                 </div>
               </div>
-              <p
-                dir="auto"
-                className="line-clamp-3 text-sm break-words whitespace-pre-line"
-              >
-                {c.draft?.text}
-              </p>
+              <div className="bg-draft text-draft-foreground rounded-2xl rounded-ee-md px-3 py-2">
+                <p
+                  dir="auto"
+                  className="line-clamp-3 text-sm break-words whitespace-pre-line"
+                >
+                  {c.draft?.text}
+                </p>
+              </div>
               <Button
                 size="sm"
                 className={cn(HIT, "w-full")}

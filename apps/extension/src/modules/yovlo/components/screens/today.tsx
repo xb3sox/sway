@@ -7,10 +7,13 @@ import { Icons } from "@workspace/ui-web/icons";
 import {
   Avatar,
   Card,
+  DatePill,
+  DraftLine,
   EmptyState,
   HIT,
   MODE_ICONS,
   Pill,
+  ROWS,
   Row,
   Section,
   ago,
@@ -20,6 +23,7 @@ import {
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
+import { dateLabel } from "~/modules/yovlo/lib/dates-view";
 import {
   useActivity,
   useAiOk,
@@ -57,13 +61,6 @@ export const Today = () => {
   );
   // Stored as an instant: shown in the user's own time, like the Dates screen.
   const upcomingAt = whenOf(upcoming?.date?.when);
-  const dateFormat = new Intl.DateTimeFormat(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
   const hour = new Date().getHours();
   const greeting =
     hour < 12
@@ -85,7 +82,7 @@ export const Today = () => {
         <button
           type="button"
           onClick={() => nav.open({ screen: "settings" })}
-          className="bg-peach text-on-tint flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
+          className="bg-muted text-foreground flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
         >
           <span className="flex items-center gap-2">
             <Icons.Zap className="size-4" /> {t("ai.banner")}
@@ -112,28 +109,34 @@ export const Today = () => {
 
       {later.length ? (
         <Section title={t("today.alsoNeedsYou")}>
-          {later.map((m) => (
-            <Row
-              key={m.conversation.matchId}
-              matchId={m.conversation.matchId}
-              name={m.conversation.name}
-              photo={m.conversation.photo}
-              title={t(`move.${m.kind}`, { name: m.conversation.name })}
-              subtitle={
-                m.conversation.draft?.text ??
-                lastLine(m.conversation, t("common.you"))
-              }
-              right={
-                // "Reply to X is ready" already says it: no second "Ready".
-                m.conversation.draft && m.kind !== "send" ? (
-                  <Pill tone="primary">{t("chat.ready")}</Pill>
-                ) : null
-              }
-              onClick={() =>
-                nav.open({ screen: "chat", matchId: m.conversation.matchId })
-              }
-            />
-          ))}
+          <ul className={ROWS}>
+            {later.map((m) => (
+              <li key={m.conversation.matchId}>
+                <Row
+                  matchId={m.conversation.matchId}
+                  name={m.conversation.name}
+                  photo={m.conversation.photo}
+                  title={t(`move.${m.kind}`, { name: m.conversation.name })}
+                  draft={m.conversation.draft?.text}
+                  subtitle={lastLine(m.conversation, t("common.you"))}
+                  right={
+                    // "Reply to X is ready" already says it: no second "Ready".
+                    m.conversation.draft && m.kind !== "send" ? (
+                      <Pill tone="draft">
+                        <Icons.Pencil /> {t("chat.ready")}
+                      </Pill>
+                    ) : null
+                  }
+                  onClick={() =>
+                    nav.open({
+                      screen: "chat",
+                      matchId: m.conversation.matchId,
+                    })
+                  }
+                />
+              </li>
+            ))}
+          </ul>
         </Section>
       ) : null}
 
@@ -142,11 +145,18 @@ export const Today = () => {
           <Row
             name={upcoming.name}
             photo={upcoming.photo}
-            title={t("dates.with", { name: upcoming.name })}
+            title={
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="min-w-[4ch] truncate">
+                  {t("dates.with", { name: upcoming.name })}
+                </span>
+                {upcoming.date ? <DatePill date={upcoming.date} /> : null}
+              </span>
+            }
             subtitle={[
               upcomingAt === null
                 ? t("dates.noDay")
-                : dateFormat.format(upcomingAt),
+                : shortDate(locale).format(upcomingAt),
               upcoming.date?.place,
             ]
               .filter(Boolean)
@@ -183,9 +193,11 @@ export const Today = () => {
 
 /** The one thing worth doing now, with its own primary button. */
 const NextMove = ({ move }: { move: Move }) => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const nav = useNav();
   const c = move.conversation;
+  const plan = c.date && dateLabel(c.date) !== "confirmed" ? c.date : null;
+  const planAt = whenOf(plan?.when);
   // The button does what it says: planning opens the planner, writing starts.
   const cta =
     move.kind !== "confirm" && c.draft
@@ -207,9 +219,9 @@ const NextMove = ({ move }: { move: Move }) => {
     );
 
   return (
-    // The one ink card on the screen: nothing else competes with the next step.
-    <Card className="bg-primary text-primary-foreground flex flex-col gap-4 rounded-3xl border-transparent p-5">
-      <span className="text-xs font-semibold opacity-80">
+    // The one card with a strong outline: nothing else competes with it.
+    <Card className="border-input flex flex-col gap-3 rounded-3xl px-5 py-4">
+      <span className="text-muted-foreground text-xs font-semibold">
         {t("today.nextMove")}
       </span>
       <div className="flex items-center gap-3">
@@ -218,15 +230,35 @@ const NextMove = ({ move }: { move: Move }) => {
           <span className="text-lg leading-snug font-bold wrap-anywhere">
             {t(`move.${move.kind}`, { name: c.name })}
           </span>
-          <span dir="auto" className="line-clamp-2 text-sm opacity-80">
-            {c.draft?.text ?? lastLine(c, t("common.you"))}
-          </span>
+          {c.draft ? (
+            <DraftLine text={c.draft.text} />
+          ) : (
+            <span
+              dir="auto"
+              className="text-muted-foreground line-clamp-2 text-sm"
+            >
+              {lastLine(c, t("common.you"))}
+            </span>
+          )}
         </span>
       </div>
-      <Button
-        className="bg-peach text-on-tint hover:bg-peach/90 dark:hover:bg-peach/90 h-12 w-full rounded-full"
-        onClick={open}
-      >
+      {plan ? (
+        <div className="bg-draft text-draft-foreground min-w-0 rounded-xl px-3.5 py-2">
+          <p className="flex items-center gap-1.5 text-xs font-semibold">
+            <Icons.Clock aria-hidden className="size-3.5 shrink-0" />
+            {t("plan.unconfirmed")}
+          </p>
+          <p className="truncate text-sm">
+            <strong className="font-semibold">
+              {planAt === null
+                ? t("dates.noDay")
+                : shortDate(locale).format(planAt)}
+            </strong>
+            {plan.place ? ` · ${plan.place}` : null}
+          </p>
+        </div>
+      ) : null}
+      <Button className="h-12 w-full rounded-full" onClick={open}>
         {cta === "date" || cta === "confirm" ? (
           <Icons.CalendarHeart />
         ) : (
@@ -239,6 +271,15 @@ const NextMove = ({ move }: { move: Move }) => {
 };
 
 type Move = ReturnType<typeof nextMoves>[number];
+
+const shortDate = (locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 /** Mode + running/paused + one big Pause. Without a tinder tab: coaching only. */
 const StatusCard = () => {
