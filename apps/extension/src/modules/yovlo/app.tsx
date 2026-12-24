@@ -223,7 +223,7 @@ export const App = () => {
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={locale}
-      className="bg-background text-foreground from-peach/70 to-40 min-h-screen bg-linear-to-b to-transparent font-sans"
+      className="bg-background text-foreground min-h-screen font-sans"
     >
       {!settings.onboarded ? (
         <FirstRun />

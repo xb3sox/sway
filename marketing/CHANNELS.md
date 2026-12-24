@@ -1,6 +1,6 @@
 # Channels
 
-Plan only; the owner decides spend and posts. Launch timeline: `marketing/LAUNCH.md`. Voice and banned words: `marketing/BRAND.md`.
+Plan only; the owner decides spend and posts. Launch timeline: `marketing/LAUNCH.md`. Voice and banned words: `docs/BRAND.md`.
 
 YOVLO Plus is $9.99/month or $59.99/year (`DECISIONS.md` 2026-12-16). CAC is judged against a ceiling expressed as a share of the first year of a Plus subscription (LTV₁ = 12 × monthly price, or the yearly price). Working ceiling until real numbers exist: **CAC per Plus trial ≤ 25% of LTV₁; CAC per activated free user ≤ 5% of LTV₁.** Replace with real numbers at T+14.
 

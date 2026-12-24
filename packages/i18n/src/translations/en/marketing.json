@@ -193,7 +193,8 @@
       },
       "whichAi": {
         "question": "Which AI does it use?",
-        "answer": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. On a paid plan you can also use YOVLO Cloud AI. With no AI set up, YOVLO writes no drafts."
+        "answer": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. On a paid plan you can also use YOVLO Cloud AI. With no AI set up, YOVLO writes no drafts.",
+        "answerFree": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. With no AI set up, YOVLO writes no drafts."
       },
       "doesItWorkInArabic": {
         "question": "Does it work in Arabic?",

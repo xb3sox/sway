@@ -261,6 +261,19 @@ Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: du
 
 **How long:** plan on about 10 minutes, not seconds. The run took 6 minutes on 2026-12-15, plus the time you take to approve. After it goes live, allow 2 more minutes: `GET /api/yovlo/flags` is cached (`max-age=30`, `s-maxage=60`) and the extension reads it every minute. A computer that is asleep or a closed browser gets it when it wakes or opens. No store review or usage-stats opt-in is needed.
 
+## Launch switches: store link and Plus
+
+Both start closed. Set them in Vercel → Settings → Environment Variables → **Production**, then run **CI / Publish / Web**: the values are built in, so a change only reaches a new deployment.
+
+| Variable                                                     | Set it                                                                                                   | Not set                                                        |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `NEXT_PUBLIC_CHROME_STORE_URL`, `NEXT_PUBLIC_EDGE_STORE_URL` | To the full `https://` listing URL, once that listing is public. One is enough.                          | Every main button joins the waitlist.                          |
+| `NEXT_PUBLIC_BILLING_PLUS_ON_SALE`                           | To exactly `on`, once the billing setup in `apps/extension/STORE.md` is done and a test purchase worked. | No trial, Subscribe or Upgrade; the server refuses a checkout. |
+
+- To stop sales, set `NEXT_PUBLIC_BILLING_PLUS_ON_SALE=off` (or remove it) and publish again. People who already pay keep Plus, the billing portal and cancel; webhooks keep working. A checkout page that is already open can still be paid.
+- **Rolling back:** a deployment from before this switch existed (#358) ignores it and accepts checkouts again. Do not roll back past it while Plus is off; if you must, archive the Plus prices in Stripe first, so no new checkout can start.
+- The panel reads the switch from `GET /api/yovlo/cloud` and shows no prompt without a clear yes.
+
 ## Monitoring and paging
 
 An external uptime monitor (owner sets it up, #178) checks every 1–5 minutes:

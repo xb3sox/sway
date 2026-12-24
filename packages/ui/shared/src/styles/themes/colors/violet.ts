@@ -2,12 +2,7 @@ import { ThemeMode } from "../../../types";
 
 import type { ThemeColors } from "../../../types";
 
-/**
- * YOVLO brand theme — violet on warm white / deep midnight.
- * Light: #FAFAF9 background, #111827 foreground, #8B5CF6 primary.
- * Dark: #111827 background, #FAFAF9 foreground, #A78BFA primary.
- * Regenerate variables.css via `pnpm -F @workspace/ui build` after edits.
- */
+/** Template theme, not YOVLO's colors (docs/BRAND.md). */
 export const violet = {
   [ThemeMode.LIGHT]: {
     background: [0.985, 0.001, 106.423],
@@ -25,7 +20,7 @@ export const violet = {
     accent: [0.943, 0.028, 294.588],
     "accent-foreground": [0.38, 0.178, 293.745],
     destructive: [0.577, 0.245, 27.325],
-    "destructive-foreground": [0.985, 0.002, 247.839],
+    "destructive-foreground": [1, 0, 0],
     success: [0.6109, 0.0972, 157.22],
     "success-foreground": [0.9848, 0, 0],
     border: [0.928, 0.02, 292.13],
@@ -61,7 +56,7 @@ export const violet = {
     accent: [0.373, 0.031, 259.733],
     "accent-foreground": [0.943, 0.028, 294.588],
     destructive: [0.704, 0.191, 22.216],
-    "destructive-foreground": [0.985, 0.002, 247.839],
+    "destructive-foreground": [0.21145, 0.00602, 301.035],
     success: [0.86, 0.1545, 149.61],
     "success-foreground": [0.985, 0, 0],
     border: [1, 0, 0, 0.1],

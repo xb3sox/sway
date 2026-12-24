@@ -1,7 +1,6 @@
 import {
   Geist_Mono,
   IBM_Plex_Sans_Arabic,
-  Instrument_Serif,
   Plus_Jakarta_Sans,
   Source_Serif_4,
 } from "next/font/google";
@@ -15,16 +14,6 @@ const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
-});
-
-// One italic cut, for the single accent word in a headline. Latin only:
-// Arabic headlines fall back to the Arabic face.
-const accent = Instrument_Serif({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-accent-face",
-  weight: "400",
-  style: "italic",
 });
 
 // globals.css swaps --font-sans to this on lang="ar" pages.
@@ -72,7 +61,6 @@ export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
       className={cn(
         sans.variable,
         arabic.variable,
-        accent.variable,
         serif.variable,
         mono.variable,
       )}

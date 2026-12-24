@@ -14,7 +14,14 @@ import { syncStatus, useSyncFailed } from "~/modules/yovlo/lib/sync-status";
 /** Optional account: YOVLO works signed out; signing in unlocks paid extras. */
 export const AccountCard = () => {
   const { t } = useT();
-  const { user, cloudAi, isPending, watchCheckout } = useAccount();
+  const {
+    user,
+    cloudAi,
+    plusOnSale,
+    hasOpenSubscription,
+    isPending,
+    watchCheckout,
+  } = useAccount();
   const consent = useCloudConsent();
   const signOut = useSignOut();
 
@@ -59,11 +66,15 @@ export const AccountCard = () => {
           {cloudAi ? t("account.pro") : t("account.free")}
         </Pill>
       </div>
-      {cloudAi ? (
+      {cloudAi || hasOpenSubscription ? (
         <>
-          <span className="text-muted-foreground text-xs">
-            {consent === user.id ? t("account.cloudOn") : t("account.cloudOff")}
-          </span>
+          {cloudAi ? (
+            <span className="text-muted-foreground text-xs">
+              {consent === user.id
+                ? t("account.cloudOn")
+                : t("account.cloudOff")}
+            </span>
+          ) : null}
           <a
             href={BILLING_URL}
             target="_blank"
@@ -73,9 +84,9 @@ export const AccountCard = () => {
             <Icons.CreditCard /> {t("account.manage")}
           </a>
         </>
-      ) : (
+      ) : plusOnSale ? (
         <UpgradeBody onUpgrade={watchCheckout} />
-      )}
+      ) : null}
       <SyncFailedNote userId={user.id} />
       <Button
         variant="ghost"
@@ -115,12 +126,13 @@ const SyncFailedNote = ({ userId }: { userId: string }) => {
 };
 
 /**
- * Shown where YOVLO Cloud is picked without Premium: what it adds and the
- * Upgrade button. Watching the checkout lets the panel pick the plan up.
+ * Shown where YOVLO Cloud is picked without Premium, once Plus is on sale:
+ * what it adds and the Upgrade button. Watching the checkout lets the panel pick the plan up.
  */
 export const UpgradePrompt = () => {
-  const { cloudAi, isPending, watchCheckout } = useAccount();
-  if (isPending || cloudAi) return null;
+  const { cloudAi, plusOnSale, hasOpenSubscription, isPending, watchCheckout } =
+    useAccount();
+  if (isPending || cloudAi || hasOpenSubscription || !plusOnSale) return null;
   return (
     <div className="bg-muted/50 flex flex-col gap-2 rounded-lg p-3">
       <UpgradeBody onUpgrade={watchCheckout} />

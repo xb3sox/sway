@@ -1,6 +1,10 @@
 "use client";
 
-import { BillingPlan, SubscriptionStatus } from "@workspace/billing";
+import {
+  BillingPlan,
+  isPlusOnSale,
+  SubscriptionStatus,
+} from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Badge } from "@workspace/ui-web/badge";
 import { buttonVariants } from "@workspace/ui-web/button";
@@ -51,7 +55,7 @@ export const BillingEmpty = ({
             planId={BillingPlan.FREE}
             className="grid-cols-1 gap-3"
           />
-          {!comparePlans && (
+          {!comparePlans && isPlusOnSale() && (
             <TurboLink
               href={pathsConfig.marketing.pricing}
               className={buttonVariants({ variant: "outline" })}
@@ -67,7 +71,7 @@ export const BillingEmpty = ({
           <CardHeader className="bg-peach text-on-tint gap-2 space-y-0 rounded-t-xl p-5">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Icons.Sparkles className="size-4" aria-hidden />
-              {t("upgrade")}
+              {isPlusOnSale() ? t("upgrade") : t("billing:comingLater")}
             </div>
             <CardTitle className="text-2xl font-semibold">
               {t(`plan.${BillingPlan.PREMIUM}.name`)}

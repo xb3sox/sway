@@ -116,7 +116,7 @@ export const FirstImpression = () => {
                 className={cn(
                   "rounded-lg border px-3 py-2 text-start text-sm transition-colors",
                   state.picked === option
-                    ? "border-primary bg-peach"
+                    ? "border-primary bg-peach text-on-tint"
                     : "hover:border-primary/60",
                 )}
               >
