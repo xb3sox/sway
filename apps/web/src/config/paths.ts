@@ -43,6 +43,8 @@ const pathsConfig = {
     forgotPassword: `${AUTH_PREFIX}/password/forgot`,
     updatePassword: `${AUTH_PREFIX}/password/update`,
     error: `${AUTH_PREFIX}/error`,
+    deleteAccount: `${AUTH_PREFIX}/delete-account`,
+    deleted: `${AUTH_PREFIX}/deleted`,
   },
   dashboard: {
     user: {

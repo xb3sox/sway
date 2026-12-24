@@ -1,0 +1,310 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+/**
+ * Our own auth server against a real, throwaway Postgres (TEST_DATABASE_URL,
+ * migrated; CI starts one). Only the mail and the payment provider are faked.
+ * Skipped when unset.
+ */
+const testDatabase = process.env.TEST_DATABASE_URL;
+if (testDatabase) process.env.DATABASE_URL = testDatabase;
+vi.stubEnv("BETTER_AUTH_SECRET", "a-secret-for-tests-only-0123456789");
+
+const sendEmail = vi.hoisted(() =>
+  vi.fn<(mail: { variables: { url: string } }) => Promise<void>>(() =>
+    Promise.resolve(),
+  ),
+);
+vi.mock("@workspace/email/server", () => ({ sendEmail }));
+vi.mock("@workspace/billing-web/server", () => ({}));
+
+const ORIGIN = "http://localhost:3000";
+const PASSWORD = "a-long-password";
+
+const load = async () => ({
+  ...(await import("@workspace/db")),
+  schema: await import("@workspace/db/schema"),
+  ...(await import("@workspace/db/server")),
+  ...(await import("../../server")),
+});
+
+describe.skipIf(!testDatabase)("an account that must stay for now", () => {
+  const prefix = `deletion-test-${Date.now()}`;
+  let count = 0;
+  let app: Awaited<ReturnType<typeof load>>;
+
+  beforeAll(async () => {
+    app = await load();
+  });
+
+  afterAll(async () => {
+    const { db, like, schema } = app;
+    await db
+      .delete(schema.customer)
+      .where(like(schema.customer.id, `${prefix}%`));
+    await db
+      .delete(schema.organization)
+      .where(like(schema.organization.id, `${prefix}%`));
+    await db.delete(schema.user).where(like(schema.user.email, `${prefix}%`));
+  });
+
+  const send = (path: string, init: RequestInit = {}) =>
+    app
+      .handleAuth(new Request(new URL(`/api/auth/${path}`, ORIGIN), init))
+      .then(({ response }) => response);
+
+  const post = (path: string, body: object, cookie = "") =>
+    send(path, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: ORIGIN, cookie },
+      body: JSON.stringify(body),
+    });
+
+  const signIn = async (email: string) => {
+    const response = await post("sign-in/email", { email, password: PASSWORD });
+    return {
+      status: response.status,
+      cookie: response.headers
+        .getSetCookie()
+        .map((cookie) => cookie.split(";")[0])
+        .join("; "),
+    };
+  };
+
+  /** A confirmed account with a password, signed in. */
+  const createAccount = async (values: object = {}) => {
+    const { db, eq, schema } = app;
+    const email = `${prefix}-${count++}@example.test`;
+    await post("sign-up/email", { email, password: PASSWORD, name: "Test" });
+    const [user] = await db
+      .update(schema.user)
+      .set({ emailVerified: true, ...values })
+      .where(eq(schema.user.email, email))
+      .returning();
+    if (!user) throw new Error("The account was not created");
+    return { id: user.id, email, cookie: (await signIn(email)).cookie };
+  };
+
+  const stored = async (userId: string) => {
+    const { db, eq, schema } = app;
+    return {
+      user: await db
+        .select()
+        .from(schema.user)
+        .where(eq(schema.user.id, userId)),
+      sessions: await db
+        .select()
+        .from(schema.session)
+        .where(eq(schema.session.userId, userId)),
+      accounts: await db
+        .select()
+        .from(schema.account)
+        .where(eq(schema.account.userId, userId)),
+    };
+  };
+
+  /** Each reason to keep an account, and how to end it. */
+  const REASONS = {
+    organization: async (userId: string) => {
+      const { db, eq, schema } = app;
+      const id = `${prefix}-${count++}`;
+      await db
+        .insert(schema.organization)
+        .values({ id, name: "Test", slug: id, createdAt: new Date() });
+      await db.insert(schema.member).values({
+        id,
+        organizationId: id,
+        userId,
+        role: "owner",
+        createdAt: new Date(),
+      });
+      return () =>
+        db.delete(schema.organization).where(eq(schema.organization.id, id));
+    },
+    subscription: async (userId: string) => {
+      const { db, eq, schema } = app;
+      const id = `${prefix}-${count++}`;
+      await db.insert(schema.customer).values({
+        id,
+        referenceId: userId,
+        externalId: id,
+        provider: "stripe",
+      });
+      await db.insert(schema.subscription).values({
+        id,
+        customerId: id,
+        externalId: id,
+        variantId: "test",
+        status: "active",
+        store: "stripe",
+        periodStartsAt: new Date(),
+        periodEndsAt: new Date(Date.now() + 86_400_000),
+      });
+      return () => db.delete(schema.customer).where(eq(schema.customer.id, id));
+    },
+  };
+
+  type Account = Awaited<ReturnType<typeof createAccount>>;
+
+  const askForLink = async ({ cookie }: Account) => {
+    sendEmail.mockClear();
+    await post("delete-user", { callbackURL: "/auth/deleted" }, cookie);
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled());
+    return new URL(sendEmail.mock.lastCall?.[0].variables.url ?? "");
+  };
+
+  /** Each way to remove an account. The last call must not need a new link. */
+  const PATHS = {
+    "the emailed link": async (account: Account) => {
+      const { pathname, search } = await askForLink(account);
+      return () =>
+        send(`${pathname.replace("/api/auth/", "")}${search}`, {
+          headers: { accept: "text/html", cookie: account.cookie },
+        });
+    },
+    "the emailed link, from an app": async (account: Account) => {
+      const { pathname, search } = await askForLink(account);
+      return () =>
+        send(`${pathname.replace("/api/auth/", "")}${search}`, {
+          headers: { accept: "application/json", cookie: account.cookie },
+        });
+    },
+    "the confirm button": async (account: Account) => {
+      const token = (await askForLink(account)).searchParams.get("token");
+      return () => post("delete-user", { token }, account.cookie);
+    },
+    "an admin": async ({ id }: Account) => {
+      const { cookie } = await createAccount({ role: "admin" });
+      return () => post("admin/remove-user", { userId: id }, cookie);
+    },
+    "a guest": async ({ id, email }: Account) => {
+      const { db, eq, schema } = app;
+      await db
+        .update(schema.user)
+        .set({ isAnonymous: true })
+        .where(eq(schema.user.id, id));
+      const { cookie } = await signIn(email);
+      return () => post("delete-anonymous-user", {}, cookie);
+    },
+  };
+
+  for (const [reason, block] of Object.entries(REASONS)) {
+    for (const [path, prepare] of Object.entries(PATHS)) {
+      it(`keeps everything (${reason}, ${path}), and goes once it may`, async () => {
+        const account = await createAccount();
+        const unblock = await block(account.id);
+        const remove = await prepare(account);
+        const before = await stored(account.id);
+        expect(before.sessions.length).toBeGreaterThan(0);
+        expect(before.accounts).toHaveLength(1);
+
+        const response = await remove();
+        const problem = response.headers.get("location");
+        if (problem) {
+          expect(problem).toBe(
+            "/auth/error?link=delete-account&reason=blocked",
+          );
+        } else {
+          expect(response.status).toBeGreaterThanOrEqual(400);
+        }
+        expect(await stored(account.id)).toEqual(before);
+        expect((await signIn(account.email)).status).toBe(200);
+
+        await unblock();
+        expect((await remove()).status).toBeLessThan(400);
+        expect(await stored(account.id)).toEqual({
+          user: [],
+          sessions: [],
+          accounts: [],
+        });
+      });
+    }
+
+    it(`keeps a guest who signs in to another account (${reason})`, async () => {
+      const guest = await createAccount({ isAnonymous: true });
+      const unblock = await block(guest.id);
+      const before = await stored(guest.id);
+
+      const signInAs = async (email: string) =>
+        (
+          await post(
+            "sign-in/email",
+            { email, password: PASSWORD },
+            guest.cookie,
+          )
+        ).status;
+
+      expect(await signInAs((await createAccount()).email)).toBe(200);
+      expect(await stored(guest.id)).toEqual(before);
+
+      await unblock();
+      expect(await signInAs((await createAccount()).email)).toBe(200);
+      expect((await stored(guest.id)).user).toEqual([]);
+    });
+  }
+
+  it("doesn't stop someone else signing in after its session ended", async () => {
+    const { db, eq, schema } = app;
+    const kept = await createAccount();
+    await REASONS.organization(kept.id);
+    await db
+      .update(schema.session)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.session.userId, kept.id));
+    // Without the short-lived copy of the session, the row is read.
+    const cookie = kept.cookie
+      .split("; ")
+      .filter((part) => !part.includes("session_data"))
+      .join("; ");
+
+    const { email } = await createAccount();
+    const response = await post(
+      "sign-in/email",
+      { email, password: PASSWORD },
+      cookie,
+    );
+    expect(response.status).toBe(200);
+  });
+
+  it("keeps one that has no sessions or linked accounts left", async () => {
+    const { db, eq, schema } = app;
+    const { cookie } = await createAccount({ role: "admin" });
+    const { id } = await createAccount();
+    await REASONS.organization(id);
+    await db.delete(schema.session).where(eq(schema.session.userId, id));
+    await db.delete(schema.account).where(eq(schema.account.userId, id));
+    const response = await post("admin/remove-user", { userId: id }, cookie);
+    expect(response.status).toBe(400);
+    expect((await stored(id)).user).toHaveLength(1);
+  });
+
+  it("tells only an admin that an account must stay", async () => {
+    const { cookie } = await createAccount();
+    const answers = await Promise.all(
+      [true, false].map(async (isBlocked) => {
+        const { id } = await createAccount();
+        if (isBlocked) await REASONS.organization(id);
+        const response = await post(
+          "admin/remove-user",
+          { userId: id },
+          cookie,
+        );
+        return { status: response.status, body: await response.text() };
+      }),
+    );
+    expect(answers[0]).toEqual(answers[1]);
+    expect(answers[0]?.status).toBe(403);
+  });
+
+  it("still lets an admin sign a kept account out", async () => {
+    const { cookie } = await createAccount({ role: "admin" });
+    const { id } = await createAccount();
+    await REASONS.organization(id);
+    const response = await post(
+      "admin/revoke-user-sessions",
+      { userId: id },
+      cookie,
+    );
+    expect(response.status).toBe(200);
+    expect((await stored(id)).sessions).toEqual([]);
+  });
+});
