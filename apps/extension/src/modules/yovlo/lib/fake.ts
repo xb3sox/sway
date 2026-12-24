@@ -79,6 +79,7 @@ export const aiLooksFake = async (text: string): Promise<boolean | null> => {
         prompt: `Profile:\n${profile}`,
         temperature: 0,
         json: true,
+        auto: true,
       }),
       new Promise<string>((resolve) => setTimeout(() => resolve(""), 25_000)),
     ]);

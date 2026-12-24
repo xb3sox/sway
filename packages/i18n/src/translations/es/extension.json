@@ -57,6 +57,8 @@
       "download": "Necesita una descarga única.",
       "unavailable": "No disponible en este navegador.",
       "plan": "Necesita un plan con YOVLO Cloud AI.",
+      "cloud": "YOVLO Cloud tiene un problema de nuestro lado. Inténtalo en un momento o elige otra IA.",
+      "credit": "La cuenta de la clave se quedó sin saldo. Añade saldo o elige otra IA.",
       "empty": "Respondió sin texto.",
       "unusable": "La IA respondió, pero no con un mensaje que sirva. Inténtalo de nuevo o elige una IA más potente en Ajustes.",
       "setup": "Aún no está configurada.",

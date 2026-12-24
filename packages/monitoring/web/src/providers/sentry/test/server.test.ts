@@ -10,6 +10,8 @@ import {
   vi,
 } from "vitest";
 
+import { HttpException } from "@workspace/shared/utils";
+
 import { areaOfRoute } from "../../../failure";
 
 import type { Server } from "node:http";
@@ -209,6 +211,30 @@ describe("server monitoring", () => {
     expect(bodies.length).toBeLessThan(40);
     expect(marked).toHaveLength(1);
     expect(marked[0]?.tags.route).toBe(`/${bodies.length - 1}`);
+  });
+
+  it("says a Cloud draft failed on the AI provider's refusal", async () => {
+    const { captureException } = await load(dsn());
+    const cause = Object.assign(new Error("Incorrect API key"), {
+      name: "AI_APICallError",
+      statusCode: 401,
+    });
+
+    captureException(
+      new HttpException(503, { code: "extension:ai.err.cloud", cause }),
+      { route: "/api/yovlo/draft" },
+    );
+
+    await vi.waitFor(() => expect(bodies).toHaveLength(1), 10_000);
+    expect(events()[0]?.tags).toStrictEqual({
+      area: "drafts",
+      route: "/api/yovlo/draft",
+    });
+    expect(bodies[0]).toContain(
+      "A Cloud draft failed (code other, status 5xx)",
+    );
+    expect(bodies[0]).toContain("The AI provider refused our key (status 401)");
+    expect(bodies[0]).not.toContain("Incorrect API key");
   });
 
   it("sends the route pattern, never the path or headers", async () => {
