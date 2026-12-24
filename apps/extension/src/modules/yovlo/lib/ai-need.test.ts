@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aiNeed } from "./ai-need";
+import { aiNeed, canTryAnyway } from "./ai-need";
 import { DEFAULT_SETTINGS } from "./storage";
 
 import type { AiNeedInput } from "./ai-need";
@@ -9,12 +9,12 @@ import type { AiNeedInput } from "./ai-need";
 const nothing: AiNeedInput = {
   settings: DEFAULT_SETTINGS,
   builtin: "unavailable",
-  account: { userId: "user-1", isPending: false, cloudAi: false, plan: "free" },
+  account: { userId: "user-1", isPending: false, cloudAi: false },
   cloudAi: false,
   consent: null,
 };
 const free = nothing.account;
-const plus = { ...free, cloudAi: true, plan: "premium" };
+const plus = { ...free, cloudAi: true };
 const settings = (more: Partial<AiNeedInput["settings"]>) => ({
   settings: { ...DEFAULT_SETTINGS, ...more },
 });
@@ -24,11 +24,7 @@ describe("what someone without a working AI has to do", () => {
     // Nothing set up. Ollama and the browser's AI are always tried, so their
     // place in the order says nothing.
     ["nothing set up", {}, "connect"],
-    [
-      "signed out",
-      { account: { ...free, userId: null, plan: undefined } },
-      "connect",
-    ],
+    ["signed out", { account: { ...free, userId: null } }, "connect"],
     ["a browser AI to download first", { builtin: "downloadable" }, "connect"],
     [
       "a hosted AI without its key",
@@ -37,12 +33,7 @@ describe("what someone without a working AI has to do", () => {
     ],
     [
       "the plan check failed: never called ended",
-      { account: { ...free, plan: undefined }, consent: "user-1" },
-      "connect",
-    ],
-    [
-      "a payment is due: not ended",
-      { account: { ...free, hasOpenSubscription: true }, consent: "user-1" },
+      { consent: "user-1" },
       "connect",
     ],
 
@@ -64,11 +55,35 @@ describe("what someone without a working AI has to do", () => {
       "connect",
     ],
 
-    // The plan they used Cloud with is over.
-    ["the plan ended", { consent: "user-1" }, "planEnded"],
+    // The plan is over, or waits for a payment, with Cloud ever on or not.
+    [
+      "the plan ended",
+      { account: { ...free, hasEndedPlan: true }, consent: "user-1" },
+      "planEnded",
+    ],
+    [
+      "the plan ended, Cloud was never on",
+      { account: { ...free, hasEndedPlan: true } },
+      "planEnded",
+    ],
+    [
+      "a payment is due",
+      { account: { ...free, hasOpenSubscription: true }, consent: "user-1" },
+      "paymentDue",
+    ],
+    [
+      "a payment is due, Cloud was never on",
+      { account: { ...free, hasOpenSubscription: true } },
+      "paymentDue",
+    ],
 
     // Something can write, or nobody knows yet.
     ["Cloud on", { account: plus, cloudAi: true, consent: "user-1" }, null],
+    [
+      "Cloud just refused, the plan check still says yes: the cause says more",
+      { account: plus, cloudAi: false, consent: "user-1" },
+      null,
+    ],
     ["the browser's AI", { builtin: "available" }, null],
     [
       "a key, also after the plan ended",
@@ -93,5 +108,15 @@ describe("what someone without a working AI has to do", () => {
     ["still asking the browser", { builtin: null }, null],
   ])("%s", (_, more, need) => {
     expect(aiNeed({ ...nothing, ...more })).toBe(need);
+  });
+});
+
+describe("writing can be tried with nothing known to be set up", () => {
+  it.each<[string, Parameters<typeof settings>[0], boolean]>([
+    ["Auto tries Ollama where it normally runs", {}, true],
+    ["Cloud picked but off falls back to Auto", { aiProvider: "cloud" }, true],
+    ["only a hosted AI without its key", { aiProvider: "openai" }, false],
+  ])("%s", (_, more, expected) => {
+    expect(canTryAnyway(settings(more).settings, false)).toBe(expected);
   });
 });

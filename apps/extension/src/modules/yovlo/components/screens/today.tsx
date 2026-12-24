@@ -190,10 +190,11 @@ export const Today = () => {
 const AiBanner = () => {
   const { t } = useT();
   const nav = useNav();
-  const need = useAiNeed();
+  const { need } = useAiNeed();
   const [isOpen, setIsOpen] = useState(false);
-  const hasSwitch = need === "cloudOff";
-  if (hasSwitch && isOpen)
+  // These two are solved right here, the others in Settings.
+  const opensHere = need === "cloudOff" || need === "paymentDue";
+  if (opensHere && isOpen)
     return (
       <Card className="p-3">
         <AiNotice isAnswer />
@@ -203,9 +204,9 @@ const AiBanner = () => {
   return (
     <button
       type="button"
-      aria-expanded={hasSwitch ? false : undefined}
+      aria-expanded={opensHere ? false : undefined}
       onClick={() =>
-        hasSwitch
+        opensHere
           ? setIsOpen(true)
           : nav.open({ screen: "settings", tab: "app" })
       }
@@ -218,7 +219,7 @@ const AiBanner = () => {
       <Icons.ArrowRight
         className={cn(
           "size-4 shrink-0",
-          hasSwitch ? "rotate-90" : "rtl:rotate-180",
+          opensHere ? "rotate-90" : "rtl:rotate-180",
         )}
       />
     </button>

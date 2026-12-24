@@ -12,6 +12,7 @@
     "banner": "Connect AI to get message drafts",
     "connect": "Connect an AI",
     "cloudOff": "YOVLO Cloud is off. Turn it on to get drafts.",
+    "paymentDue": "Your payment needs attention, so YOVLO Cloud can't write drafts.",
     "planEnded": "Your plan ended, so YOVLO Cloud can't write drafts.",
     "pick": "Add an AI to get drafts.",
     "browserReady": "Browser AI available",

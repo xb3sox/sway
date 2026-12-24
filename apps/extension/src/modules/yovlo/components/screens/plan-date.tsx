@@ -578,8 +578,16 @@ const PlanForm = ({
         </Card>
       ) : (
         <div className="bg-background sticky bottom-20 z-[5] border-t pt-2 pb-1">
-          {needsAi ? (
-            <AiNotice isAnswer onReady={() => setFailed(null)} />
+          {needsAi && !busy ? (
+            <AiNotice
+              isAnswer
+              onReady={() => setFailed(null)}
+              tryWriting={{
+                label: t("plan.write"),
+                isDisabled: !!invalid,
+                onWrite: () => void write(),
+              }}
+            />
           ) : (
             <Button
               size="lg"

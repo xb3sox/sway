@@ -12,6 +12,7 @@
     "banner": "Conecta una IA para recibir borradores de mensajes",
     "connect": "Conectar una IA",
     "cloudOff": "YOVLO Cloud está apagado. Actívalo para tener borradores.",
+    "paymentDue": "Revisa tu pago: YOVLO Cloud no puede escribir borradores.",
     "planEnded": "Tu plan terminó, así que YOVLO Cloud no puede escribir borradores.",
     "pick": "Añade una IA para tener borradores.",
     "browserReady": "IA del navegador disponible",

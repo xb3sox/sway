@@ -631,7 +631,15 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
 const NO_AI = {
   connect: { plan: null, consent: null },
   cloudOff: { plan: { plan: "premium", cloudAi: true }, consent: null },
-  planEnded: { plan: { plan: "free", cloudAi: false }, consent: "user-1" },
+  // Cloud was never on: the plan still ended.
+  planEnded: {
+    plan: { plan: "free", cloudAi: false, hasEndedPlan: true },
+    consent: null,
+  },
+  paymentDue: {
+    plan: { plan: "free", cloudAi: false, hasOpenSubscription: true },
+    consent: "user-1",
+  },
 } as const;
 
 for (const [locale, l] of Object.entries({ en, es, ar }))
@@ -705,12 +713,20 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         connect: l.ai.pick,
         cloudOff: l.ai.cloudOff,
         planEnded: l.ai.planEnded,
+        paymentDue: l.ai.paymentDue,
       }[state as keyof typeof NO_AI];
       const connect = page.getByRole("button", { name: l.ai.connect });
       const cloud = page.getByRole("switch", {
         name: new RegExp(l.settings.useCloud),
       });
-      const step = state === "cloudOff" ? cloud : connect;
+      const manage = page.getByRole("link", { name: l.account.manage });
+      const step = {
+        connect,
+        cloudOff: cloud,
+        planEnded: connect,
+        paymentDue: manage,
+      }[state as keyof typeof NO_AI];
+      const opensHere = state === "cloudOff" || state === "paymentDue";
       const floor = async () =>
         (await page.getByRole("navigation").boundingBox())?.y ?? 0;
       /** The words and the button, whole and above the tabs. */
@@ -742,16 +758,22 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         .poll(() => wholeControls(page), "today")
         .toBeGreaterThanOrEqual(today);
       await openChat();
-      await expect(write).toHaveCount(0);
+      // Auto still tries an Ollama nobody tested, so Write stays too.
       await expect(step).toBeVisible();
+      await expect(write).toBeEnabled();
       await expect
         .poll(() => wholeControls(page), "chat")
-        .toBeGreaterThanOrEqual(inChat);
+        .toBeGreaterThan(inChat);
       await expectStep("chat");
+      // A try that finds nothing ends in the same step, said out loud.
+      await write.click();
+      await expect(page.getByRole("alert").getByText(says)).toBeVisible();
+      await expectStep("chat-failed");
+      await expect(write).toBeEnabled();
 
       // Asking for their number fails the same way, and Today then says it.
       await page.getByRole("button", { name: l.ask.number }).click();
-      await expect(page.getByRole("alert").getByText(says)).toBeVisible();
+      await expect(page.getByRole("alert").getByText(says)).toHaveCount(2);
       await page.getByRole("navigation").getByRole("button").first().click();
       const banner = page.getByRole("button", {
         name: state === "connect" ? l.ai.banner : says,
@@ -764,6 +786,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       });
       await banner.click();
       if (state === "cloudOff") await expect(cloud).not.toBeChecked();
+      if (opensHere) await expect(step).toBeInViewport();
       else
         await expect(
           page.getByRole("button", { name: l.ai.add }),
@@ -791,6 +814,11 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
           "Which café is the best?",
         );
         expect(drafts.length).toBeGreaterThan(0);
+      } else if (state === "paymentDue") {
+        await expect(manage).toHaveAttribute(
+          "href",
+          /\/dashboard\/settings\/billing$/,
+        );
       } else {
         await connect.click();
         await expect(
@@ -802,3 +830,54 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       }
       await page.close();
     });
+
+test("an Ollama nobody tested can write, and that clears the notice", async ({
+  context,
+  extensionId,
+}) => {
+  const l = en;
+  await context.route("**/api/auth/get-session", (route) =>
+    route.fulfill({ json: null }),
+  );
+  await context.route("http://localhost:11434/**", (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith("/api/tags")
+        ? { models: [{ name: "llama3.2:latest" }] }
+        : { message: { content: "Which café is the best?" } },
+    }),
+  );
+  const page = await context.newPage();
+  await page.addInitScript(() =>
+    Object.defineProperty(globalThis, "LanguageModel", { value: undefined }),
+  );
+  await page.setViewportSize({ width: 380, height: 760 });
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const people: object[] = [noa, { ...chat, draft: null }, mia];
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    ...seed,
+    conversations: people,
+    uiLocale: "en",
+    // An earlier try, before Ollama was started.
+    aiOk: false,
+  });
+  await page.reload();
+  const banner = page.getByRole("button", { name: l.ai.banner });
+  await expect(banner).toBeVisible();
+
+  await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
+  await page.locator('[data-match="m-chat"]').click();
+  const connect = page.getByRole("button", { name: l.ai.connect });
+  await expect(connect).toBeVisible();
+  await page.getByRole("button", { name: l.chat.write, exact: true }).click();
+  await expect(page.getByLabel(l.chat.suggested)).toHaveValue(
+    "Which café is the best?",
+  );
+  // Also with the box empty again: it is known to work now.
+  await page.getByLabel(l.chat.suggested).fill("");
+  await expect(connect).toHaveCount(0);
+
+  await page.getByRole("navigation").getByRole("button").first().click();
+  await expect(page.getByText(l.today.nextMove)).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await page.close();
+});

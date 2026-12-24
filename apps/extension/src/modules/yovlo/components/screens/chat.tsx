@@ -15,6 +15,7 @@ import {
 import {
   AiNotice,
   DraftProblem,
+  useNeedsAi,
 } from "~/modules/yovlo/components/panel/ai-notice";
 import {
   Avatar,
@@ -639,9 +640,12 @@ const Suggestion = ({
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
   const send = () => sendNow(c, text.trim(), base);
 
-  // Nothing to send, and nobody to write it.
-  const need = useAiNeed();
+  // Nothing to send, and nobody known to write it.
+  const { need, canTry } = useAiNeed();
+  const needsAi = useNeedsAi(failed);
   const isStuck = need !== null && !busy && !c.draft && !text.trim();
+  // The switch, its consent text and Write need the room.
+  const isTight = isStuck && need === "cloudOff" && canTry;
 
   // One tree with or without a draft, so one that arrives while the user is
   // typing never remounts the box (and drops their focus).
@@ -660,7 +664,12 @@ const Suggestion = ({
         outbox={outbox}
         isShown={status === state}
       />
-      <Card className="border-primary/40 flex flex-col gap-3">
+      <Card
+        className={cn(
+          "border-primary/40 flex flex-col",
+          isTight ? "gap-1.5" : "gap-3",
+        )}
+      >
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <h2
             id={`state-${c.matchId}`}
@@ -713,13 +722,14 @@ const Suggestion = ({
               void send();
             }
           }}
-          rows={2}
+          rows={isTight ? 1 : 2}
           aria-label={c.draft ? t("chat.suggested") : t("chat.yourMessage")}
           placeholder={t("chat.typeOwn")}
           aria-busy={busy}
           aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
           className={cn(
-            "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+            "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 w-full resize-none rounded-2xl rounded-ee-md border px-3 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+            isTight ? "min-h-11 py-2" : "min-h-16 py-2.5",
             state === "draft"
               ? "border-draft-edge bg-draft text-draft-foreground"
               : "border-input placeholder:text-muted-foreground bg-transparent",
@@ -758,7 +768,11 @@ const Suggestion = ({
               {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
             </Button>
           ) : isStuck ? (
-            <AiNotice onReady={() => setFailed(null)} />
+            <AiNotice
+              isAnswer={needsAi}
+              onReady={() => setFailed(null)}
+              tryWriting={{ label: writeLabel, onWrite: () => void draft() }}
+            />
           ) : (
             <Button size="lg" disabled={busy} onClick={() => void draft()}>
               {busy ? (

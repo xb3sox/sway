@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo } from "react";
 
 import { useCloudAi, useCloudConsent, useSettings } from "./hooks";
 import {
@@ -18,9 +18,10 @@ import type { Settings } from "./storage";
  * What someone without a working AI has to do before YOVLO can draft:
  * - connect: nothing is set up
  * - cloudOff: the plan includes YOVLO Cloud, the user has not turned it on
- * - planEnded: Cloud was on, and the plan no longer includes it
+ * - paymentDue: the plan is there, and waits for a payment
+ * - planEnded: the plan is over
  */
-export type AiNeed = "connect" | "cloudOff" | "planEnded";
+export type AiNeed = "connect" | "cloudOff" | "paymentDue" | "planEnded";
 
 export interface AiNeedInput {
   settings: Settings;
@@ -31,9 +32,8 @@ export interface AiNeedInput {
     isPending: boolean;
     /** The plan includes YOVLO Cloud. */
     cloudAi: boolean;
-    /** Only a real answer from the server has one. */
-    plan?: string;
     hasOpenSubscription?: boolean;
+    hasEndedPlan?: boolean;
   };
   /** The stored eligibility and opt-in: what drafting itself goes by. */
   cloudAi: boolean;
@@ -65,12 +65,24 @@ export const aiNeed = ({
   const usesCloud =
     settings.aiProvider === "auto" || settings.aiProvider === "cloud";
   if (!usesCloud || account.userId === null) return "connect";
-  if (account.cloudAi) return isMine ? "connect" : "cloudOff";
-  // No answer about the plan, or a payment that is due, is not an end.
-  const hasEnded =
-    isMine && account.plan !== undefined && !account.hasOpenSubscription;
-  return hasEnded ? "planEnded" : "connect";
+  // Cloud is on and yet refused: why it did says more than a next step.
+  if (account.cloudAi) return isMine ? null : "cloudOff";
+  if (account.hasOpenSubscription) return "paymentDue";
+  return account.hasEndedPlan ? "planEnded" : "connect";
 };
+
+/**
+ * Auto also tries an Ollama nobody tested, and it may well be running: Write
+ * stays next to the notice. Once it answers, it counts as set up.
+ */
+export const canTryAnyway = (settings: Settings, allowed: boolean): boolean =>
+  chainOf(settings, allowed).includes("ollama");
+
+export interface AiNeedState {
+  need: AiNeed | null;
+  /** A draft can still be asked for: something untested may answer. */
+  canTry: boolean;
+}
 
 /**
  * For the app shell. `screen` changes on navigation and asks the browser again,
@@ -81,7 +93,7 @@ export const useAiNeedState = (
   account: ReturnType<typeof useAccount>,
   screen: string,
   canBeAsked: boolean,
-): AiNeed | null => {
+): AiNeedState => {
   const settings = useSettings();
   const cloudAi = useCloudAi();
   const consent = useCloudConsent();
@@ -93,15 +105,20 @@ export const useAiNeedState = (
     placeholderData: keepPreviousData,
   });
 
-  return aiNeed({
+  const need = aiNeed({
     settings,
     builtin,
     account: { ...account, userId: account.user?.id ?? null },
     cloudAi,
     consent,
   });
+  const canTry = canTryAnyway(settings, cloudAllowed(cloudAi, consent));
+  return useMemo(() => ({ need, canTry }), [need, canTry]);
 };
 
 /** Set once by the app shell, read wherever a draft can be asked for. */
-export const AiNeedContext = createContext<AiNeed | null>(null);
+export const AiNeedContext = createContext<AiNeedState>({
+  need: null,
+  canTry: false,
+});
 export const useAiNeed = () => useContext(AiNeedContext);
