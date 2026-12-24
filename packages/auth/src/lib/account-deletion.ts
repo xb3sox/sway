@@ -61,8 +61,10 @@ const isGuestRemoval = (userId: string, ctx: GenericEndpointContext | null) => {
 export const accountRemovalHooks = {
   session: {
     delete: {
-      before: async ({ userId }, ctx) => {
-        if (isRemovalRoute(ctx) || isGuestRemoval(userId, ctx)) {
+      before: async ({ userId, expiresAt }, ctx) => {
+        // On sign-in, an ended session is only being cleared away.
+        const isEnded = expiresAt <= new Date();
+        if (isRemovalRoute(ctx) || (!isEnded && isGuestRemoval(userId, ctx))) {
           await assertAccountCanBeDeleted(userId);
         }
       },

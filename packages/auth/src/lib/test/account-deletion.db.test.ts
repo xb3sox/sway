@@ -257,12 +257,14 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
       .join("; ");
 
     const { email } = await createAccount();
-    const response = await post(
-      "sign-in/email",
-      { email, password: PASSWORD },
-      cookie,
-    );
+    const attempt = () =>
+      post("sign-in/email", { email, password: PASSWORD }, cookie);
+    // Better Auth gives no session while it clears the ended one; the next try does.
+    expect((await attempt()).status).toBe(200);
+    const response = await attempt();
     expect(response.status).toBe(200);
+    expect(response.headers.getSetCookie().join()).toContain("session_token=");
+    expect((await stored(kept.id)).accounts).toHaveLength(1);
   });
 
   it("keeps one that has no sessions or linked accounts left", async () => {
