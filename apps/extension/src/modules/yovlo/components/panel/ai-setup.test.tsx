@@ -100,18 +100,19 @@ describe("YOVLO Cloud in the AI list", () => {
 });
 
 /** Opens the Cloud row and presses its Test button. */
-const testCloud = async (cloudAi: boolean) => {
+const testCloud = async () => {
   await storage.setCloudConsent("user-1");
-  await storage.setCloudAi(cloudAi);
-  // On sale, so Cloud stays listed after the plan ends.
-  // A fresh body each time: the panel may ask for the plan again.
-  cloud.mockImplementation(async () =>
-    Response.json({ plan: "premium", cloudAi, plusOnSale: true }),
-  );
+  await storage.setCloudAi(true);
+  await storage.setCloudAiFor("user-1");
+  // Picked, so the row stays listed once Cloud is off.
+  await storage.setSettings({ aiProvider: "cloud" });
+  // No plan answer: the panel writes nothing over what the test sets off.
+  cloud.mockRejectedValue(new TypeError("offline"));
   await show();
   await act(async () =>
     view.querySelector<HTMLElement>('[aria-controls="ai-cloud"]')?.click(),
   );
+  expect(await storage.getCloudAi()).toBe(true);
   await act(async () => {
     [...view.querySelectorAll("#ai-cloud button")]
       .find((button) => button.textContent === "settings.test")
@@ -140,7 +141,7 @@ describe("testing YOVLO Cloud", () => {
     ["an ended plan turns Cloud off", 403, "ai.err.plan", false],
   ])("%s", async (_, status, message, allowed) => {
     draft.mockResolvedValue(Response.json({}, { status }));
-    expect(await testCloud(allowed)).toContain(message);
+    expect(await testCloud()).toContain(message);
     expect(await storage.getCloudAi()).toBe(allowed);
   });
 });

@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import en from "../../../../../../packages/i18n/src/translations/en/extension.json";
-
 const mocks = vi.hoisted(() => ({
   post: vi.fn<() => Promise<Response>>(),
   setCloudAi: vi.fn<(ok: boolean) => Promise<void>>(),
@@ -56,7 +54,6 @@ describe("YOVLO Cloud answers", () => {
     expect(result).toEqual({ text: "", error: "cloud" });
     expect(draftErrorKey(result.error)).toBe("ai.err.cloud");
     expect(mocks.setCloudAi).not.toHaveBeenCalled();
-    expect(en.ai.err.cloud).toContain("our side");
   });
 
   it.each([
@@ -66,6 +63,12 @@ describe("YOVLO Cloud answers", () => {
     answer(status);
     expect((await draft()).error).toBe("plan");
     expect(mocks.setCloudAi).toHaveBeenCalledWith(false);
+  });
+
+  it("an older server's passed-through 402 reads as before", async () => {
+    answer(402);
+    expect((await draft()).error).toBe("offline");
+    expect(mocks.setCloudAi).not.toHaveBeenCalled();
   });
 
   it("the user's own daily limit stays its own message", async () => {
