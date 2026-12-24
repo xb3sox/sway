@@ -205,7 +205,7 @@ describe("contrast of the color table", () => {
   // On a solid fill the theme's ring would vanish, so globals.css swaps it for
   // the fill's own text color.
   it.each([
-    ["peach", "draft"],
+    ["draft", "draft"],
     ["primary", "primary"],
   ] as const)("the focus ring shows at 3:1 on a %s fill", (fill, token) => {
     const text = `${token}-foreground` as const;
@@ -322,12 +322,10 @@ describe("what the brand removed stays removed", () => {
     expect(using(pattern)).toEqual([]);
   });
 
-  it("no old name for draft in the panel", () => {
-    expect(
-      using(/\b(bg|text|border|from|to|via)-(peach|on-tint)\b/).filter((path) =>
-        path.startsWith("apps/extension/"),
-      ),
-    ).toEqual([]);
+  it("no old name for draft", () => {
+    expect(using(/\b(bg|text|border|from|to|via)-(peach|on-tint)\b/)).toEqual(
+      [],
+    );
   });
 
   // docs/BRAND.md, "The peach rule": nothing waits on the dashboard.
