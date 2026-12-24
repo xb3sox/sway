@@ -16,10 +16,17 @@ interface FieldMessages {
   readonly max: (count: number) => string;
 }
 
-const arabicPlural = new Intl.PluralRules("ar");
+// Made on first use: not every JavaScript engine has Intl.PluralRules.
+let arabicPlural: Intl.PluralRules | undefined;
+
+const arabicForm = (count: number) => {
+  if (!("PluralRules" in Intl)) return "other";
+  arabicPlural ??= new Intl.PluralRules("ar");
+  return arabicPlural.select(count);
+};
 
 const arabicCharacters = (count: number) => {
-  switch (arabicPlural.select(count)) {
+  switch (arabicForm(count)) {
     case "one":
       return "حرفًا واحدًا";
     case "two":

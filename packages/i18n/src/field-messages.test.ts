@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 
 import { fieldMessage } from "./field-messages";
@@ -8,6 +8,22 @@ import type { Locale } from "./types";
 const message = (locale: Locale, schema: z.ZodType, value: unknown) =>
   schema.safeParse(value, { error: fieldMessage(locale) }).error?.issues[0]
     ?.message;
+
+describe("without Intl.PluralRules", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("still loads, and explains a mistake in every language", async () => {
+    vi.resetModules();
+    vi.stubGlobal("Intl", {});
+    const module = await import("./field-messages");
+    const issue = { code: "too_small", origin: "string", minimum: 8 };
+    expect(module.fieldMessage("en")(issue)).toBe("Use at least 8 characters.");
+    expect(module.fieldMessage("ar")(issue)).toBe("استخدم 8 حرف على الأقل.");
+  });
+});
 
 describe("field messages", () => {
   it.each([

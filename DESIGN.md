@@ -172,6 +172,8 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 
 - It is a bar at the bottom, and the page ends where it starts: the body scrolls
   above it, so it never covers a button or a focused field (`consent-root.tsx`, `globals.css`).
+- Back, Forward and a reload keep the reader's place, as they do without the bar.
+- It takes at most half of the screen and scrolls inside; button texts wrap. Under 320 px the buttons stack.
 - From 768 px the words and the buttons sit side by side.
 - Customize, Reject all and Accept all look the same. Declining is never harder than accepting.
 - An open dialog or menu sits above it.
