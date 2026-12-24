@@ -1,4 +1,5 @@
 import { isPlusOnSale } from "@workspace/billing";
+import { intlLocale } from "@workspace/shared/utils";
 import { Badge } from "@workspace/ui-web/badge";
 import { buttonVariants } from "@workspace/ui-web/button";
 import {
@@ -61,7 +62,7 @@ export const YovloTrend = async ({ weeks, isPremium }: YovloTrendProps) => {
         )}
       </Card>
     );
-  const number = new Intl.NumberFormat(i18n.language);
+  const number = new Intl.NumberFormat(intlLocale(i18n.language));
   const total = weeks.reduce((sum, w) => sum + w.count, 0);
   return (
     <Card className="rounded-xl">

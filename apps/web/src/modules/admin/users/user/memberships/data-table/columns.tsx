@@ -2,6 +2,7 @@
 
 import { MemberRole } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui-web/avatar";
 import { Badge } from "@workspace/ui-web/badge";
 import { DataTableColumnHeader } from "@workspace/ui-web/data-table/data-table-column-header";
@@ -84,7 +85,9 @@ export const useColumns = (): ColumnDef<
       cell: ({ row }) => {
         return (
           <div className="ml-auto text-right">
-            {new Date(row.original.createdAt).toLocaleDateString(i18n.language)}
+            {new Date(row.original.createdAt).toLocaleDateString(
+              intlLocale(i18n.language),
+            )}
           </div>
         );
       },

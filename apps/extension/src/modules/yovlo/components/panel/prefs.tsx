@@ -11,6 +11,10 @@ import { Textarea } from "@workspace/ui-web/textarea";
 
 import { ASK_WAYS, askStats } from "~/modules/yovlo/lib/ask";
 import {
+  dealBreakerLabel,
+  SUGGESTED_DEAL_BREAKERS,
+} from "~/modules/yovlo/lib/deal-breakers";
+import {
   useConversations,
   useSettings,
   useT,
@@ -385,14 +389,12 @@ export const AskPicker = () => {
   );
 };
 
-/** One-tap common deal-breakers (matched as words in profiles and respected by drafts). */
-const SUGGESTED = ["smoker", "married", "long distance", "no kids"];
-
 /** Deal-breakers as removable chips; type one word, Enter adds it. */
 export const Boundaries = () => {
   const { boundaries: value } = useSettings();
   const { t } = useT();
   const [draft, setDraft] = useState("");
+  const label = (b: string) => dealBreakerLabel(b, t);
 
   return (
     <div className="flex flex-col gap-2">
@@ -405,14 +407,14 @@ export const Boundaries = () => {
               variant="secondary"
               className="gap-1 overflow-visible pe-1"
             >
-              {b}
+              {label(b)}
               <button
                 type="button"
                 className={cn(
                   HIT,
                   "hover:text-destructive flex size-6 shrink-0 items-center justify-center rounded-full",
                 )}
-                aria-label={t("common.remove", { item: b })}
+                aria-label={t("common.remove", { item: label(b) })}
                 onClick={() =>
                   patch({ boundaries: value.filter((x) => x !== b) })
                 }
@@ -424,19 +426,21 @@ export const Boundaries = () => {
         </div>
       ) : null}
       <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
-        {SUGGESTED.filter((b) => !value.includes(b)).map((b) => (
-          <button
-            key={b}
-            type="button"
-            className={cn(
-              HIT,
-              "text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs",
-            )}
-            onClick={() => patch({ boundaries: [...value, b] })}
-          >
-            + {b}
-          </button>
-        ))}
+        {Object.keys(SUGGESTED_DEAL_BREAKERS)
+          .filter((b) => !value.includes(b))
+          .map((b) => (
+            <button
+              key={b}
+              type="button"
+              className={cn(
+                HIT,
+                "text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs",
+              )}
+              onClick={() => patch({ boundaries: [...value, b] })}
+            >
+              + {label(b)}
+            </button>
+          ))}
       </div>
       <form
         onSubmit={(e) => {

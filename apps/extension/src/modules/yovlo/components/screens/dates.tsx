@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -42,14 +43,16 @@ export const Dates = () => {
   );
 
   const [view, setView] = useState<"upcoming" | "past">("upcoming");
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",
     hour: "numeric",
     minute: "2-digit",
   });
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), {
+    numeric: "auto",
+  });
   const open = (c: Conversation) =>
     nav.open({ screen: "chat", matchId: c.matchId });
   const { featured, needsStep, confirmed, undated } = groups;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
@@ -227,7 +228,7 @@ const AccountAge = ({ c, ids }: { c: Conversation; ids: string[] }) => {
       {fresh
         ? t("check.fresh", { count: Math.max(days, 1) })
         : t("check.since", {
-            when: new Date(created).toLocaleDateString(locale, {
+            when: new Date(created).toLocaleDateString(intlLocale(locale), {
               month: "short",
               year: "numeric",
             }),

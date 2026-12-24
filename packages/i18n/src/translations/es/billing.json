@@ -54,7 +54,12 @@
   "trial": {
     "label": "Prueba gratis",
     "cta": "Comenzar gratis",
-    "period": "Prueba con {{period}} días gratis"
+    "period_zero": "Prueba con {{count}} días gratis",
+    "period_one": "Prueba con {{count}} día gratis",
+    "period_two": "Prueba con {{count}} días gratis",
+    "period_few": "Prueba con {{count}} días gratis",
+    "period_many": "Prueba con {{count}} días gratis",
+    "period_other": "Prueba con {{count}} días gratis"
   },
   "discount": {
     "specialOffer": "OFERTA ESPECIAL: <bold>-{{discount}} de descuento</bold>"

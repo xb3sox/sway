@@ -1,5 +1,6 @@
 import { UserRole } from "@workspace/auth";
 import { isKey, useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui-web/avatar";
 import { Badge } from "@workspace/ui-web/badge";
 import { DataTableColumnHeader } from "@workspace/ui-web/data-table/data-table-column-header";
@@ -185,7 +186,9 @@ export const useColumns = (): ColumnDef<DataTableFeatures, User>[] => {
       cell: ({ row }) => {
         return (
           <div className="ml-auto text-right">
-            {row.original.createdAt.toLocaleDateString(i18n.language)}
+            {row.original.createdAt.toLocaleDateString(
+              intlLocale(i18n.language),
+            )}
           </div>
         );
       },

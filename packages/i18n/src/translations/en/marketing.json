@@ -56,7 +56,7 @@
     "points": {
       "when": {
         "title": "Pick a day and a time",
-        "body": "Choose coffee, dinner or an activity, a day in the next week and a time."
+        "body": "Choose coffee, dinner or an activity, a day in the next seven days and a time."
       },
       "where": {
         "title": "Suggest a place",
@@ -248,7 +248,12 @@
     "empty": "No posts here yet. Check back soon.",
     "title": "Guides to dating with YOVLO",
     "description": "Plain guides to YOVLO: how it keeps your chats on your device, how Copilot and Autopilot work, and how to pick the AI that writes your drafts.",
-    "timeToRead": "{{time}} min read",
+    "timeToRead_zero": "{{count}} min read",
+    "timeToRead_one": "{{count}} min read",
+    "timeToRead_two": "{{count}} min read",
+    "timeToRead_few": "{{count}} min read",
+    "timeToRead_many": "{{count}} min read",
+    "timeToRead_other": "{{count}} min read",
     "tag": {
       "learning": "Guides",
       "skills": "Skills",

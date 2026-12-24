@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 
 const subscribe = () => () => undefined;
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -36,7 +37,7 @@ export function LocalTime({
   const { t, i18n } = useTranslation("dashboard");
   const timeZone = useBrowserTimeZone();
   const date = new Date(value);
-  const formatted = new Intl.DateTimeFormat(i18n.language, {
+  const formatted = new Intl.DateTimeFormat(intlLocale(i18n.language), {
     ...options[kind],
     timeZone,
   }).format(date);

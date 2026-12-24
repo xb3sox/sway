@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { Button } from "@workspace/ui-web/button";
 import { DataTableColumnHeader } from "@workspace/ui-web/data-table/data-table-column-header";
 import { Icons } from "@workspace/ui-web/icons";
@@ -100,7 +101,7 @@ export const useColumns = (
       ),
       cell: ({ row }) => (
         <div className="ml-auto text-right">
-          {row.original.createdAt.toLocaleDateString(i18n.language)}
+          {row.original.createdAt.toLocaleDateString(intlLocale(i18n.language))}
         </div>
       ),
       meta: { label: t("createdAt") },
