@@ -20,6 +20,8 @@ const SECOND_WORDS = [
   /Autopilot|الطيار|الوضع الآلي/,
   // "التلقائي" alone, as a name. "السحب التلقائي" (auto-swipe) is a normal use.
   /(?<!(?:ال|لل)وضع |السحب |الاختيار )التلقائي(?!ة)/,
+  // Swipe is السحب, a match is مطابقة.
+  /سوايب|(?<!شريط )تمرير|التمرير|تطابق(?:ات|ًا| جديد)|التطابق/,
   /[٠-٩۰-۹]/,
 ];
 
@@ -94,6 +96,13 @@ describe("printed dates and numbers", () => {
   );
   const CALL =
     /(?:new Intl\.(?:Number|DateTime|RelativeTime|List)Format|\.toLocale(?:Date|Time)?String)\((?!\s*(?:intlLocale\(|"en-US|"default"))[^)]*\)?/g;
+
+  it("never uses dayjs for words: it has no Arabic here, and prints ٣", () => {
+    const words = sources.filter((file) =>
+      /\.(?:fromNow|toNow|humanize)\(/.test(readFileSync(file, "utf8")),
+    );
+    expect(words).toEqual([]);
+  });
 
   it("uses intlLocale, never a bare language", () => {
     const bare = sources.flatMap((file) =>

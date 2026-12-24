@@ -35,6 +35,7 @@ Plain, warm, honest. Short everyday words, sentence case, one idea per line. Say
 | Autopilot | <span dir="rtl">الوضع التلقائي</span> | The guides, FAQ, store and legal texts already said it. Always both words: <span dir="rtl">تلقائي</span> alone is the "Auto" choice |
 | Copilot   | <span dir="rtl">وضع المساعد</span>    | Its pair                                                                                                                            |
 
+- Swipe is <span dir="rtl">السحب</span>, not <span dir="rtl">السوايب</span> or <span dir="rtl">التمرير</span>: the plain Arabic word, already on the buttons. A match is <span dir="rtl">مطابقة</span>.
 - **Digits are 0-9 in Arabic too**, dates, times and prices included. Prices, API names, counts and Tinder's own numbers already use them, so there are no exceptions. Dates and numbers go through `intlLocale` (`@workspace/shared/utils`). A price reads number first, then the currency.
 - No emoji in the interface. Moods are words.
 

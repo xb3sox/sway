@@ -51,7 +51,7 @@ describe("blog content", () => {
   )("%s honors the brand's banned words and the Tinder disclaimer", (file) => {
     const text = readFileSync(`${BLOG_DIR}${file}.mdx`, "utf8");
     for (const word of BANNED) expect(text).not.toMatch(word);
-    expect(text).toMatch(/Tinder|تيندر/);
+    expect(text).toMatch(file.endsWith("/ar") ? /تيندر/ : /Tinder/);
     expect(text).toMatch(/Match Group/);
   });
 });
