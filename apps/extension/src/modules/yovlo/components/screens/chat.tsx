@@ -29,7 +29,6 @@ import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { ASK_WAYS, bestWay } from "~/modules/yovlo/lib/ask";
 import {
-  boxState,
   isStub,
   sendStatus,
   sentRecently,
@@ -42,9 +41,7 @@ import {
 } from "~/modules/yovlo/lib/fake";
 import {
   useActivity,
-  useAutomation,
   useConversations,
-  useManualSends,
   useOutbox,
   useSettings,
   useT,
@@ -53,13 +50,14 @@ import { dateReadiness, looksConfirmed } from "~/modules/yovlo/lib/learn";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 import { awaitingDelivery, outboxOp } from "~/modules/yovlo/lib/outbox";
 import {
-  openBox,
+  reopenBox,
   syncDraft,
   wordsToRestore,
   afterArrival,
   hasArrived,
 } from "~/modules/yovlo/lib/reply-box";
-import { FLAVORS, cancelQueued, storage } from "~/modules/yovlo/lib/storage";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
+import { FLAVORS, storage } from "~/modules/yovlo/lib/storage";
 import {
   YovloEvent,
   confirmDate,
@@ -412,29 +410,11 @@ export const useSend = (
   text: string,
   sent?: { text: string; at?: number },
 ) => {
-  const { pausedAt } = useAutomation();
-  const outbox = cancelQueued(useOutbox(), pausedAt);
-  const activity = useActivity();
-  const mine = useManualSends()[c.matchId];
-  const status = sendStatus(outbox, activity, c);
-  const [, tick] = useState(0);
-  // Re-check while sending, so an expired send turns into "not sent" or
-  // "may have sent".
-  useEffect(() => {
-    if (status !== "sending") return;
-    const id = setInterval(() => tick((n) => n + 1), 5000);
-    return () => clearInterval(id);
-  }, [status]);
+  const { outbox, activity, box } = useSendStates();
   return {
-    status,
+    status: sendStatus(outbox, activity, c),
     outbox,
-    box: boxState(
-      text,
-      { ...c, manual: [...(c.manual ?? []), ...(mine ?? [])] },
-      outbox,
-      activity,
-      sent,
-    ),
+    box: box(c, text, sent),
   };
 };
 
@@ -557,18 +537,17 @@ const Suggestion = ({
   const [picked, setFlavor] = useState<Flavor | null>(null);
   const flavor = picked ?? tone;
   // What the user left here (Notes, Back, another chat) comes first.
-  const [left] = useState(() => unsentReplies.get(c.matchId));
-  const [opened] = useState(() => openBox(c.draft, left));
+  const [opened] = useState(() => reopenBox(c, unsentReplies.get(c.matchId)));
   const [text, setText] = useState(opened.text);
   // The option the user started from, so edits are learned against it.
   const [base, setBase] = useState(opened.base);
   const [synced, setSynced] = useState(c.draft?.text);
   // Handed over by Send: kept as the user's words until the thread shows them.
-  const [sent, setSent] = useState(left?.sent);
+  const [sent, setSent] = useState(opened.sent);
   // The request this box has already answered: each one replaces once.
   const [spent, setSpent] = useState<DraftRequest | null>(null);
   // The user's own words, when a draft or an option took their place.
-  const [previous, setPrevious] = useState(left?.previous);
+  const [previous, setPrevious] = useState(opened.previous);
   // Counts replacements (not typing); its parity picks the fade's keyframe name.
   const [swaps, setSwaps] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);

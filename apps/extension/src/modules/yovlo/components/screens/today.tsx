@@ -22,7 +22,6 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
-import { useSend } from "~/modules/yovlo/components/screens/chat";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
 import {
@@ -38,7 +37,8 @@ import {
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
 import { datesOf, whenOf } from "~/modules/yovlo/lib/journey";
-import { nextMoves } from "~/modules/yovlo/lib/learn";
+import { looksConfirmed, nextMoves } from "~/modules/yovlo/lib/learn";
+import { isOut, useSendStates } from "~/modules/yovlo/lib/send-state";
 import { hasAuto, isAllOff, modeOf } from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
@@ -53,7 +53,18 @@ export const Today = () => {
   const raw = useSiteConversations();
   // Re-triage at render: ages move on even without a sync.
   const conversations = useMemo(() => raw.map((c) => withTriage(c)), [raw]);
-  const moves = useMemo(() => nextMoves(conversations), [conversations]);
+  const { reply } = useSendStates();
+  // A reply that is out, or may be, is nobody's next move: only a date they
+  // said yes to still is.
+  const moves = nextMoves(
+    conversations.flatMap((c) =>
+      !isOut(reply(c))
+        ? [c]
+        : looksConfirmed(c)
+          ? [{ ...c, draft: undefined }]
+          : [],
+    ),
+  );
   // One recommendation leads; the rest wait below it.
   const [next, ...later] = moves;
   // Confirmed only: a proposal that is unanswered or unsent is not a date yet.
@@ -227,8 +238,6 @@ const NextMove = ({ move }: { move: Move }) => {
   const c = move.conversation;
   const plan = c.date && dateLabel(c.date) !== "confirmed" ? c.date : null;
   const planAt = whenOf(plan?.when);
-  // Words already on their way, or out, are no draft any more.
-  const { box } = useSend(c, c.draft?.text ?? "");
   // The button does what it says: planning opens the planner, writing starts.
   const cta =
     move.kind !== "confirm" && c.draft
@@ -261,7 +270,7 @@ const NextMove = ({ move }: { move: Move }) => {
           <span className="text-lg leading-snug font-bold wrap-anywhere">
             {t(`move.${move.kind}`, { name: c.name })}
           </span>
-          {c.draft && box === "draft" ? (
+          {c.draft ? (
             <DraftLine
               text={c.draft.text}
               // "Reply to X is ready" already says it.

@@ -33,6 +33,7 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { chatsOf } from "~/modules/yovlo/lib/journey";
 import { nextRowIndex, tabStopId } from "~/modules/yovlo/lib/list-keys";
+import { isOut, useSendStates } from "~/modules/yovlo/lib/send-state";
 
 import type { KeyboardEvent } from "react";
 import type { Filter } from "~/modules/yovlo/lib/chat-list";
@@ -43,6 +44,7 @@ export const Chats = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const { actions, autoTo } = useSettings();
+  const { reply } = useSendStates();
   const raw = useSiteConversations();
   const { filter, query } = useSyncExternalStore(
     chatListStore.subscribe,
@@ -221,44 +223,51 @@ export const Chats = () => {
           className={ROWS}
           onKeyDown={moveFocus}
         >
-          {visible.map((c) => (
-            <li key={c.matchId}>
-              <Row
-                // Clear of the bottom bar when the keyboard scrolls it into view.
-                className="scroll-mt-4 scroll-mb-20"
-                tabIndex={c.matchId === stop ? 0 : -1}
-                onFocus={() => setActive(c.matchId)}
-                matchId={c.matchId}
-                name={c.name}
-                photo={c.photo}
-                flagged={Boolean(c.flags?.length)}
-                title={
-                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <span className="min-w-[4ch] truncate">{c.name}</span>
-                    <HandledBy mark={markOf(c)} />
-                    {c.date ? <DatePill date={c.date} /> : null}
-                  </span>
-                }
-                subtitle={
-                  c.flags?.length
-                    ? flagText(c, t)
-                    : lastLine(c, t("common.you"))
-                }
-                right={
-                  c.draft ? (
-                    <Pill tone="draft">
-                      <Icons.Pencil /> {t("chat.ready")}
-                    </Pill>
-                  ) : c.messages.at(-1)?.sentAt ? (
-                    <span className="text-muted-foreground text-xs tabular-nums">
-                      {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
+          {visible.map((c) => {
+            const state = reply(c);
+            return (
+              <li key={c.matchId}>
+                <Row
+                  // Clear of the bottom bar when the keyboard scrolls it into view.
+                  className="scroll-mt-4 scroll-mb-20"
+                  tabIndex={c.matchId === stop ? 0 : -1}
+                  onFocus={() => setActive(c.matchId)}
+                  matchId={c.matchId}
+                  name={c.name}
+                  photo={c.photo}
+                  flagged={Boolean(c.flags?.length)}
+                  title={
+                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span className="min-w-[4ch] truncate">{c.name}</span>
+                      <HandledBy mark={markOf(c)} />
+                      {c.date ? <DatePill date={c.date} /> : null}
                     </span>
-                  ) : null
-                }
-                onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
-              />
-            </li>
-          ))}
+                  }
+                  subtitle={
+                    c.flags?.length
+                      ? flagText(c, t)
+                      : isOut(state)
+                        ? t(`chat.status.${state}`)
+                        : lastLine(c, t("common.you"))
+                  }
+                  right={
+                    c.draft && !isOut(state) ? (
+                      <Pill tone="draft">
+                        <Icons.Pencil /> {t("chat.ready")}
+                      </Pill>
+                    ) : c.messages.at(-1)?.sentAt ? (
+                      <span className="text-muted-foreground text-xs tabular-nums">
+                        {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
+                      </span>
+                    ) : null
+                  }
+                  onClick={() =>
+                    nav.open({ screen: "chat", matchId: c.matchId })
+                  }
+                />
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>

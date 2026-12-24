@@ -511,6 +511,62 @@ describe.each(BOXES)("Send, in a box with a %s", (kind, text) => {
   });
 });
 
+/** The three lists, each with Lea's reply (or opener) in it. */
+const LISTS: [string, ReactNode, Conversation["messages"], RegExp][] = [
+  ["Chats", <Chats key="c" />, lea.messages, /Ready/],
+  ["Today", <Today key="t" />, lea.messages, /reply to Lea is ready/i],
+  ["Matches", <Matches key="m" />, [], /Opener ready \(1\)/],
+];
+
+describe.each(LISTS)("Lea's reply on %s", (_, screen, messages, ready) => {
+  const chat = { ...lea, messages, draft: { text: DRAFT, at: DRAFTED } };
+  const row = () => host.textContent ?? "";
+
+  it.each(QUEUE)("%s: %s", async (__, look, stored) => {
+    await show(screen, [chat], stored(DRAFT, "sent"));
+    const isDraft = look === "draft";
+    expect(ready.test(row())).toBe(isDraft);
+    expect(peach().length > 0).toBe(isDraft);
+    // Nor is it asked for again in other words.
+    if (!isDraft) expect(row()).not.toMatch(/Ready|ready|Reply to Lea|say hi/);
+  });
+
+  it("agrees with the box on words of your own", async () => {
+    vi.mocked(sendMessage).mockResolvedValue(true);
+    await show(<ChatScreen matchId="lea" />, [chat]);
+    await type("My own words");
+    await act(async () => sendButton()?.click());
+    await show(screen, [chat], landed("My own words", -MINUTE, "sent"));
+    expect(ready.test(row())).toBe(false);
+    expect(peach()).toEqual([]);
+    await show(<ChatScreen matchId="lea" />, [chat]);
+    expect(boxNow()).toEqual(looks("sent", en.chat.draftUnsent));
+  });
+
+  it("is a draft again once its Send expires", async () => {
+    await show(screen, [chat], queued(DRAFT, 50_000));
+    expect(ready.test(row())).toBe(false);
+    // Never picked up: it surely failed, so it is a draft again.
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(ready.test(row())).toBe(true);
+  });
+});
+
+it.each([
+  ["Chats", <Chats key="c" />, lea.messages],
+  ["Matches", <Matches key="m" />, []],
+])(
+  "an unsure reply on %s points to the check, in plain style",
+  async (_, screen, messages) => {
+    await show(
+      screen,
+      [{ ...lea, messages, draft: { text: DRAFT, at: DRAFTED } }],
+      queued(DRAFT, HOUR, { tried: true }),
+    );
+    expect(fillOf(byText(en.chat.status.unsure))).toBe("none");
+  },
+);
+
 describe("a message that is out is never peach", () => {
   it("your own words stay Sent after leaving the chat", async () => {
     vi.mocked(sendMessage).mockResolvedValue(true);

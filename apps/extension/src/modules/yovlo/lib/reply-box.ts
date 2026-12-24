@@ -61,6 +61,21 @@ export const afterArrival = (
     previous && isSameText(previous.text, sent.text) ? undefined : previous,
 });
 
+/**
+ * The box as it is when a chat opens: what the user left (`openBox`), with
+ * words handed over by Send gone once the thread shows them.
+ */
+export const reopenBox = (
+  c: { messages: Thread; draft?: { text: string; options?: string[] } },
+  left?: ReplyBox & { previous?: ReplyBox; sent?: SentWords },
+): ReplyBox & { previous?: ReplyBox; sent?: SentWords } => {
+  const box = { ...openBox(c.draft, left), previous: left?.previous };
+  const sent = left?.sent;
+  return sent && hasArrived(c.messages, sent)
+    ? afterArrival(box, sent, c.draft?.text)
+    : { ...box, sent };
+};
+
 interface NewDraft extends ReplyBox {
   /** The draft that just arrived, if any. */
   next?: string;
