@@ -112,6 +112,7 @@ test("a failed sign-out says so in every language", async ({
       });
       await expect(page.locator("html")).toHaveClass(new RegExp(mode));
       await page.screenshot({
+        animations: "disabled",
         path: testInfo.outputPath(`sign-out-failed-${locale}-${mode}.png`),
       });
     }
