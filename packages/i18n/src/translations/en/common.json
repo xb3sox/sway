@@ -193,7 +193,11 @@
   "revenue": "Revenue",
   "orders": "Orders",
   "model": "Model",
+  "daysRemaining_zero": "Less than a day remaining",
   "daysRemaining_one": "{{count}} day remaining",
+  "daysRemaining_two": "{{count}} days remaining",
+  "daysRemaining_few": "{{count}} days remaining",
+  "daysRemaining_many": "{{count}} days remaining",
   "daysRemaining_other": "{{count}} days remaining",
   "language": {
     "label": "Language",
