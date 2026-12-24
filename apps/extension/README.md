@@ -37,7 +37,7 @@ With no working AI, YOVLO drafts nothing. It never stores canned text.
 
 ## Privacy
 
-Chats, drafts and settings live in `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Settings → **Delete all data** wipes both.
+Chats, drafts and settings live in `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Settings → **Delete all data** wipes both, and your cloud copy if you are signed in.
 
 What leaves the device: prompts (and match photos, if you turn on photo openers) to the AI you chose, a public safety-switch check with no user data, sign-in if you use an account, and, only if you turn them on, Sync and usage stats. Details: [PRD, How it works](./PRD.md#how-it-works).
 

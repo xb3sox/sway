@@ -12,6 +12,20 @@ import { planState } from "./plan-state";
 import { storage } from "./storage";
 
 /**
+ * Who is signed in, without asking for the plan: a part that mounts inside the
+ * account card must not start the plan check again.
+ */
+export const useSignedIn = () => {
+  const session = authClient.useSession();
+  const user = session.data?.user ?? null;
+  return {
+    user,
+    /** Nobody could say who is signed in (e.g. opened offline). */
+    isOffline: user === null && !!session.error,
+  };
+};
+
+/**
  * The signed-in user and whether their plan includes YOVLO Cloud. Mirrors the
  * answer into storage so drafting (Tinder tab, background) can use it.
  */

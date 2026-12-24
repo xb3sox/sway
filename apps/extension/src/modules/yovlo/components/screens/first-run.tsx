@@ -6,6 +6,7 @@ import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { CloudCopyNote } from "~/modules/yovlo/components/panel/account";
 import { AiSetup } from "~/modules/yovlo/components/panel/ai-setup";
 import { UsageConsent } from "~/modules/yovlo/components/panel/consent";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
@@ -88,7 +89,11 @@ export const FirstRun = () => {
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {name === "welcome" ? (
-          <Welcome adult={saved || adult} onAdult={setAdult} />
+          <>
+            <Welcome adult={saved || adult} onAdult={setAdult} />
+            {/* After Delete all data: a copy it couldn't delete yet. */}
+            <CloudCopyNote />
+          </>
         ) : null}
         {name === "disclosure" ? (
           <Disclosure onAccept={() => setStep(step + 1)} />
