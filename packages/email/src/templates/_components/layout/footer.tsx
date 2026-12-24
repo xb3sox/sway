@@ -10,10 +10,10 @@ export const Footer = ({ origin, productName }: FooterProps) => {
 
   return (
     <Section className="pt-6">
-      <Text className="text-muted-foreground m-0 text-xs leading-normal">
+      <Text className="em-muted text-muted-foreground m-0 text-xs leading-normal">
         <Link
           href={origin}
-          className="text-muted-foreground"
+          className="em-muted text-muted-foreground"
           style={{ textDecoration: "underline" }}
         >
           {productName}
