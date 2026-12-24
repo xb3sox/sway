@@ -383,8 +383,8 @@
     "unreadable": "La IA respondió, pero las notas no salieron bien. Inténtalo de nuevo o elige una IA más potente en Ajustes."
   },
   "skip": {
-    "fake": "parece falso",
-    "ai": "parece falso (según la IA)",
+    "fake": "podría ser falso",
+    "ai": "podría ser falso (según la IA)",
     "taste": "no es tu tipo",
     "age": "edad",
     "goal": "busca otra cosa",
