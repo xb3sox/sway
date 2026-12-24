@@ -197,10 +197,31 @@ for (const [locale, copy] of Object.entries(COPY)) {
       await expect(message).toHaveText(copy.locked);
     });
 
-    test("passkeys and an ended session are explained", async ({
+    test("an ended session is explained", async ({ page, context }) => {
+      await signUp(page, copy);
+      await page.goto(
+        `${copy.path}${pathsConfig.dashboard.user.settings.security}`,
+      );
+      await page.waitForLoadState("networkidle");
+      // The session ends in another tab.
+      await page.locator("#user-current-password").fill(PASSWORD);
+      await page.locator("#user-new-password").fill(`${PASSWORD}2`);
+      await context.clearCookies({ name: /session/ });
+      await page.locator("#user-new-password").press("Enter");
+      await expect(
+        page.locator("#user-edit-password-form [role=alert]"),
+      ).toHaveText(copy.signInAgain);
+    });
+
+    test("passkey problems are explained", async ({
       page,
       context,
+      browserName,
     }) => {
+      test.skip(
+        browserName !== "chromium",
+        "The virtual passkey comes from the DevTools protocol",
+      );
       const toast = page.locator("[data-slot=toast]");
       const add = page.getByRole("button", { name: copy.addPasskey });
       await signUp(page, copy);
@@ -244,16 +265,7 @@ for (const [locale, copy] of Object.entries(COPY)) {
       await add.click();
       await expect(toast).toContainText(copy.alreadyAdded);
 
-      // The session ends in another tab.
-      await page.reload();
-      await page.locator("#user-current-password").fill(PASSWORD);
-      await page.locator("#user-new-password").fill(`${PASSWORD}2`);
       await context.clearCookies({ name: /session/ });
-      await page.locator("#user-new-password").press("Enter");
-      await expect(
-        page.locator("#user-edit-password-form [role=alert]"),
-      ).toHaveText(copy.signInAgain);
-
       // The connection is lost after the browser did its part.
       await page.route("**/passkey/verify-authentication", (route) =>
         route.abort("internetdisconnected"),
