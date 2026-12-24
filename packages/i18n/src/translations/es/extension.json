@@ -467,7 +467,7 @@
     "dangerDesc": "Acciones permanentes. No se pueden deshacer.",
     "wipe": "Borrar todos los datos",
     "wipeWarnCloud": "Borra todo lo que YOVLO guardó, en este dispositivo y tu copia en la nube. No se puede deshacer.",
-    "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se queda hasta que inicies sesión y borres de nuevo. No se puede deshacer.",
+    "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se borra cuando tengas conexión e inicies sesión aquí en su cuenta. No se puede deshacer.",
     "wipeFailed": "No se pudieron borrar tus datos. Inténtalo de nuevo.",
     "wipeCloudFailed": "Este dispositivo está limpio, pero puede que quede una copia en la nube",
     "wipeCloudRetry": "YOVLO lo intentará de nuevo cuando esté abierto, con conexión y con la sesión iniciada en su cuenta.",
@@ -490,7 +490,7 @@
       "synced": "Sincronizado con tu cuenta",
       "deleting": "Borrando tu copia en la nube…",
       "deleteFailed": "Tu copia en la nube aún no se ha borrado. YOVLO lo sigue intentando mientras esté abierto.",
-      "deleteWaiting": "Hay una copia en la nube pendiente de borrar. Si aún existe, se borra al iniciar sesión en su cuenta, también si descartas este aviso.",
+      "deleteWaiting": "Hay una copia en la nube pendiente de borrar. Si aún existe, se borra al iniciar sesión en su cuenta.",
       "deleteOffline": "Una copia en la nube aún no se ha borrado. YOVLO continuará cuando vuelvas a tener conexión.",
       "copyKept": "Puede que quede una copia en la cuenta con la que sincronizaste. Para borrarla, inicia sesión en esa cuenta y usa Borrar todos los datos.",
       "none": "Nada"
