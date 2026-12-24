@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   hold: vi.fn<() => Promise<number | "used" | "busy">>(),
   use: vi.fn<() => Promise<number | null>>(),
   drop: vi.fn<() => Promise<void>>(),
+  giveBack: vi.fn<() => Promise<void>>(),
   left: vi.fn<() => Promise<number | null>>(),
   responses: vi.fn<(model: string) => string>(),
   env: {
@@ -48,6 +49,7 @@ vi.mock("../queries", () => ({
   holdFreeDraft: mocks.hold,
   countFreeDraft: mocks.use,
   dropFreeDraft: mocks.drop,
+  releaseFreeDraft: mocks.giveBack,
   freeDraftsLeft: mocks.left,
   tooManyFailures: vi.fn<() => Promise<boolean>>(),
   admitDraft: mocks.admit,
@@ -343,6 +345,7 @@ describe("free drafts", () => {
     mocks.hold.mockReset().mockResolvedValue(7);
     mocks.use.mockReset().mockResolvedValue(19);
     mocks.drop.mockReset().mockResolvedValue();
+    mocks.giveBack.mockReset().mockResolvedValue();
   });
 
   it("counts one when an answer goes back, and says how many are left", async () => {
@@ -403,9 +406,43 @@ describe("free drafts", () => {
     expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
   });
 
-  it("costs nothing when the AI fails", async () => {
+  it("costs nothing, not even a try, when the AI fails", async () => {
     mocks.generateText.mockRejectedValue(new Error("down"));
     expect((await freeDraft()).status).toBe(503);
+    expect(mocks.use).not.toHaveBeenCalled();
+    expect(mocks.giveBack).toHaveBeenCalledExactlyOnceWith(7);
+    expect(mocks.drop).not.toHaveBeenCalled();
+    // The ceiling on such failures.
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it("is a try after all when the failure can't be counted", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.generateText.mockRejectedValue(new Error("down"));
+    mocks.failure.mockRejectedValue(new Error("no database"));
+    expect((await freeDraft()).status).toBe(503);
+    expect(mocks.giveBack).not.toHaveBeenCalled();
+    expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it.each([
+    ["three options", { text: '{"options":["Hey?","Hi?"]}' }],
+    ["a cut-off list with a whole option", { text: '{"options":["Hey?","Hi' }],
+    ["plain text", { text: "Which trail was it?" }],
+  ])("counts what the panel can show of options: %s", async (_, answer) => {
+    mocks.generateText.mockResolvedValue(answer);
+    const response = await draft({ free: true, json: true });
+    expect(await response.json()).toEqual({ ...answer, freeDrafts: 19 });
+  });
+
+  it.each([
+    ["options cut off in the first one", true, '{"options":["Hey, wha'],
+    ["options that are none", true, "Here are three options:"],
+    ["a reply cut off in the middle", false, "Which trail was"],
+  ])("doesn't count %s", async (_, json, text) => {
+    mocks.generateText.mockResolvedValue({ text, finishReason: "length" });
+    const response = await draft({ free: true, json });
+    expect(await response.json()).toEqual({ text: "" });
     expect(mocks.use).not.toHaveBeenCalled();
     expect(mocks.drop).toHaveBeenCalledExactlyOnceWith(7);
   });
@@ -441,7 +478,8 @@ describe("free drafts", () => {
       );
       expect(mocks.release).toHaveBeenCalledOnce();
       expect(mocks.use).not.toHaveBeenCalled();
-      expect(mocks.drop).toHaveBeenCalledTimes(plan === "free" ? 1 : 0);
+      expect(mocks.giveBack).toHaveBeenCalledTimes(plan === "free" ? 1 : 0);
+      expect(mocks.drop).not.toHaveBeenCalled();
     },
   );
 

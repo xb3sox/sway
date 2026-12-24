@@ -6,7 +6,7 @@ import { storage } from "./storage";
 import type { Conversation } from "./storage";
 
 interface DraftCall {
-  json: { free?: boolean };
+  json: { free?: boolean; json?: boolean };
 }
 const post = vi.hoisted(() =>
   vi.fn<(call: DraftCall, more: unknown) => Promise<Response>>(),
@@ -73,6 +73,45 @@ describe("free Cloud drafts", () => {
     const result = await write(true);
     expect(result).toMatchObject({ text: "", error: "unusable" });
     expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["plain text", "Which trail did you take?", ["Which trail did you take?"]],
+    [
+      "a cut-off list",
+      '{"options":["Which trail did you take?","Was it a long one?","I once got lo',
+      ["Which trail did you take?", "Was it a long one?"],
+    ],
+    [
+      "a fenced list with a trailing comma",
+      '```json\n{"options":["Which trail did you take?","Was it a long one?",]}\n```',
+      ["Which trail did you take?", "Was it a long one?"],
+    ],
+  ])("shows the good replies in %s", async (_, text, shown) => {
+    answers({ text, freeDrafts: 19 });
+    const result = await write(true);
+    expect(result.text).toBe(shown[0]);
+    expect(result.options ?? [result.text]).toEqual(shown);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0]?.[0].json.json).toBe(true);
+  });
+
+  it.each([
+    ["half a list", '{"options":["Which trail did yo'],
+    ["half a sentence", "Which trail did you"],
+    ["a list's introduction", "Here are three options for you!"],
+    ["a refusal", "I'm sorry, but I can't help with that."],
+    ["an error object", '{"error":"Too long."}'],
+    ["a risky reply in plain text", "Text me on WhatsApp instead?"],
+    [
+      "a risky reply in a cut-off list",
+      '{"options":["What is your number?","a',
+    ],
+  ])("never shows %s", async (_, text) => {
+    answers({ text, freeDrafts: 19 });
+    const result = await write(true);
+    expect(result).toMatchObject({ text: "", error: "unusable" });
+    expect(result.options).toBeUndefined();
   });
 
   it("Autopilot, notes and everything else never ask", async () => {

@@ -1,3 +1,5 @@
+import { readReplyOptions } from "@workspace/api/utils";
+
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import {
   DIALECT_EXAMPLES,
@@ -674,11 +676,8 @@ export const draftFor = async (
   const options = many
     ? [
         ...new Set(
-          strings(
-            asObject<{ options?: unknown }>(await request(3).catch(() => ""))
-              ?.options,
-            3,
-          )
+          readReplyOptions(await request(3).catch(() => ""))
+            .slice(0, 3)
             .map(cleanLine)
             .filter((t) => !bad(t)),
         ),

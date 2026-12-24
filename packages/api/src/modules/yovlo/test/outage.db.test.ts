@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { HttpException } from "@workspace/shared/utils";
@@ -13,6 +14,7 @@ if (testDatabase) process.env.DATABASE_URL = testDatabase;
 
 const mocks = vi.hoisted(() => ({
   userId: "",
+  plan: "premium",
   generateText: vi.fn<() => Promise<{ text: string }>>(),
 }));
 
@@ -35,7 +37,7 @@ vi.mock("@workspace/billing/server", () => ({
 }));
 vi.mock("@workspace/billing", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@workspace/billing")>()),
-  getActivePlan: () => "premium",
+  getActivePlan: () => mocks.plan,
 }));
 vi.mock("@ai-sdk/openai", () => ({ openai: { responses: () => "model" } }));
 vi.mock("ai", () => ({ generateText: mocks.generateText }));
@@ -50,17 +52,22 @@ const load = async () => ({
 
 describe.skipIf(!testDatabase)("our outage and the allowance", () => {
   const prefix = `yovlo-outage-test-${Date.now()}`;
-  const ids = ["failed", "ceiling", "parallel"].map((id) => `${prefix}-${id}`);
-  const [failed = "", ceiling = "", parallel = ""] = ids;
+  const ids = ["failed", "ceiling", "parallel", "free"].map(
+    (id) => `${prefix}-${id}`,
+  );
+  const [failed = "", ceiling = "", parallel = "", free = ""] = ids;
   let app: Hono;
 
   beforeAll(async () => {
     const { db, user } = await load();
-    await db
-      .insert(user)
-      .values(
-        ids.map((id) => ({ id, name: "test", email: `${id}@example.test` })),
-      );
+    await db.insert(user).values(
+      ids.map((id) => ({
+        id,
+        name: "test",
+        email: `${id}@example.test`,
+        emailVerified: true,
+      })),
+    );
     const { yovloRouter } = await import("../router");
     app = new Hono()
       .route("/yovlo", yovloRouter)
@@ -82,7 +89,7 @@ describe.skipIf(!testDatabase)("our outage and the allowance", () => {
     const response = await app.request("/yovlo/draft", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ system: "s", prompt: "p" }),
+      body: JSON.stringify({ system: "s", prompt: "p", free: true }),
     });
     return response.status;
   };
@@ -116,6 +123,42 @@ describe.skipIf(!testDatabase)("our outage and the allowance", () => {
 
     expect(mocks.generateText).toHaveBeenCalledTimes(FAILED_DRAFTS.max);
     expect(await counted(ceiling)).toBe(0);
+  });
+
+  it("never locks out free drafts for longer than the failure ceiling", async () => {
+    const {
+      FAILED_DRAFTS,
+      db,
+      eq,
+      freeDraftsLeft,
+      holdFreeDraft,
+      waitlistAttempt,
+    } = await load();
+    mocks.plan = "free";
+    mocks.generateText.mockReset().mockRejectedValue(new Error("down"));
+
+    // At once: the holds and the ceiling bound what we ask of the provider.
+    await Promise.all(Array.from({ length: 30 }, () => draftAs(free)));
+    for (let i = 0; i < FAILED_DRAFTS.max + 3; i++) await draftAs(free);
+    expect(mocks.generateText.mock.calls.length).toBeLessThan(
+      2 * FAILED_DRAFTS.max,
+    );
+    expect(await draftAs(free)).toBe(503);
+    expect(await freeDraftsLeft(free)).toBe(20);
+
+    // The ceiling's ten minutes are over: drafting works again at once.
+    const key = createHash("sha256")
+      .update(`yovlo-failed-draft:${free}`)
+      .digest("hex");
+    await db
+      .update(waitlistAttempt)
+      .set({ windowStart: new Date(Date.now() - 24 * 60 * 60_000) })
+      .where(eq(waitlistAttempt.key, key));
+    mocks.generateText.mockResolvedValue({ text: "hey" });
+    expect(await draftAs(free)).toBe(200);
+    expect(await freeDraftsLeft(free)).toBe(19);
+    expect(await holdFreeDraft(free)).toEqual(expect.any(Number));
+    mocks.plan = "premium";
   });
 
   it("stops 20 parallel requests at the limit", async () => {

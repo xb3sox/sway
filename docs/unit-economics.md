@@ -19,7 +19,7 @@ The caps are rolling windows in Postgres (`yovlo_draft_call`), shared by every
 server instance; a draft past any cap gets `429` and never reaches the model.
 A draft that fails on our side is given back. To bound what failures can ask of
 the model, a user gets 10 per 10 minutes, then `503` without a call (`FAILED_DRAFTS`);
-requests sent at once can overshoot that up to the 60 / 10 min cap.
+requests sent at once can overshoot that up to the 60 / 10 min cap (free drafts: 19).
 
 ## Free drafts
 
@@ -29,6 +29,10 @@ Every verified account gets 20 once (`FREE_DRAFTS`), at $0.10 / $0.50 per 1M tok
 | ----------------------------------------- | ------- | --------------- |
 | 20 answers, once                          | $0.007  | $0.07           |
 | Tries without an answer, up to 10 per day | $0.0035 | $0.035 / day    |
+| Our own failures, up to 19 per 10 minutes | $0      | $0.07 / 10 min  |
+
+An error from the provider is normally not billed; the bound is for answers we
+stop waiting for after 30 seconds, billed in full.
 
 The AI provider's own monthly budget is the last stop for all accounts together.
 

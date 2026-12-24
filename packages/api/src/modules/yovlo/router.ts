@@ -21,6 +21,7 @@ import { env } from "../../env";
 import { COUNTRY_HEADER, allowsAutomation } from "../../lib/country";
 import { enforceAuth, validate } from "../../middleware";
 import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
+import { readReplyOptions } from "../../utils/reply-options";
 import { isMissingTable, toSafeFailure } from "./errors";
 import { DRAFT_TIMEOUT_MS, LIMITS } from "./limits";
 import {
@@ -32,6 +33,7 @@ import {
   getYovloSnapshot,
   holdFreeDraft,
   releaseDraft,
+  releaseFreeDraft,
   saveYovloSnapshot,
   tooManyFailures,
   countFreeDraft,
@@ -122,22 +124,28 @@ const enforceDraftLimit = createMiddleware<{
  * A draft we failed to write is not counted. Counted as a failure first: if
  * that can't be recorded, the draft stays counted rather than free.
  */
-const giveBack = async (userId: string, draft: number) => {
+const giveBack = async (userId: string, draft: number, held: number | null) => {
   try {
     await countFailure(userId);
     await releaseDraft(draft);
+    if (held !== null) await releaseFreeDraft(held);
   } catch (error) {
     logger.error("[yovlo] a failed draft was not given back", error);
+    await giveBackFree(held);
   }
 };
 
-/** A free draft that gave no answer. Failing this is safe: the hold runs out. */
+/** A free draft that gave no answer: a try. Failing this is safe: the hold runs out. */
 const giveBackFree = (held: number | null) =>
   held === null
     ? undefined
     : dropFreeDraft(held).catch((error: unknown) =>
         logger.error("[yovlo] a free draft waits for its hold to end", error),
       );
+
+/** Whether the panel gets something to show; `json`: it asked for options. */
+const hasReply = (text: string, isCut: boolean, json = false) =>
+  json ? readReplyOptions(text).length > 0 : !isCut && text.trim() !== "";
 
 /** What the plan check says of free drafts; a missing table never breaks it. */
 const freeDraftsOf = (userId: string) =>
@@ -213,11 +221,12 @@ export const yovloRouter = new Hono()
     enforceCloudAi,
     enforceDraftLimit,
     async (c) => {
-      const { system, prompt, temperature } = c.req.valid("json");
+      const { system, prompt, temperature, json } = c.req.valid("json");
       const { user, draft, held } = c.var;
       const timeout = AbortSignal.timeout(DRAFT_TIMEOUT_MS);
       const left = c.req.raw.signal;
       let answer: string;
+      let isCut: boolean;
       try {
         const { text, finishReason } = await generateText({
           model: openai.responses(env.YOVLO_DRAFT_MODEL),
@@ -231,21 +240,24 @@ export const yovloRouter = new Hono()
           abortSignal: AbortSignal.any([timeout, left]),
         });
         answer = finishReason === "content-filter" ? "" : text;
+        isCut = finishReason === "length";
       } catch (error) {
-        await giveBackFree(held);
         // The panel is gone. Not given back to the daily and monthly limits:
         // the AI was asked, and leaving must not make that endless.
-        if (left.aborted) return c.json({ text: "" });
+        if (left.aborted) {
+          await giveBackFree(held);
+          return c.json({ text: "" });
+        }
         // Our provider, our problem: its 401, 403, 402 or 429 must not reach
         // the extension, which would blame the user's plan or limit.
-        await giveBack(user.id, draft);
+        await giveBack(user.id, draft, held);
         throw timeout.aborted
           ? cloudTimeout(toSafeFailure(error))
           : cloudUnavailable(toSafeFailure(error));
       }
       if (held === null) return c.json({ text: answer });
 
-      if (!answer.trim() || left.aborted) {
+      if (!hasReply(answer, isCut, json) || left.aborted) {
         await giveBackFree(held);
         return c.json({ text: "" });
       }

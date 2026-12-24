@@ -10,6 +10,8 @@ export const yovloDraftSchema = z.object({
   temperature: z.number().min(0).max(2).optional(),
   /** Asked for by hand: may use a free draft when there is no plan. */
   free: z.boolean().optional(),
+  /** Asked for a list of options: a free draft counts only if one is there. */
+  json: z.boolean().optional(),
 });
 
 export type YovloDraftInput = z.infer<typeof yovloDraftSchema>;

@@ -392,11 +392,11 @@ export async function runNetwork(
     // Opt-in only, and only for the account that gave it: checked right
     // before sending, so switching off (or another account) stops Cloud at once.
     if (!(await hasCloudConsent(options.free))) throw aiError("setup");
-    const { system, prompt, free } = options;
+    const { system, prompt, free, json } = options;
     const signal = AbortSignal.timeout(CLOUD_TIMEOUT);
     const response = await api.yovlo.draft
       .$post(
-        { json: { system, prompt, temperature, free } },
+        { json: { system, prompt, temperature, free, json } },
         { init: { signal } },
       )
       .catch(() => null);

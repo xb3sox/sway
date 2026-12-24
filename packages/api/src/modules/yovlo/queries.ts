@@ -170,8 +170,8 @@ export const freeDraftsLeft = async (userId: string) =>
 
 /**
  * Hold one free draft while the AI writes it: returns the hold's id, or why
- * not. `countFreeDraft` counts it, `dropFreeDraft` gives it back; if the server
- * dies before either, the hold runs out by itself. (`at` is for tests.)
+ * not. `countFreeDraft` counts it, `dropFreeDraft` and `releaseFreeDraft` give it
+ * back; if the server dies before that, the hold runs out by itself. (`at` is for tests.)
  */
 export const holdFreeDraft = (userId: string, at?: Date) =>
   db.transaction(async (tx) => {
@@ -226,6 +226,14 @@ export const dropFreeDraft = (id: number) =>
   db
     .update(yovloFreeDraft)
     .set({ reservedUntil: sql`clock_timestamp() at time zone 'utc'` })
+    .where(
+      and(eq(yovloFreeDraft.id, id), isNotNull(yovloFreeDraft.reservedUntil)),
+    );
+
+/** The same after our own failure (see `FAILED_DRAFTS`): not even a try. */
+export const releaseFreeDraft = (id: number) =>
+  db
+    .delete(yovloFreeDraft)
     .where(
       and(eq(yovloFreeDraft.id, id), isNotNull(yovloFreeDraft.reservedUntil)),
     );
