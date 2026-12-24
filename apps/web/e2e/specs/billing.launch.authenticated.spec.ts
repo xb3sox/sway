@@ -83,6 +83,21 @@ test("the billing page offers an upgrade only while Plus is on sale", async ({
   await expect(main.getByText("Coming later", { exact: true })).toHaveCount(
     isPlusOnSale ? 0 : 1,
   );
+  // docs/BRAND.md, "The peach rule": nothing waits on this page.
+  const peach = await page.evaluate(() => {
+    const probe = document.createElement("i");
+    probe.style.color = "var(--draft)";
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return [...document.querySelectorAll("main, main *")]
+      .filter((element) => {
+        const style = getComputedStyle(element);
+        return style.backgroundColor === color || style.color === color;
+      })
+      .map((element) => element.outerHTML.slice(0, 120));
+  });
+  expect(peach).toEqual([]);
 });
 
 for (const status of ["active", "past_due"] as const) {

@@ -66,7 +66,7 @@ const ConsentBridge = () => {
 };
 
 /**
- * On a phone the page ends where the banner starts, instead of running under
+ * The page ends where the banner starts, instead of running under
  * it: `data-consent-banner` moves the scrolling to the body (globals.css) and
  * the measured height keeps both apart, in any language or text size.
  */
@@ -87,6 +87,11 @@ const makeRoomForBanner = () => {
   root.toggleAttribute("data-consent-banner", true);
   // Swapping the scroller must not lose the reader's place.
   document.body.scrollTo({ top: offset, behavior: "instant" });
+  // Page Down, End and Space scroll what has the focus, or else the window.
+  document.body.tabIndex = -1;
+  if (document.activeElement === document.body) {
+    document.body.focus({ preventScroll: true });
+  }
   observer.observe(card, { box: "border-box" });
   document.body.addEventListener("focusin", showWholeFocus);
   // The on-screen keyboard opens after the field got its focus.
@@ -97,6 +102,7 @@ const makeRoomForBanner = () => {
     document.body.removeEventListener("focusin", showWholeFocus);
     window.removeEventListener("resize", showWholeFocus);
     const top = Math.max(document.body.scrollTop, window.scrollY);
+    document.body.removeAttribute("tabindex");
     root.removeAttribute("data-consent-banner");
     root.style.removeProperty("--consent-banner-height");
     window.scrollTo({ top, behavior: "instant" });

@@ -212,7 +212,7 @@ export function PersonalDashboardShell({
     >
       <aside
         data-slot="personal-sidebar"
-        className="bg-sidebar text-sidebar-foreground fixed start-0 top-(--banner-height,0px) bottom-0 z-20 hidden w-[94px] flex-col gap-6 border-e px-2.5 pt-5 pb-4 md:flex"
+        className="bg-sidebar text-sidebar-foreground fixed start-0 top-(--banner-height,0px) bottom-(--consent-banner-height,0px) z-20 hidden w-[94px] flex-col gap-6 border-e px-2.5 pt-5 pb-4 md:flex"
       >
         <TurboLink
           href={paths.index}

@@ -99,79 +99,118 @@ html[dir="rtl"] {
   box-shadow: inset 0 0 0 1px var(--input);
 }
 
-/* On a phone the banner is a bar, and the page ends where it starts: the body
-   scrolls above it, so no button or focused field can sit underneath. The
-   height is measured in lib/providers/consent-root.tsx. */
-@media (width < 40rem) {
-  html[data-consent-banner] {
-    overflow: hidden;
-  }
-  [data-consent-banner] body {
-    height: calc(100dvh - var(--consent-banner-height, 0px));
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: none;
-    /* The end leaves room for the focus ring too. */
-    scroll-padding-block: 6rem 0.75rem;
-  }
-  [data-consent-banner] body > * {
-    flex-shrink: 0;
-  }
-  [data-consent-banner] [data-slot="toast-viewport"] {
-    bottom: calc(var(--consent-banner-height, 0px) + 1rem);
-  }
+/* The banner is a bar, and the page ends where it starts: the body scrolls
+   above it, so no button or focused field can sit underneath. The height is
+   measured in lib/providers/consent-root.tsx. */
+html[data-consent-banner] {
+  overflow: hidden;
+  /* The scroll bar moves to the body, and takes the same room there. */
+  scrollbar-gutter: auto;
+}
+[data-consent-banner] body {
+  height: calc(100dvh - var(--consent-banner-height, 0px));
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: none;
+  /* It holds the focus for the scroll keys (consent-root.tsx). */
+  outline: none;
+  /* The end leaves room for the focus ring too. */
+  scroll-padding-block: 6rem 0.75rem;
+}
+[data-consent-banner] body > * {
+  flex-shrink: 0;
+}
+/* The window keeps its scroll bar on the right in Arabic too. An element does
+   not, and moving the bar would shift the page. */
+[data-consent-banner][dir="rtl"] body {
+  direction: ltr;
+}
+[data-consent-banner][dir="rtl"] body > :not([dir]) {
+  direction: rtl;
+}
+[data-consent-banner] [data-slot="toast-viewport"] {
+  bottom: calc(var(--consent-banner-height, 0px) + 1rem);
+}
+[data-consent-banner] [data-slot="sidebar-container"] {
+  height: calc(100svh - var(--consent-banner-height, 0px));
+}
 
-  [data-testid="consent-banner-root"]:not(.headless) {
-    inset-inline: 0;
-    padding: 0;
-  }
-  [data-testid="consent-banner-root"]:not(.headless) > * {
-    width: 100%;
-    max-width: none !important;
-  }
+[data-testid="consent-banner-root"]:not(.headless) {
+  inset-inline: 0;
+  width: 100%;
+  max-width: none !important;
+  padding: 0;
+}
+[data-testid="consent-banner-root"]:not(.headless) > * {
+  width: 100%;
+  max-width: none !important;
+}
+[data-testid="consent-banner-card"]:not(.headless) {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+}
+[data-testid="consent-banner-header"]:not(.headless) {
+  padding: 0;
+}
+[data-testid="consent-banner-title"]:not(.headless) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+}
+[data-testid="consent-banner-description"][data-context]:not(.headless) {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+[data-testid^="consent-banner-legal-link"] {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+/* One row, two when the words do not fit. */
+[data-testid="consent-banner-footer"]:not(.headless) {
+  flex-flow: row wrap;
+  gap: 0.5rem;
+  padding: 0.625rem 0 0;
+  border-top-width: 0 !important;
+}
+[data-testid="consent-banner-footer"]
+  [data-testid="consent-banner-footer-sub-group"] {
+  display: grid;
+  flex: 1 1 auto;
+  width: auto;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+[data-testid="consent-banner-footer"] button[data-action] {
+  min-height: 2.75rem;
+  padding-inline: 0.625rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Wide enough for the words and the buttons side by side. */
+@media (width >= 48rem) {
   [data-testid="consent-banner-card"]:not(.headless) {
-    border-width: 1px 0 0;
-    border-radius: 0;
-    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+    padding-inline: 2rem;
   }
   [data-testid="consent-banner-header"]:not(.headless) {
+    flex: 0 1 44rem;
+  }
+  [data-testid="consent-banner-footer"]:not(.headless) {
+    flex: none;
+    flex-wrap: nowrap;
+    width: auto;
     padding: 0;
   }
-  [data-testid="consent-banner-title"]:not(.headless) {
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 700;
-  }
-  [data-testid="consent-banner-description"][data-context]:not(.headless) {
-    margin-top: 0.125rem;
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
-  }
-  [data-testid^="consent-banner-legal-link"] {
-    font-size: inherit !important;
-    line-height: inherit !important;
-  }
-  /* One row, two when the words do not fit. */
-  [data-testid="consent-banner-footer"]:not(.headless) {
-    flex-flow: row wrap;
-    gap: 0.5rem;
-    padding: 0.625rem 0 0;
-    border-top-width: 0 !important;
-  }
-  [data-testid="consent-banner-footer"]
-    [data-testid="consent-banner-footer-sub-group"] {
-    display: grid;
-    flex: 1 1 auto;
-    width: auto;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    gap: 0.5rem;
-  }
   [data-testid="consent-banner-footer"] button[data-action] {
-    min-height: 2.75rem;
-    padding-inline: 0.625rem;
-    font-size: 0.8125rem;
-    white-space: nowrap;
+    padding-inline: 1rem;
   }
 }
 

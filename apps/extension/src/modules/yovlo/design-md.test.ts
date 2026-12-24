@@ -324,10 +324,10 @@ describe("what the brand removed stays removed", () => {
   });
 
   // docs/BRAND.md, "The peach rule": nothing waits on the dashboard.
-  it("no peach on the dashboard overview", () => {
+  it("no peach on the dashboard or its billing page", () => {
     expect(
       using(/\b(bg|text|border)-(peach|draft|on-tint)\b/).filter((path) =>
-        /^apps\/web\/src\/(modules\/(yovlo|common\/layout\/dashboard)|app\/\[locale\]\/dashboard)\//.test(
+        /^apps\/web\/src\/(modules\/(yovlo|billing\/settings|common\/layout\/dashboard)|app\/\[locale\]\/dashboard)\//.test(
           path,
         ),
       ),

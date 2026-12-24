@@ -68,7 +68,7 @@ export const BillingEmpty = ({
       </Card>
       {comparePlans && (
         <Card className="border-primary/25 flex min-w-0 flex-col rounded-xl">
-          <CardHeader className="bg-peach text-on-tint gap-2 space-y-0 rounded-t-xl p-5">
+          <CardHeader className="bg-muted text-foreground gap-2 space-y-0 rounded-t-xl p-5">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Icons.Sparkles className="size-4" aria-hidden />
               {isPlusOnSale() ? t("upgrade") : t("billing:comingLater")}
@@ -76,7 +76,7 @@ export const BillingEmpty = ({
             <CardTitle className="text-2xl font-semibold">
               {t(`plan.${BillingPlan.PREMIUM}.name`)}
             </CardTitle>
-            <CardDescription className="text-on-tint">
+            <CardDescription>
               {t(`plan.${BillingPlan.PREMIUM}.description`)}
             </CardDescription>
           </CardHeader>

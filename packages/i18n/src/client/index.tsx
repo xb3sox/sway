@@ -51,7 +51,7 @@ let hasValidationLocale = false;
 const applyValidationLocale = (locale?: string) => {
   // Only in the browser: on the server the config is shared by every request,
   // and this would outrank the locale each API request sets.
-  if (typeof window !== "undefined") {
+  if ("window" in globalThis) {
     globalThis.__zod_globalConfig ??= {};
     globalThis.__zod_globalConfig.customError = fieldMessage(
       isLocale(locale) ? locale : config.defaultLocale,
