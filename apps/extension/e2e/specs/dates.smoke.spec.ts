@@ -113,7 +113,7 @@ test("An invitation that wasn't sent keeps its text, day and time", async ({
   await page.getByRole("button", { name: /Ana/ }).first().click();
   await page.getByRole("button", { name: "Edit date" }).click();
 
-  const text = page.getByLabel("Invitation (edit if you like)");
+  const text = page.getByLabel("Invitation, not sent");
   await expect(text).toHaveValue("Dinner at Sol?");
   await expect(page.getByPlaceholder("Place (optional)")).toHaveValue(
     "Café Sol",

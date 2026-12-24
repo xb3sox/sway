@@ -12,6 +12,7 @@ import {
   Card,
   EmptyState,
   HIT,
+  ROWS,
   Row,
   Section,
   ago,
@@ -22,12 +23,14 @@ import { prefetchPhotoNotes } from "~/modules/yovlo/lib/ai";
 import { useSiteConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { matchesOf } from "~/modules/yovlo/lib/journey";
 import { groupMatches } from "~/modules/yovlo/lib/matches-view";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
 
 /** New matches nobody wrote to yet — each one is a chance to open. */
 export const Matches = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const conversations = useSiteConversations();
+  const { out } = useSendStates();
   const matches = useMemo(() => matchesOf(conversations), [conversations]);
   useEffect(() => void prefetchPhotoNotes(matches), [matches]);
 
@@ -48,13 +51,18 @@ export const Matches = () => {
     );
   }
 
-  const { ready, sayHi } = groupMatches(matches);
+  // An opener that is out waits for Tinder's thread, not for the user.
+  const states = matches.map((c) => ({ c, state: out(c)?.state }));
+  const waiting = states.flatMap(({ c, state }) => (state ? [] : [c]));
+  const { ready, sayHi } = groupMatches(waiting);
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground text-xs">
-        {t("matches.count", { n: matches.length })}
-      </p>
+      {waiting.length ? (
+        <p className="text-muted-foreground text-xs">
+          {t("matches.count", { n: waiting.length })}
+        </p>
+      ) : null}
       {ready.length ? (
         <Section title={t("matches.readyTitle", { n: ready.length })}>
           {ready.map((c) => (
@@ -70,12 +78,14 @@ export const Matches = () => {
                   </p>
                 </div>
               </div>
-              <p
-                dir="auto"
-                className="line-clamp-3 text-sm break-words whitespace-pre-line"
-              >
-                {c.draft?.text}
-              </p>
+              <div className="bg-draft text-draft-foreground rounded-2xl rounded-ee-md px-3 py-2">
+                <p
+                  dir="auto"
+                  className="line-clamp-3 text-sm break-words whitespace-pre-line"
+                >
+                  {c.draft?.text}
+                </p>
+              </div>
               <Button
                 size="sm"
                 className={cn(HIT, "w-full")}
@@ -90,17 +100,43 @@ export const Matches = () => {
       ) : null}
       {sayHi.length ? (
         <Section title={t("matches.sayHiTitle", { n: sayHi.length })}>
-          {sayHi.map((c) => (
-            <Row
-              key={c.matchId}
-              name={c.name}
-              photo={c.photo}
-              title={c.name}
-              subtitle={t("matches.sayHi", { when: ago(c.updatedAt, locale) })}
-              onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
-            />
-          ))}
+          <ul className={ROWS}>
+            {sayHi.map((c) => (
+              <li key={c.matchId}>
+                <Row
+                  name={c.name}
+                  photo={c.photo}
+                  title={c.name}
+                  subtitle={t("matches.sayHi", {
+                    when: ago(c.updatedAt, locale),
+                  })}
+                  onClick={() =>
+                    nav.open({ screen: "chat", matchId: c.matchId })
+                  }
+                />
+              </li>
+            ))}
+          </ul>
         </Section>
+      ) : null}
+      {waiting.length < matches.length ? (
+        <ul className={ROWS}>
+          {states.map(({ c, state }) =>
+            state ? (
+              <li key={c.matchId}>
+                <Row
+                  name={c.name}
+                  photo={c.photo}
+                  title={c.name}
+                  subtitle={t(`chat.status.${state}`)}
+                  onClick={() =>
+                    nav.open({ screen: "chat", matchId: c.matchId })
+                  }
+                />
+              </li>
+            ) : null,
+          )}
+        </ul>
       ) : null}
       <FindPeople />
     </div>

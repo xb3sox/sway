@@ -74,7 +74,7 @@
   --color-sent-foreground: var(--sent-foreground);
   --color-theirs: var(--theirs);
   --color-theirs-foreground: var(--theirs-foreground);
-  /* Old names for draft; #351 and #353 replace the last uses. */
+  /* Old names for draft; #353 replaces the last uses. */
   --color-peach: var(--draft);
   --color-on-tint: var(--draft-foreground);
 

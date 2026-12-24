@@ -193,7 +193,11 @@
   "externalId": "ID externo",
   "variantId": "ID de variante",
   "store": "Tienda",
+  "daysRemaining_zero": "Queda menos de un día",
   "daysRemaining_one": "{{count}} día restante",
+  "daysRemaining_two": "{{count}} días restantes",
+  "daysRemaining_few": "{{count}} días restantes",
+  "daysRemaining_many": "{{count}} días restantes",
   "daysRemaining_other": "{{count}} días restantes",
   "language": {
     "label": "Idioma",

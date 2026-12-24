@@ -5,6 +5,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { AUTO_HOLD_MS, sendTick } from "./auto-draft";
 import { clearedKey } from "./meetup";
 import { runOutboxOp } from "./outbox";
+import { boxState } from "./sends";
 import { MODES, storage } from "./storage";
 
 import type { OutboxOp } from "./outbox";
@@ -76,6 +77,40 @@ describe("a message that arrives just before autopilot sends", () => {
     await sendTick(document);
     expect(click).toHaveBeenCalledOnce();
   });
+
+  it("keeps a send it never saw as unsure, and logs it once it shows", async () => {
+    // Tinder takes the text and shows nothing.
+    const button = document.querySelector("button")!;
+    const mute = button.cloneNode(true) as HTMLButtonElement;
+    mute.addEventListener("click", (e) => {
+      e.preventDefault();
+      click();
+      document.querySelector("textarea")!.value = "";
+    });
+    button.replaceWith(mute);
+    await ready();
+    await sendTick(document);
+    expect(click).toHaveBeenCalledOnce();
+    expect(await storage.getActivity()).toEqual([]);
+    const state = async () =>
+      boxState(
+        TEXT,
+        (await storage.getConversations())[0]!,
+        await storage.getSendLog(),
+      );
+    vi.setSystemTime(Date.now() + 3 * 3_600_000);
+    expect(await state()).toBe("unsure");
+    await sendTick(document);
+    await sendTick(document);
+    expect(click).toHaveBeenCalledOnce();
+
+    arrives("me", TEXT);
+    await sendTick(document);
+    await sendTick(document);
+    expect(await storage.getActivity()).toMatchObject([
+      { kind: "sent", via: "auto", matchId: ID },
+    ]);
+  }, 20_000);
 
   it("types nothing when the page already shows a newer message", async () => {
     await ready();

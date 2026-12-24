@@ -221,14 +221,9 @@ describe("contrast of the color table", () => {
   });
 
   it("outline buttons that sit on peach are solid in dark", () => {
-    for (const path of [
-      "apps/extension/src/modules/yovlo/components/screens/dates.tsx",
-      "apps/web/src/modules/marketing/install/store-buttons.tsx",
-    ]) {
-      expect(read(path)).toMatch(
-        /text-foreground dark:bg-background dark:hover:bg-muted/,
-      );
-    }
+    expect(
+      read("apps/web/src/modules/marketing/install/store-buttons.tsx"),
+    ).toMatch(/text-foreground dark:bg-background dark:hover:bg-muted/);
     // `buttonVariants` alone only joins classes: the see-through fill would win.
     expect(
       read("apps/web/src/modules/marketing/install/store-buttons.tsx"),
@@ -236,9 +231,13 @@ describe("contrast of the color table", () => {
   });
 
   it("the draft field uses the draft edge", () => {
-    expect(
-      read("apps/extension/src/modules/yovlo/components/screens/chat.tsx"),
-    ).toMatch(/border-draft-edge bg-peach/);
+    for (const screen of ["chat", "plan-date"]) {
+      expect(
+        read(
+          `apps/extension/src/modules/yovlo/components/screens/${screen}.tsx`,
+        ),
+      ).toMatch(/border-draft-edge bg-draft/);
+    }
   });
 
   it("a draft you can edit has an outline at 3:1", () => {
@@ -321,6 +320,14 @@ describe("what the brand removed stays removed", () => {
     ["Instrument Serif", /instrument[ _-]?serif|font-accent/i],
   ])("no %s", (_, pattern) => {
     expect(using(pattern)).toEqual([]);
+  });
+
+  it("no old name for draft in the panel", () => {
+    expect(
+      using(/\b(bg|text|border|from|to|via)-(peach|on-tint)\b/).filter((path) =>
+        path.startsWith("apps/extension/"),
+      ),
+    ).toEqual([]);
   });
 
   // docs/BRAND.md, "The peach rule": nothing waits on the dashboard.
