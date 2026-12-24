@@ -1,6 +1,7 @@
 import { Message, sendMessage } from "~/lib/messaging";
 
 import { slotError } from "./plan-view";
+import { pageThread } from "./reply-box";
 import {
   BUSY_MS,
   awaitingDelivery,
@@ -8,9 +9,10 @@ import {
   endOf,
   isOut,
   isResting,
-  outOf,
+  recordOf,
   slotOf,
   withSend,
+  withoutEnded,
 } from "./sends";
 import { storage } from "./storage";
 
@@ -229,7 +231,11 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
             sends,
             {
               ...op.send,
-              thread: endOf(op.send?.thread ?? c.messages),
+              thread: endOf(
+                op.send?.thread
+                  ? pageThread(op.send.thread, c.messages)
+                  : c.messages,
+              ),
               text,
               at: Date.now(),
               tried: true,
@@ -354,8 +360,13 @@ const editSends = async (
   matchId: string,
   edit: (sends: SendRecord[]) => SendRecord[],
 ) => {
-  const all = await storage.getSends();
-  await storage.setSends({ ...all, [matchId]: edit(all[matchId] ?? []) });
+  const [all, list] = await Promise.all([
+    storage.getSends(),
+    storage.getConversations(),
+  ]);
+  await storage.setSends(
+    withoutEnded({ ...all, [matchId]: edit(all[matchId] ?? []) }, list),
+  );
 };
 
 /** Keeps the record of a panel Send in step with its slot. */
@@ -383,7 +394,9 @@ const recordOp = async (
             ? {
                 ...r,
                 tried: true,
-                thread: op.thread ? endOf(op.thread) : r.thread,
+                thread: op.thread
+                  ? endOf(pageThread(op.thread, r.thread))
+                  : r.thread,
               }
             : r,
         )
@@ -400,13 +413,12 @@ const markChecked = async (matchId: string, text: string) => {
     storage.getConversations(),
   ]);
   const c = list.find((x) => x.matchId === matchId);
-  const out = c && outOf(c, log);
+  const record = c && recordOf(text, c, log);
   await editSends(matchId, (sends) => {
     const isKnown = sends.some((r) => r.text === text);
-    return [
-      ...sends,
-      ...(!isKnown && out?.record.text === text ? [out.record] : []),
-    ].map((r) => (r.text === text ? { ...r, checked: true } : r));
+    return [...sends, ...(!isKnown && record?.text === text ? [record] : [])]
+      .toSorted((a, b) => a.at - b.at)
+      .map((r) => (r.text === text ? { ...r, checked: true } : r));
   });
   const { outbox } = log;
   if (outbox?.matchId === matchId && outbox.text === text)

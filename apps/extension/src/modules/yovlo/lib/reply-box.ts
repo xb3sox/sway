@@ -32,7 +32,31 @@ export const newerThan = (thread: Thread, known: Thread) => {
   const at = thread.findIndex((_, i) => isAt(known, i));
   if (at >= 0) return thread.slice(at + known.length);
   const from = known.findIndex((_, i) => i > 0 && isAt(known.slice(i), 0));
-  return from > 0 ? thread.slice(known.length - from) : [];
+  if (from < 0) return [];
+  // A short word can be at both ends: a thread that stops inside `known` is an
+  // older copy, with nothing new in it.
+  const isOlder = known.some(
+    (_, i) =>
+      i >= known.length - from && isAt(known.slice(0, i), thread.length - i),
+  );
+  return isOlder ? [] : thread.slice(known.length - from);
+};
+
+/**
+ * The thread as the page shows it. It may have read only the last messages so
+ * far: `synced` then says what came before them.
+ */
+export const pageThread = (page: Thread, synced: Thread): Thread => {
+  const shared = page.findLastIndex((_, i) => {
+    const start = page.slice(0, i + 1);
+    const at = synced.length - start.length;
+    return start.every(
+      (m, j) =>
+        m.role === synced[at + j]?.role &&
+        m.content === synced[at + j]?.content,
+    );
+  });
+  return shared < 0 ? page : [...synced, ...page.slice(shared + 1)];
 };
 
 /**

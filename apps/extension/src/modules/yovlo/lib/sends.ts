@@ -12,6 +12,9 @@ export const BUSY_MS = 60_000;
 /** The pause between two sends in a chat, and how long "Sent" is believed. */
 export const SEND_GAP = 10 * 60_000;
 
+/** How long an ended send is kept, so Autopilot's can still be logged. */
+const KEEP_MS = 24 * 60 * 60_000;
+
 export const awaitingDelivery = (entry: Outbox | null) =>
   entry?.tried === true && !entry.failed;
 
@@ -125,28 +128,35 @@ const isInSlot = (r: SendRecord, c: Who, outbox: Outbox | null) =>
 
 /** This chat's sends, oldest first. */
 const recordsOf = (c: Conversation, { sends, outbox, activity }: SendLog) => {
-  const own = sends[c.matchId] ?? [];
+  const own = [...(sends[c.matchId] ?? [])];
+  if (
+    outbox?.matchId === c.matchId &&
+    !own.some((r) => isInSlot(r, c, outbox))
+  ) {
+    const { text, at, id, tried } = outbox;
+    own.push({ text, at, id, tried, thread: c.messages });
+  }
   // Sends from before records were kept: the thread moves on with the draft,
   // so while the draft is here, what it was logged for has not been seen.
-  if (outbox?.matchId === c.matchId) {
-    if (own.some((r) => isInSlot(r, c, outbox))) return own;
-    const { text, at, id, tried } = outbox;
-    return [...own, { text, at, id, tried, thread: c.messages }];
-  }
   const { draft } = c;
-  if (own.length || !draft) return own;
+  if (!draft || own.some((r) => isSameText(r.text, draft.text))) return own;
   const isIn = (texts?: string[]) =>
     texts?.some((x) => isSameText(x, draft.text)) ?? false;
   const old = activity.find(
     (a) =>
       isSendTo(a, c) &&
       a.at >= draft.at &&
+      // A later one belongs to the record it was logged for.
+      own.every((r) => a.at < r.at) &&
       (a.via === "auto"
         ? isIn(c.autoTried)
         : a.as !== "edited" && a.as !== "own" && isIn(c.manual)),
   );
   return old
-    ? [{ text: draft.text, at: old.at, tried: true, thread: c.messages }]
+    ? [
+        { text: draft.text, at: old.at, tried: true, thread: c.messages },
+        ...own,
+      ]
     : own;
 };
 
@@ -209,6 +219,10 @@ export const unloggedAuto = (
       hasArrived(thread, r),
   );
 
+/** The newest send of these words in this chat. */
+export const recordOf = (text: string, c: Conversation, log: SendLog) =>
+  recordsOf(c, log).findLast((r) => isSameText(r.text, text));
+
 /** Whether these words are a draft. It goes by the text: other words are new. */
 export const boxState = (
   text: string,
@@ -217,7 +231,7 @@ export const boxState = (
   now = Date.now(),
 ): BoxState => {
   if (!text.trim()) return "empty";
-  const r = recordsOf(c, log).findLast((x) => isSameText(x.text, text));
+  const r = recordOf(text, c, log);
   return (r && stateOf(r, c, log, now)) ?? "draft";
 };
 
@@ -314,17 +328,39 @@ export const movesOf = (
 export const endOf = (thread: Thread): Thread =>
   thread.slice(-6).map(({ role, content }) => ({ role, content }));
 
-/** Adds a send. The same words again are one send; long-ended ones go. */
+/**
+ * Adds a send. The same words again are one send; long-ended ones go. One that
+ * may still be out always stays, however many there are.
+ */
 export const withSend = (
   list: SendRecord[] | undefined,
   record: SendRecord,
   thread: Thread,
-) =>
-  [
-    ...(list ?? []).filter(
-      (r) =>
-        !isSameText(r.text, record.text) &&
-        (!isOver(r, thread) || record.at - r.at < SEND_GAP),
-    ),
-    record,
-  ].slice(-10);
+) => [
+  ...(list ?? []).filter(
+    (r) =>
+      !isSameText(r.text, record.text) &&
+      (!isOver(r, thread) || record.at - r.at < SEND_GAP),
+  ),
+  record,
+];
+
+/**
+ * Without the chats where every message ended over a day ago. A chat that is
+ * not in the list stays: nothing shows how its messages ended.
+ */
+export const withoutEnded = (
+  sends: SendRecords,
+  conversations: Conversation[],
+  now = Date.now(),
+): SendRecords => {
+  const threads = new Map(conversations.map((c) => [c.matchId, c.messages]));
+  return Object.fromEntries(
+    Object.entries(sends).filter(([matchId, list]) => {
+      const thread = threads.get(matchId);
+      return (
+        !thread || list.some((r) => !isOver(r, thread) || now - r.at < KEEP_MS)
+      );
+    }),
+  );
+};

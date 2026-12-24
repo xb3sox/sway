@@ -74,7 +74,7 @@ export const Today = () => {
         : "today.evening";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
         {t(greeting)}
         {profile?.name ? `, ${profile.name}` : ""}
@@ -358,7 +358,10 @@ const StatusCard = () => {
 
   if (away) {
     return (
-      <Card role="status" className="flex flex-wrap items-center gap-3">
+      <Card
+        role="status"
+        className="flex flex-wrap items-center gap-x-2 gap-y-3 p-3"
+      >
         <span
           aria-hidden
           className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-xl"
@@ -366,7 +369,7 @@ const StatusCard = () => {
           <Icons.Flame className="size-5" />
         </span>
         {/* Under this width the button drops to its own line, not the words. */}
-        <span className="flex min-w-34 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-28 flex-1 flex-col gap-0.5">
           <span className="text-sm font-semibold">{t(`status.${away}`)}</span>
           <span className="text-muted-foreground text-xs">
             {t(`status.${away}Desc`)}

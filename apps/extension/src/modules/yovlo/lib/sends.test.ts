@@ -297,6 +297,85 @@ it("a message sent before this version is not a draft either", async () => {
   expect(await box(A)).toBe("draft");
 });
 
+describe("an older message nobody saw land", () => {
+  it("stays out when its last words are also earlier in the chat", async () => {
+    await sync(them("ok"), them("Where?"), them("ok"));
+    await tap(A);
+    // The page had only read the end of the chat when typing started.
+    const ref = (await storage.getOutbox())!;
+    await runOutboxOp({ kind: "claim", ref, thread: [them("ok")] });
+    expect(await box(A)).toBe("sending");
+    later(MINUTE);
+    expect(await box(A)).toBe("unsure");
+  });
+
+  it("stays out after many more sends in the same chat", async () => {
+    const texts = Array.from({ length: 12 }, (_, i) => `Message ${i}`);
+    for (const text of texts) {
+      await byHand(text);
+      later(11 * MINUTE);
+    }
+    for (const text of texts) expect(await box(text)).toBe("unsure");
+  });
+
+  it("stays out when it is from before this version and another is sent", async () => {
+    await storage.updateConversations(() => [chat({ autoTried: [A] })]);
+    await storage.markSent(await lea(), false, "auto");
+    later(11 * MINUTE);
+    await tap(B);
+    expect(await box(A)).toBe("unsure");
+    const ref = await typeIt();
+    expect(await box(A)).toBe("unsure");
+    await storage.markSent(await lea(), false, "panel", "asis");
+    await runOutboxOp({ kind: "replace", ref, next: null });
+    expect(await box(A)).toBe("unsure");
+    expect(await box(B)).toBe("sent");
+    await runOutboxOp({ kind: "checked", matchId: "lea", text: A });
+    expect(await box(A)).toBe("draft");
+    expect(await box(B)).toBe("sent");
+  });
+
+  it("a Send that failed is still a draft once another is sent", async () => {
+    await tap(A);
+    const ref = await typeIt();
+    const failed = { ...(await storage.getOutbox())!, failed: true };
+    await runOutboxOp({ kind: "replace", ref, next: failed });
+    await byHand(B);
+    expect(await box(A)).toBe("draft");
+    expect(await box(B)).toBe("sent");
+  });
+});
+
+const sentIn = async () => Object.keys(await storage.getSends()).toSorted();
+
+describe("what is kept of old chats", () => {
+  const mia = (messages: Message[]) => chat({ matchId: "mia", messages });
+
+  it("goes a day after the chat moved on, at the next send anywhere", async () => {
+    await byHand(A);
+    const mine = [HI, { role: "me", content: A } as const];
+    await storage.updateConversations(() => [chat({ messages: mine })]);
+    const next = async () => {
+      await storage.updateConversations((list) => [...list, mia([HI])]);
+      const claim = { matchId: "mia", text: B, tab: "t" };
+      expect(await runOutboxOp({ kind: "autoClaim", claim })).toBe(true);
+    };
+    later(25 * HOUR);
+    await next();
+    expect(await sentIn()).toEqual(["mia"]);
+  });
+
+  it("stays while the message may still be out", async () => {
+    await byHand(A);
+    later(25 * HOUR);
+    await storage.updateConversations((list) => [...list, mia([HI])]);
+    const claim = { matchId: "mia", text: B, tab: "t" };
+    expect(await runOutboxOp({ kind: "autoClaim", claim })).toBe(true);
+    expect(await sentIn()).toEqual(["lea", "mia"]);
+    expect(await box(A)).toBe("unsure");
+  });
+});
+
 describe("the toolbar badge", () => {
   const setBadgeText = vi.fn<(badge: { text: string }) => Promise<void>>();
   const badge = async () => {

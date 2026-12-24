@@ -5,6 +5,7 @@ import {
   hasArrived,
   onNewDraft,
   openBox,
+  pageThread,
   syncDraft,
   wordsToRestore,
 } from "./reply-box";
@@ -191,11 +192,43 @@ describe("hasArrived", () => {
     expect(hasArrived([them("yo"), me("Tea?")], sent)).toBe(false);
   });
 
+  it("does not take an older copy of the thread for a newer one", () => {
+    const known = [them("ok"), me("where?"), them("here"), them("ok")];
+    const sent = { text: "where?", thread: known };
+    expect(hasArrived(known.slice(0, 3), sent)).toBe(false);
+    expect(hasArrived([...known, me("where?")], sent)).toBe(true);
+    // Only the end was loaded: the same word starts it.
+    expect(hasArrived([them("ok"), me("where?")], sent)).toBe(false);
+    expect(hasArrived([them("ok"), me("where?"), them("yes")], sent)).toBe(
+      true,
+    );
+  });
+
   it("looks only at the end when no thread was known", () => {
     const sent = { text: "hey", thread: [] };
     const old = [me("hey"), them("a"), them("b"), them("c")];
     expect(hasArrived(old, sent)).toBe(false);
     expect(hasArrived([me("hey")], sent)).toBe(true);
+  });
+});
+
+describe("pageThread", () => {
+  const synced = [them("ok"), me("where?"), them("ok")];
+
+  it("fills in what the page has not read yet", () => {
+    expect(pageThread([them("ok")], synced)).toEqual(synced);
+    expect(pageThread([them("ok"), them("here")], synced)).toEqual([
+      ...synced,
+      them("here"),
+    ]);
+  });
+
+  it("goes by the page when it shows more, or nothing in common", () => {
+    const more = [them("hi"), ...synced, them("here")];
+    expect(pageThread(more, synced)).toEqual(more);
+    expect(pageThread([them("new")], synced)).toEqual([them("new")]);
+    expect(pageThread([them("new")], [])).toEqual([them("new")]);
+    expect(pageThread([], synced)).toEqual([]);
   });
 });
 
