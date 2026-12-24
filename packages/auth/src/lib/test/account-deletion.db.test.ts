@@ -32,9 +32,10 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
   let count = 0;
   let app: Awaited<ReturnType<typeof load>>;
 
+  // Only loads the whole server, which a cold CI runner needs time for.
   beforeAll(async () => {
     app = await load();
-  });
+  }, 60_000);
 
   afterAll(async () => {
     const { db, like, schema } = app;
