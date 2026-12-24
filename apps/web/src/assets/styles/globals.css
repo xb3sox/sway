@@ -98,7 +98,6 @@ html[dir="rtl"] {
   overflow: hidden;
   position: relative;
   border-radius: clamp(1.5rem, 3vw, 2.5rem);
-  background: color-mix(in srgb, var(--peach) 48%, var(--background));
 }
 .yovlo-scene {
   grid-row: 1;

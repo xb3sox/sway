@@ -44,7 +44,7 @@ export const StepsTour = () => {
                     "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-200",
                     isActive
                       ? "bg-primary text-primary-foreground"
-                      : "bg-peach text-primary",
+                      : "bg-peach text-on-tint",
                   )}
                 >
                   {index + 1}

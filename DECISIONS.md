@@ -104,6 +104,21 @@ One entry per decision that would be expensive to reverse. Newest first.
 - **Alternatives rejected:** dark text on the vivid persimmon (links and small primary text on porcelain would still fail); extras inside `ThemeColors` (forces nine theme files to change); a second sans for display (two similar sans faces, more weight); a new named theme (the token test, env default and store art all key on `orange`).
 - **Revisit when:** the template's other eight themes and the header customizer are removed (#268).
 
+## 2026-12-24 - Peach means "not sent yet": one brand guide, one set of colors (#350)
+
+- **Status:** Accepted (owner). `docs/BRAND.md` is the guide; it replaces the color rules of 2026-12-16 (#269).
+- **Decision:** Peach marks only what is yours and not final: an unsent reply or invitation, a plan that is not confirmed, Autopilot's message while you can cancel it, your waitlist message before you send it. Six rules change:
+  1. The peach wash behind the panel and the peach field behind the home page go. Pages are white, or near black in dark.
+  2. "One ink card per screen" ends. The next move is an outlined card.
+  3. Peach is `#FFC497` in light and dark (was `#FFE5D2` and `#4B332B`). The app icon keeps its own peach.
+  4. The focus ring is ink, not green. Green means confirmed.
+  5. The selected tab gets a bar and bold text, and the main button is ink, never peach.
+  6. Their messages are soft grey bubbles, not white cards with a border.
+- **How:** the states `draft`, `sent` and `theirs` are part of every theme object (`themes/colors/states.ts`, added in `themes.ts`), so the panel, the website and the emails read one source and the eight template themes stay untouched. "Confirmed" is `success`, "stop" is `destructive`. Quiet fills share the grey of `theirs`, so no hover is peach. Lavender, butter, violet, persimmon and Instrument Serif are removed.
+- **Why:** one color with one meaning is a rule a user learns in a second, and it proves "you press send". Peach used to mark tabs, avatars and buttons too, so it meant nothing, and it sat outside the tested theme.
+- **Alternatives rejected:** a plain CSS variable for peach, as before (emails and tests cannot read it); a darker peach for dark mode (the state would look different at night).
+- **Revisit when:** testers do not read peach as "not sent".
+
 ## YYYY-MM-DD - Title
 
 - **Decision:**
