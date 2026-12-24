@@ -28,6 +28,7 @@ import type { AskWay } from "./ask";
 import type { PlatformId } from "./platforms";
 import type { Preferences, TinderPrefs } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
+import type { SendLog, SendRecords } from "./sends";
 import type { Signal, Taste, Trait } from "./taste";
 
 export type { Provider } from "./providers";
@@ -523,6 +524,11 @@ export const KEYS = {
    * so a conversation update from another context can't erase it.
    */
   manualSends: "manualSends",
+  /**
+   * What went out per chat, by its exact words and time (see sends.ts):
+   * written only by the background. Local, never synced.
+   */
+  sends: "sends",
   /** The chat the panel just opened, so the tinder tab can correct a bad landing. */
   opening: "opening",
   /** Autopilot's next send, shown in the panel with a few seconds to cancel. */
@@ -685,6 +691,17 @@ export const storage = {
   getManualSends: () => get<Record<string, string[]>>(KEYS.manualSends, {}),
   setManualSends: (sends: Record<string, string[]>) =>
     set(KEYS.manualSends, sends),
+  getSends: () => get<SendRecords>(KEYS.sends, {}),
+  setSends: (sends: SendRecords) => set(KEYS.sends, sends),
+  /** Everything the "is it out?" rule reads. */
+  getSendLog: async (): Promise<SendLog> => {
+    const [sends, outbox, activity] = await Promise.all([
+      storage.getSends(),
+      storage.getOutbox(),
+      storage.getActivity(),
+    ]);
+    return { sends, outbox, activity };
+  },
   /** Serialized read-modify-write of the whole list (same array back = no write). */
   updateConversations: (next: (list: Conversation[]) => Conversation[]) =>
     serial(() =>

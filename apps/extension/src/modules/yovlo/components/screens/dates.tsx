@@ -7,18 +7,14 @@ import { Icons } from "@workspace/ui-web/icons";
 import {
   Avatar,
   Card,
+  DatePill,
   EmptyState,
   HIT,
-  Pill,
   Section,
   Segmented,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
-import {
-  datesView,
-  DATE_TONE,
-  dateLabel,
-} from "~/modules/yovlo/lib/dates-view";
+import { datesView } from "~/modules/yovlo/lib/dates-view";
 import { useSiteConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { datesOf, whenOf } from "~/modules/yovlo/lib/journey";
 import { confirmDate } from "~/modules/yovlo/lib/telemetry";
@@ -148,13 +144,13 @@ export const Dates = () => {
           {featured && featuredAt !== null ? (
             <Card
               key={featured.matchId}
-              className="bg-peach text-on-tint flex flex-col gap-3 border-transparent"
+              className="border-input flex flex-col gap-3"
             >
               <span className="flex items-center gap-3">
                 <Avatar
                   name={featured.name}
                   photo={featured.photo}
-                  className="bg-background text-foreground size-12"
+                  className="size-12"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-xs font-semibold">
@@ -165,12 +161,16 @@ export const Dates = () => {
                   </span>
                 </span>
               </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex items-center gap-1.5 text-xs font-semibold">
+                <Icons.Check aria-hidden className="size-3.5 shrink-0" />
+                {t("date.confirmed")}
+              </span>
+              <span className="bg-success text-success-foreground flex min-w-0 flex-col gap-0.5 rounded-xl px-4 py-3">
                 <span className="text-base font-semibold">
                   {fmt.format(featuredAt)}
                 </span>
                 {featured.date?.place ? (
-                  <span className="text-on-tint/80 flex min-w-0 items-center gap-1 text-sm">
+                  <span className="flex min-w-0 items-center gap-1 text-sm">
                     <Icons.MapPin className="size-3.5 shrink-0" />
                     <span className="min-w-0 break-words">
                       {featured.date.place}
@@ -255,8 +255,6 @@ const DateCard = ({
   const { t } = useT();
   const d = c.date;
   if (!d) return null;
-  const label = dateLabel(d);
-  const confirmed = label === "confirmed";
   // Unreadable text ("Sat 7 pm") is a normal state, never a crash.
   const at = whenOf(d.when);
 
@@ -282,10 +280,7 @@ const DateCard = ({
             </span>
           ) : null}
         </span>
-        <Pill tone={DATE_TONE[label]}>
-          {confirmed ? <Icons.CalendarCheck /> : <Icons.Clock />}{" "}
-          {t(`date.${label}`)}
-        </Pill>
+        <DatePill date={d} />
       </div>
       <div className="flex flex-wrap gap-2">{actions}</div>
     </Card>

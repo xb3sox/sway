@@ -5,8 +5,10 @@ import { dateReady } from "./learn";
 import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
+import { isResting, slotOf, unloggedAuto } from "./sends";
 import { isAllOff, storage } from "./storage";
 
+import type { SendRecords } from "./sends";
 import type {
   Actions,
   Activity,
@@ -149,26 +151,8 @@ export const autoDraftTick = async () => {
   }
 };
 
-const SEND_GAP = 10 * 60_000;
-
-/** Logged for this chat. Entries from before ids were kept go by name. */
-const isAbout = (a: Activity, c: Pick<Conversation, "matchId" | "name">) =>
-  a.matchId ? a.matchId === c.matchId : a.name === c.name;
-
-/** Safety net: at most one YOVLO send per chat every 10 minutes, whatever asked. */
-export const sentRecently = (
-  activity: Activity[],
-  c: Pick<Conversation, "matchId" | "name">,
-  now = Date.now(),
-) =>
-  activity.some(
-    (a) =>
-      isAbout(a, c) &&
-      (a.kind === "sent" || a.kind === "followUp" || a.kind === "invite") &&
-      now - a.at < SEND_GAP,
-  );
-
 export { autoTriedBefore };
+export { sendStatus, sentRecently } from "./sends";
 export { withTried, withoutTried } from "./outbox";
 
 /** This tab (page load): names whose Autopilot claim is whose. */
@@ -241,31 +225,6 @@ export const hasLanded = (
   (awaitingDelivery(outbox) || now - outbox.at < OUTBOX_TTL) &&
   thread.slice(-3).some((m) => m.role === "me" && m.content === outbox.text);
 
-/** unsure: submitted but never seen in the thread, so it may have landed. */
-export type SendStatus = "sending" | "sent" | "unsure" | "failed" | null;
-
-/** What the panel shows after Send, derived from the outbox + activity log. */
-export const sendStatus = (
-  outbox: Outbox | null,
-  activity: Activity[],
-  c: Pick<Conversation, "matchId" | "name">,
-  now = Date.now(),
-): SendStatus => {
-  if (
-    outbox?.matchId === c.matchId &&
-    (awaitingDelivery(outbox) || now - outbox.at < SEND_GAP)
-  ) {
-    if (outbox.failed) return "failed";
-    if (now - outbox.at < OUTBOX_TTL) return "sending";
-    return outbox.tried ? "unsure" : "failed";
-  }
-  return activity.some(
-    (a) => isAbout(a, c) && a.via === "panel" && now - a.at < 2 * 60_000,
-  )
-    ? "sent"
-    : null;
-};
-
 /**
  * Sends into the open thread. Either the user tapped Send in the panel
  * (outbox, allowed unless paused), or the draft's action is set to auto (their
@@ -299,15 +258,15 @@ const sendOnce = async (doc: Document) => {
     return; // no composer, or the user is typing — never overwrite them
   }
 
-  const [conversations, settings, automation, outbox, activity, openHold] =
+  const [conversations, settings, automation, log, openHold] =
     await Promise.all([
       storage.getConversations(),
       storage.getSettings(),
       storage.getAutomation(),
-      storage.getOutbox(),
-      storage.getActivity(),
+      storage.getSendLog(),
       storage.getAutoHold(),
     ]);
+  const { outbox } = log;
   const c = conversations.find((x) => x.matchId === matchId);
   // A panel send for this chat (tried or not) whose text already shows in
   // the thread landed: mark it sent, never type it again.
@@ -328,6 +287,18 @@ const sendOnce = async (doc: Document) => {
     await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
   }
+  // Autopilot's message that was never seen shows now: logged like any other.
+  const seen = c && unloggedAuto(c, log, site().extractThread(doc));
+  if (seen && (await outboxOp({ kind: "seen", matchId, at: seen.at }))) {
+    const { text, at, way } = seen;
+    await storage.markSent(
+      { ...c, draft: { text, at, kind: way } },
+      seen.followUp ?? false,
+      "auto",
+    );
+    return;
+  }
+  const slot = slotOf(log, conversations);
   const action = c ? actionFor(c) : null;
   const followUp = action === "followUp";
   const asked =
@@ -346,7 +317,7 @@ const sendOnce = async (doc: Document) => {
   const auto =
     c &&
     draft &&
-    !(outbox?.matchId === matchId && awaitingDelivery(outbox)) &&
+    !(slot?.matchId === matchId && awaitingDelivery(slot)) &&
     draft !== notSent &&
     !autoTriedBefore(c, draft)
       ? draft
@@ -357,7 +328,7 @@ const sendOnce = async (doc: Document) => {
     c &&
     auto &&
     !c.flags?.length &&
-    !sentRecently(activity, c) &&
+    !isResting(log, c, "auto") &&
     c.name === site().currentMatchName(doc) &&
     endsAsRead(doc, c)
       ? auto
@@ -377,12 +348,16 @@ const sendOnce = async (doc: Document) => {
     !text ||
     (!asked && !endsAsRead(doc, c)) ||
     c.flags?.length ||
-    sentRecently(activity, c) ||
+    isResting(log, c, asked ? "panel" : "auto") ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
     c.name !== site().currentMatchName(doc)
   ) {
     return;
   }
+
+  // What the chat shows now: anything newer means it moved on.
+  const shown = site().extractThread(doc);
+  const thread = shown.length ? shown : c.messages;
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) {
@@ -393,7 +368,7 @@ const sendOnce = async (doc: Document) => {
       outboxOp({ kind: "replace", ref: outbox, next });
     // Claimed in one step: still this Send, still queued, not cancelled by a
     // Pause. A newer Send or a Pause wins.
-    if (!(await outboxOp({ kind: "claim", ref: outbox }))) return;
+    if (!(await outboxOp({ kind: "claim", ref: outbox, thread }))) return;
     const claimed = { ...outbox, tried: true };
     // Read after the claim: a Pause any time before this point (typing
     // hasn't started) still cancels it.
@@ -422,8 +397,8 @@ const sendOnce = async (doc: Document) => {
   // Marked tried so a closed tab can't lose it; the holder releases it only
   // if nothing gets typed.
   const claim = { matchId: c.matchId, text, tab: TAB };
-  const release = (typed = false) =>
-    outboxOp({ kind: "autoRelease", claim, typed });
+  const release = (typed = false, refused = false) =>
+    outboxOp({ kind: "autoRelease", claim, typed, refused });
   // The window this send waited out (autopilot only), closed once it's used.
   let hold: AutoHold | null = null;
   // Cancel (or a newer window) changes the hold: checked again right
@@ -456,7 +431,13 @@ const sendOnce = async (doc: Document) => {
     });
     // Window over: claim it. Lost (another tab is typing it, the user kept
     // or sent it): not ours, so the window is left to its owner.
-    if (!(await outboxOp({ kind: "autoClaim", claim }))) {
+    if (
+      !(await outboxOp({
+        kind: "autoClaim",
+        claim,
+        send: { thread, followUp, way: c.draft?.kind },
+      }))
+    ) {
       unwatch();
       return;
     }
@@ -508,7 +489,7 @@ const sendOnce = async (doc: Document) => {
     return;
   }
   // Typed (or maybe): stays tried for good; the claim is let go.
-  if (!asked) await release(true);
+  if (!asked) await release(true, result !== "sent" && result !== "unsure");
   // No draft clear: the next sync sees the sent message and drops it.
   if (result === "sent") {
     await storage.markSent(
@@ -522,9 +503,14 @@ const sendOnce = async (doc: Document) => {
       await outboxOp({ kind: "replace", ref: outbox, next: null });
   } else if (result === "unsure") {
     // Submitted but not seen yet. Panel: stays "sending" while the check
-    // at the top watches the thread (then "not sent" on expiry). Autopilot:
-    // counted as sent (cooldown); autoTried keeps it from ever being retyped.
-    if (!asked) await storage.markSent(c, followUp, "auto");
+    // at the top watches the thread. Autopilot: its record stays unsure (and
+    // counts for the pause); autoTried keeps it from ever being retyped, and
+    // one follow-up is still all this quiet spell gets.
+    if (!asked && followUp)
+      await storage.updateConversation(c.matchId, (x) => ({
+        ...x,
+        followedUp: true,
+      }));
   } else if (asked && outbox && result === "noComposer") {
     // Nothing was typed (the chat was still rendering): a later tick tries
     // (a Pause meanwhile still cancels it: see cancelQueued).
@@ -620,8 +606,12 @@ export const nextAutoChat = (
   now = Date.now(),
   /** The panel's Send slot: a text it holds (queued or not sent) is the user's. */
   outbox: Outbox | null = null,
-) =>
-  conversations.find(
+  /** What went out: a chat whose message may be out is left to the user. */
+  sends: SendRecords = {},
+) => {
+  const log = { sends, outbox, activity };
+  const slot = slotOf(log, conversations, now);
+  const next = conversations.find(
     (c) =>
       c.draft &&
       draftAllowed(c, settings.actions) &&
@@ -633,11 +623,13 @@ export const nextAutoChat = (
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
       !(
-        outbox?.matchId === c.matchId &&
-        (awaitingDelivery(outbox) || outbox.text === c.draft.text)
+        slot?.matchId === c.matchId &&
+        (awaitingDelivery(slot) || slot.text === c.draft.text)
       ) &&
-      !sentRecently(activity, c, now),
-  ) ?? null;
+      !isResting(log, c, "auto", now),
+  );
+  return next ?? null;
+};
 
 /**
  * Autopilot sends without a human look, so its text must look like a

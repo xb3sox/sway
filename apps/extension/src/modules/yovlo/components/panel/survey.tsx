@@ -180,7 +180,7 @@ const SurveyForm = ({
               className={cn(
                 "min-h-9 rounded-full border px-3 text-xs transition-colors",
                 reason === r
-                  ? "border-primary bg-peach text-on-tint"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "hover:border-primary/60",
               )}
             >
