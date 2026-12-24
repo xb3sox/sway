@@ -22,6 +22,7 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
+import { useSend } from "~/modules/yovlo/components/screens/chat";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
 import {
@@ -112,28 +113,7 @@ export const Today = () => {
           <ul className={ROWS}>
             {later.map((m) => (
               <li key={m.conversation.matchId}>
-                <Row
-                  matchId={m.conversation.matchId}
-                  name={m.conversation.name}
-                  photo={m.conversation.photo}
-                  title={t(`move.${m.kind}`, { name: m.conversation.name })}
-                  draft={m.conversation.draft?.text}
-                  subtitle={lastLine(m.conversation, t("common.you"))}
-                  right={
-                    // "Reply to X is ready" already says it: no second "Ready".
-                    m.conversation.draft && m.kind !== "send" ? (
-                      <Pill tone="draft">
-                        <Icons.Pencil /> {t("chat.ready")}
-                      </Pill>
-                    ) : null
-                  }
-                  onClick={() =>
-                    nav.open({
-                      screen: "chat",
-                      matchId: m.conversation.matchId,
-                    })
-                  }
-                />
+                <LaterRow move={m} />
               </li>
             ))}
           </ul>
@@ -191,6 +171,55 @@ export const Today = () => {
   );
 };
 
+/** A move that waits below the first one. */
+const LaterRow = ({ move: { kind, conversation: c } }: { move: Move }) => {
+  const { t } = useT();
+  const nav = useNav();
+  const title = t(`move.${kind}`, { name: c.name });
+  const pending =
+    c.date && dateLabel(c.date) !== "confirmed" ? (
+      <DatePill date={c.date} />
+    ) : null;
+
+  return (
+    <Row
+      matchId={c.matchId}
+      name={c.name}
+      photo={c.photo}
+      // Beside their last words where they show, so the row stays two lines.
+      title={
+        pending && c.draft ? (
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="min-w-[4ch] truncate">{title}</span>
+            {pending}
+          </span>
+        ) : (
+          title
+        )
+      }
+      draft={c.draft?.text}
+      subtitle={
+        pending ? (
+          <>
+            {pending} <bdi>{lastLine(c, t("common.you"))}</bdi>
+          </>
+        ) : (
+          lastLine(c, t("common.you"))
+        )
+      }
+      right={
+        // "Reply to X is ready" already says it: no second "Ready".
+        c.draft && kind !== "send" ? (
+          <Pill tone="draft">
+            <Icons.Pencil /> {t("chat.ready")}
+          </Pill>
+        ) : null
+      }
+      onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
+    />
+  );
+};
+
 /** The one thing worth doing now, with its own primary button. */
 const NextMove = ({ move }: { move: Move }) => {
   const { t, locale } = useT();
@@ -198,6 +227,8 @@ const NextMove = ({ move }: { move: Move }) => {
   const c = move.conversation;
   const plan = c.date && dateLabel(c.date) !== "confirmed" ? c.date : null;
   const planAt = whenOf(plan?.when);
+  // Words already on their way, or out, are no draft any more.
+  const { box } = useSend(c, c.draft?.text ?? "");
   // The button does what it says: planning opens the planner, writing starts.
   const cta =
     move.kind !== "confirm" && c.draft
@@ -230,8 +261,20 @@ const NextMove = ({ move }: { move: Move }) => {
           <span className="text-lg leading-snug font-bold wrap-anywhere">
             {t(`move.${move.kind}`, { name: c.name })}
           </span>
-          {c.draft ? (
-            <DraftLine text={c.draft.text} />
+          {c.draft && box === "draft" ? (
+            <DraftLine
+              text={c.draft.text}
+              // "Reply to X is ready" already says it.
+              label={
+                move.kind === "send"
+                  ? undefined
+                  : t(
+                      c.draft.kind === "date"
+                        ? "plan.invitationUnsent"
+                        : "chat.draftUnsent",
+                    )
+              }
+            />
           ) : (
             <span
               dir="auto"

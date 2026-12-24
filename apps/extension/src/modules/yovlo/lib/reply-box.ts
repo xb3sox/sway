@@ -10,10 +10,12 @@ type Thread = readonly { role: string; content: string }[];
 export interface SentWords {
   text: string;
   thread: Thread;
+  /** When Send was tapped: a send logged after it is this one. */
+  at?: number;
 }
 
 /** Tinder may show line breaks and spaces its own way. */
-const isSameText = (a: string, b: string) =>
+export const isSameText = (a: string, b: string) =>
   a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
 
 /** What came after `known`. Older history may since have loaded above it. */

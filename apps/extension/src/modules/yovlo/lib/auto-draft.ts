@@ -5,11 +5,13 @@ import { dateReady } from "./learn";
 import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
+import { isSameText } from "./reply-box";
 import { isAllOff, storage } from "./storage";
 
 import type {
   Actions,
   Activity,
+  ActivityKind,
   AutoHold,
   AutoTo,
   Conversation,
@@ -150,6 +152,13 @@ export const autoDraftTick = async () => {
 
 const SEND_GAP = 10 * 60_000;
 
+/** The activity kinds that put a message in the chat. */
+const SENDS: ReadonlySet<ActivityKind> = new Set<ActivityKind>([
+  "sent",
+  "followUp",
+  "invite",
+]);
+
 /** Logged for this chat. Entries from before ids were kept go by name. */
 const isAbout = (a: Activity, c: Pick<Conversation, "matchId" | "name">) =>
   a.matchId ? a.matchId === c.matchId : a.name === c.name;
@@ -161,10 +170,7 @@ export const sentRecently = (
   now = Date.now(),
 ) =>
   activity.some(
-    (a) =>
-      isAbout(a, c) &&
-      (a.kind === "sent" || a.kind === "followUp" || a.kind === "invite") &&
-      now - a.at < SEND_GAP,
+    (a) => isAbout(a, c) && SENDS.has(a.kind) && now - a.at < SEND_GAP,
   );
 
 export { autoTriedBefore };
@@ -263,6 +269,51 @@ export const sendStatus = (
   )
     ? "sent"
     : null;
+};
+
+/** How a message box is marked: only "draft" is not sent yet. */
+export type BoxState = "empty" | "draft" | "sending" | "sent" | "unsure";
+
+/**
+ * Whether the words in a message box are a draft, or already on their way,
+ * out, or maybe out. It goes by the text: other words are a new draft. A send
+ * that surely failed is a draft again. "Sent" holds until the thread shows
+ * the message, however long Tinder stays closed.
+ */
+export const boxState = (
+  text: string,
+  c: Pick<Conversation, "matchId" | "name" | "draft" | "manual" | "autoTried">,
+  outbox: Outbox | null,
+  activity: Activity[],
+  /** What this box handed over by Send, if the panel still knows. */
+  sent?: { text: string; at?: number },
+  now = Date.now(),
+): BoxState => {
+  if (!text.trim()) return "empty";
+  if (outbox?.matchId === c.matchId && isSameText(outbox.text, text)) {
+    const status = sendStatus(outbox, [], c, now);
+    return status === "sending" || status === "unsure" ? status : "draft";
+  }
+  const isIn = (texts?: string[]) =>
+    texts?.some((x) => isSameText(x, text)) ?? false;
+  const { draft } = c;
+  const isDraft = draft !== undefined && isSameText(draft.text, text);
+  const isSent = activity.some((a) => {
+    if (!isAbout(a, c) || !SENDS.has(a.kind)) return false;
+    if (a.via === "auto")
+      return isDraft && a.at >= draft.at && isIn(c.autoTried);
+    if (sent?.at !== undefined && isSameText(sent.text, text))
+      return a.at >= sent.at;
+    // The panel was closed since: the log says a draft went out as written.
+    return (
+      isDraft &&
+      a.at >= draft.at &&
+      a.as !== "edited" &&
+      a.as !== "own" &&
+      isIn(c.manual)
+    );
+  });
+  return isSent ? "sent" : "draft";
 };
 
 /**

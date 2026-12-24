@@ -241,3 +241,11 @@ html {
     animation: none;
   }
 }
+/* Forced colors (Windows high contrast) drop every fill: what is picked keeps
+   a thick border in the system's own highlight color. */
+@media (forced-colors: active) {
+  [role="radio"][aria-checked="true"],
+  button[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+}

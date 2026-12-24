@@ -421,6 +421,20 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         }),
       ).toEqual(["auto", true]);
 
+      // Two dates to confirm and a reply: Matches and Insights stay in view.
+      const zoe = { ...mia, matchId: "m-zoe", name: "Zoe" };
+      await open([lea, mia, zoe]);
+      await expect(page.getByText(l.date.proposed)).toBeVisible();
+      const floor = (await page.getByRole("navigation").boundingBox())?.y ?? 0;
+      for (const name of [l.tab.matches, l.tab.insights]) {
+        const button = await page
+          .getByRole("button", { name, exact: true })
+          .boundingBox();
+        expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThanOrEqual(
+          floor,
+        );
+      }
+
       await open([...people, sara, tom]);
       await tab(l.tab.chats);
       await expectScreen(
@@ -459,3 +473,72 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       await expectScreen("plan", ["Café Sol", INVITE], [], 14);
       await page.close();
     });
+
+for (const [locale, l] of Object.entries({ en, ar, es }))
+  test(`marks survive a narrow panel and forced colors (${locale})`, async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+    await page.evaluate((data) => chrome.storage.local.set(data), {
+      ...seed,
+      conversations: [
+        { ...tom, draft: { text: DRAFT, at: now } },
+        { ...mia, draft: { text: DRAFT, at: now } },
+        sara,
+        lea,
+      ],
+      uiLocale: locale,
+      settings: { ...seed.settings, locale },
+      theme: brandTheme("light"),
+    });
+    await page.reload();
+    await expectTheme(page, "light");
+
+    // 320 px: a date's label is whole, also beside "Ready".
+    await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
+    for (const [id, label] of [
+      ["m-tom", l.date.agreed],
+      ["m-date", l.date.proposed],
+      ["m-sara", l.date.confirmed],
+    ] as const) {
+      const row = page.locator(`[data-match="${id}"]`);
+      const cut = await row.getByText(label, { exact: true }).evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        for (let at = el.parentElement; at; at = at.parentElement) {
+          const edge = at.getBoundingClientRect();
+          if (
+            getComputedStyle(at).overflowX !== "visible" &&
+            (box.left < edge.left - 0.5 || box.right > edge.right + 0.5)
+          )
+            return true;
+        }
+        return el.scrollWidth > el.clientWidth;
+      });
+      expect(cut, `${label} is cut off`).toBe(false);
+    }
+    await expectHealthy(page, errors, "chats at 320 px");
+
+    // Forced colors drop every fill: the pick must show without one.
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.locator('[data-match="m-chat"]').click();
+    const { askOut } = LOCALES[locale as keyof typeof LOCALES];
+    await page.getByRole("button", { name: new RegExp(`^${askOut}`) }).click();
+    const groups = page.getByRole("radiogroup");
+    await expect(groups).toHaveCount(3);
+    for (const group of await groups.all()) {
+      const looks = await group.getByRole("radio").evaluateAll((radios) =>
+        radios.map((el) => ({
+          on: el.getAttribute("aria-checked") === "true",
+          border: Number.parseFloat(getComputedStyle(el).borderTopWidth),
+        })),
+      );
+      const picked = looks.find((x) => x.on)?.border ?? 0;
+      for (const other of looks.filter((x) => !x.on))
+        expect(picked).toBeGreaterThan(other.border);
+    }
+    await page.close();
+  });

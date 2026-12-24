@@ -29,6 +29,7 @@ import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { ASK_WAYS, bestWay } from "~/modules/yovlo/lib/ask";
 import {
+  boxState,
   isStub,
   sendStatus,
   sentRecently,
@@ -43,6 +44,7 @@ import {
   useActivity,
   useAutomation,
   useConversations,
+  useManualSends,
   useOutbox,
   useSettings,
   useT,
@@ -67,6 +69,7 @@ import {
 import { unsentReplies } from "~/modules/yovlo/lib/unsent";
 
 import type { AskWay } from "~/modules/yovlo/lib/ask";
+import type { BoxState, SendStatus } from "~/modules/yovlo/lib/auto-draft";
 import type { DateReadiness } from "~/modules/yovlo/lib/learn";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { DraftRequest } from "~/modules/yovlo/lib/reply-box";
@@ -353,7 +356,6 @@ const Thread = ({
         </Card>
       ) : flagged ? null : (
         <>
-          <SendState c={c} />
           <Suggestion
             c={c}
             asked={asked}
@@ -404,14 +406,17 @@ const Thread = ({
   );
 };
 
-/** YOVLO's next message: edit, redo, reject, or send. */
-/** After Send: sending, then sent, may have sent, or not sent (icon + text). */
-const SendState = ({ c }: { c: Conversation }) => {
-  const { t } = useT();
+/** This chat's last Send and the box holding `text`, kept up to date. */
+export const useSend = (
+  c: Conversation,
+  text: string,
+  sent?: { text: string; at?: number },
+) => {
   const { pausedAt } = useAutomation();
   const outbox = cancelQueued(useOutbox(), pausedAt);
-  const nav = useNav();
-  const status = sendStatus(outbox, useActivity(), c);
+  const activity = useActivity();
+  const mine = useManualSends()[c.matchId];
+  const status = sendStatus(outbox, activity, c);
   const [, tick] = useState(0);
   // Re-check while sending, so an expired send turns into "not sent" or
   // "may have sent".
@@ -420,12 +425,74 @@ const SendState = ({ c }: { c: Conversation }) => {
     const id = setInterval(() => tick((n) => n + 1), 5000);
     return () => clearInterval(id);
   }, [status]);
+  return {
+    status,
+    outbox,
+    box: boxState(
+      text,
+      { ...c, manual: [...(c.manual ?? []), ...(mine ?? [])] },
+      outbox,
+      activity,
+      sent,
+    ),
+  };
+};
+
+/** What the words in a message box are: a draft, on their way, or sent. */
+export const BoxLabel = ({
+  state,
+  isInvite,
+}: {
+  state: BoxState;
+  isInvite: boolean;
+}) => {
+  const { t } = useT();
+  if (state === "draft")
+    return (
+      <>
+        <Icons.Pencil aria-hidden className="size-4 shrink-0" />
+        {t(isInvite ? "plan.invitationUnsent" : "chat.draftUnsent")}
+      </>
+    );
+  if (state === "sending")
+    return (
+      <>
+        <Icons.Loader2 aria-hidden className="size-4 shrink-0 animate-spin" />
+        {t("chat.status.sending")}
+      </>
+    );
+  if (state === "sent")
+    return (
+      <>
+        <Icons.Check aria-hidden className="size-4 shrink-0" />
+        {t("chat.status.sent")}
+      </>
+    );
+  // Unsure: the message on top of the panel says so, and how to check.
+  return t("chat.yourMessage");
+};
+
+/** After Send: sending, then sent, may have sent, or not sent (icon + text). */
+const SendState = ({
+  c,
+  status,
+  outbox,
+  isShown,
+}: {
+  c: Conversation;
+  status: SendStatus;
+  outbox: Outbox | null;
+  /** The box's own label already shows it: only read out here. */
+  isShown: boolean;
+}) => {
+  const { t } = useT();
+  const nav = useNav();
   if (!status || status === "unsure") return null;
   return (
     <p
       role="status"
       className={cn(
-        "flex items-center gap-1.5 text-xs",
+        isShown ? "sr-only" : "flex items-center gap-1.5 text-xs",
         status === "failed"
           ? "text-destructive"
           : status === "sent"
@@ -466,6 +533,7 @@ const SendState = ({ c }: { c: Conversation }) => {
   );
 };
 
+/** YOVLO's next message: edit, redo, reject, or send. */
 const Suggestion = ({
   c,
   asked,
@@ -531,7 +599,7 @@ const Suggestion = ({
     const unsent = text !== c.draft?.text;
     unsentReplies.set(
       c.matchId,
-      (unsent && text.trim()) || previous
+      (unsent && text.trim()) || previous || sent
         ? { text, base, previous, sent }
         : undefined,
     );
@@ -580,10 +648,12 @@ const Suggestion = ({
   });
 
   const pending = awaitingDelivery(useOutbox());
-  const canSend = Boolean(text.trim()) && !justSent && !busy && !pending;
+  const { status, outbox, box: state } = useSend(c, text, sent);
+  // Words that are out, or may be, are never one tap from going out again.
+  const canSend = state === "draft" && !justSent && !busy && !pending;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
   const send = async () => {
-    const words = { text: text.trim(), thread: c.messages };
+    const words = { text: text.trim(), thread: c.messages, at: Date.now() };
     setSent(words);
     let queued = false;
     try {
@@ -602,203 +672,209 @@ const Suggestion = ({
     : c.messages.length
       ? t("chat.write")
       : t("chat.writeOpener");
-  // Words in the box are not sent yet, whoever wrote them; an empty box is not.
-  const isUnsent = Boolean(text.trim());
-  const title = !isUnsent
-    ? t("chat.yourMessage")
-    : kind === "date"
-      ? t("plan.invitationUnsent")
-      : t("chat.draftUnsent");
 
   return (
-    <Card className="border-primary/40 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <h2
-          id={`state-${c.matchId}`}
-          className="flex items-center gap-1.5 text-sm font-semibold"
-        >
-          {isUnsent ? <Icons.Pencil aria-hidden className="size-4" /> : null}
-          {title}
-        </h2>
-        <Select
-          value={flavor}
-          items={FLAVORS.map((f) => ({
-            value: f,
-            label: t(`style.${f}`),
-          }))}
-          onValueChange={(v) => {
-            if (!v) return;
-            setFlavor(v);
-            // With no draft yet, picking a mood only sets it for the first one.
-            if (c.draft) void draft(v);
-          }}
-        >
-          <SelectTrigger
-            size="sm"
-            className={cn(
-              HIT,
-              "bg-muted dark:bg-muted h-9 w-auto gap-1 rounded-full border-0 px-3 text-xs font-medium shadow-none",
-            )}
-            aria-label={t("style.flavor")}
-            title={t("style.flavor")}
-            disabled={busy}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {FLAVORS.map((f) => (
-              <SelectItem key={f} value={f}>
-                {t(`style.${f}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <textarea
-        ref={box}
-        dir="auto"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
-            e.preventDefault();
-            void send();
-          }
-        }}
-        rows={2}
-        aria-label={c.draft ? t("chat.suggested") : t("chat.yourMessage")}
-        placeholder={t("chat.typeOwn")}
-        aria-busy={busy}
-        aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
-        className={cn(
-          "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
-          isUnsent
-            ? "border-draft-edge bg-draft text-draft-foreground"
-            : "border-input placeholder:text-muted-foreground bg-transparent",
-          busy && "opacity-50",
-          swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
-        )}
+    <>
+      <SendState
+        c={c}
+        status={status}
+        outbox={outbox}
+        isShown={status === state}
       />
-      {failed ? (
-        <p role="alert" className="text-destructive text-xs">
-          {t(failed)}
-        </p>
-      ) : null}
-      {/* Only the user's own words need this: a replaced option is back in
-          the list below. */}
-      {previous && !c.draft?.options?.includes(previous.text) ? (
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-11 self-start"
-          onClick={() => {
-            // Swaps, so words typed since then can come back too.
-            setPrevious(wordsToRestore({ text, base }));
-            setText(previous.text);
-            setBase(previous.base);
-            box.current?.focus();
+      <Card className="border-primary/40 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <h2
+            id={`state-${c.matchId}`}
+            className="flex items-center gap-1.5 text-sm font-semibold"
+          >
+            <BoxLabel state={state} isInvite={kind === "date"} />
+          </h2>
+          <Select
+            value={flavor}
+            items={FLAVORS.map((f) => ({
+              value: f,
+              label: t(`style.${f}`),
+            }))}
+            onValueChange={(v) => {
+              if (!v) return;
+              setFlavor(v);
+              // With no draft yet, picking a mood only sets it for the first one.
+              if (c.draft) void draft(v);
+            }}
+          >
+            <SelectTrigger
+              size="sm"
+              className={cn(
+                HIT,
+                "bg-muted dark:bg-muted h-9 w-auto gap-1 rounded-full border-0 px-3 text-xs font-medium shadow-none",
+              )}
+              aria-label={t("style.flavor")}
+              title={t("style.flavor")}
+              disabled={busy}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FLAVORS.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {t(`style.${f}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <textarea
+          ref={box}
+          dir="auto"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
+              e.preventDefault();
+              void send();
+            }
           }}
-        >
-          <Icons.RotateCcw /> {t("chat.undoChoice")}
-        </Button>
-      ) : null}
-      <div className="flex flex-col gap-1.5">
-        {/* One main button: with nothing to send yet, it is the draft. */}
-        {c.draft || text.trim() ? (
-          <Button size="lg" disabled={!canSend} onClick={() => void send()}>
-            <Icons.SendHorizontal className="rtl:rotate-180" />
-            {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
-          </Button>
-        ) : (
-          <Button size="lg" disabled={busy} onClick={() => void draft()}>
-            {busy ? (
-              <Icons.Loader2 className="animate-spin" />
-            ) : (
-              <Icons.Sparkles />
-            )}
-            {writeLabel}
-          </Button>
-        )}
-        <p
-          id={`send-note-${c.matchId}`}
-          className="text-muted-foreground text-center text-xs text-balance"
-        >
-          {/* Autopilot left this one to the user: say why. */}
-          {!justSent && waitsForPlan(c, settings) ? (
-            <span className="text-foreground block">{t("chat.planWaits")}</span>
-          ) : null}
-          {justSent ? t("chat.justSent", { name: c.name }) : t("chat.sendNote")}
-        </p>
-      </div>
-      {c.draft || text.trim() ? (
-        <div className="flex flex-wrap justify-between gap-x-1">
+          rows={2}
+          aria-label={c.draft ? t("chat.suggested") : t("chat.yourMessage")}
+          placeholder={t("chat.typeOwn")}
+          aria-busy={busy}
+          aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
+          className={cn(
+            "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 min-h-16 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2.5 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+            state === "draft"
+              ? "border-draft-edge bg-draft text-draft-foreground"
+              : "border-input placeholder:text-muted-foreground bg-transparent",
+            busy && "opacity-50",
+            swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
+          )}
+        />
+        {failed ? (
+          <p role="alert" className="text-destructive text-xs">
+            {t(failed)}
+          </p>
+        ) : null}
+        {/* Only the user's own words need this: a replaced option is back in
+          the list below. */}
+        {previous && !c.draft?.options?.includes(previous.text) ? (
           <Button
             size="sm"
-            variant="ghost"
-            className="h-11 px-2"
-            disabled={busy}
-            onClick={() => void draft()}
+            variant="outline"
+            className="h-11 self-start"
+            onClick={() => {
+              // Swaps, so words typed since then can come back too.
+              setPrevious(wordsToRestore({ text, base }));
+              setText(previous.text);
+              setBase(previous.base);
+              box.current?.focus();
+            }}
           >
-            <Icons.RefreshCw className={cn(busy && "animate-spin")} />
-            {c.draft && !busy ? t("chat.redo") : writeLabel}
+            <Icons.RotateCcw /> {t("chat.undoChoice")}
           </Button>
-          {c.draft ? (
+        ) : null}
+        <div className="flex flex-col gap-1.5">
+          {/* One main button: with nothing to send yet, it is the draft. */}
+          {c.draft || text.trim() ? (
+            <Button size="lg" disabled={!canSend} onClick={() => void send()}>
+              <Icons.SendHorizontal className="rtl:rotate-180" />
+              {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
+            </Button>
+          ) : (
+            <Button size="lg" disabled={busy} onClick={() => void draft()}>
+              {busy ? (
+                <Icons.Loader2 className="animate-spin" />
+              ) : (
+                <Icons.Sparkles />
+              )}
+              {writeLabel}
+            </Button>
+          )}
+          <p
+            id={`send-note-${c.matchId}`}
+            className="text-muted-foreground text-center text-xs text-balance"
+          >
+            {/* Autopilot left this one to the user: say why. */}
+            {!justSent && state === "draft" && waitsForPlan(c, settings) ? (
+              <span className="text-foreground block">
+                {t("chat.planWaits")}
+              </span>
+            ) : null}
+            {justSent
+              ? t("chat.justSent", { name: c.name })
+              : t("chat.sendNote")}
+          </p>
+        </div>
+        {c.draft || text.trim() ? (
+          <div className="flex flex-wrap justify-between gap-x-1">
             <Button
               size="sm"
               variant="ghost"
-              className="text-muted-foreground h-11 px-2"
+              className="h-11 px-2"
               disabled={busy}
-              onClick={() =>
-                void storage.dislikeDraft(c.matchId, c.draft!.text).then(() => {
-                  trackEvent(YovloEvent.NOT_LIKE_ME);
-                  return draft();
-                })
-              }
+              onClick={() => void draft()}
             >
-              <Icons.ThumbsDown /> {t("chat.dislike")}
+              <Icons.RefreshCw className={cn(busy && "animate-spin")} />
+              {c.draft && !busy ? t("chat.redo") : writeLabel}
             </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {others.length ? (
-        <div className="flex flex-col gap-1 border-t pt-3">
-          <h3
-            id={`options-${c.matchId}`}
-            className="text-muted-foreground text-xs font-medium"
-          >
-            {t("chat.options")}
-          </h3>
-          <ul
-            aria-labelledby={`options-${c.matchId}`}
-            className={cn(
-              "divide-border flex flex-col divide-y transition-opacity",
-              busy && "opacity-50",
-            )}
-          >
-            {others.map((option) => (
-              <li key={option} className="flex">
-                <button
-                  type="button"
-                  dir="auto"
-                  disabled={busy}
-                  onClick={() => {
-                    setPrevious(wordsToRestore({ text, base }, previous));
-                    setText(option);
-                    setSwaps((n) => n + 1);
-                    setBase(option);
-                    // The picked option leaves this list: focus follows it.
-                    box.current?.focus();
-                  }}
-                  className="hover:bg-accent/60 min-h-11 flex-1 rounded-lg py-2.5 text-start text-sm leading-snug break-words transition-colors"
-                >
-                  {option}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </Card>
+            {c.draft ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground h-11 px-2"
+                disabled={busy}
+                onClick={() =>
+                  void storage
+                    .dislikeDraft(c.matchId, c.draft!.text)
+                    .then(() => {
+                      trackEvent(YovloEvent.NOT_LIKE_ME);
+                      return draft();
+                    })
+                }
+              >
+                <Icons.ThumbsDown /> {t("chat.dislike")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {others.length ? (
+          <div className="flex flex-col gap-1 border-t pt-3">
+            <h3
+              id={`options-${c.matchId}`}
+              className="text-muted-foreground text-xs font-medium"
+            >
+              {t("chat.options")}
+            </h3>
+            <ul
+              aria-labelledby={`options-${c.matchId}`}
+              className={cn(
+                "divide-border flex flex-col divide-y transition-opacity",
+                busy && "opacity-50",
+              )}
+            >
+              {others.map((option) => (
+                <li key={option} className="flex">
+                  <button
+                    type="button"
+                    dir="auto"
+                    disabled={busy}
+                    onClick={() => {
+                      setPrevious(wordsToRestore({ text, base }, previous));
+                      setText(option);
+                      setSwaps((n) => n + 1);
+                      setBase(option);
+                      // The picked option leaves this list: focus follows it.
+                      box.current?.focus();
+                    }}
+                    className="hover:bg-accent/60 min-h-11 flex-1 rounded-lg py-2.5 text-start text-sm leading-snug break-words transition-colors"
+                  >
+                    {option}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </Card>
+    </>
   );
 };
 

@@ -107,6 +107,10 @@ export const useKillSwitches = () =>
   useWatch<KillSwitches>(KEYS.killSwitches, DEFAULT_KILL_SWITCHES);
 export const useTinderChanged = () =>
   useWatch<TinderChanged | null>(KEYS.tinderChanged, null);
+const NO_SENDS: Record<string, string[]> = {};
+/** What the user tapped Send on, per chat (see KEYS.manualSends). */
+export const useManualSends = () => useWatch(KEYS.manualSends, NO_SENDS);
+
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);

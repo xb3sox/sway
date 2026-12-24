@@ -320,8 +320,21 @@ export const ROWS =
   "flex flex-col [&>li+li]:border-t [&>li:has([data-flagged])]:border-transparent [&>li:has([data-flagged])]:pb-2 [&>li:has([data-flagged])+li]:border-transparent";
 
 /** The first words of a reply that is not sent, on one line. */
-export const DraftLine = ({ text }: { text: string }) => (
+export const DraftLine = ({
+  text,
+  label,
+}: {
+  text: string;
+  /** Says it is not sent, where nothing around it does. */
+  label?: string;
+}) => (
   <span className="bg-draft text-draft-foreground max-w-full self-start rounded-xl rounded-ee-[4px] px-2.5 py-0.5 text-xs">
+    {label ? (
+      <span className="flex items-center gap-1 font-semibold">
+        <Icons.Pencil aria-hidden className="size-3 shrink-0" />
+        {label}
+      </span>
+    ) : null}
     {/* Its own direction, so it is cut at its end; the shape is the panel's. */}
     <span dir="auto" className="block truncate">
       {text}
@@ -333,13 +346,17 @@ export const DraftLine = ({ text }: { text: string }) => (
 export const Pill = ({
   children,
   tone = "muted",
+  wraps,
 }: {
   children: ReactNode;
+  /** Two lines instead of a cut label where there is no room for one. */
+  wraps?: boolean;
   tone?: "muted" | "primary" | "draft" | "success" | "danger";
 }) => (
   <span
     className={cn(
-      "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3",
+      "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3 [&>svg]:shrink-0",
+      wraps && "max-w-full whitespace-normal",
       {
         muted: "bg-muted text-muted-foreground",
         primary: "bg-muted text-foreground",
@@ -363,7 +380,7 @@ export const DatePill = ({
   const { t } = useT();
   const label = dateLabel(date);
   return (
-    <Pill tone={DATE_TONE[label]}>
+    <Pill tone={DATE_TONE[label]} wraps>
       {label === "confirmed" ? <Icons.Check /> : <Icons.Clock />}{" "}
       {t(`date.${label}`)}
     </Pill>

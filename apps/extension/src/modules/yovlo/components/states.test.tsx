@@ -5,13 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { sendMessage } from "~/lib/messaging";
+
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import { draftFor } from "../lib/ai";
 import { MODES } from "../lib/storage";
+import { checkSurvey } from "../lib/survey";
+import { unsentPlans, unsentReplies } from "../lib/unsent";
 import { AutoHoldBar } from "./panel/auto-hold";
+import { FirstImpression } from "./panel/first-impression";
 import { ChoiceCard, NavContext } from "./panel/kit";
+import { TesterSurvey } from "./panel/survey";
 import { ChatScreen } from "./screens/chat";
 import { Chats } from "./screens/chats";
 import { Dates } from "./screens/dates";
+import { Matches } from "./screens/matches";
 import { PlanDate } from "./screens/plan-date";
 import { Today } from "./screens/today";
 
@@ -42,6 +50,26 @@ vi.mock("@workspace/i18n", async (original) => ({
     },
     i18n: { language: "en" },
   }),
+}));
+
+/** The Tinder tab and the AI answer only what a test tells them to. */
+vi.mock("~/lib/messaging", async (original) => ({
+  ...(await original<object>()),
+  sendMessage: vi.fn<() => Promise<unknown>>(() => Promise.resolve(null)),
+}));
+vi.mock("../lib/ai", async (original) => ({
+  ...(await original<object>()),
+  draftFor: vi.fn<() => Promise<{ text: string }>>(() =>
+    Promise.resolve({ text: "" }),
+  ),
+}));
+vi.mock("../lib/survey", async (original) => ({
+  ...(await original<object>()),
+  checkSurvey: vi.fn<() => Promise<boolean>>(() => Promise.resolve(false)),
+}));
+vi.mock("./panel/shared", async (original) => ({
+  ...(await original<object>()),
+  tinderTab: () => Promise.resolve({ id: 1 }),
 }));
 
 const NOW = new Date(2026, 11, 24, 10, 0).getTime();
@@ -122,6 +150,8 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  unsentReplies.reset();
+  unsentPlans.reset();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -145,6 +175,8 @@ const fillOf = (el: Element | null): string => {
   return "none";
 };
 
+const isOn = (el: Element) => el.getAttribute("aria-checked") === "true";
+
 const hasIcon = (el: Element | null, name: string) =>
   Boolean(el?.querySelector(`svg.lucide-${name}`));
 
@@ -153,6 +185,75 @@ const peach = () =>
     [...el.classList].some((c) => /^bg-(draft|peach)/.test(c)),
   );
 
+const MINUTE = 60_000;
+const INVITE = "Dinner at Café Sol on Saturday at 7?";
+
+/** One Send of `text` to Lea, `ago` ms back. */
+const queued = (text: string, ago: number, more: Partial<Outbox> = {}) => ({
+  outbox: { id: "1", matchId: "lea", text, at: NOW - ago, ...more },
+  manualSends: { lea: [text] },
+});
+/** It went out `ago` ms back; Tinder's thread has not been read since. */
+const landed = (text: string, ago: number, kind: "sent" | "invite") => ({
+  outbox: null,
+  manualSends: { lea: [text] },
+  activity: [
+    { kind, name: "Lea", matchId: "lea", via: "panel", at: NOW - ago },
+  ],
+});
+
+type Look = "draft" | "sending" | "sent" | "unsure";
+
+/** Every state of the send queue, and how a box with those words must look. */
+const QUEUE: [
+  string,
+  Look,
+  (text: string, kind: "sent" | "invite") => Record<string, unknown>,
+][] = [
+  ["nothing sent", "draft", () => ({})],
+  ["queued", "sending", (text) => queued(text, 5_000)],
+  ["being typed", "sending", (text) => queued(text, 5_000, { tried: true })],
+  [
+    "typed, never seen in the thread",
+    "unsure",
+    (text) => queued(text, 2 * MINUTE, { tried: true }),
+  ],
+  [
+    "typed an hour ago, never seen",
+    "unsure",
+    (text) => queued(text, HOUR, { tried: true }),
+  ],
+  ["queued, never picked up", "draft", (text) => queued(text, 2 * MINUTE)],
+  [
+    "refused by Tinder",
+    "draft",
+    (text) => queued(text, 5_000, { tried: true, failed: true }),
+  ],
+  [
+    "stopped by Pause",
+    "draft",
+    (text) => ({
+      ...queued(text, 5_000),
+      automation: { paused: true, pausedAt: NOW - 1_000 },
+    }),
+  ],
+  ["sent just now", "sent", (text, kind) => landed(text, 5_000, kind)],
+  [
+    "sent 5 minutes ago",
+    "sent",
+    (text, kind) => landed(text, 5 * MINUTE, kind),
+  ],
+  ["sent an hour ago", "sent", (text, kind) => landed(text, HOUR, kind)],
+  [
+    "another chat's message on its way",
+    "draft",
+    (text) => ({
+      outbox: { ...queued(text, 5_000).outbox, matchId: "mia" },
+    }),
+  ],
+];
+
+const DRAFTED = NOW - 2 * HOUR;
 describe("not sent yet is peach", () => {
   it("a draft: peach, a pencil and the words", async () => {
     await show(<ChatScreen matchId="lea" />, [lea]);
@@ -233,6 +334,42 @@ describe("not sent yet is peach", () => {
     expect(fillOf(byText(DRAFT))).toBe("bg-draft");
   });
 
+  it("the reply in a date to confirm has a pencil and the words", async () => {
+    await show(<Today />, [{ ...mia, draft: lea.draft }]);
+    expect(fillOf(byText(DRAFT))).toBe("bg-draft");
+    const label = byText("Draft, not sent");
+    expect(fillOf(label)).toBe("bg-draft");
+    expect(hasIcon(label, "pencil")).toBe(true);
+  });
+
+  it.each(QUEUE)("the next move, %s: %s", async (_, look, stored) => {
+    const c = { ...mia, matchId: "lea", name: "Lea" };
+    await show(
+      <Today />,
+      [{ ...c, draft: { text: DRAFT, at: DRAFTED } }],
+      stored(DRAFT, "sent"),
+    );
+    // Only words that are not out yet are called a draft.
+    expect(host.textContent?.includes("Draft, not sent")).toBe(
+      look === "draft",
+    );
+    expect(host.textContent?.includes(DRAFT)).toBe(look === "draft");
+  });
+
+  it("an opener that is ready on Matches, and nothing else there", async () => {
+    await show(<Matches />, [
+      person("ana", "Ana", {
+        messages: [],
+        draft: { text: "Hi Ana", at: NOW },
+      }),
+      person("noa", "Noa", { messages: [] }),
+    ]);
+    const opener = byText("Hi Ana");
+    expect(fillOf(opener)).toBe("bg-draft");
+    expect(peach()).toEqual([opener.parentElement]);
+    expect(fillOf(byText("Noa"))).toBe("none");
+  });
+
   it("in Chats the row says Ready with a pencil", async () => {
     await show(<Chats />, [lea]);
     const ready = byText("Ready");
@@ -241,7 +378,168 @@ describe("not sent yet is peach", () => {
   });
 });
 
+/** Types over what the box holds, as a user would. */
+const type = async (text: string) => {
+  const box = host.querySelector("textarea")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )?.set?.call(box, text);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+
+const BOXES: ["reply" | "invitation" | "plan", string][] = [
+  ["reply", DRAFT],
+  ["invitation", INVITE],
+  ["plan", INVITE],
+];
+
+/** Lea's box: a reply, an invitation in the chat, or the Plan a date form. */
+const openBoxOf = async (
+  kind: (typeof BOXES)[number][0],
+  text: string,
+  stored: Record<string, unknown>,
+) => {
+  if (kind === "plan")
+    unsentPlans.set("lea", {
+      kind: "dinner",
+      place: "Café Sol",
+      day: "2026-12-26",
+      time: "19:00",
+      text,
+      written: text,
+      sentAt: DRAFTED,
+      reviewed: JSON.stringify(["dinner", SATURDAY, "Café Sol", 2]),
+    });
+  await show(
+    kind === "plan" ? <PlanDate matchId="lea" /> : <ChatScreen matchId="lea" />,
+    [
+      person(
+        "lea",
+        "Lea",
+        kind === "plan"
+          ? {}
+          : {
+              draft: {
+                text,
+                at: DRAFTED,
+                ...(kind === "invitation" && { kind: "date" as const }),
+              },
+            },
+      ),
+    ],
+    stored,
+  );
+};
+
+const sendButton = () =>
+  [...host.querySelectorAll("button")].find((b) =>
+    [en.chat.send, en.chat.sendInvite].includes(b.textContent?.trim() ?? ""),
+  );
+
+/** How the box is marked: fill, icon and words, and whether Send works. */
+const boxNow = () => {
+  const box = host.querySelector("textarea");
+  const label = document.getElementById(
+    box?.getAttribute("aria-describedby")?.split(" ")[0] ?? "",
+  );
+  const isPeach = fillOf(box) === "bg-draft";
+  return {
+    isPeach,
+    words: label?.textContent?.trim(),
+    icon: ["pencil", "check", "loader-circle"].find((x) => hasIcon(label, x)),
+    saysNotSent: /, not sent/.test(host.textContent ?? ""),
+    // A draft may wait its turn. Words that are out never go out twice.
+    isSendOff: isPeach || sendButton()?.disabled === true,
+  };
+};
+
+const looks = (look: Look, unsent: string) => ({
+  isPeach: look === "draft",
+  words: {
+    draft: unsent,
+    sending: en.chat.status.sending,
+    sent: en.chat.status.sent,
+    unsure: en.chat.yourMessage,
+  }[look],
+  icon: {
+    draft: "pencil",
+    sending: "loader-circle",
+    sent: "check",
+    unsure: undefined,
+  }[look],
+  saysNotSent: look === "draft",
+  isSendOff: true,
+});
+
+describe.each(BOXES)("Send, in a box with a %s", (kind, text) => {
+  const unsent =
+    kind === "reply" ? en.chat.draftUnsent : en.plan.invitationUnsent;
+
+  it.each(QUEUE)("%s: %s", async (_, look, stored) => {
+    await openBoxOf(
+      kind,
+      text,
+      stored(text, kind === "reply" ? "sent" : "invite"),
+    );
+    expect(host.querySelector("textarea")?.value).toBe(text);
+    expect(boxNow()).toEqual(looks(look, unsent));
+
+    // Other words are a new draft, whatever happened to the old ones.
+    await type("Something else");
+    expect(boxNow()).toEqual(looks("draft", unsent));
+    await type(text);
+    expect(boxNow()).toEqual(looks(look, unsent));
+  });
+
+  it("turns from sending to unsure while it is open", async () => {
+    await openBoxOf(kind, text, queued(text, 50_000, { tried: true }));
+    expect(boxNow()).toEqual(looks("sending", unsent));
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(boxNow()).toEqual(looks("unsure", unsent));
+  });
+
+  it("turns from sending to sent while it is open", async () => {
+    await openBoxOf(kind, text, queued(text, 5_000, { tried: true }));
+    await act(async () => {
+      for (const [key, value] of Object.entries(landed(text, 0, "sent")))
+        await browserStorage.setItem(`local:${key}`, value);
+    });
+    expect(boxNow()).toEqual(looks("sent", unsent));
+  });
+});
+
 describe("a message that is out is never peach", () => {
+  it("your own words stay Sent after leaving the chat", async () => {
+    vi.mocked(sendMessage).mockResolvedValue(true);
+    await show(<ChatScreen matchId="lea" />, [lea]);
+    await type("My own words");
+    await act(async () => sendButton()?.click());
+    await show(<Chats />, [lea], landed("My own words", -MINUTE, "sent"));
+    await show(
+      <ChatScreen matchId="lea" />,
+      [lea],
+      landed("My own words", -MINUTE, "sent"),
+    );
+    expect(host.querySelector("textarea")?.value).toBe("My own words");
+    expect(boxNow()).toEqual(looks("sent", en.chat.draftUnsent));
+  });
+
+  it("a draft that was edited before Send is still a draft", async () => {
+    const { activity } = landed("Edited", 5_000, "sent");
+    await show(
+      <ChatScreen matchId="lea" />,
+      [{ ...lea, draft: { text: DRAFT, at: DRAFTED } }],
+      {
+        manualSends: { lea: [DRAFT, "Edited"] },
+        activity: activity.map((a) => ({ ...a, as: "edited" })),
+      },
+    );
+    expect(boxNow()).toEqual(looks("draft", en.chat.draftUnsent));
+  });
+
   it("yours is the sent color, theirs the quiet one", async () => {
     await show(<ChatScreen matchId="mia" />, [
       { ...mia, messages: lea.messages },
@@ -281,6 +579,19 @@ describe("a plan is peach until it is confirmed, then green", () => {
     expect(label.parentElement?.children).toHaveLength(2);
     // The card itself is an outline, not an ink fill.
     expect(fillOf(byText("Confirm the date with Mia"))).toBe("bg-card");
+  });
+
+  it("a second date to confirm says Pending on Today", async () => {
+    await show(<Today />, [
+      mia,
+      { ...mia, matchId: "zoe", name: "Zoe", updatedAt: NOW - HOUR },
+    ]);
+    const label = byText("Pending");
+    expect(fillOf(label)).toBe("bg-draft");
+    expect(hasIcon(label, "clock")).toBe(true);
+    expect(
+      host.querySelector('[data-match="zoe"], [data-match="mia"]')?.textContent,
+    ).toContain("Pending");
   });
 
   it("the Summary in Plan a date is peach and says it is not confirmed", async () => {
@@ -334,6 +645,34 @@ describe("what you picked is ink", () => {
   it("a picked choice card", async () => {
     await show(<ChoiceCard on title="Copilot" onPick={() => undefined} />, []);
     expect(fillOf(host.querySelector('[role="radio"]'))).toBe("bg-primary");
+  });
+
+  it("a picked opener in First Impression", async () => {
+    vi.mocked(sendMessage).mockResolvedValue({ name: "Ana", text: "Hiker" });
+    vi.mocked(draftFor).mockResolvedValue({
+      text: "Which trail?",
+      options: ["Which trail?", "Coffee after?"],
+    });
+    await show(<FirstImpression />, []);
+    await act(async () => host.querySelector("button")?.click());
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(fillOf(byText("Which trail?"))).toBe("bg-primary");
+    expect(fillOf(byText("Coffee after?"))).not.toMatch(/primary|draft/);
+    expect(peach()).toEqual([]);
+  });
+
+  it("the picked score and reason in the survey", async () => {
+    vi.mocked(checkSurvey).mockResolvedValueOnce(true);
+    await show(<TesterSurvey />, []);
+    const picks = () => [
+      ...host.querySelectorAll<HTMLElement>('[role="radio"]'),
+    ];
+    await act(async () => picks()[8]?.click());
+    await act(async () => picks()[11]?.click());
+    expect(picks().filter(isOn)).toHaveLength(2);
+    for (const el of picks())
+      expect(fillOf(el)).toBe(isOn(el) ? "bg-primary" : "bg-card");
+    expect(peach()).toEqual([]);
   });
 
   it("the ask YOVLO marks is outlined, never peach", async () => {

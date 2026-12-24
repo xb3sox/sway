@@ -25,7 +25,7 @@ import { planSummary, dayKey, slotError } from "~/modules/yovlo/lib/plan-view";
 import { storage } from "~/modules/yovlo/lib/storage";
 import { unsentPlans } from "~/modules/yovlo/lib/unsent";
 
-import { sendNow } from "./chat";
+import { BoxLabel, sendNow, useSend } from "./chat";
 
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { Conversation, Outbox } from "~/modules/yovlo/lib/storage";
@@ -194,6 +194,11 @@ const PlanForm = ({
   ]);
   const stale = details !== reviewed;
   const justSent = sentRecently(useActivity(), c);
+  const { box: state } = useSend(
+    c,
+    text,
+    left?.sentAt ? { text: left.text, at: left.sentAt } : undefined,
+  );
   const refocus = useRef(false);
   const check = (list: typeof conversations) =>
     slotError(
@@ -230,7 +235,7 @@ const PlanForm = ({
   };
 
   const send = async () => {
-    if (busy || stale || justSent) return;
+    if (busy || stale || justSent || state !== "draft") return;
     setBusy(true);
     try {
       const list = await storage.getConversations();
@@ -482,21 +487,24 @@ const PlanForm = ({
       {written ? (
         <Card className="flex flex-col gap-2">
           <label
+            id={`${textId}-state`}
             htmlFor={textId}
             className="flex items-center gap-1.5 text-sm font-semibold"
           >
-            <Icons.Pencil aria-hidden className="size-3.5 shrink-0" />
-            {t("plan.invitationUnsent")}
+            <BoxLabel state={state} isInvite />
           </label>
           <textarea
             id={textId}
+            // "Sent" alone would not name the box.
+            aria-label={state === "draft" ? undefined : t("chat.yourMessage")}
+            aria-describedby={`${textId}-state`}
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={3}
             dir="auto"
             className={cn(
               "focus-visible:ring-ring/50 w-full resize-none rounded-2xl rounded-ee-md border px-3 py-2 text-[15px] outline-none focus-visible:ring-[3px]",
-              text.trim()
+              state === "draft"
                 ? "border-draft-edge bg-draft text-draft-foreground"
                 : "border-input bg-transparent",
             )}
@@ -550,7 +558,7 @@ const PlanForm = ({
               <Button
                 size="lg"
                 className="h-11 w-full"
-                disabled={busy || !!invalid || justSent || !text.trim()}
+                disabled={busy || !!invalid || justSent || state !== "draft"}
                 onClick={() => void send()}
               >
                 <Icons.SendHorizontal className="rtl:rotate-180" />{" "}
