@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toSnapshot } from "./storage";
+import { countSince, toSnapshot } from "./storage";
 
 import type { Conversation } from "./storage";
 
@@ -36,6 +36,21 @@ describe("toSnapshot", () => {
       activity: [{ kind: "like", at: 2, via: "auto" }],
     });
     expect(JSON.stringify(snap)).not.toMatch(/Lina|hey|Cafe|find someone/);
+  });
+
+  it("never uploads the match id a send keeps on this device", () => {
+    const sent = {
+      kind: "sent" as const,
+      name: "Sara",
+      matchId: "id-1",
+      at: 3,
+      via: "auto" as const,
+    };
+    const { activity } = toSnapshot(null, [], [sent]);
+    expect(activity).toEqual([{ kind: "sent", at: 3, via: "auto" }]);
+    // Usage stats: counts only.
+    const stats = countSince([sent], 0);
+    expect(stats).toEqual([{ kind: "sent", via: "auto", count: 1 }]);
   });
 
   it("keeps the newest 200 dates", () => {

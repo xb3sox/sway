@@ -23,7 +23,7 @@ export const ExistingAccount = async ({ url, resetUrl, locale }: Props) => {
   return (
     <Layout origin={origin} locale={locale}>
       <Preview>{t("account.email.existing.preview")}</Preview>
-      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
+      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold">
         {t("account.email.existing.subject")}
       </Heading>
 
@@ -33,12 +33,16 @@ export const ExistingAccount = async ({ url, resetUrl, locale }: Props) => {
 
       <Text>
         {t("account.password.forgot.label")}{" "}
-        <Link href={resetUrl} style={{ textDecoration: "underline" }}>
+        <Link
+          href={resetUrl}
+          className="em-link text-foreground"
+          style={{ textDecoration: "underline" }}
+        >
           {t("account.password.update.email.cta")}
         </Link>
       </Text>
 
-      <Text className="text-muted-foreground">
+      <Text className="em-muted text-muted-foreground">
         {t("account.email.existing.disclaimer")}
       </Text>
     </Layout>

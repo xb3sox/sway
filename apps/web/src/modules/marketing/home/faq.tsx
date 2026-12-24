@@ -1,10 +1,11 @@
+import { isPlusOnSale } from "@workspace/billing";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
-import { faqQuestions } from "~/modules/marketing/home/content";
+import { faqQuestions, getFaqAnswer } from "~/modules/marketing/home/content";
 import {
   Section,
   SectionHeader,
@@ -53,7 +54,9 @@ export const Faq = async () => {
                 className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
               />
             </summary>
-            <p className="pb-4 text-base">{t(`faq.question.${key}.answer`)}</p>
+            <p className="pb-4 text-base">
+              {t(getFaqAnswer(key, isPlusOnSale()))}
+            </p>
           </details>
         ))}
       </div>

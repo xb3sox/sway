@@ -7,6 +7,7 @@ import {
   datePlanPhoto,
   datePlanPoints,
   faqQuestions,
+  getFaqAnswer,
   guards,
   heroFacts,
   heroImage,
@@ -122,6 +123,7 @@ const homeKeys = [
     `faq.question.${key}.question`,
     `faq.question.${key}.answer`,
   ]),
+  "faq.question.whichAi.answerFree",
 ];
 
 const publicFile = (src: string) => resolve(root, "apps/web/public", `.${src}`);
@@ -145,6 +147,20 @@ describe("home page content", () => {
     expect(missing).toEqual([]);
     expect(offBrand).toEqual([]);
   });
+
+  it.each(locales)(
+    "offers no paid AI in the %s FAQ until Plus sells",
+    (locale) => {
+      const answers = (isPlusOnSale: boolean) =>
+        faqQuestions
+          .map((key) =>
+            lookup(marketing(locale), getFaqAnswer(key, isPlusOnSale)),
+          )
+          .join(" ");
+      expect(answers(true)).toContain("YOVLO Cloud AI");
+      expect(answers(false)).not.toContain("YOVLO Cloud");
+    },
+  );
 
   it.each(locales)("ships no template testimonials in %s", (locale) => {
     expect(marketing(locale)).not.toHaveProperty("testimonials");

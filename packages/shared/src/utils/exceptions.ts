@@ -6,6 +6,8 @@ export const isHttpStatus = (status: number): status is HttpStatusCode =>
 interface HttpExceptionOptions {
   message?: string;
   code?: string;
+  /** What went wrong underneath: for the log and alerts, never the answer. */
+  cause?: unknown;
 }
 
 export class HttpException extends Error {
@@ -13,7 +15,10 @@ export class HttpException extends Error {
   readonly code?: string;
 
   constructor(status?: HttpStatusCode, options?: HttpExceptionOptions) {
-    super(options?.message);
+    super(
+      options?.message,
+      options?.cause === undefined ? undefined : { cause: options.cause },
+    );
     this.status = status;
     this.code = options?.code;
   }

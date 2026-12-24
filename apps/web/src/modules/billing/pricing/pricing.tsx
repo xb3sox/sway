@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   getFilteredPlans,
   hasRegionalPrices,
+  isPlusOnSale,
   toRegionalPlans,
 } from "@workspace/billing";
 import { Trans, useTranslation } from "@workspace/i18n";
@@ -54,9 +55,11 @@ export const Pricing = () => {
         />
       )}
 
-      <p className="text-muted-foreground max-w-md text-center text-sm">
-        <Trans t={t} i18nKey="pricing.disclaimer" ns="billing" />
-      </p>
+      {isPlusOnSale() && (
+        <p className="text-muted-foreground max-w-md text-center text-sm">
+          <Trans t={t} i18nKey="pricing.disclaimer" ns="billing" />
+        </p>
+      )}
 
       <BillingFaq />
     </Section>

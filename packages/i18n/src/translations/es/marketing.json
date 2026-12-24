@@ -193,7 +193,8 @@
       },
       "whichAi": {
         "question": "¿Qué IA usa?",
-        "answer": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. Con un plan de pago también puedes usar YOVLO Cloud AI. Sin una IA configurada, YOVLO no escribe borradores."
+        "answer": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. Con un plan de pago también puedes usar YOVLO Cloud AI. Sin una IA configurada, YOVLO no escribe borradores.",
+        "answerFree": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. Sin una IA configurada, YOVLO no escribe borradores."
       },
       "doesItWorkInArabic": {
         "question": "¿Funciona en árabe?",

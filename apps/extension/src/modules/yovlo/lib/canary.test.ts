@@ -11,6 +11,7 @@ import {
   selectorHealth,
 } from "./canary";
 import { swipeAllowed } from "./engine";
+import { clearedKey } from "./meetup";
 import { MODES, storage } from "./storage";
 
 import type { Conversation } from "./storage";
@@ -48,7 +49,15 @@ const chat: Conversation = {
   name: "Sam",
   messages: [{ role: "them", content: "hey" }],
   updatedAt: 0,
-  draft: { text: "Hey Sam, beach or mountains?", at: 0 },
+  draft: {
+    text: "Hey Sam, beach or mountains?",
+    at: 0,
+    // The model cleared it of meeting: only the page check can stop it.
+    cleared: clearedKey(
+      { messages: [{ role: "them", content: "hey" }] },
+      "Hey Sam, beach or mountains?",
+    ),
+  },
   triage: { category: "needs_reply", reason: "", at: 0 },
 };
 
