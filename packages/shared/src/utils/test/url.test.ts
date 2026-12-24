@@ -107,6 +107,14 @@ describe("matchesPattern", () => {
     ["https://example.org", "https://example.com", false],
     ["https://example.com/foo", "https://example.com", true],
     ["https://example.com", "https://*", true],
+    ["chrome-extension://abc", "chrome-extension://abc", true],
+    ["chrome-extension://abc/page.html", "chrome-extension://abc", true],
+    ["chrome-extension://abcd/page.html", "chrome-extension://abc", false],
+    ["chrome-extension://abc@other/page.html", "chrome-extension://abc", false],
+    ["chrome-extension://abc:1@other", "chrome-extension://abc", false],
+    ["chrome-extension://abc.other", "chrome-extension://abc", false],
+    ["chrome-extension://other@abc", "chrome-extension://abc", false],
+    ["myapp://path", "myapp://", true],
   ])(
     "should return %s when matching %s with pattern %s",
     (url, pattern, expected) => {

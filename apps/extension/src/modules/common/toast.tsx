@@ -7,7 +7,8 @@ const Toaster = () => {
 
   return (
     <>
-      <div ref={setContainer} className="pointer-events-none fixed" />
+      {/* Its own layer: above the panel's fixed bottom bar, which hid it. */}
+      <div ref={setContainer} className="pointer-events-none fixed z-100" />
       {container ? <ToasterPrimitive portal={{ container }} /> : null}
     </>
   );

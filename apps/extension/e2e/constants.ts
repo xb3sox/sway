@@ -19,9 +19,10 @@ export const authStatePath = path.resolve(
   ".playwright/auth/user.json",
 );
 
+/** The tester build: its fixed ID is one the server can be told to accept. */
 export const extensionBuildPath = path.resolve(
   __dirname,
-  "../build/chrome-mv3",
+  "../build/chrome-mv3-beta",
 );
 
 export const webBaseUrl =
