@@ -24,6 +24,8 @@ export const preset = {
 
     SEED_EMAIL: z.email().optional().default("me@example.com"),
     SEED_PASSWORD: z.string().optional().default("Pa$$w0rd"),
+    /** Extra users for end-to-end tests that run side by side. */
+    SEED_WORKER_USERS: z.coerce.number().int().min(0).optional().default(0),
   },
 } as const satisfies Preset;
 

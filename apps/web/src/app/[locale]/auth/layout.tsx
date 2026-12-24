@@ -1,11 +1,10 @@
-import Image from "next/image";
-
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
-import { getLocale, getTranslation } from "~/lib/i18n";
+import { getTranslation } from "~/lib/i18n";
 import { AppProviders } from "~/lib/providers/app-providers";
 import { RouteI18n } from "~/lib/providers/route-i18n";
+import { SampleChat } from "~/modules/auth/layout/sample-chat";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 export default async function AuthLayout({
@@ -14,11 +13,9 @@ export default async function AuthLayout({
   children: React.ReactNode;
 }) {
   const { t } = await getTranslation({ ns: ["common", "auth"] });
-  const locale = await getLocale();
-  const panel = locale === "ar" ? "today-ar" : "today-en";
 
   return (
-    <main className="grid w-full flex-1 lg:grid-cols-2">
+    <main className="grid w-full flex-1 grid-cols-1 lg:grid-cols-2">
       <section className="flex h-full flex-col items-center justify-center p-6 lg:p-10">
         <header className="-mt-1 mb-auto flex self-start justify-self-start">
           <TurboLink
@@ -37,16 +34,7 @@ export default async function AuthLayout({
       </section>
 
       <aside className="bg-muted text-foreground relative hidden flex-col items-center justify-center gap-10 overflow-hidden border-s p-10 lg:flex">
-        <div className="relative w-full max-w-xs">
-          <Image
-            src={`/images/panel/${panel}.png`}
-            alt={t("auth:brand.alt")}
-            width={760}
-            height={1520}
-            sizes="320px"
-            className="relative h-auto w-full rounded-xl border"
-          />
-        </div>
+        <SampleChat />
         <div className="flex max-w-sm flex-col gap-2 text-center">
           <p className="text-xl font-semibold tracking-tight text-balance">
             {t("auth:brand.tagline")}

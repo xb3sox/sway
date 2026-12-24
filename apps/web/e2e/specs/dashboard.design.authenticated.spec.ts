@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { dismissPreviewConsent } from "../helpers/preview-consent";
+import { test } from "../helpers/worker-user";
 
 // Synthetic, strict anonymous snapshot; no names, chats or real user data.
 test("dashboard prioritizes sync and dates without mobile overflow", async ({

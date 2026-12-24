@@ -5,11 +5,13 @@ import { fileURLToPath } from "node:url";
 
 import { authStatePath } from "../constants";
 
+import type { FullConfig } from "@playwright/test";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../../../..");
 const authDir = path.dirname(authStatePath);
 
-export default async () => {
+export default async ({ workers }: FullConfig) => {
   mkdirSync(authDir, { recursive: true });
 
   execSync("pnpm -F @workspace/db db:migrate", {
@@ -21,6 +23,6 @@ export default async () => {
   execSync("pnpm -F @workspace/auth db:seed", {
     cwd: repoRoot,
     stdio: "inherit",
-    env: process.env,
+    env: { ...process.env, SEED_WORKER_USERS: String(workers) },
   });
 };
