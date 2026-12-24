@@ -381,7 +381,7 @@
     },
     "control": {
       "title": "Tú tienes el control",
-      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante."
+      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
     },
     "device": {
       "title": "Lo que se queda en tu dispositivo",

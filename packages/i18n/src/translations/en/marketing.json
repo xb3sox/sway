@@ -381,7 +381,7 @@
     },
     "control": {
       "title": "You stay in control",
-      "body": "Autopilot is off by default and takes a second tap to switch on. You choose what may run alone: swiping (Auto or Off), and chatting, follow-ups and asking out (each Auto, Ask or Off). Before each Autopilot message, the panel gives you a 10-second window to cancel it. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause in the header stops everything at once."
+      "body": "Autopilot is off by default and takes a second tap to switch on. You choose what may run alone: swiping (Auto or Off), and chatting, follow-ups and asking out (each Auto, Ask or Off). Before each Autopilot message, the panel gives you a 10-second window to cancel it. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause in the header stops everything at once. Autopilot and auto-swipe are not available in the EU, EEA and UK."
     },
     "device": {
       "title": "What stays on your device",
