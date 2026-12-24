@@ -9,7 +9,11 @@ export const installConsentBannerHandler = async (page: Page) => {
   await page.addLocatorHandler(
     page.getByTestId("consent-banner-root"),
     async () => {
-      await page.getByRole("button", { name: /accept all/i }).click();
+      // Not a real click: behind an open dialog the banner can't be reached,
+      // and waiting for that would use up the test.
+      await page
+        .getByTestId("consent-banner-accept-button")
+        .dispatchEvent("click");
     },
   );
 };
