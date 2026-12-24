@@ -6,9 +6,18 @@ on:
     types: [opened, synchronize, labeled]
   merge_group:
   workflow_dispatch:
+  # Publish / Extension calls this: a release needs it green.
+  workflow_call:
+    secrets:
+      TURBO_TEAM:
+        required: false
+      TURBO_TOKEN:
+        required: false
 
+# Called, `github.workflow` is the caller's name: the prefix keeps this group
+# apart from tests.yml's, which would otherwise cancel this run or be cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: e2e-extension-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:

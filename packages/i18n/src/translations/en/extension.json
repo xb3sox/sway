@@ -507,6 +507,7 @@
     "signedOutDesc": "Optional. YOVLO works without an account; sign in to unlock YOVLO Cloud.",
     "signIn": "Sign in",
     "signOut": "Sign out",
+    "signOutFailed": "Couldn't sign out. You're still signed in. Try again.",
     "free": "Free",
     "pro": "Plus",
     "upgrade": "Get YOVLO Plus",
