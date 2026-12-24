@@ -10,6 +10,7 @@ import {
   getContentItems,
 } from "@workspace/cms";
 import { SortOrder } from "@workspace/shared/constants";
+import { intlLocale } from "@workspace/shared/utils";
 import { Badge } from "@workspace/ui-web/badge";
 import {
   Card,
@@ -117,12 +118,14 @@ export default async function BlogPage({
                   <CardTitle className="leading-tight">{post.title}</CardTitle>
                   <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
                     <time dateTime={post.publishedAt.toISOString()}>
-                      {dayjs(post.publishedAt).format("MMMM D, YYYY")}
+                      {post.publishedAt.toLocaleDateString(intlLocale(locale), {
+                        dateStyle: "long",
+                      })}
                     </time>
                     <span>·</span>
                     <span>
                       {t("blog.timeToRead", {
-                        time: Math.ceil(
+                        count: Math.ceil(
                           dayjs.duration(post.timeToRead).asMinutes(),
                         ),
                       })}

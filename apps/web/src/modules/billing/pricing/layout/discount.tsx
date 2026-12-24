@@ -11,7 +11,7 @@ import { Trans, useTranslation } from "@workspace/i18n";
 import { Icons } from "@workspace/ui-web/icons";
 
 export const Discount = () => {
-  const { t } = useTranslation("billing");
+  const { t, i18n } = useTranslation("billing");
   const variantWithHighestDiscount = getVariantWithHighestDiscount();
 
   if (!variantWithHighestDiscount?.discount) {
@@ -38,12 +38,15 @@ export const Discount = () => {
             discount:
               discount.type === BillingDiscountType.PERCENT
                 ? `${discount.percentage}%`
-                : formatPrice({
-                    amount:
-                      getVariantInitialCost(discount.original) -
-                      getVariantInitialCost(discount.discounted),
-                    currency: discount.discounted.currency,
-                  }),
+                : formatPrice(
+                    {
+                      amount:
+                        getVariantInitialCost(discount.original) -
+                        getVariantInitialCost(discount.discounted),
+                      currency: discount.discounted.currency,
+                    },
+                    i18n.language,
+                  ),
           }}
           components={{
             bold: <span className="font-semibold" />,

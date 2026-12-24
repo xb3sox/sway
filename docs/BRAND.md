@@ -27,6 +27,15 @@ Plain, warm, honest. Short everyday words, sentence case, one idea per line. Say
 | Arabic   | <span dir="rtl">«لم يُرسل. افتح المحادثة في تيندر وحاول مرة أخرى.»</span> | <span dir="rtl">«عذرًا! حدث خطأ غير متوقع.»</span> |
 
 - Spanish uses "tú". Arabic is written fresh for the reader, right to left, not translated word by word.
+- Arabic has one word for each of these, everywhere (`arabic-content.test.ts` in the website, `arabic.test.ts` in the extension):
+
+| English   | Arabic                                | Why                                                                                                                                 |
+| --------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Tinder    | <span dir="rtl">تيندر</span>          | The example above already said it, and it takes Arabic prefixes: <span dir="rtl">لتيندر</span>                                      |
+| Autopilot | <span dir="rtl">الوضع التلقائي</span> | The guides, FAQ, store and legal texts already said it. Always both words: <span dir="rtl">تلقائي</span> alone is the "Auto" choice |
+| Copilot   | <span dir="rtl">وضع المساعد</span>    | Its pair                                                                                                                            |
+
+- **Digits are 0-9 in Arabic too**, dates, times and prices included. Prices, API names, counts and Tinder's own numbers already use them, so there are no exceptions. Dates and numbers go through `intlLocale` (`@workspace/shared/utils`). A price reads number first, then the currency.
 - No emoji in the interface. Moods are words.
 
 **Words we never use:** "guaranteed", "undetectable", "safe automation", "hack", "unlock", "effortless"; any promise of matches or dates.
