@@ -44,6 +44,15 @@ Vercel's own deploy of `main`; branches still get previews.
 5. After the submit it creates tag `ext-v<version>` and a GitHub Release with notes generated since the previous `ext-v*` tag and both zips attached. Releases are the changelog.
 6. Store review takes hours to days; installed copies update on their own afterwards.
 
+#### First upload to a store
+
+The workflow only updates a store item that already exists. The first upload is by hand:
+
+1. Run **CI / Publish / Extension** as above. It saves the artifact `extension-<sha>` before the submit step, so download it from the run page even if the submit fails for lack of store IDs.
+2. Chrome Web Store dashboard → **New item** → upload `yovlo-<version>-chrome.zip`. Edge Partner Center → new extension → upload `yovlo-<version>-edge.zip`. Fill in both from `apps/extension/STORE.md`.
+3. Add each store's item ID and API credentials as secrets in the `Production` environment (names: the `Publish!` step of `publish-extension.yml`).
+4. Create tag `ext-v<version>` and a GitHub Release by hand for the commit you uploaded. Without the tag, the version guard lets the next run resubmit the same version, which the store rejects.
+
 If the submit succeeded but the Release step failed, don't rerun the workflow (the store would reject the same version); create the tag and Release by hand from that commit.
 
 ## Staging
@@ -107,9 +116,106 @@ builds a preview (Preview env = staging database), check it, then run
 
 | What      | How                                                                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web       | Vercel dashboard → Deployments → previous production deployment → **Promote** (instant). Then revert the commit on `main` so the next publish doesn't bring it back.                        |
+| Web       | Vercel dashboard → Deployments → previous production deployment → **Instant Rollback**. Then revert the commit on `main` so the next publish doesn't bring it back.                         |
 | Database  | No down migrations. Write a new forward migration that undoes the change and ship it through Publish / Web. Additive migrations rarely need this: roll back web only.                       |
 | Extension | Stores can't roll back. Revert on `main`, bump the version above the bad one, run Publish / Extension. To stop behaviour sooner, use a kill switch. Chrome: you can also unpublish (below). |
+
+### Limits after a migration
+
+- A web rollback does not roll back the database, so old code runs on the new schema. Safe only if every migration since that build was additive. Example: `0019` renamed two tables, so a build from before it breaks.
+- A rolled-back deployment keeps the environment variables it was built with. A kill switch you set after that build is on again: flip it with a new publish.
+- On Vercel's Hobby plan you can only go back to the one previous deployment.
+- Restoring a backup is not a rollback: it loses everything written since the backup. The migration journal goes back too, so the next Publish / Web applies the later migrations again.
+
+## Backup and restore
+
+### Daily backup
+
+- **Supabase Pro daily backups** (owner switches this on; kept 7 days; see Dashboard → Database → Backups). The project is unavailable while one is restored.
+- **Manual encrypted dump**: daily until Pro is on, and before a risky migration. Keep the file off this repository and off the machine that made it. Keep the passphrase in your password manager.
+
+Run in Git Bash with Docker on. `<passphrase-file>` is a file holding only the passphrase. Paste the Supabase **Session pooler** URL (port `5432`, Dashboard → Connect) after `read`, so it stays out of shell history.
+
+```bash
+set -o pipefail
+read -rs DB_URL && export DB_URL
+PASSFILE=<passphrase-file>
+FILE=yovlo-$(date +%F).dump.gpg
+docker run --rm -e DB_URL postgres:18-alpine sh -c 'pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n drizzle' |
+  gpg --batch --pinentry-mode loopback --passphrase-file "$PASSFILE" --symmetric --cipher-algo AES256 -o "$FILE" && echo OK
+```
+
+No `OK` means no backup: delete the file and run it again.
+
+### Restore into a throwaway database
+
+In the same shell. Use a new container each time.
+
+```bash
+docker run -d --name yovlo-restore -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine
+until docker exec yovlo-restore pg_isready -q -h 127.0.0.1; do sleep 1; done
+docker exec yovlo-restore createdb -U postgres yovlo
+docker exec yovlo-restore psql -U postgres -d yovlo -c 'DROP SCHEMA public'
+gpg --batch --pinentry-mode loopback --passphrase-file "$PASSFILE" -d "$FILE" |
+  docker exec -i yovlo-restore pg_restore -U postgres -d yovlo --no-owner --no-privileges --single-transaction && echo OK
+```
+
+The dump creates the `public` schema itself, hence the `DROP SCHEMA` on the empty database first.
+
+### Check it
+
+Right after the dump, compare row counts, constraints, indexes, sequences and the migration journal:
+
+```bash
+cat > check.sql <<'SQL'
+SELECT 'rows ' || table_schema || '.' || table_name || ' ' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')))[1]::text
+  FROM information_schema.tables WHERE table_schema IN ('public','drizzle') AND table_type = 'BASE TABLE' ORDER BY 1;
+SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid)
+  FROM pg_constraint WHERE connamespace::regnamespace::text IN ('public','drizzle') AND contype <> 'n' ORDER BY 1;
+SELECT 'index ' || indexdef FROM pg_indexes WHERE schemaname IN ('public','drizzle') ORDER BY 1;
+SELECT 'sequence ' || schemaname || '.' || sequencename || ' ' || coalesce(last_value::text, '-') FROM pg_sequences WHERE schemaname IN ('public','drizzle') ORDER BY 1;
+SELECT 'journal ' || count(*) || ' ' || max(created_at) FROM drizzle.__drizzle_migrations;
+SQL
+docker run --rm -i -e DB_URL postgres:18-alpine sh -c 'psql "$DB_URL" -At -v ON_ERROR_STOP=1' < check.sql > source.txt
+docker exec -i yovlo-restore psql -U postgres -d yovlo -At -v ON_ERROR_STOP=1 < check.sql > restored.txt
+diff source.txt restored.txt && echo SAME
+```
+
+On a live database, rows written after the dump show as differences. Then remove the copy, which holds real user data:
+
+```bash
+docker rm -fv yovlo-restore
+```
+
+### Real recovery
+
+If Supabase has a daily backup from before the damage, restore that from the dashboard. Otherwise restore a dump into a new, empty database (`NEW_URL`, entered like `DB_URL`), then switch `DATABASE_URL` to it and publish:
+
+```bash
+read -rs NEW_URL && export NEW_URL
+docker run --rm -e NEW_URL postgres:18-alpine sh -c 'psql "$NEW_URL" -c "DROP SCHEMA public"'
+gpg --batch --pinentry-mode loopback --passphrase-file "$PASSFILE" -d "$FILE" |
+  docker run --rm -i -e NEW_URL postgres:18-alpine sh -c 'pg_restore -d "$NEW_URL" --no-owner --no-privileges --single-transaction' && echo OK
+docker run --rm -e NEW_URL postgres:18-alpine sh -c 'psql "$NEW_URL" -c "DELETE FROM session"'
+```
+
+An error on the `DROP SCHEMA` line means the target is not empty: stop.
+
+Set the new database's transaction pooler URL (port `6543`) as `DATABASE_URL` in both the GitHub `Production` environment (migrations) and Vercel Production (the app), then run **CI / Publish / Web**.
+
+The `DELETE FROM session` line signs everyone out, so sessions ended after the backup don't come back. Then redo account deletions and bans made since the backup, and check Stripe for payments since then.
+
+### Time measured
+
+Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: dump and encrypt 1.3 s, start the throwaway database 3.6 s, decrypt and restore under 2 s, about 8 s from dump to checked copy; counts, constraints, indexes, sequences and journal matched. This says nothing about production size or network speed: time the first real restore and write it here.
+
+**Not tested:** Supabase (as source or target), Postgres 17, and Supabase's own backup restore.
+
+### Not covered
+
+- Uploaded pictures (Supabase Storage). Neither backup holds the files.
+- Environment variables and secrets. Keep a copy of `BETTER_AUTH_SECRET`: two-factor logins need the same one.
+- Data that never leaves the user's device (names, chats, places).
 
 ## Kill switches
 
@@ -122,11 +228,13 @@ builds a preview (Preview env = staging database), check it, then run
 - A failed fetch, or a flag missing from the answer, keeps its last value, so an Off stays off.
 - Code: `apps/extension/src/modules/yovlo/lib/kill-switches.ts`; tests: `kill-switch.test.ts`, `kill-switch-background.test.ts`, `remote-flags.test.ts`.
 
-**How to flip:** set `YOVLO_AUTOMATION=off` (or `YOVLO_PHOTO_OPENERS=off`) in
-the web app's environment and redeploy through `CI / Publish / Web`. The
-public `GET /api/yovlo/flags` serves them (cached up to 60s); installs pick the
-change up within about 2 minutes, with no store review and no usage-stats
-opt-in needed. Set back to `on` (or remove) and redeploy to undo.
+**How to flip:**
+
+1. Vercel → Settings → Environment Variables → Production: set `YOVLO_AUTOMATION=off` (or `YOVLO_PHOTO_OPENERS=off`).
+2. Actions → **CI / Publish / Web** → Run workflow on `main`, approve `Production`. A variable change only reaches a new deployment. This releases the newest commit on `main`, so anything merged and unreleased ships too.
+3. Set back to `on` (or remove) and publish again to undo.
+
+**How long:** plan on about 10 minutes, not seconds. The run took 6 minutes on 2026-12-15, plus the time you take to approve. After it goes live, allow 2 more minutes: `GET /api/yovlo/flags` is cached (`max-age=30`, `s-maxage=60`) and the extension reads it every minute. A computer that is asleep or a closed browser gets it when it wakes or opens. No store review or usage-stats opt-in is needed.
 
 ## Monitoring and paging
 
