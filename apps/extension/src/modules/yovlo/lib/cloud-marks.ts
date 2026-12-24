@@ -12,7 +12,14 @@ export const CLOUD_MARKS = {
   pending: "cloudDeletePending",
   /** Accounts that may have a cloud copy (an upload was sent, no delete since). */
   copies: "cloudCopies",
+  /** Uploads sent but never answered: they may still land on the server. */
+  unanswered: "cloudUploads",
+  /** Accounts whose notice the user dismissed. Hides it, forgets nothing. */
+  dismissed: "cloudDismissed",
 } as const;
+
+/** Stands in `copies` for an account that synced before ids were kept. */
+export const UNKNOWN_ACCOUNT = "unknown";
 
 type MarkKey = (typeof CLOUD_MARKS)[keyof typeof CLOUD_MARKS];
 

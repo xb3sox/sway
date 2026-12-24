@@ -265,4 +265,14 @@ describe("yovlo sync", () => {
     expect((await unsync()).status).toBe(200);
     expect(mocks.remove).toHaveBeenCalledWith("u1");
   });
+
+  it("saves for the account named in the upload, without storing the name", async () => {
+    expect((await sync({ ...SNAPSHOT, userId: "u1" })).status).toBe(200);
+    expect(mocks.save).toHaveBeenCalledWith("u1", SNAPSHOT);
+  });
+
+  it("saves nothing when the upload was meant for another account", async () => {
+    expect((await sync({ ...SNAPSHOT, userId: "u2" })).status).toBe(409);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
 });

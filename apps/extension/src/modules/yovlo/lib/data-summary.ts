@@ -24,6 +24,8 @@ export type DataPlace =
   | "deleteFailed"
   /** A copy waits to be deleted until its account signs in. */
   | "deleteWaiting"
+  /** A copy waits to be deleted until the panel is online again. */
+  | "deleteOffline"
   /** A copy may still be in an account, and nobody asked to delete it. */
   | "copyKept";
 
@@ -47,23 +49,52 @@ export interface DataInput {
 interface CloudCopyInput {
   /** The signed-in account, if any. */
   userId: string | null;
-  cloudSync: boolean;
+  /** Nobody could say who is signed in. */
+  isOffline: boolean;
+  /** Sync is on: for this account, or for any while none is known. */
+  isOn: boolean;
   pending: CloudMarks;
   copies: CloudMarks;
+  dismissed: CloudMarks;
   /** The last try for this account failed. */
   failed: boolean;
 }
 
-/** The truth about the cloud copy: "device" only when none may exist. */
-export const cloudCopyState = (input: CloudCopyInput): DataPlace => {
-  const { userId, cloudSync, pending, copies, failed } = input;
-  if (userId !== null && pending[userId] !== undefined)
-    return failed ? "deleteFailed" : "deleting";
-  if (userId !== null && cloudSync) return "synced";
-  if (Object.keys(pending).length > 0) return "deleteWaiting";
-  // Sync on but signed out: the copy stays in the account that turned it on.
-  if (cloudSync || Object.keys(copies).length > 0) return "copyKept";
-  return "device";
+export interface CloudCopyState {
+  /** The truth for the overview: "device" only when no copy may exist. */
+  place: DataPlace;
+  /** What the account card tells next to that, until dismissed. */
+  notice: DataPlace | null;
+}
+
+export const cloudCopyState = (input: CloudCopyInput): CloudCopyState => {
+  const { userId, isOffline, isOn, pending, copies, dismissed } = input;
+  if (userId !== null && pending[userId] !== undefined) {
+    const own = input.failed ? "deleteFailed" : "deleting";
+    return { place: own, notice: own };
+  }
+
+  const isSynced = isOn && (userId !== null || isOffline);
+  const waiting = Object.entries(pending);
+  const kept = Object.entries(copies).filter(
+    ([id]) =>
+      pending[id] === undefined &&
+      // The synced account's own copy isn't left behind (offline: whose is
+      // whose isn't known, so none is called that).
+      !(isSynced && (isOffline || id === userId)),
+  );
+  const isShown = ([id, at]: [string, number]) => at > (dismissed[id] ?? -1);
+  const wait = isOffline ? "deleteOffline" : "deleteWaiting";
+  const notice = waiting.some(isShown)
+    ? wait
+    : kept.some(isShown)
+      ? "copyKept"
+      : null;
+
+  if (isSynced) return { place: "synced", notice };
+  if (waiting.length > 0) return { place: wait, notice };
+  if (isOn || kept.length > 0) return { place: "copyKept", notice };
+  return { place: "device", notice };
 };
 
 /** Counts only: no names, no message text, no key values. */

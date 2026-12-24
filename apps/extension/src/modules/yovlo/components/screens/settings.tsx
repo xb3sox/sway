@@ -94,7 +94,7 @@ export const SettingsScreen = ({
   const [wipe, setWipe] = useState(false);
   const flags = useYovloFlags();
   const { user } = useAccount();
-  const cloud = useCloudCopy(user?.id ?? null);
+  const { place: cloud, isOn: isSyncing } = useCloudCopy();
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   // An "auto" level waiting for the one-time Tinder risk checkbox.
   // Only the key is held: confirming applies it to the actions saved by then.
@@ -118,15 +118,19 @@ export const SettingsScreen = ({
 
   /** The panel goes back to first run after this: a failure is a toast. */
   const deleteAll = async () => {
-    const outcome = await deleteAllData(user?.id ?? null).catch(() => null);
-    if (outcome) return;
+    const left = await deleteAllData(user?.id ?? null).catch(() => null);
+    if (left === "done") return;
     toast.add({
       type: "error",
-      ...(outcome === null
+      ...(left === null
         ? { title: t("settings.wipeFailed") }
         : {
             title: t("settings.wipeCloudFailed"),
-            description: t("settings.wipeCloudRetry"),
+            description: t(
+              left === "waiting"
+                ? "settings.wipeCloudRetry"
+                : "settings.data.copyKept",
+            ),
             timeout: 15_000,
           }),
     });
@@ -373,7 +377,7 @@ export const SettingsScreen = ({
                 label={t("settings.sync")}
                 desc={user ? t("settings.syncDesc") : t("settings.syncSignIn")}
                 disabled={!user}
-                checked={settings.cloudSync && !!user}
+                checked={isSyncing}
                 onCheckedChange={(on) => {
                   if (user) void setCloudSync(user.id, on);
                 }}

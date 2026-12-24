@@ -29,15 +29,28 @@ const ACTIVITY: Activity[] = [
   { kind: "like", name: "Lina", at: 2, via: "auto" },
 ];
 
+interface Options {
+  init?: { signal?: AbortSignal };
+}
 const { state, put, remove } = vi.hoisted(() => ({
   state: {
     cloudSync: false,
+    /** Who turned sync on; undefined: an older version didn't say. */
+    cloudSyncFor: undefined as string | undefined,
     user: null as { id: string } | null,
     /** Who the server says is signed in, when the panel hasn't noticed yet. */
     cookie: undefined as { id: string } | undefined,
   },
-  put: vi.fn<(body: { json: unknown }) => Promise<Response>>(),
-  remove: vi.fn<(body: { json: { userId: string } }) => Promise<Response>>(),
+  put: vi.fn<
+    (body: { json: unknown }, options?: Options) => Promise<Response>
+  >(),
+  remove:
+    vi.fn<
+      (
+        body: { json: { userId: string } },
+        options?: Options,
+      ) => Promise<Response>
+    >(),
 }));
 // The cloud API, mocked: tests never call the real server.
 vi.mock("~/lib/api", () => ({
@@ -59,7 +72,10 @@ vi.mock("./outbox", async (original) => {
 });
 vi.mock("./hooks", async (original) => ({
   ...(await original<typeof import("./hooks")>()),
-  useSettings: () => ({ cloudSync: state.cloudSync }),
+  useSettings: () => ({
+    cloudSync: state.cloudSync,
+    cloudSyncFor: state.cloudSyncFor,
+  }),
   useGoal: () => GOAL,
   useConversations: () => CHATS,
   useActivity: () => ACTIVITY,
@@ -117,7 +133,16 @@ const toggle = async (on: boolean, userId = "user-1") => {
   await vi.advanceTimersByTimeAsync(1_000);
   await done;
   state.cloudSync = on;
+  if (on) state.cloudSyncFor = userId;
 };
+
+/** Never answers; ends only when the caller gives up. */
+const hang = (_body: unknown, options?: Options) =>
+  new Promise<Response>((_, reject) =>
+    options?.init?.signal?.addEventListener("abort", () =>
+      reject(new Error("timed out")),
+    ),
+  );
 
 describe("cloud sync", () => {
   beforeEach(async () => {
@@ -125,6 +150,7 @@ describe("cloud sync", () => {
     vi.stubGlobal("navigator", { onLine: true, locks: fakeLocks() });
     Object.assign(state, {
       cloudSync: false,
+      cloudSyncFor: undefined,
       user: { id: "user-1" },
       cookie: undefined,
     });
@@ -133,14 +159,27 @@ describe("cloud sync", () => {
     remove.mockReset();
     remove.mockResolvedValue(Response.json({ success: true }));
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    // Real AbortSignal.timeout ignores fake timers.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const gate = new AbortController();
+      setTimeout(() => gate.abort(), ms);
+      return gate.signal;
+    });
     vi.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+      toFake: [
+        "Date",
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+      ],
     });
     await restart();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -163,7 +202,10 @@ describe("cloud sync", () => {
 
     expect(put).toHaveBeenCalledTimes(1);
     const [body] = put.mock.calls[0] ?? [];
-    expect(body).toEqual({ json: toSnapshot(GOAL, CHATS, ACTIVITY) });
+    // Plus whose account it is meant for, so the server can refuse another.
+    expect(body).toEqual({
+      json: { ...toSnapshot(GOAL, CHATS, ACTIVITY), userId: "user-1" },
+    });
     // Names, chats and places stay on the device.
     expect(JSON.stringify(body)).not.toMatch(/Lina|hey|Cafe|find someone|m1/);
     root.unmount();
@@ -311,7 +353,7 @@ describe("cloud sync", () => {
       ]);
     });
 
-    it("a device switch another account turned on doesn't bring the deleted copy back", async () => {
+    it("another account's sync stays on, and never uploads for this one", async () => {
       await toggle(false);
       await toggle(true, "user-2");
       const root = await mount();
@@ -320,7 +362,39 @@ describe("cloud sync", () => {
       expect(put).not.toHaveBeenCalled();
       expect(
         await browserStorage.getItem<{ cloudSync: boolean }>("local:settings"),
-      ).toMatchObject({ cloudSync: false });
+      ).toMatchObject({ cloudSync: true, cloudSyncFor: "user-2" });
+      root.unmount();
+    });
+
+    it("a hanging upload gives up, then the deletion runs, twice to be sure", async () => {
+      put.mockImplementation(hang);
+      remove.mockImplementation(async () => Response.json({ success: true }));
+      const root = await mount();
+      expect(put).toHaveBeenCalledTimes(1);
+      await toggle(false);
+      await root.render();
+      expect(remove).not.toHaveBeenCalled();
+      await settle(20_000);
+      expect(remove).toHaveBeenCalledTimes(1);
+      // The upload may still land late: the request stays for one more round.
+      expect(await pending()).toHaveProperty("user-1");
+      await settle(60_000);
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(await pending()).toEqual({});
+      root.unmount();
+    });
+
+    it("a hanging deletion gives up and offers Retry", async () => {
+      remove.mockImplementation(hang);
+      await toggle(false);
+      const root = await open();
+      expect(status.get()).toBeNull();
+      await settle(20_000);
+      expect(status.get()).toBe("user-1");
+      remove.mockResolvedValue(Response.json({ success: true }));
+      status.retry();
+      await settle();
+      expect(await pending()).toEqual({});
       root.unmount();
     });
 
@@ -373,5 +447,32 @@ describe("cloud sync", () => {
     expect(remove).toHaveBeenCalledTimes(1);
     expect(await pending()).toEqual({});
     root.unmount();
+  });
+
+  describe("an install that synced before copies were remembered", () => {
+    beforeEach(async () => {
+      await browserStorage.setItem("local:settings", { cloudSync: true });
+      state.cloudSync = true;
+    });
+
+    it("remembers the last account it knew, before another one is looked at", async () => {
+      await browserStorage.setItem("local:cloudAiFor", "user-1");
+      state.user = { id: "user-2" };
+      const root = await open();
+      expect(await copies()).toHaveProperty("user-1");
+      root.unmount();
+    });
+
+    it("no account known: remembers that there may be one", async () => {
+      state.user = null;
+      const root = await open();
+      expect(Object.keys((await copies()) ?? {})).toHaveLength(1);
+      root.unmount();
+    });
+  });
+
+  it("turning sync on remembers the account at once", async () => {
+    await toggle(true);
+    expect(await copies()).toHaveProperty("user-1");
   });
 });

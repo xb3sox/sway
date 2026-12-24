@@ -60,7 +60,15 @@ export const useAccount = () => {
     if (user) void cloud.refetch();
   };
 
-  return { user, plan: cloud.data?.plan, cloudAi, isPending, watchCheckout };
+  return {
+    user,
+    /** Nobody could say who is signed in (e.g. opened offline). */
+    isOffline: user === null && !!session.error,
+    plan: cloud.data?.plan,
+    cloudAi,
+    isPending,
+    watchCheckout,
+  };
 };
 
 const dropOtherConsent = async (userId: string) => {

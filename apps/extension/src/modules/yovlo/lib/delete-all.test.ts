@@ -45,14 +45,15 @@ describe("delete all data", () => {
       expect((await storage.getSettings()).cloudSync).toBe(false);
       return Response.json({ success: true });
     });
-    await expect(deleteAllData(USER)).resolves.toBe(true);
+    await expect(deleteAllData(USER)).resolves.toBe("done");
     expect(remove).toHaveBeenCalledTimes(1);
     expect(await pending()).toEqual([]);
     expect((await storage.getSettings()).cloudSync).toBe(false);
   });
 
   it("signed out: wipes the device only", async () => {
-    await expect(deleteAllData(null)).resolves.toBe(true);
+    await storage.setSettings({ cloudSync: false });
+    await expect(deleteAllData(null)).resolves.toBe("done");
     expect(remove).not.toHaveBeenCalled();
     expect(await pending()).toEqual([]);
     expect((await storage.getSettings()).cloudSync).toBe(false);
@@ -60,7 +61,7 @@ describe("delete all data", () => {
 
   it("a failed cloud delete still wipes the device", async () => {
     remove.mockRejectedValue(new Error("offline"));
-    await expect(deleteAllData(USER)).resolves.toBe(false);
+    await expect(deleteAllData(USER)).resolves.toBe("waiting");
     // Kept past the wipe, so the panel retries it for this account.
     expect(await pending()).toEqual([USER]);
     expect((await storage.getSettings()).cloudSync).toBe(false);
@@ -70,7 +71,7 @@ describe("delete all data", () => {
     remove.mockResolvedValue(
       Response.json({ message: "Unauthorized" }, { status: 401 }),
     );
-    await expect(deleteAllData(USER)).resolves.toBe(false);
+    await expect(deleteAllData(USER)).resolves.toBe("waiting");
   });
 
   it("signed out: another account's waiting deletion survives the wipe", async () => {
@@ -84,5 +85,29 @@ describe("delete all data", () => {
     vi.spyOn(storage, "clearAll").mockRejectedValueOnce(new Error("closed"));
     await expect(deleteAllData(USER)).rejects.toThrow("closed");
     expect(await pending()).toEqual([USER]);
+  });
+
+  it("offline or signed out: every known copy waits for its account", async () => {
+    await browserStorage.setItem("local:cloudCopies", { a: 1, b: 2 });
+    await expect(deleteAllData(null)).resolves.toBe("waiting");
+    expect(await pending()).toEqual(["a", "b"]);
+  });
+
+  it("synced before copies were remembered: the last known account waits", async () => {
+    await browserStorage.setItem("local:cloudAiFor", "a");
+    await expect(deleteAllData(null)).resolves.toBe("waiting");
+    expect(await pending()).toEqual(["a"]);
+  });
+
+  it("synced before, account unknown: says so", async () => {
+    await expect(deleteAllData(null)).resolves.toBe("unknown");
+    expect(await pending()).toEqual([]);
+  });
+
+  it("this account's copy went, another one's still waits", async () => {
+    await browserStorage.setItem("local:cloudCopies", { a: 1 });
+    await expect(deleteAllData(USER)).resolves.toBe("waiting");
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(await pending()).toEqual(["a"]);
   });
 });
