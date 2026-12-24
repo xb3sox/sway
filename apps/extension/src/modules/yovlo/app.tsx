@@ -12,7 +12,10 @@ import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { AutoHoldBar } from "~/modules/yovlo/components/panel/auto-hold";
-import { AutoPausedBanner } from "~/modules/yovlo/components/panel/auto-paused";
+import {
+  AutoPausedBanner,
+  CopilotOnlyNotice,
+} from "~/modules/yovlo/components/panel/auto-paused";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
@@ -273,6 +276,7 @@ export const App = () => {
               </h1>
             ) : null}
             <AutoPausedBanner />
+            <CopilotOnlyNotice />
             <DeliveryCheck
               matchId={
                 detail && "matchId" in detail ? detail.matchId : undefined

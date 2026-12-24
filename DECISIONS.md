@@ -2,6 +2,13 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-24 - Only Copilot in the EU, EEA and UK
+
+- **Status:** In force until counsel clears it (#183), #367. The owner lifts it with `YOVLO_AUTOMATION_EU_UK=on` (`docs/runbook.md`).
+- **Decision:** Autopilot, auto-swipe and every other Auto action are not offered in the EU, EEA and UK, nor where the country is unknown. The server decides from the visitor's country, which it neither stores nor logs.
+- **A yes holds for one hour:** a short network error stops nobody, and someone who travels in is stopped soon even if checks fail. A no applies at once. The hour is for someone who already has something on Auto, including another action they add. Turning on the first one, or Resume, waits for a new check.
+- **Never cached:** one country's answer must not reach another. The price is one function call per check: every minute with something automatic or photo openers on, else every 15 minutes.
+
 ## 2026-12-20 - Name check: keep YOVLO
 
 - **Status:** Checked by Claude on 2026-12-20, #193. Not legal advice: have a trademark attorney clear the name before filing.

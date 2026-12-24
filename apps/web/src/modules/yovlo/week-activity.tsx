@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 
 import { ActivityChart } from "./activity-chart";
 import { dailyActivity } from "./daily-activity";
@@ -17,7 +18,7 @@ interface WeekActivityProps {
 export function WeekRange({ now }: Pick<WeekActivityProps, "now">) {
   const { i18n } = useTranslation("dashboard");
   const days = dailyActivity([], now, useBrowserTimeZone());
-  const format = new Intl.DateTimeFormat(i18n.language, {
+  const format = new Intl.DateTimeFormat(intlLocale(i18n.language), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -37,7 +38,7 @@ export function WeekTotal({
   const { i18n } = useTranslation("dashboard");
   const days = dailyActivity(activity, now, useBrowserTimeZone());
 
-  return new Intl.NumberFormat(i18n.language).format(
+  return new Intl.NumberFormat(intlLocale(i18n.language)).format(
     days.reduce((sum, day) => sum + day[kind], 0),
   );
 }

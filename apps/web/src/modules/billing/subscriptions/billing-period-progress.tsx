@@ -2,6 +2,7 @@ import { useId } from "react";
 
 import { getBillingPeriod } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { Progress } from "@workspace/ui-web/progress";
 
 import type { Subscription } from "@workspace/billing";
@@ -19,7 +20,7 @@ export const BillingPeriodProgress = ({
   const { progress, daysRemaining, trial, startsAt, endsAt } =
     getBillingPeriod(subscription);
 
-  const dateFormat = new Intl.DateTimeFormat(i18n.language, {
+  const dateFormat = new Intl.DateTimeFormat(intlLocale(i18n.language), {
     day: "numeric",
     month: "short",
   });

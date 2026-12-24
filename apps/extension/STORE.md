@@ -93,6 +93,8 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 > 3. Finish the setup steps; pick **Copilot** mode.
 > 4. Chats → open a chat → review the suggested reply → **Send**. YOVLO opens that chat in Tinder and types and sends only this message.
 > 5. Autopilot (off by default; needs a second tap and a risk tick): Today → **Autopilot**. Before each message it sends, the panel shows "Autopilot sends to <name> in 10s" for 10 seconds with **Cancel, keep as draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all swipes and messages. Asking someone out waits for the user's OK by default (Settings → Control can change it), and YOVLO sends at most one message per chat every 10 minutes.
+>    From the EU, EEA or UK, or when the country is unknown, the panel offers only **Copilot**: step 5 does not apply there, and a line under the mode says why.
+>
 > 6. Settings → App → **Delete all data** clears everything on the device.
 >
 > No remote code. Optional hosts are asked only when the user adds an AI provider. Not affiliated with Tinder or Match Group.
@@ -119,7 +121,7 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 - Today: who needs a reply, who went quiet, and what to do next
 - Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
-- Copilot (you send) or Autopilot (YOVLO sends safe replies for you), and Pause at any time
+- Copilot (you send) or Autopilot (YOVLO sends safe replies for you), and Pause at any time. Autopilot and auto-swipe are not available in the EU, EEA and UK.
 - Your own AI: built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or YOVLO Cloud AI on a paid plan.
 
 Private by design: your chats stay in your browser. No account needed. Nothing sold, nothing used for ads.
@@ -141,7 +143,7 @@ YOVLO vive en un panel lateral junto a Tinder en la web y te ayuda a convertir m
 - Hoy: a quién le toca respuesta, quién se quedó en silencio y qué hacer después
 - Borradores con tu estilo, en inglés, árabe o español, listos para editar o enviar
 - Planificación de citas cuando el chat está listo
-- Copiloto (tú envías) o Piloto automático (YOVLO envía respuestas seguras por ti), y Pausa en cualquier momento
+- Copiloto (tú envías) o Piloto automático (YOVLO envía respuestas seguras por ti), y Pausa en cualquier momento. El Piloto automático y el deslizamiento automático no están disponibles en la UE, el EEE ni el Reino Unido.
 - Tu propia IA: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O YOVLO Cloud AI con un plan de pago.
 
 Privado por diseño: tus chats se quedan en tu navegador. No necesitas cuenta. No vendemos nada ni usamos nada para anuncios.
@@ -152,23 +154,23 @@ YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede re
 
 **Name:** YOVLO: مساعد مواعدة بالذكاء الاصطناعي
 
-**Short description (≤132 chars):** رتّب محادثاتك على Tinder، واحصل على ردود بأسلوبك، وخطّط لمواعيد حقيقية. محلي أولًا وخاص بطبيعته.
+**Short description (≤132 chars):** رتّب محادثاتك في تيندر، واحصل على ردود بأسلوبك، وخطّط لمواعيد حقيقية. محلي أولًا وخاص بطبيعته.
 
 **Screenshots:** `store-assets/screenshot-ar-1..3-1280x800.png` (Arabic panel, right to left).
 
 **Description:**
 
-يعمل YOVLO في لوحة جانبية بجانب Tinder على الويب، ويساعدك على تحويل المطابقات إلى مواعيد.
+يعمل YOVLO في لوحة جانبية بجانب تيندر على الويب، ويساعدك على تحويل المطابقات إلى مواعيد.
 
 - اليوم: من ينتظر ردك، ومن توقف عن الرد، وما الخطوة التالية
 - مسودات بأسلوبك، بالعربية أو الإنجليزية أو الإسبانية، جاهزة للتعديل أو الإرسال
 - تخطيط الموعد عندما تكون المحادثة جاهزة له
-- الوضع المساعد (أنت ترسل) أو الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك)، مع إيقاف مؤقت في أي وقت
+- وضع المساعد (أنت ترسل) أو الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك)، مع إيقاف مؤقت في أي وقت. الوضع التلقائي والسحب التلقائي غير متاحين في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة.
 - ذكاؤك الاصطناعي الخاص: ذكاء المتصفح المدمج، أو Ollama أو LM Studio على جهازك، أو مفتاح API الخاص بك. أو YOVLO Cloud AI في الخطة المدفوعة.
 
 خصوصيتك أولًا: محادثاتك تبقى في متصفحك. لا حاجة لحساب. لا نبيع شيئًا ولا نستخدم شيئًا للإعلانات.
 
-YOVLO غير تابع لـ Tinder أو Match Group ولا معتمد منهما. قد يقيّد Tinder الأتمتة: ما يفعله YOVLO وما لا يفعله أبدًا وكيف تقلل المخاطر موضّح في صفحة الأمان على موقع YOVLO.
+YOVLO غير تابع لتيندر أو Match Group ولا معتمد منهما. قد يقيّد تيندر الأتمتة: ما يفعله YOVLO وما لا يفعله أبدًا وكيف تقلل المخاطر موضّح في صفحة الأمان على موقع YOVLO.
 
 ### Category and age
 

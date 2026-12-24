@@ -18,6 +18,7 @@ import { logger } from "@workspace/shared/logger";
 import { HttpException } from "@workspace/shared/utils";
 
 import { env } from "../../env";
+import { COUNTRY_HEADER, allowsAutomation } from "../../lib/country";
 import { enforceAuth, validate } from "../../middleware";
 import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
 import { isMissingTable, toSafeFailure } from "./errors";
@@ -124,14 +125,21 @@ const enforceMeantAccount = createMiddleware<{ Variables: { user: User } }>(
 
 export const yovloRouter = new Hono()
   /**
-   * Kill switches the extension polls every minute: public, no auth, no
-   * cookies or user data read, same answer for everyone (so CDN-cacheable).
+   * Switches the extension polls every minute: public, no auth, no cookies.
+   * The visitor's country decides the region answer; it is never stored or
+   * logged. Never cached: one country's answer must not reach another.
    * Keys match `Flag` in @workspace/flags.
    */
   .get("/flags", (c) => {
-    c.header("Cache-Control", "public, max-age=30, s-maxage=60");
+    const region =
+      env.YOVLO_AUTOMATION_EU_UK === "on" ||
+      allowsAutomation(c.req.header(COUNTRY_HEADER));
+    c.header("Cache-Control", "private, no-store");
     return c.json({
-      "yovlo-automation": env.YOVLO_AUTOMATION === "on",
+      // The region counts here too: installed versions that don't know the
+      // region answer stop as well.
+      "yovlo-automation": env.YOVLO_AUTOMATION === "on" && region,
+      "yovlo-automation-region": region,
       "yovlo-photo-openers": env.YOVLO_PHOTO_OPENERS === "on",
     });
   })

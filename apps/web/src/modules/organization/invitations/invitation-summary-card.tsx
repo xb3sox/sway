@@ -1,7 +1,5 @@
-import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
-
 import { useTranslation } from "@workspace/i18n";
+import { relativeTime } from "@workspace/shared/utils";
 import { Avatar, AvatarImage, AvatarFallback } from "@workspace/ui-web/avatar";
 import { Badge } from "@workspace/ui-web/badge";
 import { Card } from "@workspace/ui-web/card";
@@ -17,13 +15,11 @@ interface InvitationSummaryCardProps {
   };
 }
 
-dayjs.extend(relativeTime);
-
 export const InvitationSummaryCard = ({
   invitation,
   organization,
 }: InvitationSummaryCardProps) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
 
   return (
     <Card className="flex w-full items-center gap-4 p-4">
@@ -42,7 +38,8 @@ export const InvitationSummaryCard = ({
       <div className="flex w-full min-w-0 flex-col text-sm">
         <span className="truncate font-medium">{organization.name}</span>
         <span className="text-muted-foreground">
-          {t("expires")} {dayjs(invitation.expiresAt).fromNow()}
+          {t("expires")}{" "}
+          {relativeTime(new Date(invitation.expiresAt), i18n.language)}
         </span>
       </div>
 

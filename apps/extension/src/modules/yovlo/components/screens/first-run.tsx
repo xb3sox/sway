@@ -21,6 +21,7 @@ import {
   openChat,
   openTinderProfile,
 } from "~/modules/yovlo/components/panel/shared";
+import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
   useProfile,
   useSetLocale,
@@ -28,7 +29,6 @@ import {
   useT,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import { PLATFORM } from "~/modules/yovlo/lib/i18n";
 import { storage } from "~/modules/yovlo/lib/storage";
 import {
   ONBOARDING_STEPS as STEPS,
@@ -178,9 +178,10 @@ const Welcome = ({
 }) => {
   const { t, locale } = useT();
   const setLocale = useSetLocale();
+  const { region } = useYovloFlags();
   const promises = [
     [Icons.Lock, "onb.private", "onb.privateDesc"],
-    [Icons.Hand, "onb.control", "onb.controlDesc"],
+    [Icons.Hand, "onb.control", region ? "onb.controlDesc" : "onb.controlAsk"],
     [Icons.TriangleAlert, "onb.tinder", "onb.tinderDesc"],
   ] as const;
 
@@ -249,7 +250,7 @@ const Connect = () => {
       <Card className="flex items-center gap-3">
         <Icons.Flame className="text-primary size-5 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">{PLATFORM}</span>
+          <span className="text-sm font-medium">{t("onb.platform")}</span>
           <span className="text-muted-foreground text-xs">
             {tinder ? t("onb.connect.open") : t("onb.connect.closed")}
           </span>

@@ -56,7 +56,7 @@
     "points": {
       "when": {
         "title": "Elige día y hora",
-        "body": "Elige café, cena o una actividad, un día de la próxima semana y una hora."
+        "body": "Elige café, cena o una actividad, un día de los próximos siete días y una hora."
       },
       "where": {
         "title": "Propón un lugar",
@@ -141,7 +141,7 @@
   "limits": {
     "label": "Seguridad",
     "title": "La parte honesta",
-    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot y el swipe automático. No podemos prometer que no ocurra.",
+    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot y el swipe automático. No podemos prometer que no ocurra. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido.",
     "guard": {
       "copilot": {
         "title": "Copilot por defecto",
@@ -185,7 +185,7 @@
       },
       "willItMessageForMe": {
         "question": "¿Enviará mensajes por mí?",
-        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo."
+        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
       },
       "whereDoesDataGo": {
         "question": "¿Adónde van mis datos?",
@@ -248,7 +248,12 @@
     "empty": "Aún no hay artículos. Vuelve pronto.",
     "title": "Guías para tus citas con YOVLO",
     "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
-    "timeToRead": "{{time}} min de lectura",
+    "timeToRead_zero": "{{count}} min de lectura",
+    "timeToRead_one": "{{count}} min de lectura",
+    "timeToRead_two": "{{count}} min de lectura",
+    "timeToRead_few": "{{count}} min de lectura",
+    "timeToRead_many": "{{count}} min de lectura",
+    "timeToRead_other": "{{count}} min de lectura",
     "tag": {
       "learning": "Guías",
       "skills": "Habilidades",
@@ -381,7 +386,7 @@
     },
     "control": {
       "title": "Tú tienes el control",
-      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante."
+      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
     },
     "device": {
       "title": "Lo que se queda en tu dispositivo",

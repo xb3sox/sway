@@ -210,6 +210,15 @@ describe("home page content", () => {
     );
   });
 
+  it.each([
+    ["en", "not available in the EU, EEA and UK"],
+    ["es", "no están disponibles en la UE, el EEE ni el Reino Unido"],
+    ["ar", "غير متاحين في الاتحاد الأوروبي"],
+  ] as const)("says where Autopilot is not offered (%s)", (locale, text) => {
+    for (const key of ["limits.body", "safety.control.body"])
+      expect(lookup(marketing(locale), key)).toContain(text);
+  });
+
   it("names the kinds of data a hosted AI receives and what sync uploads", () => {
     const en = marketing("en");
     const ai = String(lookup(en, "dataFlow.leaves.items.draft"));

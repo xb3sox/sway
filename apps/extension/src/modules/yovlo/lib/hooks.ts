@@ -16,7 +16,10 @@ import {
   DEFAULT_KILL_SWITCHES,
   KEYS,
   forSite,
+  hasAuto,
   normalizeSettings,
+  regionAllows,
+  withoutAuto,
 } from "./storage";
 import { EMPTY_TASTE } from "./taste";
 
@@ -27,6 +30,7 @@ import type { SendRecords } from "./sends";
 import type {
   AutoHold,
   AutomationState,
+  AutoRegion,
   AutoSwipeState,
   Conversation,
   Goal,
@@ -75,8 +79,44 @@ const NO_CONVERSATIONS: Conversation[] = [];
 
 let migrated = false;
 
-/** Settings as the AI chain sees them (provider order filled in). */
+/** The server's last answer for this country, as the background stored it. */
+export const useAutoRegion = () =>
+  useWatch<AutoRegion | null>(KEYS.autoRegion, null);
+
+/** Automatic actions are offered here, by the server's last answer. */
+export const useRegionAllows = () => {
+  const region = useAutoRegion();
+  const [isAllowed, setIsAllowed] = useState(false);
+  useEffect(() => {
+    const check = () => setIsAllowed(regionAllows(region));
+    check();
+    // An answer also runs out while the panel stays open.
+    const timer = setInterval(check, 30_000);
+    return () => clearInterval(timer);
+  }, [region]);
+  return isAllowed;
+};
+export const useCopilotNotice = () =>
+  useWatch<boolean>(KEYS.copilotNotice, false);
+
+/**
+ * Settings as they apply here: outside the countries with automatic actions
+ * the panel shows what really runs (Copilot), like storage.getSettings.
+ */
 export const useSettings = () => {
+  const saved = useSavedSettings();
+  const isAllowed = useRegionAllows();
+  return useMemo(
+    () =>
+      isAllowed || !hasAuto(saved.actions)
+        ? saved
+        : { ...saved, actions: withoutAuto(saved.actions) },
+    [saved, isAllowed],
+  );
+};
+
+/** Settings as the user saved them (provider order filled in). */
+export const useSavedSettings = () => {
   const raw = useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
   useEffect(() => {
     // One read runs the stored-settings migration (old single API key).

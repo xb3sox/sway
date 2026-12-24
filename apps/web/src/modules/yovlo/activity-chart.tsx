@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { useBreakpoint } from "@workspace/ui-web";
 import { Button } from "@workspace/ui-web/button";
 import {
@@ -53,12 +54,12 @@ export function ActivityChart({
   const { i18n } = useTranslation("dashboard");
   const browserTimeZone = useBrowserTimeZone();
   const timeZone = fixedTimeZone ?? browserTimeZone;
-  const day = new Intl.DateTimeFormat(i18n.language, {
+  const day = new Intl.DateTimeFormat(intlLocale(i18n.language), {
     day: "numeric",
     month: "short",
     timeZone,
   });
-  const dayNumber = new Intl.DateTimeFormat(i18n.language, {
+  const dayNumber = new Intl.DateTimeFormat(intlLocale(i18n.language), {
     day: "numeric",
     timeZone,
   });

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -29,6 +30,7 @@ import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
+import { swipeActionLabel } from "~/modules/yovlo/lib/deal-breakers";
 import {
   useActivity,
   useAiOk,
@@ -367,7 +369,7 @@ const NextMove = ({ move }: { move: Move }) => {
 };
 
 const shortDate = (locale: string) =>
-  new Intl.DateTimeFormat(locale, {
+  new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -424,7 +426,7 @@ const StatusCard = () => {
   const line = paused
     ? t("status.pausedLine")
     : actions.swipe === "auto" && swipe.status !== "idle"
-      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipe.lastAction}` : ""}`
+      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipeActionLabel(swipe.lastAction, t)}` : ""}`
       : t(automated ? `status.${mode}Line` : "status.offLine");
   const Icon = paused
     ? Icons.Pause

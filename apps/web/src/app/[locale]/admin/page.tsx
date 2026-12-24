@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 import { handle } from "@workspace/api/utils";
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
 import {
@@ -71,7 +72,9 @@ export default async function AdminPage() {
 
                 <CardFooter>
                   <span className="text-foreground font-mono text-4xl font-bold tracking-tight">
-                    {new Intl.NumberFormat(i18n.language).format(data[key])}
+                    {new Intl.NumberFormat(intlLocale(i18n.language)).format(
+                      data[key],
+                    )}
                   </span>
                 </CardFooter>
               </TurboLink>
