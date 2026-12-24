@@ -98,20 +98,22 @@ test.describe("pricing", () => {
     // The price stays visible either way.
     await expect(pricing.getByText("$9.99")).toBeVisible();
 
-    const offers = pricing.getByRole("button", { name: /subscribe|trial/i });
+    const offers = pricing.getByRole("button", {
+      name: /subscribe|trial|try free/i,
+    });
     const later = pricing.getByText("Coming later", { exact: true });
     if (isPlusOnSale) {
       await expect(
         pricing.getByRole("button", { name: "Subscribe now" }),
       ).toBeVisible();
       await expect(
-        pricing.getByRole("button", { name: /7-days trial/ }),
+        pricing.getByRole("button", { name: "Try free for 7 days" }),
       ).toBeVisible();
       await expect(later).toHaveCount(0);
     } else {
       await expect(later).toBeVisible();
       await expect(offers).toHaveCount(0);
-      await expect(pricing.getByText(/trial|upgrade/i)).toHaveCount(0);
+      await expect(pricing.getByText(/trial|try free|upgrade/i)).toHaveCount(0);
     }
 
     await expect(

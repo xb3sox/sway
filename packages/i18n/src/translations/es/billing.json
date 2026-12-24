@@ -15,7 +15,7 @@
       },
       "cancel": {
         "question": "¿Cómo cancelo?",
-        "answer": "Cuando quieras, desde Facturación en tu panel o Gestionar suscripción en el panel de la extensión. YOVLO Plus sigue activo hasta el final del periodo que pagaste y luego vuelves a Gratis. Tus datos siguen en tu dispositivo en cualquier caso."
+        "answer": "Cuando quieras, desde Facturación en tu panel o Gestionar suscripción en el panel de la extensión. YOVLO Plus sigue activo hasta el final del periodo que pagaste y luego vuelves a Gratis. Los datos guardados en tu dispositivo se conservan en cualquier caso."
       },
       "refund": {
         "question": "¿Puedo pedir un reembolso?",
@@ -54,12 +54,12 @@
   "trial": {
     "label": "Prueba gratis",
     "cta": "Comenzar gratis",
-    "period_zero": "Prueba con {{count}} días gratis",
-    "period_one": "Prueba con {{count}} día gratis",
-    "period_two": "Prueba con {{count}} días gratis",
-    "period_few": "Prueba con {{count}} días gratis",
-    "period_many": "Prueba con {{count}} días gratis",
-    "period_other": "Prueba con {{count}} días gratis"
+    "period_zero": "Prueba gratis",
+    "period_one": "Prueba gratis durante {{count}} día",
+    "period_two": "Prueba gratis durante {{count}} días",
+    "period_few": "Prueba gratis durante {{count}} días",
+    "period_many": "Prueba gratis durante {{count}} días",
+    "period_other": "Prueba gratis durante {{count}} días"
   },
   "discount": {
     "specialOffer": "OFERTA ESPECIAL: <bold>-{{discount}} de descuento</bold>"
@@ -67,16 +67,16 @@
   "plan": {
     "free": {
       "name": "Gratis",
-      "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Tus datos se guardan en tu dispositivo; los borradores van solo a la IA que elijas. Con una cuenta recibes además 20 borradores de la IA de YOVLO, una sola vez y sin tarjeta. Le envían nombres, texto de perfiles, el texto reciente del chat, tus notas y tu estilo al escribir."
+      "description": "Borradores con tu propia IA: un modelo local o tu propia clave. Tus datos se guardan en tu dispositivo; los borradores van solo a la IA que elijas. Con una cuenta recibes además 20 borradores de la IA de YOVLO, una sola vez y sin tarjeta. Le envían nombres, texto de perfiles, el texto reciente del chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir."
     },
     "premium": {
       "name": "YOVLO Plus",
-      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO.",
+      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían a la IA de YOVLO nombres, texto de perfiles, el texto reciente del chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir.",
       "badge": "Sin configuración"
     },
     "enterprise": {
       "name": "YOVLO Plus",
-      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían el texto reciente del chat a la IA de YOVLO."
+      "description": "Todo lo de Gratis, más borradores de YOVLO Cloud, sin modelo ni clave que configurar. Los borradores en la nube envían a la IA de YOVLO nombres, texto de perfiles, el texto reciente del chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir."
     }
   },
   "feature": {

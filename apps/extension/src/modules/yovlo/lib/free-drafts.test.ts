@@ -168,7 +168,7 @@ describe("free Cloud drafts", () => {
       "paused",
     ],
     ["a draft being written", { code: "error.general" }, 429, "rate"],
-    ["an empty answer", { text: "" }, 200, "unusable"],
+    ["an empty answer", { text: "" }, 200, "empty"],
   ])("%s is asked for once per tap", async (_, body, status, error) => {
     answers(body, status);
     expect((await write(true)).error).toBe(error);

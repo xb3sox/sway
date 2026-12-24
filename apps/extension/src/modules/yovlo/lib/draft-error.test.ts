@@ -43,6 +43,8 @@ const CODES: AiErrorCode[] = [
   "paused",
   "credit",
   "setup",
+  "empty",
+  "ollama",
 ];
 
 const input = { system: "s", prompt: "p" };

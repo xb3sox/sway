@@ -2,6 +2,7 @@ import { toInternalPath } from "@workspace/shared/utils";
 
 import { getMetadata } from "~/lib/metadata";
 import { LoginFlow } from "~/modules/auth/login";
+import { NoScript } from "~/modules/common/no-script";
 
 export const generateMetadata = getMetadata({
   title: "auth:login.title",
@@ -19,11 +20,14 @@ const Login = async ({
   const { redirectTo, invitationId, email } = await searchParams;
 
   return (
-    <LoginFlow
-      redirectTo={toInternalPath(redirectTo)}
-      invitationId={invitationId}
-      email={email}
-    />
+    <>
+      <NoScript />
+      <LoginFlow
+        redirectTo={toInternalPath(redirectTo)}
+        invitationId={invitationId}
+        email={email}
+      />
+    </>
   );
 };
 

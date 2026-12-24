@@ -70,6 +70,35 @@ describe("days remaining", () => {
   });
 });
 
+describe("trial button", () => {
+  it.each([
+    [
+      "en",
+      [
+        "Try for free",
+        "Try free for 1 day",
+        "Try free for 2 days",
+        "Try free for 3 days",
+        "Try free for 11 days",
+        "Try free for 100 days",
+      ],
+    ],
+    [
+      "es",
+      [
+        "Prueba gratis",
+        "Prueba gratis durante 1 día",
+        "Prueba gratis durante 2 días",
+        "Prueba gratis durante 3 días",
+        "Prueba gratis durante 11 días",
+        "Prueba gratis durante 100 días",
+      ],
+    ],
+  ])("reads right in %s", async (locale, texts) => {
+    expect(await atEachCount(locale, "billing:trial.period")).toEqual(texts);
+  });
+});
+
 describe("Arabic plurals", () => {
   it.each<[PluralKey, string[]]>([
     [

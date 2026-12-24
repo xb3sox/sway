@@ -147,26 +147,36 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
     : [settings.aiProvider];
 
-const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
-// "It isn't there": weaker than a cause the user can fix on another provider.
-const ABSENT = new Set<AiErrorCode>(["offline", "unavailable", "setup"]);
-// No internet, then a Cloud outage, beat "it isn't there": those are set up.
+// "It isn't there": weaker than any cause from an AI that is set up.
+const ABSENT = new Set<AiErrorCode>(["unavailable", "setup"]);
+// Set up, but no answer: weaker than a cause with its own fix.
+const SILENT = new Set<AiErrorCode>(["offline", "ollama", "empty"]);
 const rank = (code: AiErrorCode) =>
-  VAGUE.has(code)
+  code === "unknown"
     ? 0
     : ABSENT.has(code)
       ? 1
-      : code === "internet"
+      : SILENT.has(code)
         ? 2
-        : code === "cloud"
+        : code === "internet"
           ? 3
-          : 4;
+          : code === "cloud"
+            ? 4
+            : 5;
+
+/** Ollama is named: under a draft, "it isn't running" doesn't say what. */
+const ollamaCode = (cause: AiErrorCode, settings: Settings): AiErrorCode => {
+  if (cause === "unknown") return "ollama";
+  if (cause !== "offline") return cause;
+  // Never set up: "is it running?" is not the question.
+  return isOllamaSetUp(settings) ? "ollama" : "setup";
+};
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 
 /** The message for a failed draft: the specific cause when it has one. */
 export const draftErrorKey = (code?: AiErrorCode): DraftErrorKey =>
-  code && !VAGUE.has(code) ? `ai.err.${code}` : "ai.none";
+  code && code !== "unknown" ? `ai.err.${code}` : "ai.none";
 
 /** Causes that only say no AI is there: what to do next says more. */
 const NOT_THERE = new Set<DraftErrorKey>([
@@ -211,6 +221,10 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
     : chain;
   const request = { ...options, arabic: undefined, auto: undefined };
   let failure: AiErrorCode | undefined;
+  // The most fixable cause wins; on a tie, the provider the user put first.
+  const note = (code: AiErrorCode) => {
+    if (!failure || rank(code) > rank(failure)) failure = code;
+  };
 
   // The user's tap ends the pause; YOVLO's own drafting waits it out.
   let paused = false;
@@ -236,18 +250,14 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
           !(await storage.getCloudAi());
         return { text: text.trim(), ...(tookFree && { isFree: true }) };
       }
+      note("empty");
       console.warn(`[yovlo] ${provider} answered empty`);
     } catch (error) {
       const cause = errorCode(error);
-      // Never set up: "is it running?" is not the question.
-      const code =
-        provider === "ollama" && cause === "offline" && !isOllamaSetUp(settings)
-          ? "setup"
-          : cause;
+      const code = provider === "ollama" ? ollamaCode(cause, settings) : cause;
       if (provider === "cloud" && (code === "cloud" || code === "slow"))
         await pauseCloud();
-      // The most fixable cause wins; on a tie, the provider the user put first.
-      if (!failure || rank(code) > rank(failure)) failure = code;
+      note(code);
       console.warn(`[yovlo] ${provider} unavailable:`, code, error);
     }
   }

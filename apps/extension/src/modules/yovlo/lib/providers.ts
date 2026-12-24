@@ -220,6 +220,7 @@ export type AiErrorCode =
   | "model"
   | "permission"
   | "offline"
+  | "ollama"
   | "internet"
   | "timeout"
   | "download"
