@@ -109,6 +109,26 @@ describe("Plus prompt in the panel", () => {
     expect(text).not.toMatch(PROMPT);
   });
 
+  it.each([true, false])(
+    "sends someone past due to billing, not to Upgrade (Plus on sale: %s)",
+    async (plusOnSale) => {
+      cloud.mockResolvedValue(
+        Response.json({
+          plan: "free",
+          cloudAi: false,
+          plusOnSale,
+          hasOpenSubscription: true,
+        }),
+      );
+      const { text, links } = await show();
+      expect(text).toContain("account.manage");
+      expect(text).not.toMatch(PROMPT);
+      expect(links).toEqual([
+        expect.stringMatching(/\/dashboard\/settings\/billing$/),
+      ]);
+    },
+  );
+
   it("keeps Manage for people who already pay while Plus is off", async () => {
     cloud.mockResolvedValue(
       Response.json({ plan: "premium", cloudAi: true, plusOnSale: false }),

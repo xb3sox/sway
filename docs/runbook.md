@@ -271,6 +271,7 @@ Both start closed. Set them in Vercel → Settings → Environment Variables →
 | `NEXT_PUBLIC_BILLING_PLUS_ON_SALE`                           | To exactly `on`, once the billing setup in `apps/extension/STORE.md` is done and a test purchase worked. | No trial, Subscribe or Upgrade; the server refuses a checkout. |
 
 - To stop sales, set `NEXT_PUBLIC_BILLING_PLUS_ON_SALE=off` (or remove it) and publish again. People who already pay keep Plus, the billing portal and cancel; webhooks keep working. A checkout page that is already open can still be paid.
+- **Rolling back:** a deployment from before this switch existed (#358) ignores it and accepts checkouts again. Do not roll back past it while Plus is off; if you must, archive the Plus prices in Stripe first, so no new checkout can start.
 - The panel reads the switch from `GET /api/yovlo/cloud` and shows no prompt without a clear yes.
 
 ## Monitoring and paging

@@ -12,6 +12,7 @@ import {
   getLowerPlans,
   getVariantDiscount,
   getVariantInitialCost,
+  hasOpenSubscription,
   isFree,
   isPlusOnSale,
 } from "@workspace/billing";
@@ -247,7 +248,10 @@ export const Plan = memo<PlanProps>(({ plan }) => {
     canDelete,
   } = usePlan({ plan });
 
-  const hasPlan = !getLowerPlans(plan.id).some((p) => p.id === activePlan);
+  // Someone past due has no active plan, but still needs "Manage" to pay.
+  const hasPlan =
+    !getLowerPlans(plan.id).some((p) => p.id === activePlan) ||
+    hasOpenSubscription(summary.data);
 
   const install = getInstallAction(appConfig.stores);
 

@@ -217,12 +217,15 @@ describe("yovlo router", () => {
   );
 
   it("reports cloud access per plan", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", "off");
     mocks.plan = "premium";
     const response = await app.request("/yovlo/cloud");
+    vi.unstubAllEnvs();
     expect(await response.json()).toEqual({
       plan: "premium",
       cloudAi: true,
       plusOnSale: false,
+      hasOpenSubscription: false,
     });
   });
 });

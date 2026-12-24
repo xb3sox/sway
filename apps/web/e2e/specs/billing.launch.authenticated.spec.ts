@@ -8,7 +8,7 @@ import type { Page } from "@playwright/test";
 const DAY = 24 * 60 * 60 * 1_000;
 
 /** The billing answer of someone who pays for Plus. Nothing real is charged. */
-const mockSubscriber = async (page: Page) => {
+const mockSubscriber = async (page: Page, status: "active" | "past_due") => {
   const now = new Date().toISOString();
   const dates = { createdAt: now, updatedAt: now };
   await page.route("**/api/billing/summary*", (route) =>
@@ -27,7 +27,7 @@ const mockSubscriber = async (page: Page) => {
               customerId: "customer-1",
               externalId: "sub_e2e",
               variantId: premiumPriceId,
-              status: "active",
+              status,
               store: "stripe",
               periodStartsAt: now,
               periodEndsAt: new Date(Date.now() + 30 * DAY).toISOString(),
@@ -85,28 +85,30 @@ test("the billing page offers an upgrade only while Plus is on sale", async ({
   );
 });
 
-test("someone who already pays can manage the plan either way", async ({
-  page,
-}) => {
-  test.skip(!premiumPriceId, "Needs a price id to know the plan");
-  await mockSubscriber(page);
-  let portalRequests = 0;
-  await page.route("**/api/billing/portal*", (route) => {
-    portalRequests += 1;
-    return route.fulfill({ json: { url: "/pricing?portal=opened" } });
+for (const status of ["active", "past_due"] as const) {
+  test(`someone whose plan is ${status} can manage it either way`, async ({
+    page,
+  }) => {
+    test.skip(!premiumPriceId, "Needs a price id to know the plan");
+    await mockSubscriber(page, status);
+    let portalRequests = 0;
+    await page.route("**/api/billing/portal*", (route) => {
+      portalRequests += 1;
+      return route.fulfill({ json: { url: "/pricing?portal=opened" } });
+    });
+    await page.goto("/pricing");
+    await dismissPreviewConsent(page);
+
+    const pricing = page.locator("#pricing");
+    const manage = pricing.getByRole("button", { name: "Manage", exact: true });
+    await expect(manage).toBeEnabled();
+    await expect(
+      pricing.getByRole("button", { name: /subscribe now|days trial/i }),
+    ).toHaveCount(0);
+    await expect(pricing.getByText("Coming later")).toHaveCount(0);
+
+    await manage.click();
+    await expect(page).toHaveURL(/portal=opened/);
+    expect(portalRequests).toBe(1);
   });
-  await page.goto("/pricing");
-  await dismissPreviewConsent(page);
-
-  const pricing = page.locator("#pricing");
-  const manage = pricing.getByRole("button", { name: "Manage", exact: true });
-  await expect(manage).toBeEnabled();
-  await expect(
-    pricing.getByRole("button", { name: /subscribe now|days trial/i }),
-  ).toHaveCount(0);
-  await expect(pricing.getByText("Coming later")).toHaveCount(0);
-
-  await manage.click();
-  await expect(page).toHaveURL(/portal=opened/);
-  expect(portalRequests).toBe(1);
-});
+}

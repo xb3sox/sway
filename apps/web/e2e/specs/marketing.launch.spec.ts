@@ -60,6 +60,19 @@ test.describe("main buttons", () => {
     await expect(page.getByRole("textbox", { name: /email/i })).toBeVisible();
   });
 
+  test("the FAQ names the paid AI only while Plus is on sale", async ({
+    page,
+    baseURL,
+  }) => {
+    await open(page, "/", baseURL);
+    const faq = page.locator("#faq");
+    await faq.getByText("Which AI does it use?").click();
+    await expect(faq.getByText(/The one you set up/)).toBeVisible();
+    await expect(faq.getByText(/YOVLO Cloud AI/)).toHaveCount(
+      isPlusOnSale ? 1 : 0,
+    );
+  });
+
   test("match in the phone menu", async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/", baseURL);

@@ -123,6 +123,22 @@ describe("yovlo Cloud AI entitlement", () => {
     expect((await cloud()).cloudAi).toBe(true);
   });
 
+  it.each([
+    [SubscriptionStatus.ACTIVE, true],
+    [SubscriptionStatus.PAST_DUE, true],
+    [SubscriptionStatus.UNPAID, true],
+    [SubscriptionStatus.PAUSED, true],
+    [SubscriptionStatus.CANCELED, false],
+    [SubscriptionStatus.INCOMPLETE, false],
+    [SubscriptionStatus.INCOMPLETE_EXPIRED, false],
+  ])(
+    "tells the panel whether a %s subscription needs managing",
+    async (status, expected) => {
+      mocks.purchases = subscribed(status);
+      expect(await cloud()).toMatchObject({ hasOpenSubscription: expected });
+    },
+  );
+
   it.each<[string, Purchases]>([
     // Today's behavior: past_due revokes at once (no grace period).
     ["past_due", subscribed(SubscriptionStatus.PAST_DUE)],
@@ -155,6 +171,7 @@ describe("yovlo Cloud AI entitlement", () => {
       plan: "free",
       cloudAi: false,
       plusOnSale: false,
+      hasOpenSubscription: expect.any(Boolean) as boolean,
     });
   });
 });
