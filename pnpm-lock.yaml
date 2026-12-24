@@ -797,6 +797,9 @@ importers:
       '@workspace/vitest-config':
         specifier: workspace:*
         version: link:../../tooling/vitest
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
       babel-plugin-react-compiler:
         specifier: 1.0.0
         version: 1.0.0
