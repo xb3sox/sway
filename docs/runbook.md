@@ -189,7 +189,7 @@ docker rm -fv yovlo-restore
 
 ### Real recovery
 
-If Supabase has a daily backup from before the damage, restore that from the dashboard. Otherwise restore a dump into a new, empty database (`NEW_URL`, entered like `DB_URL`), then point `DATABASE_URL` at it and publish:
+If Supabase has a daily backup from before the damage, restore that from the dashboard. Otherwise restore a dump into a new, empty database (`NEW_URL`, entered like `DB_URL`), then switch `DATABASE_URL` to it and publish:
 
 ```bash
 read -rs NEW_URL && export NEW_URL
@@ -199,7 +199,11 @@ gpg --batch --pinentry-mode loopback --passphrase-file "$PASSFILE" -d "$FILE" |
 docker run --rm -e NEW_URL postgres:18-alpine sh -c 'psql "$NEW_URL" -c "DELETE FROM session"'
 ```
 
-The last line signs everyone out, so sessions ended after the backup don't come back. Then redo account deletions and bans made since the backup, and check Stripe for payments since then.
+An error on the `DROP SCHEMA` line means the target is not empty: stop.
+
+Set the new database's transaction pooler URL (port `6543`) as `DATABASE_URL` in both the GitHub `Production` environment (migrations) and Vercel Production (the app), then run **CI / Publish / Web**.
+
+The `DELETE FROM session` line signs everyone out, so sessions ended after the backup don't come back. Then redo account deletions and bans made since the backup, and check Stripe for payments since then.
 
 ### Time measured
 
