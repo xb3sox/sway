@@ -28,7 +28,7 @@
   "checkForUpdates": "Verificar actualizaciones",
   "tryAgain": "Intentar de nuevo",
   "offline": {
-    "banner": "Sin conexión. Las solicitudes pendientes se reintentarán al reconectar."
+    "banner": "Sin conexión. Vuelve a conectarte para continuar."
   },
   "reset": "Restablecer",
   "resources": "Recursos",

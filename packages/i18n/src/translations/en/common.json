@@ -67,7 +67,7 @@
   "verified": "Verified",
   "tryAgain": "Try again",
   "offline": {
-    "banner": "You're offline. Pending requests will retry when you reconnect."
+    "banner": "You're offline. Reconnect to continue."
   },
   "checkForUpdates": "Check for updates",
   "unverified": "Unverified",
