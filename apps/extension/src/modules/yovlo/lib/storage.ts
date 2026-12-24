@@ -259,6 +259,8 @@ export interface Conversation {
     kind?: AskWay;
     /** Other ways to say it (the chat screen offers all of them). */
     options?: string[];
+    /** The text and chat the model cleared of meeting (`clearedKey`). Local. */
+    cleared?: string;
   };
   /** Date journey: a plan was proposed, then confirmed by the user. */
   date?: {
@@ -703,11 +705,12 @@ export const storage = {
     forMessageCount: number,
     kind?: AskWay,
     options?: string[],
+    cleared?: string,
   ) => {
     const at = Date.now(); // once, so a retried write stays the same
     return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at, kind, options } }
+        ? { ...c, draft: { text, at, kind, options, cleared } }
         : c,
     );
   },

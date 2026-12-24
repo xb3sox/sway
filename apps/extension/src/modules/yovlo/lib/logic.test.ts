@@ -25,6 +25,7 @@ import {
   looksConfirmed,
   nextMoves,
 } from "./learn";
+import { clearedKey } from "./meetup";
 import {
   MODES,
   countSince,
@@ -60,18 +61,24 @@ const them = (content: string, sentAt?: string): Message => ({
 });
 const NOW = Date.parse("2026-11-22T12:00:00Z");
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
+/** The model cleared the draft of meeting, so only the other rules decide. */
+const labeled = (c: Conversation): Conversation =>
+  c.draft
+    ? { ...c, draft: { ...c.draft, cleared: clearedKey(c, c.draft.text) } }
+    : c;
+
 const convo = (
   messages: Message[],
   extra: Partial<Conversation> = {},
 ): Conversation =>
   withTriage(
-    {
+    labeled({
       matchId: extra.matchId ?? "m",
       name: "Sam",
       updatedAt: 0,
       messages,
       ...extra,
-    },
+    }),
     NOW,
   );
 

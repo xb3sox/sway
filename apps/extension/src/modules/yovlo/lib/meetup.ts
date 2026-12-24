@@ -406,3 +406,12 @@ export const planInChat = (
     !changesSubject(text)
   );
 };
+
+/**
+ * What the model's "nothing about meeting" belongs to: this exact text, with
+ * the chat exactly here. Any edit or new message makes it another key.
+ */
+export const clearedKey = (c: Pick<Conversation, "messages">, text: string) => {
+  const last = c.messages.at(-1);
+  return JSON.stringify([text, c.messages.length, last?.role, last?.content]);
+};

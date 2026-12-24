@@ -2,7 +2,7 @@ import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
-import { planInChat } from "./meetup";
+import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { isAllOff, storage } from "./storage";
@@ -107,14 +107,28 @@ export const autoDraftTick = async () => {
     if (!settings) return;
     if (!needsDraft(c, settings.actions)) continue; // turned off meanwhile
     // Asking out: the way that suits this match (their hints, what worked).
-    const { text, kind } = await draftFor(
+    const action = actionFor(c);
+    const { actions } = settings;
+    const { text, kind, noMeeting } = await draftFor(
       c,
-      actionFor(c) === "askOut"
-        ? bestWay(c, fresh, settings.askWay).way
-        : "auto",
+      action === "askOut" ? bestWay(c, fresh, settings.askWay).way : "auto",
+      undefined,
+      false,
+      undefined,
+      // Autopilot may send this one, but not a meeting: the model labels it.
+      action !== null &&
+        actions[action] === "auto" &&
+        actions.askOut !== "auto",
     );
     if (!text) return;
-    await storage.setDraft(c.matchId, text, c.messages.length, kind);
+    await storage.setDraft(
+      c.matchId,
+      text,
+      c.messages.length,
+      kind,
+      undefined,
+      noMeeting ? clearedKey(c, text) : undefined,
+    );
   }
 };
 
@@ -498,6 +512,14 @@ const sendOnce = async (doc: Document) => {
 };
 
 /**
+ * A meeting may be on the table: the word rules see one, or the model didn't
+ * clearly say no about this exact text and chat (also a draft from Copilot,
+ * the panel or an older version, which it never labeled).
+ */
+const maybeMeeting = (c: Conversation, text: string) =>
+  c.draft?.cleared !== clearedKey(c, text) || planInChat(c, text);
+
+/**
  * The permission this chat's draft needs. Setting a meeting or asking for a
  * contact needs askOut, whatever made the text: an ordinary reply can still
  * say "Friday at 8?" or agree to it. Its own permission has to allow it too.
@@ -509,7 +531,7 @@ const draftAllowed = (c: Conversation, actions: Actions) => {
   return (
     action !== null &&
     actions[action] === "auto" &&
-    (actions.askOut === "auto" || !planInChat(c, c.draft.text))
+    (actions.askOut === "auto" || !maybeMeeting(c, c.draft.text))
   );
 };
 
@@ -530,7 +552,7 @@ export const waitsForPlan = (
     draft !== undefined &&
     actions[own] === "auto" &&
     // A warm chat also waits for "Ask out" with a draft about anything else.
-    (draft.kind === "date" || planInChat(c, draft.text)) &&
+    (draft.kind === "date" || maybeMeeting(c, draft.text)) &&
     autoText(c, settings, false, false) === null &&
     autoText(c, mayAsk, false, false) !== null
   );

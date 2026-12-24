@@ -317,7 +317,7 @@
     "send": "Send",
     "sendInvite": "Send invitation",
     "sendNote": "Opens the chat in Tinder and sends it.",
-    "planWaits": "This chat may be about meeting up, so YOVLO waits for you to send this.",
+    "planWaits": "YOVLO can't be sure this chat isn't about meeting up, so it waits for you to send this.",
     "status": {
       "sending": "Sending in Tinder…",
       "sent": "Sent",

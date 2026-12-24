@@ -504,6 +504,10 @@ const ANGLES =
 const NO_PLANS =
   "Never suggest, accept or set a meeting, day or time. If they suggest one, stay warm and keep chatting, but don't say yes, no or when.";
 
+/** Autopilot's drafts: the message, plus the model's own word on meeting. */
+const LABELED =
+  'Output only a JSON object with two keys: "message", the message text, written out in full and ready to send; and "meeting", "yes" if that message or anything recent in the chat proposes, hints at, accepts or arranges meeting, calling or a video call in any way (their place, your place and "come over" count), otherwise "no". If unsure, "yes".';
+
 /**
  * The next message in the user's voice. New matches get an opener, quiet
  * threads a revival, warm threads (or mode "date") a concrete date
@@ -518,8 +522,12 @@ export const draftFor = async (
   many = false,
   /** A flavor for this draft only, instead of the user's default. */
   flavor?: Flavor,
+  /** Also ask whether meeting comes up (a draft Autopilot may send). */
+  label = false,
 ): Promise<{
   text: string;
+  /** The model clearly said that nothing here is about meeting. */
+  noMeeting?: boolean;
   kind?: AskWay;
   options?: string[];
   error?: AiErrorCode;
@@ -548,6 +556,8 @@ export const draftFor = async (
   const contact =
     mode === "auto" || mode === "date" || !c.messages.length ? null : mode;
   const allowed = contact ? WAY_FLAG[contact] : null;
+  // An invitation or a contact ask needs no label: it is one.
+  const labeled = label && !contact && !proposeDate;
   const { locale, handles } = await storage.getSettings();
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
   // The match's words decide the language; an opener follows the user's own.
@@ -594,7 +604,9 @@ export const draftFor = async (
         } ${contact || proposeDate ? "" : NO_PLANS} ${
           count === 3
             ? 'Output only a JSON object with one key, "options": an array of the three messages, each written out in full and ready to send.'
-            : "Output only the message text — no quotes, no explanation."
+            : labeled
+              ? LABELED
+              : "Output only the message text — no quotes, no explanation."
         }`,
         language,
         flavor,
@@ -621,12 +633,19 @@ export const draftFor = async (
       temperature: language.lang === "ar" ? 0.35 : 0.8,
       // Small on-device models write poor Arabic: try stronger ones first.
       arabic: language.lang === "ar",
-      json: count === 3,
+      json: count === 3 || labeled,
     });
     error = result.error;
     return result.text;
   };
-  const ask = async () => cleanLine(await request(1));
+  let noMeeting = false;
+  const ask = async () => {
+    const raw = await request(1);
+    if (!labeled) return cleanLine(raw);
+    const answer = readLabeled(raw);
+    noMeeting = answer.noMeeting;
+    return cleanLine(answer.message);
+  };
   // Off-app or risky words, except the one app the user chose to ask for.
   const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
   const bad = (t: string) =>
@@ -665,6 +684,7 @@ export const draftFor = async (
   const usable = risky.length ? "" : text;
   return {
     text: usable,
+    noMeeting: labeled && usable ? noMeeting : undefined,
     // The AI answered, but with nothing to show: not the same as no AI.
     error: usable ? undefined : (error ?? "unusable"),
     kind:
@@ -686,6 +706,60 @@ const asObject = <T>(raw: string): T | null => {
   } catch {
     return null;
   }
+};
+
+const QUOTED = /"(?:[^"\\]|\\.)*"/g;
+/** The message's text up to the next key or the end, even when it isn't valid
+ * JSON (quotes or line breaks inside, single quotes, no closing brace). */
+const MESSAGE =
+  /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|$)/;
+
+/**
+ * Reads a labeled draft leniently, but only a clear "no" counts: a missing,
+ * repeated or odd label is a yes. The answer format is never the message.
+ */
+export const readLabeled = (raw: string) => {
+  const parsed = asObject<Record<string, unknown> | null>(raw);
+  const fields = parsed && typeof parsed === "object" ? parsed : {};
+  const found =
+    [fields.message, fields.reply, fields.text].find(
+      (v): v is string => typeof v === "string",
+    ) ?? messageIn(raw);
+  const message = /^\s*[{[]|["'](message|reply|text|meeting)["']\s*:/.test(
+    found,
+  )
+    ? ""
+    : found;
+
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}") + 1;
+  const around = `${raw.slice(0, Math.max(start, 0))} ${raw.slice(end)}`;
+  // JSON keeps only the last of two equal keys: count them as written.
+  const written = raw.slice(start, end).replace(QUOTED, "_").match(/_\s*:/g);
+  const { meeting } = fields;
+  const saysNo =
+    meeting === false ||
+    (typeof meeting === "string" && /^\s*no\s*\.?\s*$/i.test(meeting));
+  return {
+    message,
+    noMeeting:
+      saysNo &&
+      written?.length === Object.keys(fields).length &&
+      !/meet|yes/i.test(around),
+  };
+};
+
+/** The message in an answer that isn't one valid JSON object. */
+const messageIn = (raw: string) => {
+  const quoted = MESSAGE.exec(raw)?.[1];
+  if (quoted !== undefined)
+    return quoted.replace(/\\n/g, "\n").replace(/\\(["'\\/])/g, "$1");
+  const plain = raw
+    .replace(/```\w*/g, "")
+    .replace(/[\s,]*"?meeting"?\s*[:=]\s*"?(yes|no|true|false)\b[^]*$/i, "")
+    .replace(/^\s*"?(message|reply)"?\s*:\s*/i, "")
+    .trim();
+  return /[{}]/.test(plain) ? "" : plain;
 };
 
 const strings = (value: unknown, max: number): string[] =>
