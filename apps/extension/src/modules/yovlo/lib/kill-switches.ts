@@ -5,6 +5,8 @@ import { logger } from "@workspace/shared/logger";
 
 import { KEYS, hasAuto, storage } from "./storage";
 
+import type { AutomationState, Settings } from "./storage";
+
 /** Public switches endpoint on the site (no auth, no user data sent). */
 export const FLAGS_PATH = "/api/yovlo/flags";
 
@@ -52,6 +54,8 @@ export const registerKillSwitches = ({
   alarms,
 }: KillSwitchDeps) => {
   const checkFlags = async () => {
+    // Read first: what is turned on from here on waits for the next check.
+    const asked = await storage.getAsked();
     // A failed fetch writes nothing: the stored values stay (an Off stays off).
     await refresh?.();
     const [region, automation, photos, known] = await Promise.all([
@@ -79,6 +83,9 @@ export const registerKillSwitches = ({
       (await storage.getAutoHold())
     )
       await storage.setAutoHold(null);
+    // Only with every answer in: then what was turned on before may run.
+    if (region !== null && automation !== null && photos !== null)
+      await storage.setCheckedFor(asked);
     // Last: a check cut short (the background stopped) is made again at the
     // next start.
     await storage.setFlagsCheckedAt(Date.now());
@@ -125,9 +132,23 @@ export const registerKillSwitches = ({
     const age = Date.now() - (await storage.getFlagsCheckedAt());
     return age < 0 || age >= IDLE_EVERY_MINUTES * 60_000;
   });
-  browserStorage.watch(`local:${KEYS.settings}`, () =>
-    follow(({ becameQuick }) => becameQuick),
+  // Turned on or resumed: that waits for a check of its own (see Asked).
+  browserStorage.watch<Settings>(`local:${KEYS.settings}`, (now, before) => {
+    const isAsked =
+      now?.asked?.auto !== before?.asked?.auto ||
+      now?.asked?.photos !== before?.asked?.photos;
+    follow(({ isQuick, becameQuick }) => becameQuick || (isQuick && isAsked));
+  });
+  browserStorage.watch<AutomationState>(
+    `local:${KEYS.automation}`,
+    (now, before) => {
+      if (now?.asked !== before?.asked) follow(({ isQuick }) => isQuick);
+    },
   );
+  // Delete all data took the answers too: ask again.
+  browserStorage.watch<number>(`local:${KEYS.flagsCheckedAt}`, (at) => {
+    if (!at) follow(() => true);
+  });
   onFlagsChange?.(checkFlagsLogged);
   alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === FLAGS_ALARM) checkFlagsLogged();

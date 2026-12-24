@@ -139,6 +139,7 @@ export default defineContentScript({
           "automation" in changes ||
           "killSwitches" in changes ||
           "autoRegion" in changes ||
+          "checkedFor" in changes ||
           "tinderChanged" in changes)
       )
         syncGlow();

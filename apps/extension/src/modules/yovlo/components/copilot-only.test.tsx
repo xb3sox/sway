@@ -7,6 +7,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import { checkDone } from "../lib/checked.fake";
 import { useFlagGuards } from "../lib/flags";
 import { MODES, storage } from "../lib/storage";
 import { CopilotOnlyNotice } from "./panel/auto-paused";
@@ -135,6 +136,15 @@ describe("where automatic actions are not offered", () => {
     expect(host.textContent).toContain(en.mode.region);
   });
 
+  it("claims no region and keeps the mode while a new check is awaited", async () => {
+    await show(OUTSIDE, <ModePicker />);
+    await wait(9000);
+    expect((await storage.getSettings()).actions).toEqual(MODES.copilot);
+    expect(await saved()).toEqual(MODES.autopilot);
+    expect(radios("Autopilot")[0]?.getAttribute("aria-checked")).toBe("true");
+    expect(host.textContent).not.toContain(en.mode.region);
+  });
+
   it("offers Autopilot elsewhere, without the line", async () => {
     await show(OUTSIDE, <ModePicker />);
     expect(radios("Autopilot")[0]?.getAttribute("aria-checked")).toBe("true");
@@ -179,6 +189,7 @@ describe("where automatic actions are not offered", () => {
       storage.setKillSwitches({ automation: true, photos: true }),
     );
     await act(() => storage.setAutoRegion(true));
+    await act(checkDone);
     await wait(500);
     expect(await saved()).toEqual(MODES.autopilot);
     expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
@@ -214,6 +225,7 @@ describe("where automatic actions are not offered", () => {
 
     // The answer arrives: Autopilot is back, with no tap.
     await act(() => storage.setAutoRegion(true));
+    await act(checkDone);
     await wait(500);
     expect((await storage.getSettings()).actions).toEqual(MODES.autopilot);
     expect(host.textContent).not.toContain(en.mode.region);

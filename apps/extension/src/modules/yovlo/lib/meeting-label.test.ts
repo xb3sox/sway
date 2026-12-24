@@ -8,6 +8,7 @@ import {
   safeToAutoSend,
   waitsForPlan,
 } from "./auto-draft";
+import { checkDone } from "./checked.fake";
 import { chatResult } from "./llm";
 import { MODES, countSince, storage, toSnapshot } from "./storage";
 import { mergeThread } from "./tinder-sync";
@@ -56,6 +57,7 @@ const draftWith = async (
 ) => {
   vi.mocked(chatResult).mockResolvedValue({ text: answer });
   await storage.setSettings({ actions });
+  await checkDone();
   await storage.updateConversations(() => [chat(theirs)]);
   await autoDraftTick();
   const [c] = await storage.getConversations();
@@ -219,6 +221,7 @@ describe("the model's own word on meeting", () => {
         : answer(ORDINARY, "no"),
     }));
     await storage.setSettings({ actions: MODES.autopilot });
+    await checkDone();
     await storage.updateConversations(() =>
       ids.map((matchId, i) => ({
         ...chat(i ? "I like jazz, you?" : "odd one"),
@@ -256,6 +259,7 @@ describe("the model's own word on meeting", () => {
     async (result) => {
       vi.mocked(chatResult).mockResolvedValue(result);
       await storage.setSettings({ actions: MODES.autopilot });
+      await checkDone();
       await storage.updateConversations(() => [
         chat(),
         { ...chat(), matchId: "m2" },

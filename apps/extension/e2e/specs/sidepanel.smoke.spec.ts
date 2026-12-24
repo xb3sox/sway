@@ -215,6 +215,21 @@ for (const [locale, copy] of Object.entries(COPY))
         return (settings as { actions?: unknown }).actions;
       });
     await expect.poll(saved).toMatchObject({ swipe: "auto", chat: "auto" });
+    // It runs only once a check that started after the tap is done: at once.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const { settings, checkedFor } = await chrome.storage.local.get([
+            "settings",
+            "checkedFor",
+          ]);
+          const id = (settings as { asked?: { auto?: string } }).asked?.auto;
+          return Boolean(
+            id && (checkedFor as string[] | undefined)?.includes(id),
+          );
+        }),
+      )
+      .toBe(true);
 
     await answerRegion(context, page, false);
 

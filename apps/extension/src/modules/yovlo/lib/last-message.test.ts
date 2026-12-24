@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { AUTO_HOLD_MS, sendTick } from "./auto-draft";
+import { checkDone } from "./checked.fake";
 import { clearedKey } from "./meetup";
 import { runOutboxOp } from "./outbox";
 import { boxState } from "./sends";
@@ -69,6 +70,7 @@ describe("a message that arrives just before autopilot sends", () => {
     // The background remembers who typed a text: forget the last test's.
     await runOutboxOp({ kind: "wipe" });
     await storage.setSettings({ actions: MODES.autopilot });
+    await checkDone();
     await storage.setAutoRegion(true);
     await storage.updateConversations(() => [c]);
   });
@@ -139,6 +141,25 @@ describe("a message that arrives just before autopilot sends", () => {
     await sent;
     expect(click).toHaveBeenCalledOnce();
   }, 15_000);
+
+  it("waits for the check asked for by a Resume; the user's own Send doesn't", async () => {
+    await ready();
+    await storage.setAutomation({ paused: true });
+    await storage.setAutomation({ paused: false });
+    for (let i = 0; i < 3; i += 1) {
+      vi.setSystemTime(Date.now() + AUTO_HOLD_MS);
+      await sendTick(document);
+    }
+    expect(click).not.toHaveBeenCalled();
+
+    await runOutboxOp({
+      kind: "enqueue",
+      entry: { id: "1", matchId: ID, text: TEXT, at: Date.now() },
+      now: Date.now(),
+    });
+    await sendTick(document);
+    expect(click).toHaveBeenCalledOnce();
+  });
 
   it("keeps a send it never saw as unsure, and logs it once it shows", async () => {
     // Tinder takes the text and shows nothing.

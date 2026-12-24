@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { checkDone } from "./checked.fake";
 import { startAutoSwipe } from "./engine";
 import { PLATFORMS } from "./platforms";
 import { DEFAULT_SETTINGS, KEYS, storage } from "./storage";
@@ -200,8 +201,15 @@ describe("startAutoSwipe", () => {
 
     platform.closeCard = () => undefined;
     await write(storage.setAutomation({ paused: false }));
+    // Nothing until a check that started after Resume is done.
     await run(60_000);
     await done;
+    expect(swipe).not.toHaveBeenCalled();
+    await write(checkDone());
+    // As the Tinder tab's watchdog does.
+    const again = startAutoSwipe(platform);
+    await run(60_000);
+    await again;
     expect(swipe).toHaveBeenCalledTimes(1);
   });
 
