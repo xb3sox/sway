@@ -5,17 +5,17 @@
     "build:chrome": {
       "dependsOn": ["^build"],
       "outputs": ["build/**"],
-      "env": ["VITE_*"]
+      "env": ["VITE_*", "YOVLO_BETA_BUILD"]
     },
     "build:chrome:unpacked": {
       "dependsOn": ["^build"],
       "outputs": ["build/**"],
-      "env": ["VITE_*"]
+      "env": ["VITE_*", "YOVLO_BETA_BUILD"]
     },
     "build:edge": {
       "dependsOn": ["^build"],
       "outputs": ["build/**"],
-      "env": ["VITE_*"]
+      "env": ["VITE_*", "YOVLO_BETA_BUILD"]
     },
     "build": {
       "dependsOn": ["build:chrome", "build:edge"]
