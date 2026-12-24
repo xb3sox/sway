@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * Against a real, throwaway Postgres (TEST_DATABASE_URL, migrated; CI starts
@@ -21,6 +21,11 @@ describe.skipIf(!hasDb)("waitlist on the database", () => {
   const key = `waitlist-test-${stamp}`;
 
   const emails = [email, `old-${email}`, `recent-${email}`, `gone-${email}`];
+
+  // The first import takes seconds on a busy machine: not a test's time.
+  beforeAll(async () => {
+    await load();
+  });
 
   afterAll(async () => {
     const { db, inArray, waitlist, waitlistAttempt } = await load();
