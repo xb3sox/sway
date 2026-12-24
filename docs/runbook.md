@@ -46,6 +46,30 @@ Vercel's own deploy of `main`; branches still get previews.
 
 If the submit succeeded but the Release step failed, don't rerun the workflow (the store would reject the same version); create the tag and Release by hand from that commit.
 
+#### Tell the live server which extension IDs to trust
+
+Sign-out and deleting synced data answer 403 for an extension whose ID is not on
+the server's list. Do this **before the first tester build goes out**, and
+**again after the first store upload**, before the store version goes public.
+
+`CHROME_EXTENSION_ID` and `EDGE_EXTENSION_ID` in the web app's environment
+(Vercel → Production) each take one exact ID or several split by commas. An entry
+that is not exactly 32 letters a to p is ignored; wildcards never work.
+
+| When                                 | `CHROME_EXTENSION_ID`                                | `EDGE_EXTENSION_ID` |
+| ------------------------------------ | ---------------------------------------------------- | ------------------- |
+| Before the first tester build        | `jcipdmeieaplhibkgalhhiionckhhmel`                   | empty               |
+| After the first store upload         | `jcipdmeieaplhibkgalhhiionckhhmel,<Chrome store ID>` | `<Edge store ID>`   |
+| When no tester uses the beta anymore | `<Chrome store ID>`                                  | `<Edge store ID>`   |
+
+1. Set the values, then redeploy through **CI / Publish / Web**: a change does nothing until then.
+2. Check with that build: sign in, turn **Sync to my account** on and off, sign out. No error may show.
+
+- The beta ID is the same in Chrome and Edge. It comes from the public key in `apps/extension/src/config/beta.ts`. Make tester zips with `build:beta` only: any other unpacked build gets a random ID.
+- Store IDs: Chrome Web Store dashboard → item → its 32-letter ID; Edge → the ID in the listing's address or on `edge://extensions`, **not** `EDGE_PRODUCT_ID`.
+- The GitHub secret `CHROME_EXTENSION_ID` is a different thing: `wxt submit` uploads to it, so it holds only the one Chrome store ID, never a list.
+- Never upload a `-beta` zip to a store: it carries the beta key. The publish workflow builds without it.
+
 ## Staging
 
 Staging has its own database, so a bad migration breaks staging, not users.

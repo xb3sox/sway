@@ -1,5 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-
 import { PREMIUM_TRIAL_DAYS } from "@workspace/billing";
 import { cn } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
@@ -7,7 +5,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { appConfig } from "~/config/app";
-import { authClient } from "~/lib/auth";
+import { useSignOut } from "~/modules/user/use-sign-out";
 import { Card, HIT, Pill } from "~/modules/yovlo/components/panel/kit";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { useCloudConsent, useT } from "~/modules/yovlo/lib/hooks";
@@ -18,10 +16,7 @@ export const AccountCard = () => {
   const { t } = useT();
   const { user, cloudAi, isPending, watchCheckout } = useAccount();
   const consent = useCloudConsent();
-  const signOut = useMutation({
-    mutationKey: ["auth", "signOut"],
-    mutationFn: () => authClient.signOut(),
-  });
+  const signOut = useSignOut();
 
   if (isPending) {
     return <Skeleton className="h-20 w-full rounded-xl" />;

@@ -35,6 +35,6 @@ export default async () => {
   execSync("pnpm exec wxt build -b chrome", {
     cwd: extensionDir,
     stdio: "inherit",
-    env: process.env,
+    env: { ...process.env, YOVLO_BETA_BUILD: "1" },
   });
 };

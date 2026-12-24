@@ -13,7 +13,11 @@ const isAllowedOrigin = (
   trustedOrigins: readonly string[],
 ) =>
   [...trustedOrigins, new URL(c.req.url).origin].some((trusted) =>
-    matchesPattern(origin, trusted),
+    // `matchesPattern` compares custom schemes by prefix; an extension must be
+    // exactly the one we listed.
+    trusted.startsWith("chrome-extension:")
+      ? origin === trusted
+      : matchesPattern(origin, trusted),
   );
 
 /**
