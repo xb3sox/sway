@@ -45,34 +45,6 @@ html[dir="rtl"] {
   letter-spacing: 0;
 }
 
-/* Hero signature line: draws itself once on load. CSS, not Motion, so it
-   costs no main-thread work while the page hydrates. */
-@keyframes draw-line {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-.draw-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: draw-line 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s backwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .draw-line {
-    animation: none;
-  }
-}
-
-/* Step progress bar: fills once per step (duration set inline). */
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-.grow-x {
-  animation: grow-x 4s linear both;
-}
-
 /* Fades a swapped-in step (auth forms) without a JS animation library. */
 @keyframes step-fade-in {
   from {
@@ -236,43 +208,6 @@ html[data-consent-banner] {
   }
 }
 
-.yovlo-hero {
-  display: grid;
-  width: 100%;
-  isolation: isolate;
-  overflow: hidden;
-  position: relative;
-  border-radius: clamp(1.5rem, 3vw, 2.5rem);
-}
-.yovlo-scene {
-  grid-row: 1;
-  height: clamp(15rem, 66vw, 26rem);
-  position: relative;
-}
-.yovlo-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 68% 24%;
-  mask-image: linear-gradient(black 74%, transparent);
-}
-@media (min-width: 64rem) {
-  .yovlo-hero {
-    grid-template-columns: 48% 52%;
-    min-height: clamp(34rem, 45vw, 44rem);
-  }
-  .yovlo-scene {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    width: 68%;
-    height: auto;
-  }
-  .yovlo-photo {
-    /* The first 16% of the hero overlaps the copy column (16 / 68 of the photo). */
-    mask-image: linear-gradient(to right, transparent 24%, black 49%);
-  }
-}
 html[dir="rtl"] :is(h1, h2, h3) {
   letter-spacing: normal;
 }

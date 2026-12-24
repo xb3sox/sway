@@ -1,20 +1,16 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  aiOptions,
-  datePlanPhoto,
   datePlanPoints,
   faqQuestions,
   getFaqAnswer,
-  guards,
-  heroFacts,
-  heroImage,
-  heroPanel,
   leavesItems,
+  sampleDate,
   staysItems,
   steps,
+  switchedOnItems,
 } from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../..");
@@ -46,50 +42,42 @@ const homeKeys = [
   "hero.headline.lead",
   "hero.headline.accent",
   "hero.lede",
-  "hero.photo",
-  "band.title",
-  "band.description",
+  "hero.how",
+  "hero.under",
+  ...[
+    "label",
+    "region",
+    "name",
+    "first",
+    "mine",
+    "last",
+    "draft",
+    "option",
+    "sent",
+    "note",
+    "again",
+    "place",
+    "confirmed",
+    "invite",
+    "others.scam",
+    "others.pending",
+    "others.reply",
+  ].map((key) => `sample.${key}`),
   "product.description",
-  "product.screenshot",
   "announcement",
   "disclaimer",
-  "hero.panel",
-  ...heroFacts.map((key) => `hero.facts.${key}`),
-  "steps.label",
+  "band.title",
+  "band.description",
+  "band.picture",
+  "band.caption",
   "steps.title",
-  "steps.description",
-  ...steps.flatMap(({ key }) => [
+  ...steps.flatMap((key) => [
     `steps.step.${key}.title`,
     `steps.step.${key}.body`,
-    `steps.step.${key}.alt`,
   ]),
-  "inside.voice.title",
-  "inside.voice.body",
-  "inside.modes.title",
-  "inside.modes.body",
-  "inside.ai.title",
-  "inside.ai.body",
-  ...aiOptions.map((key) => `inside.ai.options.${key}`),
-  "inside.language.title",
-  "inside.language.body",
-  "inside.language.alt",
-  ...[
-    "them",
-    "draft1",
-    "draft2",
-    "draft3",
-    "suggested",
-    "send",
-    "sent",
-    "cancel",
-    "auto",
-    "play",
-    "pause",
-  ].map((key) => `inside.demo.${key}`),
-  "datePlan.label",
   "datePlan.title",
   "datePlan.description",
-  "datePlan.photo",
+  "datePlan.picture",
   ...datePlanPoints.flatMap((key) => [
     `datePlan.points.${key}.title`,
     `datePlan.points.${key}.body`,
@@ -97,23 +85,25 @@ const homeKeys = [
   "dataFlow.title",
   "dataFlow.description",
   "dataFlow.stays.title",
-  "dataFlow.leaves.title",
+  "dataFlow.ai",
+  "dataFlow.off",
+  "dataFlow.never.title",
+  "dataFlow.never.body",
   "dataFlow.link",
   ...staysItems.map((key) => `dataFlow.stays.items.${key}`),
   ...leavesItems.map((key) => `dataFlow.leaves.items.${key}`),
   "limits.title",
   "limits.body",
   "limits.link",
-  ...guards.flatMap((key) => [
-    `limits.guard.${key}.title`,
-    `limits.guard.${key}.body`,
-  ]),
+  "limits.control",
+  "pricingSummary.body",
+  "pricingSummary.free",
+  "pricingSummary.later",
+  "pricingSummary.link",
   "cta.question",
   "cta.description",
-  "features.label",
-  "features.title",
-  "features.description",
-  "faq.label",
+  "cta.waitlist",
+  "cta.draft",
   "faq.title",
   "faq.description",
   "getExtension.chrome",
@@ -125,8 +115,6 @@ const homeKeys = [
   ]),
   "faq.question.whichAi.answerFree",
 ];
-
-const publicFile = (src: string) => resolve(root, "apps/web/public", `.${src}`);
 
 const flatten = (tree: unknown): string[] =>
   typeof tree === "string"
@@ -172,27 +160,57 @@ describe("home page content", () => {
     );
   });
 
-  it("uses real panel captures that exist", () => {
-    const images = [
-      "/images/panel/today-ar.png",
-      ...locales.map((locale) => heroImage(locale).src),
-      ...locales.map((locale) => heroPanel(locale).src),
-      ...steps.map(({ image }) => image),
-    ];
-    expect(images.filter((src) => !existsSync(publicFile(src)))).toEqual([]);
+  it("loads no photo and no picture of the panel", () => {
+    expect(existsSync(resolve(root, "apps/web/public/images/editorial"))).toBe(
+      false,
+    );
+    const pictures = readdirSync(import.meta.dirname)
+      .filter((file) => file.endsWith(".tsx"))
+      .filter((file) =>
+        /next\/image|<img|\/images\//.test(
+          readFileSync(resolve(import.meta.dirname, file), "utf8"),
+        ),
+      );
+    expect(pictures).toEqual([]);
   });
 
-  it("shows the date planning photo and never claims an automatic send", () => {
-    expect(existsSync(publicFile(datePlanPhoto.src))).toBe(true);
+  it("never claims an automatic send for an invitation", () => {
     const claim = /automatically|on its own/i;
     const body = datePlanPoints.map((key) =>
       String(lookup(marketing("en"), `datePlan.points.${key}.body`)),
     );
     expect(body.filter((text) => claim.test(text))).toEqual([]);
     expect(body.join(" ")).toMatch(/tap Send/);
-    expect(String(lookup(marketing("en"), "datePlan.photo"))).toMatch(
-      /illustration/,
+  });
+
+  it.each([
+    ["en", /Saturday/, /sample/i, /made up/],
+    ["es", /sábado/, /ejemplo/i, /inventados/],
+    ["ar", /السبت/, /مثال/, /خيالية/],
+  ] as const)(
+    "says the chats are a sample, about one Saturday (%s)",
+    (locale, day, sample, madeUp) => {
+      const tree = marketing(locale);
+      expect(sampleDate(locale, { weekday: "long" })).toMatch(day);
+      expect(lookup(tree, "sample.option")).toMatch(day);
+      expect(lookup(tree, "sample.invite")).toMatch(day);
+      expect(lookup(tree, "sample.label")).toMatch(sample);
+      expect(lookup(tree, "band.caption")).toMatch(madeUp);
+    },
+  );
+
+  it("keeps the automation limits: off, 10 seconds, one Pause", () => {
+    expect(lookup(marketing("en"), "limits.control")).toMatch(
+      /Autopilot is off until.*10 seconds to cancel.*one Pause/,
     );
+  });
+
+  it.each(locales)("says sync and stats are off by default (%s)", (locale) => {
+    const off = /off by default|desactivadas? por defecto|متوقفة افتراضيًا/;
+    for (const item of switchedOnItems)
+      expect(
+        lookup(marketing(locale), `dataFlow.leaves.items.${item}`),
+      ).toMatch(off);
   });
 
   it("never uses a word the brand bans", () => {
@@ -258,12 +276,5 @@ describe("home page content", () => {
         flatten(marketing(locale)).filter((text) => absolute.test(text)),
       ),
     ).toEqual([]);
-  });
-
-  it("shows the Arabic panel on the Arabic page", () => {
-    expect(heroImage("ar").src).toMatch(/-ar\./);
-    expect(heroImage("en").src).not.toMatch(/-ar\./);
-    expect(heroPanel("ar").src).toMatch(/-ar\./);
-    expect(heroPanel("es").src).not.toMatch(/-ar\./);
   });
 });

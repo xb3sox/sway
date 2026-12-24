@@ -69,8 +69,7 @@ Tokens live in `packages/ui/shared/src/styles/globals.css`.
 
 | Piece             | Where                                                         | Behaviour                                                                                                                                         |
 | ----------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Connecting line   | `apps/web/.../home/connecting-line.tsx`                       | Draws once when on screen; static under reduced motion                                                                                            |
-| Product demo loop | `apps/web/.../home/demo-loop.tsx`                             | Shared hook and pause button for hero frame, steps and feature demos                                                                              |
+| Sample reply      | `apps/web/.../home/sample-reply.tsx`                          | Send turns the bubble from draft to sent in 220 ms; at once under reduced motion                                                                  |
 | Live edge         | `apps/extension/src/assets/styles/globals.css` (`yovlo-live`) | Existing; marks running automation                                                                                                                |
 | Screen enter      | `apps/extension/src/modules/yovlo/app.tsx` (`yovlo-screen`)   | Tab: fade + 4 px rise, 150 ms. Detail: from inline-end 12 px, 220 ms. Back: from inline-start. Enter only, RTL mirrored, no transform left behind |
 | Scroll restore    | `app.tsx` (`scrolls`, `restore`)                              | Back returns to the scroll offset the detail was opened from                                                                                      |
@@ -101,8 +100,10 @@ with one exception for wide pages: the type scale below replaces the panel sizes
 
 ### Canvas
 
-- Content width 1152 px max (`max-w-6xl`), 24 px side padding, 16 px under 640 px.
-- Section rhythm: 96 px between sections on desktop, 64 px on mobile. One idea per section.
+- Content width 1152 px max (`max-w-6xl`), 24 px side padding, 16 px under 640 px. Home and
+  safety: 1216 px, 32 px side padding, 24 px under 640 px (`home/layout.tsx`).
+- Section rhythm: 96 px between sections on desktop, 64 px on mobile (home: 144, 104 and
+  88 px). One idea per section.
 - Body text 16 to 18 px, 65 characters per line at most. Headings use `text-balance`.
 - Light and dark, English, Spanish and Arabic. Arabic mirrors the layout: logical classes
   only (`ms-`, `ps-`, `start-`, `text-start`), directional icons flip.
@@ -111,8 +112,8 @@ with one exception for wide pages: the type scale below replaces the panel sizes
 
 | Role            | Size (desktop / mobile) | Weight | Tracking |
 | --------------- | ----------------------- | ------ | -------- |
-| Display (hero)  | 72 / 34 px, fluid       | 800    | -3%      |
-| Section heading | 40 / 28 px              | 600    | -2%      |
+| Display (hero)  | 124 / 51 px, fluid      | 800    | -5%      |
+| Section heading | 56 / 35 px, fluid       | 750    | -3%      |
 | Card title      | 18 px                   | 600    | 0        |
 | Body            | 18 / 16 px              | 400    | 0        |
 | Meta, captions  | 14 px                   | 400    | 0        |
@@ -122,14 +123,18 @@ Plus Jakarta Sans throughout. Sentence case, also on badges and buttons. One dis
 ### Landing page order
 
 1. **Hero:** what it is in one line, one sentence of how, one primary button (install), one
-   quiet link. The real panel beside it, with a sample draft that says it is a sample.
-2. **How it works:** three steps, each with a real capture of that step.
-3. **Features:** a bento grid, four to six cells, two sizes at most. Each cell shows the
-   feature working (a capture or a live component), not an icon with a paragraph.
-4. **Privacy:** what stays on the device and what is sent, as a plain two-column list.
-5. **Safety:** the Tinder risk said plainly, with a link to `/safety`.
-6. **Pricing:** the two plans; details on `/pricing`.
-7. **FAQ**, then one closing call to action that repeats the hero button.
+   quiet link. The panel is docked beside it with a sample reply the visitor can send. It says
+   it is a sample, and nothing leaves the page.
+2. **Beside your tab:** a grey browser tab with the panel's chat list next to it.
+3. **How it works:** one reply in four states: theirs, draft, sent, agreed.
+4. **Plan:** the date planner with a plan nobody has confirmed yet.
+5. **Safety:** the Tinder risk said plainly in large type, with a link to `/safety`.
+6. **Privacy:** what stays on the device and what is sent, as plain rows.
+7. **Pricing:** one short text; details on `/pricing`.
+8. **FAQ**, then one closing call to action that repeats the hero button.
+
+The panel is drawn in code, not a picture, and takes its words from the extension's
+translations. No photos on this page.
 
 No testimonials, logo walls, user counts or star ratings until real ones exist
 (`docs/BRAND.md`, proof points). The non-affiliation line stays in the hero and footer.
@@ -139,15 +144,9 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 - Flat, as in the panel: 1 px borders, no glass, no card shadows.
 - No washes and no gradients, also not in the hero.
 - Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
-  per element) or a product demo. No parallax, no scroll-linked animation, no auto-playing
-  carousel other than the product demos below, no marquee, no cursor effects.
-- Product demos: a feature card may loop a short coded mini-UI of the panel (drafts, the
-  10-second window, the AI order). It shows real behaviour and the sample chat from the
-  captures, runs only while on screen, has a pause button, and rests on a complete frame.
-  Its stage may carry a 1 px dot grid.
-  How it works plays real captures in turn the same way; picking a step stops
-  the loop on it.
-- Under reduced motion every element renders in its end state and demos start paused.
+  per element) or the sample reply. No parallax, no scroll-linked animation, no auto-playing
+  carousel, no marquee, no cursor effects.
+- Under reduced motion every element renders in its end state.
 - Hover: border or background step, 150 ms. Nothing moves on hover except a 1 px lift on
   primary buttons.
 

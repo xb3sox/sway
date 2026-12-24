@@ -21,7 +21,7 @@
    color, or it would vanish. Only for controls inside the fill: a control that
    is the fill draws its ring outside, on what surrounds it. */
 @layer base {
-  :is(.bg-draft, .bg-peach) * {
+  .bg-draft * {
     --ring: var(--draft-foreground);
   }
 
@@ -74,9 +74,6 @@
   --color-sent-foreground: var(--sent-foreground);
   --color-theirs: var(--theirs);
   --color-theirs-foreground: var(--theirs-foreground);
-  /* Old names for draft; #353 replaces the last uses. */
-  --color-peach: var(--draft);
-  --color-on-tint: var(--draft-foreground);
 
   --font-display: var(--font-sans);
 
