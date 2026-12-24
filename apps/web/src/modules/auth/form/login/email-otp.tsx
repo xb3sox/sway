@@ -1,7 +1,6 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { memo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -19,6 +18,8 @@ import {
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { onPromise } from "~/utils";
 
 import { auth } from "../../lib/api";
@@ -52,8 +53,10 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
       defaultValues: { email: sentEmail, otp: "" },
     });
 
-    const sendOtp = useMutation(auth.mutations.emailOtp.sendVerificationOtp);
-    const signIn = useMutation(auth.mutations.signIn.emailOtp);
+    const sendOtp = useFormMutation(
+      auth.mutations.emailOtp.sendVerificationOtp,
+    );
+    const signIn = useFormMutation(auth.mutations.signIn.emailOtp);
 
     const handleRequestSubmit = requestForm.handleSubmit((data) => {
       sendOtp.mutate(
@@ -118,6 +121,8 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
           )}
         />
 
+        <FormError error={sendOtp.error} />
+
         <Button
           type="submit"
           className="w-full"
@@ -168,6 +173,8 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
         />
 
         <input type="hidden" {...verifyForm.register("email")} />
+
+        <FormError error={signIn.error} />
 
         <Button
           type="submit"

@@ -1,7 +1,6 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { memo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -19,6 +18,8 @@ import { PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { onPromise } from "~/utils";
 
 import { AuthHeader } from "../../layout/header";
@@ -33,7 +34,6 @@ interface UpdatePasswordFormProps {
 export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
   const { t } = useTranslation("auth");
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [reason, setReason] = useState<LinkReason>();
   const form = useForm({
     resolver: standardSchemaResolver(updatePasswordSchema),
@@ -42,12 +42,12 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
     },
   });
 
-  const resetPassword = useMutation({
+  const resetPassword = useFormMutation({
     ...auth.mutations.password.reset,
     onSuccess: () => {
       router.replace(pathsConfig.auth.login);
     },
-    onError: (error, ...args) => {
+    onError: (error) => {
       // Used or expired while this page was open.
       const reason = getLinkReason({
         kind: LinkKind.RESET_PASSWORD,
@@ -55,9 +55,7 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
       });
       if (reason === LinkReason.SPENT || reason === LinkReason.BROKEN) {
         setReason(reason);
-        return;
       }
-      queryClient.getDefaultOptions().mutations?.onError?.(error, ...args);
     },
   });
 
@@ -103,6 +101,8 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
             </Field>
           )}
         />
+
+        <FormError error={resetPassword.error} />
 
         <Button
           type="submit"

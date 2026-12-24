@@ -22,6 +22,7 @@ import { toast } from "@workspace/ui-web/toast";
 
 import { authClient } from "~/lib/auth/client";
 import { auth } from "~/modules/auth/lib/api";
+import { isPasskeyCancelled } from "~/modules/auth/lib/error";
 import {
   SettingsCard,
   SettingsCardContent,
@@ -50,6 +51,11 @@ export const Passkeys = () => {
     onSuccess: async () => {
       await queryClient.invalidateQueries(auth.queries.passkeys.getAll(userId));
       toast.add({ title: t("account.passkeys.add.success"), type: "success" });
+    },
+    onError: (error, ...args) => {
+      if (!isPasskeyCancelled(error)) {
+        queryClient.getDefaultOptions().mutations?.onError?.(error, ...args);
+      }
     },
   });
 

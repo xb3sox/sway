@@ -67,7 +67,7 @@
   "verified": "Verified",
   "tryAgain": "Try again",
   "offline": {
-    "banner": "You're offline. Pending requests will retry when you reconnect."
+    "banner": "You're offline. Reconnect to continue."
   },
   "checkForUpdates": "Check for updates",
   "unverified": "Unverified",
@@ -273,6 +273,10 @@
     "label": "Error",
     "title": "Oops!",
     "general": "Something went wrong, please try again.",
+    "offline": "We can't reach YOVLO. Check your internet connection and try again.",
+    "tooMany": "Too many tries. Wait a minute, then try again.",
+    "server": "Something went wrong on our side. Try again in a minute.",
+    "signInAgain": "Sign in again to continue.",
     "apologies": "Apologies, an error occurred while processing your request. Please contact us if the issue persists.",
     "invalid": "Invalid payload!",
     "notFound": "Not found!",

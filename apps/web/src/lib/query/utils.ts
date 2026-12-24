@@ -2,9 +2,12 @@ import {
   QueryClient,
   defaultShouldDehydrateQuery,
 } from "@tanstack/react-query";
+import { createElement } from "react";
 
 import { logger } from "@workspace/shared/logger";
 import { toast } from "@workspace/ui-web/toast";
+
+import { FailureText } from "./failure-text";
 
 export const createQueryClient = () =>
   new QueryClient({
@@ -20,13 +23,12 @@ export const createQueryClient = () =>
           query.state.status === "pending",
       },
       mutations: {
-        onError: (error: Error | { error: Error }) => {
-          if ("error" in error) {
-            error = error.error;
-          }
-
+        onError: (error) => {
           logger.error(error);
-          toast.add({ title: error.message, type: "error" });
+          toast.add({
+            title: createElement(FailureText, { error }),
+            type: "error",
+          });
         },
       },
     },

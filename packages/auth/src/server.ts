@@ -40,6 +40,8 @@ import {
 import { notifyExistingAccount } from "./lib/existing-account";
 import { logAuth, withAuthFailure } from "./lib/failure";
 import { answerLink } from "./lib/link-answer";
+import { passwordRule } from "./lib/password-rule";
+import { PASSWORD_LENGTH } from "./lib/schema";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
 import { ac, roles } from "./rbac";
@@ -93,6 +95,8 @@ export const auth = betterAuth({
   trustedOrigins,
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: PASSWORD_LENGTH.min,
+    maxPasswordLength: PASSWORD_LENGTH.max,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     onExistingUserSignUp: notifyExistingAccount,
@@ -184,6 +188,7 @@ export const auth = betterAuth({
       emailDomainName: "yovlo.co",
     }),
     admin(),
+    passwordRule,
     organization({
       requireEmailVerificationOnInvitation: true,
       sendInvitationEmail: async (
