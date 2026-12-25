@@ -6,7 +6,6 @@ import { Icons } from "@workspace/ui-web/components/icons";
 
 import { pathsConfig } from "~/config/paths";
 import { ConsentDialogLink } from "~/lib/consent/dialog-link";
-import { ClientOnly } from "~/modules/common/client-only";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { marketingLinks } from "~/modules/marketing/layout/links";
 
@@ -66,13 +65,9 @@ export const FooterNavigation = () => {
                   className="text-muted-foreground [&_a:hover]:text-foreground [&_button:hover]:text-foreground relative text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:transition-colors [&_a]:duration-150 [&_button]:min-h-11 [&_button]:text-start [&_button]:transition-colors [&_button]:duration-150"
                 >
                   {"component" in item ? (
-                    // c15t renders nothing server-side — client-only, or
-                    // hydration mismatches the whole document (#418).
-                    <ClientOnly>
-                      <item.component className="cursor-pointer">
-                        {t(item.title)}
-                      </item.component>
-                    </ClientOnly>
+                    <item.component className="cursor-pointer">
+                      {t(item.title)}
+                    </item.component>
                   ) : (
                     <TurboLink href={item.href}>
                       {t(item.title)}

@@ -170,7 +170,10 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 ### Cookie banner
 
 - It is a bar at the bottom, and the page ends where it starts: the body scrolls
-  above it, so it never covers a button or a focused field (`consent-root.tsx`, `globals.css`).
+  above it, so it never covers a button or a focused field (`banner-room.ts`, `globals.css`).
+- It is in the page's HTML and shows with the first paint, never later. A press before the
+  scripts arrive counts (`early-banner.ts`). Only c15t saves a choice or allows analytics.
+- While it is open it comes first in the reading and Tab order.
 - Back, Forward and a reload keep the reader's place, as they do without the bar.
 - It takes at most half of the screen and scrolls inside; button texts wrap. Under 320 px the buttons stack.
 - From 768 px the words and the buttons sit side by side.

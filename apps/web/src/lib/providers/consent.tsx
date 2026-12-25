@@ -1,10 +1,16 @@
 import { resolveConsent } from "@c15t/nextjs/server";
 
+import { ConsentBanner } from "~/lib/consent/banner";
+import { earlyBannerScript } from "~/lib/consent/early-banner";
 import { getTranslation } from "~/lib/i18n";
 
 import { ConsentLazy } from "./consent-ui";
 
 import type { AllConsentNames } from "@c15t/translations";
+
+// A hosted policy decides per region who is asked, so there the banner waits
+// for c15t. Without one everybody is asked (c15t.config.ts).
+const isAskedEverywhere = !process.env.NEXT_PUBLIC_C15T_BACKEND_URL;
 
 interface ConsentProviderProps {
   readonly children: React.ReactNode;
@@ -23,6 +29,23 @@ export const ConsentProvider = async ({
 
   return (
     <>
+      {/* First: a phone needs a second or more to read a long page. */}
+      <ConsentBanner
+        title={t("consent.banner.title")}
+        description={t("consent.banner.description")}
+        links={[
+          { href: "/legal/privacy-policy", label: t("legal.privacy") },
+          { href: "/legal/cookie-policy", label: t("legal.cookiePolicy") },
+        ]}
+        actions={{
+          customize: t("consent.customize"),
+          reject: t("consent.rejectAll"),
+          accept: t("consent.acceptAll"),
+        }}
+      />
+      {isAskedEverywhere && (
+        <script dangerouslySetInnerHTML={{ __html: earlyBannerScript }} />
+      )}
       {children}
       <ConsentLazy
         state={resolveConsent({ language: locale })}
@@ -38,10 +61,6 @@ export const ConsentProvider = async ({
                   customize: t("consent.customize"),
                   save: t("consent.save"),
                   close: t("consent.close"),
-                },
-                cookieBanner: {
-                  title: t("consent.banner.title"),
-                  description: t("consent.banner.description"),
                 },
                 consentManagerDialog: {
                   title: t("consent.dialog.title"),
@@ -61,7 +80,6 @@ export const ConsentProvider = async ({
               },
             },
           },
-          streamBanner: false,
         }}
       />
     </>

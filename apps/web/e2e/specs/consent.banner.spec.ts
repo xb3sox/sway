@@ -197,6 +197,8 @@ const leaveHomeAt = async (page: Page, top: number) => {
   if (!link) throw new Error("The header has no Contact link.");
   await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
   await expect(page).toHaveURL(/\/contact$/);
+  // The address changes before the page does.
+  await expect(page.locator("#hero")).not.toBeAttached();
   await expect.poll(() => offsetOf(page)).toBeLessThan(100);
 };
 

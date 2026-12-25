@@ -22,6 +22,12 @@ export const Header = ({
   const { t } = useTranslation("common");
   return (
     <header className="bg-background sticky top-(--banner-height,0px) z-40 w-full border-b">
+      <a
+        href="#main"
+        className="bg-background text-foreground focus-visible:ring-ring sr-only z-50 rounded-md border px-4 py-3 font-medium focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus-visible:ring-2 focus-visible:outline-none"
+      >
+        {t("skipToContent")}
+      </a>
       <div className="mx-auto flex h-16 items-center justify-between gap-4 px-6 sm:container">
         <div className="flex items-center gap-6">
           <TurboLink
