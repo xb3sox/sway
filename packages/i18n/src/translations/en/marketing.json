@@ -166,6 +166,12 @@
         "placeholder": "How can we help you?"
       },
       "submit": "Send message",
+      "error": {
+        "failed": "We couldn't send this. Try again, or email us at <email>{{email}}</email>.",
+        "invalid": "Check your answers and try again, or email us at <email>{{email}}</email>.",
+        "tooMany": "Too many messages. Wait 10 minutes, or email us at <email>{{email}}</email>.",
+        "offline": "You're offline. Keep this page open and we'll send this when you're back, or email us later at <email>{{email}}</email>."
+      },
       "success": {
         "title": "Message sent!",
         "description": "Thanks for writing. We reply by email within 2 business days, and within 1 for abuse reports."

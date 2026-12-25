@@ -3,6 +3,9 @@
 How we answer YOVLO users. Messages come from the contact form (`/contact`,
 also opened from the extension's Help with the version prefilled) and land in
 `CONTACT_EMAIL` with the topic in the subject, e.g. `[Billing or refund] …`.
+It can be a private mailbox, so the browser never gets it: when a message can't
+be sent, the contact and goodbye pages show `privacy@yovlo.co`, the address in
+the privacy policy.
 
 **Owner:** Owner (TBD). One person answers; anyone can cover.
 
