@@ -95,7 +95,29 @@ const open = async (page: Page, copy: Copy, route: string) => {
 const expectAddress = async (page: Page) =>
   expect(
     page.locator("main form [data-slot=form-error] a[href^='mailto:']"),
-  ).toHaveText(/^\S+@\S+$/);
+  ).toHaveText("privacy@yovlo.co");
+
+/** `CONTACT_EMAIL` can be somebody's own mailbox: only the server knows it. */
+for (const { route } of Object.values(FORMS)) {
+  test(`${route} never tells the browser where messages go`, async ({
+    page,
+  }) => {
+    const mailbox = process.env.CONTACT_EMAIL ?? "";
+    expect(mailbox).toContain("@");
+
+    const bodies: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (["document", "script"].includes(response.request().resourceType()))
+        bodies.push(response.text());
+    });
+    await page.goto(route, { waitUntil: "networkidle" });
+
+    const sources = await Promise.all(bodies);
+    // The page and its scripts, the form's own among them.
+    expect(sources.length).toBeGreaterThan(1);
+    expect(sources.filter((text) => text.includes(mailbox))).toEqual([]);
+  });
+}
 
 for (const [locale, copy] of Object.entries(COPY)) {
   for (const [name, form] of Object.entries(FORMS)) {

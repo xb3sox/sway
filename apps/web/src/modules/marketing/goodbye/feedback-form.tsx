@@ -21,12 +21,7 @@ import { MAX_FEEDBACK_LENGTH, uninstallReasons } from "./utils/schema";
 import type { SendError } from "../contact/send-failure";
 import type { FeedbackPayload } from "./utils/schema";
 
-interface FeedbackFormProps {
-  /** Where to write when the form can't send. */
-  readonly supportEmail: string;
-}
-
-export function FeedbackForm({ supportEmail }: FeedbackFormProps) {
+export function FeedbackForm() {
   const { t } = useTranslation("marketing");
   const [reason, setReason] = useState<FeedbackPayload["reason"]>();
   const [message, setMessage] = useState("");
@@ -102,11 +97,7 @@ export function FeedbackForm({ supportEmail }: FeedbackFormProps) {
         />
       </Field>
 
-      <SendFailure
-        error={failure}
-        isSending={isPending}
-        supportEmail={supportEmail}
-      />
+      <SendFailure error={failure} isSending={isPending} />
 
       <Button
         type="submit"

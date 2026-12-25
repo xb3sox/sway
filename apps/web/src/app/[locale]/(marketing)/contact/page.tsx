@@ -9,8 +9,6 @@ import {
   SectionTitle,
 } from "~/modules/marketing/layout/section";
 
-import env from "../../../../../env.config";
-
 export const generateMetadata = getMetadata({
   title: "marketing:contact.label",
   description: "marketing:contact.description",
@@ -26,7 +24,7 @@ export default async function ContactPage() {
         <SectionDescription>{t("contact.description")}</SectionDescription>
       </SectionHeader>
 
-      <ContactForm supportEmail={env.CONTACT_EMAIL} />
+      <ContactForm />
     </Section>
   );
 }

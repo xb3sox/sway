@@ -33,12 +33,7 @@ import {
 import type { SendError } from "./send-failure";
 import type { ContactFormPayload } from "./utils/schema";
 
-interface ContactFormProps {
-  /** Where to write when the form can't send. */
-  readonly supportEmail: string;
-}
-
-export function ContactForm({ supportEmail }: ContactFormProps) {
+export function ContactForm() {
   const { t } = useTranslation(["common", "marketing"]);
   const [failure, setFailure] = useState<SendError | null>(null);
   const form = useForm({
@@ -209,7 +204,6 @@ export function ContactForm({ supportEmail }: ContactFormProps) {
           <SendFailure
             error={failure}
             isSending={form.formState.isSubmitting}
-            supportEmail={supportEmail}
           />
 
           <Button

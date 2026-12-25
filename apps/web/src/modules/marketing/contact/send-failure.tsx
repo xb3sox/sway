@@ -7,6 +7,12 @@ import { captureException } from "@workspace/monitoring-web";
 import { FieldError } from "@workspace/ui-web/field";
 
 /**
+ * Where to write when a form can't send: public already, in the privacy policy.
+ * Never `CONTACT_EMAIL`, which can be somebody's own mailbox.
+ */
+const SUPPORT_EMAIL = "privacy@yovlo.co";
+
+/**
  * Why a support form did not send. The server only names the reason; the
  * page, which knows its language, has the words.
  */
@@ -30,15 +36,10 @@ export const trySend = async (
 
 interface SendFailureProps extends SendResult {
   readonly isSending: boolean;
-  readonly supportEmail: string;
 }
 
 /** Beside the form, read out loud, and there until the next try. */
-export const SendFailure = ({
-  error,
-  isSending,
-  supportEmail,
-}: SendFailureProps) => {
+export const SendFailure = ({ error, isSending }: SendFailureProps) => {
   const { t } = useTranslation("marketing");
   // Next.js holds the message and sends it when the connection is back.
   const isWaiting = useOffline() && isSending;
@@ -49,21 +50,20 @@ export const SendFailure = ({
       <Trans
         t={t}
         i18nKey={`contact.form.error.${reason}`}
-        values={{ email: supportEmail }}
-        components={{ email: <SupportLink email={supportEmail} /> }}
+        values={{ email: SUPPORT_EMAIL }}
+        components={{ email: <SupportLink /> }}
       />
     </FieldError>
   ) : null;
 };
 
 interface SupportLinkProps {
-  readonly email: string;
   readonly children?: React.ReactNode;
 }
 
-const SupportLink = ({ email, children }: SupportLinkProps) => (
+const SupportLink = ({ children }: SupportLinkProps) => (
   <a
-    href={`mailto:${email}`}
+    href={`mailto:${SUPPORT_EMAIL}`}
     dir="ltr"
     className="font-medium underline underline-offset-4"
   >
