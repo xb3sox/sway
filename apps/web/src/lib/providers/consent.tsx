@@ -1,5 +1,8 @@
 import { resolveConsent } from "@c15t/nextjs/server";
 
+import { getPathname } from "@workspace/i18n";
+
+import { appConfig } from "~/config/app";
 import { ConsentBanner } from "~/lib/consent/banner";
 import { earlyBannerScript } from "~/lib/consent/early-banner";
 import { getTranslation } from "~/lib/i18n";
@@ -22,6 +25,8 @@ export const ConsentProvider = async ({
   locale,
 }: ConsentProviderProps) => {
   const { t } = await getTranslation({ ns: "common", locale });
+  const localized = (path: string) =>
+    getPathname({ path, locale, defaultLocale: appConfig.locale });
   const consentType = (key: AllConsentNames) => ({
     title: t(`consent.types.${key}.title`),
     description: t(`consent.types.${key}.description`),
@@ -34,8 +39,14 @@ export const ConsentProvider = async ({
         title={t("consent.banner.title")}
         description={t("consent.banner.description")}
         links={[
-          { href: "/legal/privacy-policy", label: t("legal.privacy") },
-          { href: "/legal/cookie-policy", label: t("legal.cookiePolicy") },
+          {
+            href: localized("/legal/privacy-policy"),
+            label: t("legal.privacy"),
+          },
+          {
+            href: localized("/legal/cookie-policy"),
+            label: t("legal.cookiePolicy"),
+          },
         ]}
         actions={{
           customize: t("consent.customize"),
@@ -50,6 +61,16 @@ export const ConsentProvider = async ({
       <ConsentLazy
         state={resolveConsent({ language: locale })}
         options={{
+          legalLinks: {
+            privacyPolicy: {
+              href: localized("/legal/privacy-policy"),
+              target: "_self",
+            },
+            cookiePolicy: {
+              href: localized("/legal/cookie-policy"),
+              target: "_self",
+            },
+          },
           i18n: {
             locale,
             detectBrowserLanguage: false,
