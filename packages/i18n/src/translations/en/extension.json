@@ -544,8 +544,8 @@
     "syncDesc": "Goal, dates and counts for the web dashboard. Chats never sync.",
     "syncSignIn": "Sign in to sync your goal and dates to the web dashboard.",
     "useCloud": "Use YOVLO Cloud for drafts",
-    "useCloudDesc": "Sends what each draft, chat summary or profile check needs to YOVLO's AI: names, recent chat lines, profile text, notes, date plans, your own profile, handles and style notes, and examples from your chats.",
-    "useCloudFree": "Sends names, recent chat lines, notes, date plans, your own profile, handles and style notes, and chat examples to YOVLO's AI.",
+    "useCloudDesc": "Sends names, chats, profiles, notes, date plans and your own profile, handles and style to YOVLO's AI.",
+    "useCloudFree": "Sends YOVLO's AI names, chats, profiles (yours too), notes, plans, your handles and style.",
     "useCloudPlan": "Needs a paid plan. Off until you turn it on.",
     "privacySynced": "Chats, names and memory are stored only in this browser. Goal, dates and activity sync to your account.",
     "data": {

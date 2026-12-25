@@ -544,8 +544,8 @@
     "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats nunca se sincronizan.",
     "syncSignIn": "Inicia sesión para sincronizar tu objetivo y tus citas con el panel web.",
     "useCloud": "Usar YOVLO Cloud para borradores",
-    "useCloudDesc": "Envía a la IA de YOVLO lo que necesita cada borrador, resumen de chat o revisión de perfil: nombres, últimas líneas del chat, texto de perfiles, notas, planes de citas, tu propio perfil, tus usuarios de contacto y tus notas de estilo, y ejemplos de tus chats.",
-    "useCloudFree": "Envía a la IA de YOVLO nombres, chat reciente, notas, planes de citas, tu propio perfil, tus usuarios de contacto, tus notas de estilo y ejemplos de tus chats.",
+    "useCloudDesc": "Envía a la IA de YOVLO nombres, chats, perfiles, notas, planes de citas y tu propio perfil, usuarios y estilo.",
+    "useCloudFree": "Envía a la IA de YOVLO nombres, chats, perfiles (y el tuyo), notas, planes, tus usuarios y estilo.",
     "useCloudPlan": "Requiere un plan de pago. Apagado hasta que lo actives.",
     "privacySynced": "Los chats, nombres y memoria se guardan solo en este navegador. El objetivo, las citas y la actividad se sincronizan con tu cuenta.",
     "data": {
