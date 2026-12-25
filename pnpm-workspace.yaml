@@ -48,6 +48,7 @@ overrides:
   # within its major. Remove an entry once its parent ships the fix.
   "next@>=16 <16.4.1": 16.4.6
   "zod@>=4 <4.6.6": 4.6.6
+  "hono@>=4 <4.13.26": 4.13.26
   "undici@>=6 <6.29.1": ^6.29.1
   "engine.io@>=6 <6.6.12": ^6.6.12
   "source-map-js@>=1 <1.2.2": ^1.2.2
