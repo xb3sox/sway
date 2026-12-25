@@ -127,6 +127,18 @@ for (const locale of LOCALES) {
     });
   }
 
+  test(`the cookie banner links stay in ${locale}`, async ({ page }) => {
+    await page.goto(home);
+    const prefix = locale === "en" ? "" : `/${locale}`;
+    const links = bannerOf(page).getByRole("link");
+    await expect(links).toHaveCount(2);
+    for (const [index, policy] of ["privacy-policy", "cookie-policy"].entries())
+      await expect(links.nth(index)).toHaveAttribute(
+        "href",
+        `${prefix}/legal/${policy}`,
+      );
+  });
+
   test(`nothing tracks before a choice in ${locale}, and Accept allows it`, async ({
     page,
   }) => {
