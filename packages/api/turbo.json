@@ -3,6 +3,8 @@
   "extends": ["//"],
   "tasks": {
     "test": {
+      // Both use one test database, and router.db.test.ts locks its tables.
+      "dependsOn": ["@workspace/auth#test"],
       "env": ["TEST_DATABASE_URL"],
       "inputs": [
         "$TURBO_DEFAULT$",
