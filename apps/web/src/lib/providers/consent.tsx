@@ -61,6 +61,16 @@ export const ConsentProvider = async ({
       <ConsentLazy
         state={resolveConsent({ language: locale })}
         options={{
+          legalLinks: {
+            privacyPolicy: {
+              href: localized("/legal/privacy-policy"),
+              target: "_self",
+            },
+            cookiePolicy: {
+              href: localized("/legal/cookie-policy"),
+              target: "_self",
+            },
+          },
           i18n: {
             locale,
             detectBrowserLanguage: false,

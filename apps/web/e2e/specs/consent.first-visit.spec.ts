@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createRequire } from "node:module";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const PHONE = { width: 390, height: 844 };
@@ -127,16 +127,24 @@ for (const locale of LOCALES) {
     });
   }
 
-  test(`the cookie banner links stay in ${locale}`, async ({ page }) => {
+  test(`the cookie links stay in ${locale}`, async ({ page }) => {
     await page.goto(home);
     const prefix = locale === "en" ? "" : `/${locale}`;
-    const links = bannerOf(page).getByRole("link");
-    await expect(links).toHaveCount(2);
-    for (const [index, policy] of ["privacy-policy", "cookie-policy"].entries())
-      await expect(links.nth(index)).toHaveAttribute(
-        "href",
-        `${prefix}/legal/${policy}`,
-      );
+    const expectLinks = async (place: Locator) => {
+      const links = place.getByRole("link");
+      await expect(links).toHaveCount(2);
+      for (const [index, policy] of [
+        "privacy-policy",
+        "cookie-policy",
+      ].entries())
+        await expect(links.nth(index)).toHaveAttribute(
+          "href",
+          `${prefix}/legal/${policy}`,
+        );
+    };
+    await expectLinks(bannerOf(page));
+    await buttonOf(page, "customize").click();
+    await expectLinks(page.getByRole("dialog"));
   });
 
   test(`nothing tracks before a choice in ${locale}, and Accept allows it`, async ({
