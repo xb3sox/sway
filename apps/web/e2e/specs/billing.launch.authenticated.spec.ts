@@ -118,7 +118,7 @@ for (const status of ["active", "past_due"] as const) {
     const manage = pricing.getByRole("button", { name: "Manage", exact: true });
     await expect(manage).toBeEnabled();
     await expect(
-      pricing.getByRole("button", { name: /subscribe now|days trial/i }),
+      pricing.getByRole("button", { name: /subscribe now|try free/i }),
     ).toHaveCount(0);
     await expect(pricing.getByText("Coming later")).toHaveCount(0);
 

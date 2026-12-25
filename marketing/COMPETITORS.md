@@ -34,25 +34,25 @@ Verified enough to price against: rows 1 to 9 (9 products).
 
 ## Positioning
 
-| Product     | Local-first (chats stay on device) | Works inside Tinder Web | Autopilot (sends for you)                   | Auto-swipe                  | Own AI key | en  | es               | ar                                |
-| ----------- | ---------------------------------- | ----------------------- | ------------------------------------------- | --------------------------- | ---------- | --- | ---------------- | --------------------------------- |
-| **YOVLO**   | Yes; Cloud AI and Sync opt-in      | Yes (side panel)        | Yes, off by default, 10 s cancel, one Pause | Yes, capped 25/50/100 a day | Yes        | Yes | Yes              | Yes                               |
-| Auto Swiper | (unverified)                       | Yes                     | AI openers (unverified: auto-send)          | Yes                         | No         | Yes | (unverified)     | (unverified)                      |
-| Swiperino   | No (API key on their server)       | Yes                     | Yes (auto messages, AI chat)                | Yes                         | No         | Yes | Yes              | No (10 site languages, no Arabic) |
-| Botly       | (unverified)                       | Yes                     | No (user sends)                             | No                          | Yes        | Yes | (unverified)     | (unverified)                      |
-| TextGlow    | Says no data stored                | Any site (rewrite)      | No                                          | No                          | No         | Yes | (unverified)     | (unverified)                      |
-| FlirtEasy   | Says local processing              | Yes                     | Yes ("autonomous messaging")                | Yes                         | No         | Yes | (unverified)     | (unverified)                      |
-| RIZZ        | No (screenshots to server)         | No (copy-paste)         | No                                          | No                          | No         | Yes | Yes (app)        | No                                |
-| WingAI      | No                                 | No                      | No                                          | No                          | No         | Yes | No (app EN only) | No                                |
-| YourMove AI | No                                 | No                      | No                                          | No                          | No         | Yes | Yes (site)       | No                                |
-| Charmlet    | No (chats saved in account)        | No                      | No (says it never sends)                    | No                          | No         | Yes | Yes (site)       | No                                |
-| Sparks      | Says screenshots not stored        | No                      | No                                          | No                          | No         | Yes | (unverified)     | No                                |
+| Product     | Local-first (chats stored on device) | Works inside Tinder Web | Autopilot (sends for you)                   | Auto-swipe                  | Own AI key | en  | es               | ar                                |
+| ----------- | ------------------------------------ | ----------------------- | ------------------------------------------- | --------------------------- | ---------- | --- | ---------------- | --------------------------------- |
+| **YOVLO**   | Yes; Cloud AI and Sync opt-in        | Yes (side panel)        | Yes, off by default, 10 s cancel, one Pause | Yes, capped 25/50/100 a day | Yes        | Yes | Yes              | Yes                               |
+| Auto Swiper | (unverified)                         | Yes                     | AI openers (unverified: auto-send)          | Yes                         | No         | Yes | (unverified)     | (unverified)                      |
+| Swiperino   | No (API key on their server)         | Yes                     | Yes (auto messages, AI chat)                | Yes                         | No         | Yes | Yes              | No (10 site languages, no Arabic) |
+| Botly       | (unverified)                         | Yes                     | No (user sends)                             | No                          | Yes        | Yes | (unverified)     | (unverified)                      |
+| TextGlow    | Says no data stored                  | Any site (rewrite)      | No                                          | No                          | No         | Yes | (unverified)     | (unverified)                      |
+| FlirtEasy   | Says local processing                | Yes                     | Yes ("autonomous messaging")                | Yes                         | No         | Yes | (unverified)     | (unverified)                      |
+| RIZZ        | No (screenshots to server)           | No (copy-paste)         | No                                          | No                          | No         | Yes | Yes (app)        | No                                |
+| WingAI      | No                                   | No                      | No                                          | No                          | No         | Yes | No (app EN only) | No                                |
+| YourMove AI | No                                   | No                      | No                                          | No                          | No         | Yes | Yes (site)       | No                                |
+| Charmlet    | No (chats saved in account)          | No                      | No (says it never sends)                    | No                          | No         | Yes | Yes (site)       | No                                |
+| Sparks      | Says screenshots not stored          | No                      | No                                          | No                          | No         | Yes | (unverified)     | No                                |
 
 Languages: app-store language lists or site `hreflang` alternates; "No" means neither lists it.
 
 ### Where YOVLO stands
 
-1. **Only local-first product that also lives inside Tinder Web.** Chats stay in the browser unless the user turns on Cloud AI or Sync.
+1. **Only local-first product that also lives inside Tinder Web.** Chats are stored in the browser and never sync; a draft sends what it needs to the AI the user chooses.
 2. **Arabic.** None of the verified competitors list Arabic. Spanish is common.
 3. **Free is the full product** with the user's own AI (built-in, Ollama, own key). Only Botly is similar, and it charges $69 once. This makes Plus a convenience purchase (no key, no setup), not a feature unlock, which argues for the lower half of the cluster.
 4. **Autopilot with guard rails** (off by default, 10 s cancel, Pause) is rare; extensions that auto-message do not show such controls on their pages.

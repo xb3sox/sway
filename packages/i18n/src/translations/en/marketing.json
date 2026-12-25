@@ -180,7 +180,7 @@
     "label": "Blog",
     "empty": "No posts here yet. Check back soon.",
     "title": "Guides to dating with YOVLO",
-    "description": "Plain guides to YOVLO: how it keeps your chats on your device, how Copilot and Autopilot work, and how to pick the AI that writes your drafts.",
+    "description": "Plain guides to YOVLO: where your chats are stored and what an AI receives, how Copilot and Autopilot work, and how to pick the AI that writes your drafts.",
     "timeToRead_zero": "{{count}} min read",
     "timeToRead_one": "{{count}} min read",
     "timeToRead_two": "{{count}} min read",
@@ -277,7 +277,7 @@
       "panel": "Click the YOVLO icon in the toolbar to open the side panel.",
       "actions": "In settings, pick how YOVLO acts on Tinder: auto, ask first, or off."
     },
-    "privacy": "Your names, chats and places stay on this device.",
+    "privacy": "Names, chats and places are stored on this device. For a draft, YOVLO sends the AI you choose what it needs: names, chat text, profile text, notes, date plans and your writing style.",
     "cta": "Open Tinder"
   },
   "goodbye": {
@@ -322,7 +322,7 @@
       "body": "Autopilot is off by default and takes a second tap to switch on. You choose what may run alone: swiping (Auto or Off), and chatting, follow-ups and asking out (each Auto, Ask or Off). Before each Autopilot message, the panel gives you a 10-second window to cancel it. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause in the header stops everything at once. Autopilot and auto-swipe are not available in the EU, EEA and UK."
     },
     "device": {
-      "title": "What stays on your device",
+      "title": "What is stored on your device, and what a draft sends",
       "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on (20 free drafts per account, or a paid plan). AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
     },
     "risk": {

@@ -16,7 +16,7 @@
       },
       "cancel": {
         "question": "How do I cancel?",
-        "answer": "Anytime, from Billing in your dashboard or Manage subscription in the extension panel. YOVLO Plus stays on until the end of the period you paid for, then you are back on Free. Your data stays on your device either way."
+        "answer": "Anytime, from Billing in your dashboard or Manage subscription in the extension panel. YOVLO Plus stays on until the end of the period you paid for, then you are back on Free. The data stored on your device is kept either way."
       },
       "refund": {
         "question": "Can I get a refund?",
@@ -55,12 +55,12 @@
   "trial": {
     "label": "Free trial",
     "cta": "Start for free",
-    "period_zero": "Try with {{count}}-days trial",
-    "period_one": "Try with {{count}}-day trial",
-    "period_two": "Try with {{count}}-days trial",
-    "period_few": "Try with {{count}}-days trial",
-    "period_many": "Try with {{count}}-days trial",
-    "period_other": "Try with {{count}}-days trial"
+    "period_zero": "Try for free",
+    "period_one": "Try free for {{count}} day",
+    "period_two": "Try free for {{count}} days",
+    "period_few": "Try free for {{count}} days",
+    "period_many": "Try free for {{count}} days",
+    "period_other": "Try free for {{count}} days"
   },
   "discount": {
     "specialOffer": "SPECIAL OFFER: <bold>-{{discount}} off</bold>"
@@ -68,16 +68,16 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick. With an account you also get 20 drafts from YOVLO's AI, once, no card. They send names, profile text, recent chat text, your notes and your writing style to it."
+      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick. With an account you also get 20 drafts from YOVLO's AI, once, no card. They send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to it."
     },
     "premium": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI.",
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to YOVLO's AI.",
       "badge": "No setup needed"
     },
     "enterprise": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI."
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to YOVLO's AI."
     }
   },
   "feature": {

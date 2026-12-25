@@ -882,7 +882,7 @@ const Suggestion = ({
 const Memory = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<"noAi" | "unreadable" | null>(null);
+  const [error, setError] = useState<DraftErrorKey | "unreadable" | null>(null);
   const { freeDrafts } = useAiNeed();
   const insight = c.insight;
   const canLearn = c.messages.some((m) => m.role === "them");
@@ -892,7 +892,10 @@ const Memory = ({ c }: { c: Conversation }) => {
     setError(null);
     try {
       const result = await generateInsight(c);
-      if ("error" in result) setError(result.error);
+      if ("error" in result)
+        setError(
+          result.error === "noAi" ? draftErrorKey(result.code) : result.error,
+        );
       else
         await storage.updateConversation(c.matchId, (x) => ({
           ...x,
@@ -913,10 +916,7 @@ const Memory = ({ c }: { c: Conversation }) => {
         {t("ai.byHand")}
       </span>
     ) : (
-      <DraftProblem
-        failed={error && "ai.none"}
-        onReady={() => setError(null)}
-      />
+      <DraftProblem failed={error} onReady={() => setError(null)} />
     );
 
   if (!insight) {

@@ -180,7 +180,7 @@
     "label": "Blog",
     "empty": "Aún no hay artículos. Vuelve pronto.",
     "title": "Guías para tus citas con YOVLO",
-    "description": "Guías claras sobre YOVLO: cómo guarda tus chats en tu dispositivo, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
+    "description": "Guías claras sobre YOVLO: dónde se guardan tus chats y qué recibe una IA, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
     "timeToRead_zero": "{{count}} min de lectura",
     "timeToRead_one": "{{count}} min de lectura",
     "timeToRead_two": "{{count}} min de lectura",
@@ -277,7 +277,7 @@
       "panel": "Haz clic en el icono de YOVLO en la barra de herramientas para abrir el panel lateral.",
       "actions": "En ajustes, elige cómo actúa YOVLO en Tinder: automático, preguntar antes o apagado."
     },
-    "privacy": "Tus nombres, chats y lugares se quedan en este dispositivo.",
+    "privacy": "Los nombres, chats y lugares se guardan en este dispositivo. Para un borrador, YOVLO envía a la IA que elijas lo que necesita: nombres, texto del chat, texto de perfiles, notas, planes de citas y tu estilo al escribir.",
     "cta": "Abrir Tinder"
   },
   "goodbye": {
@@ -322,7 +322,7 @@
       "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
     },
     "device": {
-      "title": "Lo que se queda en tu dispositivo",
+      "title": "Qué se guarda en tu dispositivo y qué envía un borrador",
       "body": "Tus matches, chats y ajustes se guardan en tu navegador, sin necesidad de cuenta. Para escribir un borrador, YOVLO envía nombres, texto de perfiles, mensajes de chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir a la IA que elegiste: en tu ordenador (IA integrada del navegador, Ollama, LM Studio), un proveedor que elegiste con tu propia clave, o YOVLO Cloud AI si lo activas (20 borradores gratis por cuenta, o un plan de pago). Las claves de IA se guardan donde la pestaña de Tinder no puede leerlas. La sincronización es opcional y nunca incluye nombres, chats ni lugares. Borrar todos los datos elimina todo en este dispositivo."
     },
     "risk": {

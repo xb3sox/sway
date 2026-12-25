@@ -100,9 +100,46 @@ describe("YOVLO Cloud answers", () => {
     expect((await draft()).error).toBe("internet");
   });
 
+  it("an empty answer is said as such, whatever else was never there", async () => {
+    // Auto: no Ollama was ever set up, and Cloud answers with nothing.
+    mocks.settings = {
+      aiProvider: "auto",
+      aiOrder: ["builtin", "ollama", "cloud"],
+      ollamaModel: "",
+      ollamaUrl: "http://localhost:11434",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("refused")),
+    );
+    mocks.post.mockResolvedValue(Response.json({ text: "" }));
+    const result = await draft();
+    expect(result.error).toBe("empty");
+    expect(draftErrorKey(result.error)).toBe("ai.err.empty");
+  });
+
+  it.each([
+    ["is not running", () => Promise.reject(new TypeError("refused"))],
+    [
+      "breaks",
+      () => Promise.resolve(new Response("no memory", { status: 500 })),
+    ],
+  ])("an Ollama that %s is named, not the browser's own AI", async (_, ask) => {
+    mocks.settings = {
+      aiProvider: "auto",
+      aiOrder: ["builtin", "ollama"],
+      ollamaModel: "m",
+      ollamaUrl: "http://localhost:11434",
+    };
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(ask));
+    const result = await draft();
+    expect(result.error).toBe("ollama");
+    expect(draftErrorKey(result.error)).toBe("ai.err.ollama");
+  });
+
   it.each([
     ["was never set up", "", "setup"],
-    ["answered before", "m", "offline"],
+    ["answered before", "m", "ollama"],
   ])("an Ollama that %s", async (_, ollamaModel, error) => {
     mocks.settings = {
       aiProvider: "auto",

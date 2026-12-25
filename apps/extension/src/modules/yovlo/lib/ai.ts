@@ -11,7 +11,6 @@ import { dateReady, memoryPrompt } from "./learn";
 import {
   authHeaders,
   chainOf,
-  chat,
   chatResult,
   listModels,
   loadCloudAllowed,
@@ -790,7 +789,9 @@ const strings = (value: unknown, max: number): string[] =>
 
 export type InsightResult =
   | { insight: Insight }
-  | { error: "noAi" | "unreadable" };
+  /** No answer, and why; no code: nothing is set up. */
+  | { error: "noAi"; code?: AiErrorCode }
+  | { error: "unreadable" };
 
 /** Memory notes are data, not a text message: no voice or texting rules here. */
 const insightSystem = (locale: Settings["locale"]) =>
@@ -828,7 +829,7 @@ export const generateInsight = async (
 ): Promise<InsightResult> => {
   const { locale } = await storage.getSettings();
   const ask = (strict: boolean) =>
-    chat({
+    chatResult({
       system: insightSystem(locale),
       prompt: `Their name: ${c.name}\nThe conversation so far (oldest first):\n${transcript(c, 60)}${
         strict ? '\n\nAnswer with the JSON object only, starting with "{".' : ""
@@ -838,13 +839,15 @@ export const generateInsight = async (
       auto,
     });
 
-  let raw = await ask(false);
-  if (!raw) return { error: "noAi" };
-  let insight = toInsight(raw, c.messages.length);
-  if (!insight) {
-    console.warn("[yovlo] unreadable memory notes, retrying:", raw);
-    raw = await ask(true);
-    insight = raw ? toInsight(raw, c.messages.length) : null;
+  let answer = await ask(false);
+  let insight = toInsight(answer.text, c.messages.length);
+  if (answer.text && !insight) {
+    console.warn("[yovlo] unreadable memory notes, retrying:", answer.text);
+    answer = await ask(true);
+    insight = toInsight(answer.text, c.messages.length);
   }
-  return insight ? { insight } : { error: raw ? "unreadable" : "noAi" };
+  if (insight) return { insight };
+  return answer.text
+    ? { error: "unreadable" }
+    : { error: "noAi", ...(answer.error && { code: answer.error }) };
 };
