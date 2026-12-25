@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { initializeServerI18n } from "@workspace/i18n/server";
+import { I18nProvider, loadLocaleResources } from "@workspace/i18n";
 
 import PageError from "./[locale]/error";
 import GlobalError from "./global-error";
@@ -28,9 +28,13 @@ const PAGES = [
 
 describe.each(PAGES)("a page that fails (%s)", (locale, path, title, again) => {
   it("has our words, a retry and the code for support", async () => {
-    await initializeServerI18n({ locale, ns: "common" });
+    // What the root layout ships with every page. The words are there from the
+    // start, so nothing suspends: this render throws if anything does.
+    const resources = await loadLocaleResources(locale, ["common"]);
     const html = renderToStaticMarkup(
-      <PageError error={error} retry={retry} />,
+      <I18nProvider locale={locale} ns={["common"]} resources={resources}>
+        <PageError error={error} retry={retry} />
+      </I18nProvider>,
     );
     for (const text of [title, again, error.digest]) {
       expect(html).toContain(text);
