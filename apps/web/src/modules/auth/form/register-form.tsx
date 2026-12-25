@@ -15,10 +15,13 @@ import { Input, PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { auth } from "../lib/api";
+import { EmailHint } from "./email-hint";
 
 interface RegisterFormProps {
   readonly redirectTo?: string;
@@ -36,6 +39,7 @@ export const RegisterForm = memo<RegisterFormProps>(
         password: "",
       },
     });
+    const { ref, isReady } = useEarlyInput(form);
 
     const signUp = useMutation(auth.mutations.signUp.email);
 
@@ -43,6 +47,8 @@ export const RegisterForm = memo<RegisterFormProps>(
       <CheckInbox email={form.getValues("email")} redirectTo={redirectTo} />
     ) : (
       <form
+        ref={ref}
+        method="post"
         id="register-form"
         onSubmit={onPromise(
           form.handleSubmit((data) =>
@@ -99,14 +105,14 @@ export const RegisterForm = memo<RegisterFormProps>(
           )}
         />
 
-        <Button
-          type="submit"
+        <SubmitButton
           className="w-full"
           size="lg"
+          isReady={isReady}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? <Spinner /> : t("register.cta")}
-        </Button>
+        </SubmitButton>
       </form>
     );
   },
@@ -147,6 +153,7 @@ const CheckInbox = ({ email, redirectTo }: CheckInboxProps) => {
             ? t("register.success.resent")
             : t("register.success.missing")}
         </p>
+        <EmailHint />
         {!resend.isSuccess && (
           <Button
             type="button"

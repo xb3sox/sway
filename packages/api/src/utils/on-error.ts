@@ -3,7 +3,7 @@ import { getTranslation } from "@workspace/i18n/server";
 import { captureException } from "@workspace/monitoring-web/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
-import { HttpException, getStatusCode } from "@workspace/shared/utils";
+import { HttpException, getStatusCode, redact } from "@workspace/shared/utils";
 
 import type { Context } from "hono";
 
@@ -51,7 +51,7 @@ export const onError = async (
     );
   }
 
-  logger.error(e);
+  logger.error(redact(e));
   return new Response(
     JSON.stringify({
       code: "common:error.general",

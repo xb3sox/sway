@@ -202,6 +202,7 @@ const BanModal = ({
         </ModalHeader>
         <ModalBody>
           <form
+            method="post"
             id="ban-user-form"
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex flex-col gap-4"

@@ -121,6 +121,7 @@ export const UpdateMemberRoleModal = ({
 
         <ModalBody>
           <form
+            method="post"
             id="admin-update-member-role-form"
             onSubmit={form.handleSubmit(onSubmit)}
             className="space-y-6"

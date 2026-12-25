@@ -68,6 +68,25 @@ html[dir="rtl"] {
   animation: grow-x 4s linear both;
 }
 
+/* Under a form's button while its scripts have not run: shows only when they
+   are late, and takes no room until then. */
+@keyframes form-note {
+  to {
+    position: static;
+    visibility: visible;
+  }
+}
+.form-note {
+  position: absolute;
+  visibility: hidden;
+  animation: form-note 1ms 8s forwards;
+}
+@media (scripting: none) {
+  .form-note {
+    animation-delay: 0s;
+  }
+}
+
 /* Fades a swapped-in step (auth forms) without a JS animation library. */
 @keyframes step-fade-in {
   from {

@@ -24,6 +24,8 @@ import {
   SettingsCardFooter,
   SettingsCardContent,
 } from "~/modules/common/layout/dashboard/settings-card";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 
 import { useSettingsDraft, type OnDraftChange } from "../draft-state";
 
@@ -42,6 +44,7 @@ export const EditEmail = memo<EditEmailProps>((props) => {
       email: props.user.email,
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const sendVerification = useMutation({
     ...auth.mutations.email.sendVerification,
@@ -104,6 +107,8 @@ export const EditEmail = memo<EditEmailProps>((props) => {
 
       <SettingsCardContent>
         <form
+          ref={ref}
+          method="post"
           id="user-edit-email-form"
           onSubmit={form.handleSubmit((data) =>
             changeEmail.mutateAsync({
@@ -150,10 +155,10 @@ export const EditEmail = memo<EditEmailProps>((props) => {
 
       <SettingsCardFooter>
         {t("account.email.change.info")}
-        <Button
+        <SubmitButton
           form="user-edit-email-form"
-          type="submit"
           size="sm"
+          isReady={isReady}
           disabled={form.formState.isSubmitting || !form.formState.isDirty}
         >
           {form.formState.isSubmitting ? (
@@ -161,7 +166,7 @@ export const EditEmail = memo<EditEmailProps>((props) => {
           ) : (
             t("save")
           )}
-        </Button>
+        </SubmitButton>
       </SettingsCardFooter>
     </SettingsCard>
   );

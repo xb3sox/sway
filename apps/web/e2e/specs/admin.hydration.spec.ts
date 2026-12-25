@@ -22,6 +22,8 @@ test("admin pages hydrate without React errors on a phone", async ({
     process.env.SEED_PASSWORD ?? "Pa$$w0rd",
   );
   await page.waitForURL(/\/dashboard/);
+  // Leaving while the dashboard loads makes WebKit report its cancelled requests.
+  await page.waitForLoadState("networkidle");
   await page.setViewportSize({ width: 390, height: 844 });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -6,17 +6,19 @@ import { Controller, useForm } from "react-hook-form";
 
 import { forgotPasswordSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { auth } from "../../lib/api";
+import { EmailHint } from "../email-hint";
 
 export const ForgotPasswordForm = () => {
   const { t } = useTranslation(["common", "auth"]);
@@ -26,6 +28,7 @@ export const ForgotPasswordForm = () => {
       email: "",
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const forgetPassword = useMutation({
     ...auth.mutations.password.forget,
@@ -49,6 +52,7 @@ export const ForgotPasswordForm = () => {
       <p className="max-w-sm text-center text-balance">
         {t("account.password.forgot.success.description")}
       </p>
+      <EmailHint />
       <TurboLink
         href={pathsConfig.auth.login}
         className="text-muted-foreground hover:text-primary -mt-1 text-sm font-medium underline underline-offset-4"
@@ -58,6 +62,8 @@ export const ForgotPasswordForm = () => {
     </div>
   ) : (
     <form
+      ref={ref}
+      method="post"
       id="forgot-password-form"
       onSubmit={onPromise(
         form.handleSubmit((data) =>
@@ -94,10 +100,10 @@ export const ForgotPasswordForm = () => {
         )}
       />
 
-      <Button
-        type="submit"
+      <SubmitButton
         className="w-full"
         size="lg"
+        isReady={isReady}
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? (
@@ -105,7 +111,7 @@ export const ForgotPasswordForm = () => {
         ) : (
           t("account.password.forgot.cta")
         )}
-      </Button>
+      </SubmitButton>
 
       <div className="flex items-center justify-center pt-2">
         <TurboLink

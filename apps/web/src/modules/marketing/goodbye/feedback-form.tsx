@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import {
   Field,
   FieldLabel,
@@ -14,6 +13,9 @@ import { RadioGroup, RadioGroupItem } from "@workspace/ui-web/radio-group";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
+
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyText } from "~/modules/common/use-early-input";
 
 import { sendUninstallFeedback } from "./actions";
 import { MAX_FEEDBACK_LENGTH, uninstallReasons } from "./utils/schema";
@@ -26,6 +28,10 @@ export function FeedbackForm() {
   const [message, setMessage] = useState("");
   const [isSent, setIsSent] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const { ref, isReady } = useEarlyText((name, value) => {
+    if (name === "message") setMessage(value);
+  });
 
   const isEmpty = !reason && !message.trim();
 
@@ -53,7 +59,12 @@ export function FeedbackForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-6">
+    <form
+      ref={ref}
+      method="post"
+      onSubmit={handleSubmit}
+      className="flex w-full flex-col gap-6"
+    >
       <FieldSet>
         <FieldLegend>{t("goodbye.feedback.reason")}</FieldLegend>
         <RadioGroup
@@ -84,6 +95,7 @@ export function FeedbackForm() {
         </FieldLabel>
         <Textarea
           id="goodbye-message"
+          name="message"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           placeholder={t("goodbye.feedback.placeholder")}
@@ -91,13 +103,13 @@ export function FeedbackForm() {
         />
       </Field>
 
-      <Button type="submit" disabled={isEmpty || isPending}>
+      <SubmitButton isReady={isReady} disabled={isEmpty || isPending}>
         {isPending ? (
           <Spinner className="size-5" />
         ) : (
           t("goodbye.feedback.submit")
         )}
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

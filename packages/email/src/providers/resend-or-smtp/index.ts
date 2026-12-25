@@ -1,7 +1,6 @@
 import { createTransport } from "nodemailer";
 
-import { logger } from "@workspace/shared/logger";
-
+import { toResponseError, toSmtpError } from "../error";
 import { env } from "./env";
 
 import type { EmailProviderStrategy } from "../types";
@@ -20,7 +19,11 @@ export const strategy = {
         },
       });
 
-      await transporter.sendMail({ from, to, subject, html, text });
+      await transporter
+        .sendMail({ from, to, subject, html, text })
+        .catch((error: unknown) => {
+          throw toSmtpError(error);
+        });
       return;
     }
 
@@ -40,8 +43,7 @@ export const strategy = {
     });
 
     if (!response.ok) {
-      logger.error(await response.json());
-      throw new Error("Could not send email!");
+      throw await toResponseError(response);
     }
   },
 } satisfies EmailProviderStrategy;

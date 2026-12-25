@@ -1,5 +1,6 @@
 import { createTransport } from "nodemailer";
 
+import { toSmtpError } from "../error";
 import { env } from "./env";
 
 import type { EmailProviderStrategy } from "../types";
@@ -17,12 +18,16 @@ export const strategy = {
       },
     });
 
-    await transporter.sendMail({
-      from,
-      to,
-      subject,
-      html,
-      text,
-    });
+    await transporter
+      .sendMail({
+        from,
+        to,
+        subject,
+        html,
+        text,
+      })
+      .catch((error: unknown) => {
+        throw toSmtpError(error);
+      });
   },
 } satisfies EmailProviderStrategy;

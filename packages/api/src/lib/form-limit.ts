@@ -1,3 +1,4 @@
+import { claimFormEmail } from "@workspace/auth/email-budget";
 import { logger } from "@workspace/shared/logger";
 
 import { clientKey } from "../modules/waitlist/client";
@@ -19,6 +20,16 @@ export const admitFormSubmission = async (
     return await admitWaitlistAttempt(await clientKey(form, headers));
   } catch (error) {
     logger.error(`[${form}] rate limit unavailable`, error);
+    return false;
+  }
+};
+
+/** Take one of the day's emails for a valid submission. Fails closed too. */
+export const admitFormEmail = async (form: PublicForm) => {
+  try {
+    return await claimFormEmail();
+  } catch (error) {
+    logger.error(`[${form}] email limit unavailable`, error);
     return false;
   }
 };

@@ -8,12 +8,13 @@ import { Controller, useForm } from "react-hook-form";
 
 import { updatePasswordSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { auth } from "../../lib/api";
@@ -31,6 +32,7 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
       password: "",
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const resetPassword = useMutation({
     ...auth.mutations.password.reset,
@@ -41,6 +43,8 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
 
   return (
     <form
+      ref={ref}
+      method="post"
       id="update-password-form"
       onSubmit={onPromise(
         form.handleSubmit((data) =>
@@ -73,10 +77,10 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
         )}
       />
 
-      <Button
-        type="submit"
+      <SubmitButton
         className="w-full"
         size="lg"
+        isReady={isReady}
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? (
@@ -84,7 +88,7 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
         ) : (
           t("account.password.update.cta")
         )}
-      </Button>
+      </SubmitButton>
     </form>
   );
 });

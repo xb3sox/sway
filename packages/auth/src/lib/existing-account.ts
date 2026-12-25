@@ -2,10 +2,12 @@ import { and, eq, inArray } from "@workspace/db";
 import { account, user as users } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { EmailTemplate } from "@workspace/email";
-import { sendEmail } from "@workspace/email/server";
-import { getLocaleFromRequest } from "@workspace/i18n/server";
 
+import { deliverAuthEmail } from "./auth-email";
+import { hashKey } from "./email-budget";
+import { getNetwork, isSentTwice } from "./email-gate";
 import { claimEmail } from "./email-limit";
+import { getSiteUrl } from "./utils";
 
 const NOTICE_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -29,35 +31,52 @@ const dropUnprovenPassword = (userId: string) =>
     ),
   );
 
+const getPasswordHash = async (userId: string) => {
+  const [row] = await db
+    .select({ password: account.password })
+    .from(account)
+    .where(
+      and(eq(account.providerId, "credential"), eq(account.userId, userId)),
+    );
+  return row?.password ?? undefined;
+};
+
+interface ExistingUser {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  createdAt: Date;
+}
+
 /**
  * Sign-up answers the same whether or not the email is taken; only the
  * owner's inbox says it is.
  */
 export const notifyExistingAccount = async (
-  { user }: { user: { id: string; email: string; emailVerified: boolean } },
+  { user }: { user: ExistingUser },
   request?: Request,
 ) => {
   if (!user.emailVerified) {
+    // The first one has sent the link already.
+    if (await isSentTwice(user.createdAt, await getPasswordHash(user.id))) {
+      return;
+    }
     await dropUnprovenPassword(user.id);
   }
 
-  if (
-    !request ||
-    !(await claimEmail(`existing-account:${user.id}`, NOTICE_INTERVAL_MS))
-  ) {
-    return;
-  }
+  if (!request) return;
 
-  // Not `x-url`: whoever signs up controls that header.
-  const { origin } = new URL(request.url);
+  // For each network, so a stranger can't use up the owner's own notice.
+  const key = hashKey("existing-account", user.id, getNetwork(request));
+  if (!(await claimEmail(key, NOTICE_INTERVAL_MS))) return;
 
-  await sendEmail({
+  await deliverAuthEmail({
     to: user.email,
     template: EmailTemplate.EXISTING_ACCOUNT,
-    locale: getLocaleFromRequest(request),
+    request,
     variables: {
-      url: `${origin}/auth/login`,
-      resetUrl: `${origin}/auth/password/forgot`,
+      url: getSiteUrl("/auth/login").toString(),
+      resetUrl: getSiteUrl("/auth/password/forgot").toString(),
     },
   });
 };

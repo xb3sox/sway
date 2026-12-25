@@ -3,7 +3,7 @@ import { expo } from "@better-auth/expo";
 import { i18n, locales, TranslationDictionary } from "@better-auth/i18n";
 import { passkey } from "@better-auth/passkey";
 import { waitUntil } from "@vercel/functions";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { nextCookies } from "better-auth/next-js";
 import {
@@ -20,17 +20,26 @@ import {
 import * as schema from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { EmailTemplate } from "@workspace/email";
-import { sendEmail } from "@workspace/email/server";
 import { config, Locale } from "@workspace/i18n";
-import { getLocaleFromRequest } from "@workspace/i18n/server";
 import { logger } from "@workspace/shared/logger";
+import { redact } from "@workspace/shared/utils";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
+import { sendAuthEmail } from "./lib/auth-email";
+import { refuseMalformedCallback } from "./lib/callback-url";
 import { sendConfirmEmail } from "./lib/confirm-email";
+import {
+  afterAnswer,
+  hashPasswordOnce,
+  ipAddress,
+  limitEmailRequests,
+} from "./lib/email-gate";
 import { notifyExistingAccount } from "./lib/existing-account";
 import { syncSubscriptionSeats } from "./lib/server";
-import { getUrl, trustedOrigins } from "./lib/utils";
+import { getTakenEmailAnswer } from "./lib/sign-up-answer";
+import { queueSignUp } from "./lib/sign-up-lock";
+import { getSiteUrl, getUrl, hasAdminRole, trustedOrigins } from "./lib/utils";
 import { ac, roles } from "./rbac";
 import { AuthProvider, SocialProvider, VerificationType } from "./types";
 
@@ -46,13 +55,12 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
       sendDeleteAccountVerification: async ({ user, url }, request) =>
-        sendEmail({
+        sendAuthEmail({
           to: user.email,
           template: EmailTemplate.DELETE_ACCOUNT,
-          locale: getLocaleFromRequest(request),
+          request,
           variables: {
             url: getUrl({
-              request,
               url,
               type: VerificationType.DELETE_ACCOUNT,
             }).toString(),
@@ -63,13 +71,12 @@ export const auth = betterAuth({
       enabled: true,
       updateEmailWithoutVerification: false,
       sendChangeEmailConfirmation: async ({ user, newEmail, url }, request) =>
-        sendEmail({
+        sendAuthEmail({
           to: user.email,
           template: EmailTemplate.CHANGE_EMAIL,
-          locale: getLocaleFromRequest(request),
+          request,
           variables: {
             url: getUrl({
-              request,
               url,
               type: VerificationType.CONFIRM_EMAIL,
             }).toString(),
@@ -83,14 +90,17 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
-    onExistingUserSignUp: notifyExistingAccount,
+    password: { hash: hashPasswordOnce },
+    onExistingUserSignUp: async (data, request) =>
+      afterAnswer(() => notifyExistingAccount(data, request)),
+    customSyntheticUser: getTakenEmailAnswer,
     sendResetPassword: async ({ user, url }, request) =>
-      sendEmail({
+      sendAuthEmail({
         to: user.email,
         template: EmailTemplate.RESET_PASSWORD,
-        locale: getLocaleFromRequest(request),
+        request,
         variables: {
-          url,
+          url: getUrl({ url, fallback: "/auth/password/update" }).toString(),
         },
       }),
   },
@@ -103,11 +113,18 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
+    // A failed sign-up must not leave an account without its password.
+    transaction: true,
   }),
   databaseHooks: {
     user: hooks.user,
   },
   hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      refuseMalformedCallback(ctx);
+      queueSignUp(ctx);
+      return limitEmailRequests(ctx);
+    }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/organization/leave") {
         return;
@@ -133,13 +150,12 @@ export const auth = betterAuth({
     }),
     magicLink({
       sendMagicLink: async ({ email, url }, ctx) =>
-        sendEmail({
+        sendAuthEmail({
           to: email,
           template: EmailTemplate.MAGIC_LINK,
-          locale: getLocaleFromRequest(ctx?.request),
+          request: ctx?.request,
           variables: {
             url: getUrl({
-              request: ctx?.request,
               url,
               type: VerificationType.MAGIC_LINK,
             }).toString(),
@@ -147,6 +163,15 @@ export const auth = betterAuth({
         }),
     }),
     emailOTP({
+      // A stranger who asks must not end the code its owner already has.
+      resendStrategy: "reuse",
+      // Codes only sign in: no other type is emailed, so make none.
+      generateOTP: ({ type }) => {
+        if (type !== "sign-in") {
+          throw new APIError("BAD_REQUEST", { message: "Invalid OTP type" });
+        }
+        return undefined;
+      },
       async sendVerificationOTP({ email, otp, type }, ctx) {
         if (type !== "sign-in") {
           /* Handle other types if you want to use OTP verification
@@ -154,11 +179,11 @@ export const auth = betterAuth({
           return;
         }
 
-        return sendEmail({
+        return sendAuthEmail({
           to: email,
           template: EmailTemplate.SIGN_IN_OTP,
-          locale: getLocaleFromRequest(ctx?.request),
-          variables: { otp, url: getUrl({ request: ctx?.request }).toString() },
+          request: ctx?.request,
+          variables: { otp, url: getSiteUrl("/auth/login").toString() },
         });
       },
     }),
@@ -170,20 +195,20 @@ export const auth = betterAuth({
     admin(),
     organization({
       requireEmailVerificationOnInvitation: true,
+      // Invitations carry the organization's own words to any mailbox.
+      allowUserToCreateOrganization: (user) => hasAdminRole(user.role),
       sendInvitationEmail: async (
         { invitation, inviter, organization },
         request,
       ) => {
-        const url = getUrl({
-          request,
-        });
+        const url = getSiteUrl("/auth/join");
         url.searchParams.set("invitationId", invitation.id);
         url.searchParams.set("email", invitation.email);
 
-        return sendEmail({
+        return sendAuthEmail({
           to: invitation.email,
           template: EmailTemplate.ORGANIZATION_INVITATION,
-          locale: getLocaleFromRequest(request),
+          request,
           variables: {
             url: url.toString(),
             inviter: inviter.user.name,
@@ -214,7 +239,21 @@ export const auth = betterAuth({
     nextCookies(),
   ],
   // No guest accounts (#268); the plugin stays so existing guests keep working.
-  disabledPaths: ["/sign-in/anonymous"],
+  disabledPaths: [
+    "/sign-in/anonymous",
+    // Sign-in by emailed code is off. To bring it back, remove these two and
+    // restore `emailOtp` in apps/web/src/config/auth.ts.
+    "/email-otp/send-verification-otp",
+    "/sign-in/email-otp",
+    // Codes only sign in; no app of ours uses these.
+    "/email-otp/check-verification-otp",
+    "/email-otp/verify-email",
+    "/email-otp/request-password-reset",
+    "/forget-password/email-otp",
+    "/email-otp/reset-password",
+    "/email-otp/request-email-change",
+    "/email-otp/change-email",
+  ],
   socialProviders: {
     [SocialProvider.APPLE]: {
       clientId: env.APPLE_CLIENT_ID,
@@ -234,6 +273,7 @@ export const auth = betterAuth({
   },
   advanced: {
     cookiePrefix: "yovlo",
+    ipAddress,
     // Emails go out after the response, so its timing says nothing about who
     // has an account. Outside Vercel the promise just keeps running.
     backgroundTasks: { handler: waitUntil },
@@ -249,10 +289,31 @@ export const auth = betterAuth({
       },
     },
   },
+  // Without this the router prints the error itself, past our log.
+  onAPIError: { throw: true },
   logger: {
-    log: (level, ...args) => logger[level](...args),
+    log: (level, message, ...args: unknown[]) =>
+      logger[level](redact(message), ...args.map((arg) => redact(arg))),
   },
 });
+
+/** Answers an auth request, and logs why when it failed. */
+export const handleAuth = async (request: Request) => {
+  try {
+    const response = await auth.handler(request);
+    // Its own 500s have a text. The library no longer logs them itself.
+    if (response.status >= 500 && response.body) {
+      logger.error(
+        "Sign-in request failed",
+        redact(await response.clone().text()),
+      );
+    }
+    return response;
+  } catch (error) {
+    logger.error("Sign-in request failed", redact(error));
+    return new Response(null, { status: 500 });
+  }
+};
 
 export type AuthErrorCode = keyof typeof auth.$ERROR_CODES;
 export type Session = typeof auth.$Infer.Session;

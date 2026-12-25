@@ -15,6 +15,7 @@ import {
 
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
+import { FormNote } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 import { EmailOtpLoginForm } from "./email-otp";
@@ -101,7 +102,7 @@ export const LoginForm = ({
         const Component = LOGIN_OPTIONS_DETAILS[provider].component;
         return (
           <TabsContent key={provider} value={provider} className="mt-4 w-full">
-            <Suspense>
+            <Suspense fallback={<FormNote />}>
               <Component
                 redirectTo={redirectTo}
                 email={email}

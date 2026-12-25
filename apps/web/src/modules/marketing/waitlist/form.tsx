@@ -6,12 +6,14 @@ import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
+
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 
 import { joinWaitlist } from "./submit";
 
@@ -28,6 +30,7 @@ export function WaitlistForm() {
       email: "",
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const onSubmit = async (data: z.infer<typeof waitlistFormSchema>) => {
     if (!(await joinWaitlist(data.email))) {
@@ -83,6 +86,8 @@ export function WaitlistForm() {
 
   return (
     <form
+      ref={ref}
+      method="post"
       onSubmit={form.handleSubmit(onSubmit)}
       className="flex w-full flex-col gap-3"
     >
@@ -92,7 +97,7 @@ export function WaitlistForm() {
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={inputId}>{t("common:email")}</FieldLabel>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <Input
                 {...field}
                 id={inputId}
@@ -106,9 +111,9 @@ export function WaitlistForm() {
                 disabled={isSubmitting}
                 className="h-11 min-w-0 sm:flex-1"
               />
-              <Button
-                type="submit"
+              <SubmitButton
                 size="lg"
+                isReady={isReady}
                 disabled={isSubmitting}
                 className="relative w-full sm:w-auto"
               >
@@ -116,7 +121,7 @@ export function WaitlistForm() {
                   {t("waitlist.submit")}
                 </span>
                 {isSubmitting ? <Spinner className="absolute size-5" /> : null}
-              </Button>
+              </SubmitButton>
             </div>
             {fieldState.invalid ? (
               <FieldError errors={[fieldState.error]} />

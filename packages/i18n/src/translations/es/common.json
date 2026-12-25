@@ -39,6 +39,7 @@
   "disable": "Deshabilitar",
   "download": "Descargar",
   "loading": "Cargando",
+  "formNotReady": "Sigue cargando. Si no avanza, recarga la página y comprueba que JavaScript esté activado.",
   "edit": "Editar",
   "add": "Añadir",
   "regenerate": "Regenerar",
