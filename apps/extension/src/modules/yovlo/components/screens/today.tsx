@@ -57,6 +57,7 @@ export const Today = () => {
   const nav = useNav();
   const profile = useProfile();
   const aiOk = useAiOk();
+  const away = useAway();
   const raw = useSiteConversations();
   // Re-triage at render: ages move on even without a sync.
   const conversations = useMemo(() => raw.map((c) => withTriage(c)), [raw]);
@@ -100,9 +101,12 @@ export const Today = () => {
           icon={<Icons.MessageCircle />}
           text={t("today.empty")}
           action={
-            <Button size="sm" className={HIT} onClick={() => openChat()}>
-              <Icons.ExternalLink /> {t("common.openTinder")}
-            </Button>
+            // Away, the status card above already has this button.
+            away ? undefined : (
+              <Button size="sm" className={HIT} onClick={() => openChat()}>
+                <Icons.ExternalLink /> {t("common.openTinder")}
+              </Button>
+            )
           }
         />
       )}
@@ -381,6 +385,13 @@ const shortDate = (locale: string) =>
     minute: "2-digit",
   });
 
+/** Why YOVLO can't reach Tinder now: no tab, or signed out. */
+const useAway = () => {
+  const tinder = useTinderOpen();
+  const loggedOut = useTinderLoggedOut();
+  return tinder === false ? "coaching" : loggedOut ? "loggedOut" : null;
+};
+
 /** Mode + running/paused + one big Pause. Without a tinder tab: coaching only. */
 const StatusCard = () => {
   const { t } = useT();
@@ -389,12 +400,10 @@ const StatusCard = () => {
   const { paused } = useAutomation();
   const swipe = useAutoSwipe();
   const tinder = useTinderOpen();
-  const loggedOut = useTinderLoggedOut();
+  const away = useAway();
   const mode = modeOf(actions);
   const automated = !isAllOff(actions);
   const running = automated && !paused && tinder !== false;
-
-  const away = tinder === false ? "coaching" : loggedOut ? "loggedOut" : null;
 
   if (away) {
     return (

@@ -20,6 +20,7 @@ const LOGIN_HTML = readFileSync(
 const LOCALES = {
   en: { title: "Log in to Tinder", openTinder: "Open Tinder" },
   ar: { title: "سجّل الدخول إلى تيندر", openTinder: "افتح تيندر" },
+  es: { title: "Inicia sesión en Tinder", openTinder: "Abrir Tinder" },
 } as const;
 
 for (const [locale, l] of Object.entries(LOCALES))
@@ -41,6 +42,10 @@ for (const [locale, l] of Object.entries(LOCALES))
     });
     await panel.reload();
 
+    // One button to press, without a Tinder tab and when signed out.
+    const openTinder = panel.getByRole("button", { name: l.openTinder });
+    await expect(openTinder).toHaveCount(1, { timeout: 15_000 });
+
     // The content script runs on the fixture and flags the login page.
     const tinder = await context.newPage();
     await tinder.goto("https://tinder.com/");
@@ -50,6 +55,7 @@ for (const [locale, l] of Object.entries(LOCALES))
     await expect(
       status.getByRole("button", { name: l.openTinder }),
     ).toBeVisible();
+    await expect(openTinder).toHaveCount(1);
     await expectNoA11yViolations(panel, `today logged out (${locale})`);
     await panel.screenshot({
       path: testInfo.outputPath(`today-logged-out-${locale}.png`),
