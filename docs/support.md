@@ -3,6 +3,8 @@
 How we answer YOVLO users. Messages come from the contact form (`/contact`,
 also opened from the extension's Help with the version prefilled) and land in
 `CONTACT_EMAIL` with the topic in the subject, e.g. `[Billing or refund] …`.
+The contact and goodbye pages show that address when a message can't be sent,
+so it must be one people may see.
 
 **Owner:** Owner (TBD). One person answers; anyone can cover.
 
