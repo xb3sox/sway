@@ -65,6 +65,17 @@ export const canStillCharge = ({ status }: { status: SubscriptionStatus }) =>
   status !== SubscriptionStatus.CANCELED &&
   status !== SubscriptionStatus.INCOMPLETE_EXPIRED;
 
+/** Whether this customer had their one free trial, on any plan or store. */
+export const hasUsedTrial = (
+  customers:
+    | { subscriptions: { trialStartsAt?: Date | null }[] }[]
+    | null
+    | undefined,
+) =>
+  !!customers?.some(({ subscriptions }) =>
+    subscriptions.some(({ trialStartsAt }) => !!trialStartsAt),
+  );
+
 /**
  * Whether a subscription still needs its owner: paid for, or waiting for a
  * payment (past due, unpaid, or paused when a trial ended without a card).

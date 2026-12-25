@@ -5,13 +5,14 @@
     "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
     "descriptionFree": "YOVLO is free with your own AI. An account adds 20 free drafts from YOVLO's AI, no card. YOVLO Plus comes later.",
     "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge.",
-    "note": "Cancel anytime. You are not charged until the free trial ends.",
+    "note": "Cancel anytime. One free trial per customer, and no charge until it ends.",
+    "noteNoTrial": "Cancel anytime. You have had your free trial, so you pay from the first day.",
     "refundLink": "Refund policy",
     "faq": {
       "title": "Billing questions",
       "trial": {
         "question": "How does the free trial work?",
-        "answer": "YOVLO Plus starts with a free trial: {{monthDays}} days on the monthly plan, {{yearDays}} days on the yearly plan. You are not charged until the trial ends, and you can cancel before then at no cost."
+        "answer": "YOVLO Plus starts with a free trial: {{monthDays}} days on the monthly plan, {{yearDays}} days on the yearly plan. You are not charged until the trial ends, and you can cancel before then at no cost. Each customer gets one free trial."
       },
       "cancel": {
         "question": "How do I cancel?",
@@ -88,6 +89,8 @@
   "error": {
     "checkout": "An error occurred while checking out.",
     "plusNotOnSale": "YOVLO Plus is not on sale yet.",
+    "subscriptionOpen": "You already have a subscription. Manage it in Billing.",
+    "checkoutReplaced": "Another payment page was opened at the same time. Pay there, or try again here.",
     "checkoutRetrieve": "An error occurred while retrieving the checkout session.",
     "portal": "An error occurred while getting the portal URL.",
     "invalidProvider": "Invalid billing provider!",

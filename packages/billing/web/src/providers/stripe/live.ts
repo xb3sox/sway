@@ -36,11 +36,7 @@ const closeCheckout = async (id: string) => {
   }
 };
 
-/**
- * Ends every open subscription payment page, so that none can be paid later.
- * Stripe also cancels the unfinished subscription such a page started.
- */
-export const closeCheckouts = async (customerId: string) => {
+const listOpenCheckouts = async (customerId: string) => {
   const sessions = await collect(
     stripe().checkout.sessions.list({
       customer: customerId,
@@ -48,9 +44,29 @@ export const closeCheckouts = async (customerId: string) => {
       limit: 100,
     }),
   );
-  for (const { id, mode } of sessions) {
-    if (mode === "subscription") await closeCheckout(id);
+  return sessions.filter(({ mode }) => mode === "subscription");
+};
+
+/**
+ * Ends every open subscription payment page, so that none can be paid later.
+ * Stripe also cancels the unfinished subscription such a page started.
+ */
+export const closeCheckouts = async (customerId: string) => {
+  for (const { id } of await listOpenCheckouts(customerId)) {
+    await closeCheckout(id);
   }
+};
+
+/**
+ * Ends every open page but the newest. Everyone who asks at the same time
+ * agrees which one that is. Returns its id.
+ */
+export const keepNewestCheckout = async (customerId: string) => {
+  const [newest, ...older] = (await listOpenCheckouts(customerId)).sort(
+    (a, b) => b.created - a.created || (a.id < b.id ? 1 : -1),
+  );
+  for (const { id } of older) await closeCheckout(id);
+  return newest?.id;
 };
 
 /** Every subscription the customer ever had, ended ones too. */

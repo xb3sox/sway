@@ -397,6 +397,24 @@ Drafts fail, nothing is sent: no AI, no draft. Auto tries the user's next provid
 2. YOVLO Cloud down: `/api/yovlo/draft` answers 503 and alerts (`drafts`); YOVLO Plus users fall back to their other providers, or read that the problem is on our side. Cloud stays on; nothing to ship. Failed drafts are not counted against users; after 10 failures in 10 minutes a user gets 503 without the provider being called, and automatic drafting waits up to 15 minutes between tries. Post a status note if it lasts.
 3. Photo provider misbehaving (bad notes, leaks): flip `yovlo-photo-openers` off.
 
+### Someone cannot delete their account, but their subscription is over
+
+An account or organization stays while its subscription can still charge. If our database missed the end of it (a lost webhook), deletion is refused although Stripe says **Canceled**.
+
+1. Compare. In the database (read only), with the id of the user or organization:
+
+   ```sql
+   SELECT c.provider, c.external_id AS customer, s.external_id AS subscription, s.status, s.period_ends_at
+     FROM customer c JOIN subscription s ON s.customer_id = c.id
+    WHERE c.reference_id = '<id>';
+   ```
+
+   Open that `cus_…` in Stripe. Every status except `canceled` and `incomplete_expired` blocks deletion. If Stripe also shows the subscription as open, nothing is wrong: the person cancels it first.
+
+2. Stripe says canceled, we do not: find `customer.subscription.deleted` for that `sub_…` in Stripe → Webhooks → our endpoint → Event deliveries and press **Resend** (possible for 15 days). We then read the current status from Stripe and save it. Older than that: add any metadata to the canceled subscription in Stripe; this sends a new `customer.subscription.updated`, which does the same.
+3. Run the query again. When it says `canceled`, ask the person to delete again. If the resend failed, its answer and the Vercel runtime logs say why; other people may be affected too.
+4. `provider` is one we no longer use: no webhook will come. Make sure in that provider's own dashboard that the subscription is over, or cancel it there. Take a [backup](#backup-and-restore), then change only that row: `UPDATE subscription SET status = 'canceled' WHERE external_id = '<subscription>';` must report one row. Never delete the row: it records that the free trial was used.
+
 ### Store takedown or rejection
 
 1. Read the store's notice; do not resubmit blindly.

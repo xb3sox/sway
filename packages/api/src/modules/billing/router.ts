@@ -4,6 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { Permissions, User } from "@workspace/auth";
 import {
   isPlusOnSale,
+  isPriceOnSale,
   isRegionalCountry,
   resolveVariantIdForCountry,
 } from "@workspace/billing";
@@ -122,8 +123,7 @@ export const billingRouter = new Hono()
         payload.variant.id,
         c.req.header(COUNTRY_HEADER),
       );
-      // A regional price whose full price is unset is not on sale.
-      if (!id) {
+      if (!id || !isPriceOnSale(id)) {
         throw new HttpException(HttpStatusCode.NOT_FOUND, {
           code: "billing:error.variantNotFound",
         });

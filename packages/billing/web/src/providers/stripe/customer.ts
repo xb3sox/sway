@@ -59,16 +59,28 @@ export const createOrRetrieveCustomer = async ({
     };
   }
 
-  const [newCustomer] = await upsertCustomer({
-    referenceId,
-    externalId: stripeCustomerToProcess.id,
-    provider: BillingProvider.STRIPE,
-  });
+  try {
+    const [newCustomer] = await upsertCustomer({
+      referenceId,
+      externalId: stripeCustomerToProcess.id,
+      provider: BillingProvider.STRIPE,
+    });
 
-  return {
-    customer: newCustomer,
-    stripeCustomer: stripeCustomerToProcess,
-  };
+    return {
+      customer: newCustomer,
+      stripeCustomer: stripeCustomerToProcess,
+    };
+  } catch (error) {
+    // Two first checkouts at once: the other one saved its customer. Use it.
+    const [customer] = await getCustomersByReferenceId(referenceId, {
+      provider: BillingProvider.STRIPE,
+    });
+    if (!customer) throw error;
+    return {
+      customer,
+      stripeCustomer: await getStripeCustomerById(customer.externalId),
+    };
+  }
 };
 
 export const createBillingPortalSession = async (

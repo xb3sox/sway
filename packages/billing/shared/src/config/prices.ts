@@ -52,6 +52,19 @@ export const isRegionalPriceSetPartial = (variantId: string) =>
   );
 
 /**
+ * Whether a new customer can buy this price: a full price, or the regional
+ * one of a full price. Retired, hidden and unknown prices are not for sale;
+ * whoever pays one already keeps it.
+ */
+export const isPriceOnSale = (id: string) =>
+  INTERVALS.some(
+    (interval) =>
+      !!PREMIUM_PRICE_IDS[interval] &&
+      (PREMIUM_PRICE_IDS[interval] === id ||
+        REGIONAL_PREMIUM_PRICE_IDS[interval] === id),
+  );
+
+/**
  * Web price ids YOVLO sold before a price change (comma-separated). Kept
  * hidden so subscribers paying on an old price keep Premium.
  */

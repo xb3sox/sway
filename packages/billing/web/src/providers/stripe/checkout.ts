@@ -2,10 +2,13 @@ import {
   BillingConfigVariant,
   BillingType,
   PaymentStatus,
+  canStillCharge,
   findVariantById,
+  hasUsedTrial,
 } from "@workspace/billing";
 import {
   getCustomerByExternalId,
+  getCustomersWithPurchasesByReferenceId,
   getOrganizationBillableSeatsCount,
   referenceExists,
   upsertOrder,
@@ -16,7 +19,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { BillingProvider } from "../types";
 import { createOrRetrieveCustomer } from "./customer";
-import { closeCheckouts } from "./live";
+import { closeCheckouts, keepNewestCheckout, listSubscriptions } from "./live";
 import { toPaymentStatus } from "./mappers/to-billing-status";
 import { toCheckoutMode } from "./mappers/to-checkout-mode";
 import { isChargeReversed } from "./refund";
@@ -141,6 +144,30 @@ export const checkoutStatusChangeHandler = async (
   );
 };
 
+const refuse = (code: string) =>
+  new HttpException(HttpStatusCode.CONFLICT, { code });
+
+/**
+ * One subscription at a time, whoever sells it. Stripe is asked itself, since
+ * our copy waits for a webhook. Answers whether a trial is still due.
+ */
+const assertCanSubscribe = async (referenceId: string, customerId: string) => {
+  const [customers, live] = await Promise.all([
+    getCustomersWithPurchasesByReferenceId(referenceId),
+    listSubscriptions(customerId),
+  ]);
+  const stores = customers.filter(
+    ({ provider }) => provider !== BillingProvider.STRIPE,
+  );
+  if (
+    live.some(canStillCharge) ||
+    stores.some(({ subscriptions }) => subscriptions.some(canStillCharge))
+  ) {
+    throw refuse("billing:error.subscriptionOpen");
+  }
+  return !hasUsedTrial([...customers, { subscriptions: live }]);
+};
+
 export const checkout = async ({
   user,
   referenceId,
@@ -164,9 +191,18 @@ export const checkout = async ({
 
     const code = discount?.code ? await getPromotionCode(discount.code) : null;
     const quantity = await getCheckoutQuantity({ variant, referenceId });
+    const mode = toCheckoutMode(variant.model);
+    const isSubscription = mode === "subscription";
+
+    // No lock: we look again after the page exists and before anyone gets it.
+    // So at most one page stays open, and none beside a subscription.
+    if (isSubscription) await closeCheckouts(stripeCustomer.id);
+    const hasTrial =
+      isSubscription &&
+      (await assertCanSubscribe(referenceId, stripeCustomer.id));
 
     const session = await createCheckoutSession({
-      mode: toCheckoutMode(variant.model),
+      mode,
       billing_address_collection: "required",
       customer: stripeCustomer.id,
       // Stripe Tax (DECISIONS.md, 2026-12-16): the LLC is seller of record.
@@ -184,7 +220,7 @@ export const checkout = async ({
       ],
       success_url: redirect.success,
       cancel_url: redirect.cancel,
-      ...("trialDays" in variant && variant.trialDays
+      ...(hasTrial && "trialDays" in variant && variant.trialDays
         ? {
             subscription_data: {
               trial_period_days: variant.trialDays,
@@ -209,8 +245,29 @@ export const checkout = async ({
       });
     }
 
+    if (isSubscription) {
+      const newest = await keepNewestCheckout(stripeCustomer.id);
+      try {
+        const isTrialDue = await assertCanSubscribe(
+          referenceId,
+          stripeCustomer.id,
+        );
+        // Another page opened, or a trial was used, since we looked.
+        if (newest !== session.id || (hasTrial && !isTrialDue)) {
+          throw refuse("billing:error.checkoutReplaced");
+        }
+      } catch (e) {
+        if (newest === session.id) await closeCheckouts(stripeCustomer.id);
+        throw e;
+      }
+    }
+
     return { url: session.url };
   } catch (e) {
+    // A refusal, not a failure: the person reads what to do.
+    if (e instanceof HttpException && e.status === HttpStatusCode.CONFLICT) {
+      throw e;
+    }
     logger.error(e);
     throw new HttpException(HttpStatusCode.INTERNAL_SERVER_ERROR, { cause: e });
   }

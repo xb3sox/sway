@@ -13,6 +13,7 @@ import {
   getVariantDiscount,
   getVariantInitialCost,
   hasOpenSubscription,
+  hasUsedTrial,
   isFree,
   isPlusOnSale,
 } from "@workspace/billing";
@@ -260,6 +261,8 @@ export const Plan = memo<PlanProps>(({ plan }) => {
     !getLowerPlans(plan.id).some((p) => p.id === activePlan) ||
     hasOpenSubscription(summary.data);
 
+  const isTrialDue = !hasUsedTrial(summary.data);
+
   const install = getInstallAction(appConfig.stores);
 
   return plan.variants.map((variant) => {
@@ -332,6 +335,7 @@ export const Plan = memo<PlanProps>(({ plan }) => {
           <div className="mt-auto flex flex-col gap-2">
             {"trialDays" in variant &&
               variant.trialDays &&
+              isTrialDue &&
               !hasPlan &&
               isAvailable && (
                 <Button
@@ -422,7 +426,11 @@ export const Plan = memo<PlanProps>(({ plan }) => {
 
             {!variant.custom && !isFree(variant) && !hasPlan && isAvailable && (
               <p className="text-muted-foreground text-center text-xs">
-                {t("billing:pricing.note")}{" "}
+                {t(
+                  isTrialDue
+                    ? "billing:pricing.note"
+                    : "billing:pricing.noteNoTrial",
+                )}{" "}
                 <RefundPolicyLink className="text-xs" />
               </p>
             )}
