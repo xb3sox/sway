@@ -7,6 +7,7 @@ import {
 import {
   getCustomerByExternalId,
   getOrganizationBillableSeatsCount,
+  referenceExists,
   upsertOrder,
 } from "@workspace/billing/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
@@ -15,6 +16,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { BillingProvider } from "../types";
 import { createOrRetrieveCustomer } from "./customer";
+import { closeCheckouts } from "./live";
 import { toPaymentStatus } from "./mappers/to-billing-status";
 import { toCheckoutMode } from "./mappers/to-checkout-mode";
 import { isChargeReversed } from "./refund";
@@ -197,6 +199,15 @@ export const checkout = async ({
         ],
       }),
     });
+
+    // The account may have gone meanwhile: then nobody may pay for it. It was
+    // looked at after the page opened, so whoever deletes it sees the page.
+    if (!(await referenceExists(referenceId))) {
+      await closeCheckouts(stripeCustomer.id);
+      throw new HttpException(HttpStatusCode.NOT_FOUND, {
+        code: "billing:error.customerNotFound",
+      });
+    }
 
     return { url: session.url };
   } catch (e) {

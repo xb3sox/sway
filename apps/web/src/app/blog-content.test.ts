@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -8,6 +8,8 @@ const BLOG_DIR = fileURLToPath(
     import.meta.url,
   ),
 );
+
+const PUBLIC_DIR = fileURLToPath(new URL("../../public", import.meta.url));
 
 const LOCALES = ["en", "es", "ar"];
 
@@ -54,4 +56,21 @@ describe("blog content", () => {
     expect(text).toMatch(file.endsWith("/ar") ? /تيندر/ : /Tinder/);
     expect(text).toMatch(/Match Group/);
   });
+
+  it.each(
+    posts.flatMap((post) => LOCALES.map((locale) => [post, locale] as const)),
+  )(
+    "%s has a picture in %s, with alt text in that language",
+    (post, locale) => {
+      const text = readFileSync(`${BLOG_DIR}${post}/${locale}.mdx`, "utf8");
+      const field = (name: string) =>
+        new RegExp(`^${name}: (.+)$`, "m").exec(text)?.[1] ?? "";
+      const picture = field("thumbnail");
+      expect(picture).toMatch(new RegExp(`-${locale}\\.png$`));
+      expect(existsSync(`${PUBLIC_DIR}${picture}`)).toBe(true);
+      const alt = field("thumbnailAlt");
+      expect(alt.length).toBeGreaterThan(20);
+      expect(/[ء-ي]/.test(alt)).toBe(locale === "ar");
+    },
+  );
 });

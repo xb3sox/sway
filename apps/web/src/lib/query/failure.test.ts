@@ -42,6 +42,16 @@ describe("describeFailure", () => {
     },
   );
 
+  it("says why an account must stay", () => {
+    const error = refused(400, {
+      code: "ACCOUNT_DELETION_BLOCKED",
+      message: "English",
+    });
+    expect(describeFailure(error)).toEqual({
+      key: "auth:error.accountDeletionBlocked",
+    });
+  });
+
   it.each([{ code: "SOME_NEW_CODE", message: "English" }, { message: "Raw" }])(
     "never shows words nobody translated (%o)",
     (answer) => {

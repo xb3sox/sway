@@ -159,4 +159,22 @@ describe("the billing page with a plan", () => {
     expect(document.querySelector('[role="progressbar"]')).toBeNull();
     expect(await violations()).toEqual([]);
   });
+
+  it.each([
+    [SubscriptionStatus.PAST_DUE, true],
+    [SubscriptionStatus.UNPAID, true],
+    [SubscriptionStatus.PAUSED, true],
+    // The portal's first page can already cancel these.
+    [SubscriptionStatus.ACTIVE, false],
+    [SubscriptionStatus.TRIALING, false],
+    [SubscriptionStatus.CANCELED, false],
+  ])("a %s plan has its own cancel button: %s", async (status, isShown) => {
+    const text = await render("en", { status });
+    expect(text.includes("Cancel subscription")).toBe(isShown);
+  });
+
+  it("says that an unfinished payment ends by itself", async () => {
+    const text = await render("en", { status: SubscriptionStatus.INCOMPLETE });
+    expect(text).toContain("ends by itself within a day");
+  });
 });

@@ -97,7 +97,7 @@ export default async function BlogPage({
             >
               <Card className="group-hover:bg-muted/50 h-full border-none shadow-none">
                 <CardHeader className="space-y-2 p-3 pb-2">
-                  <div className="bg-muted -mx-3 -mt-3 mb-3 aspect-12/8 overflow-hidden rounded-lg">
+                  <div className="bg-muted -mx-3 -mt-3 mb-3 aspect-12/8 overflow-hidden rounded-lg border">
                     <div className="ease-out-soft relative h-full w-full transition-transform duration-(--duration-layout) motion-safe:group-hover:scale-105">
                       <Image
                         alt=""

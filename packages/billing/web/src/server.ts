@@ -6,6 +6,9 @@ export const {
   getBillingPortal,
   provider,
   updateSubscription,
+  closeCheckouts,
+  listSubscriptions,
+  cancelSubscription,
   recordUsage,
   getUsage,
 } = strategy;

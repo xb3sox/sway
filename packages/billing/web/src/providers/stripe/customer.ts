@@ -9,6 +9,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { GetBillingPortalPayload } from "../../schema";
 import { BillingProvider, BillingUser } from "../types";
+import { listSubscriptions } from "./live";
 import { stripe } from "./sdk";
 
 import type { Stripe } from "stripe";
@@ -87,6 +88,7 @@ export const createBillingPortalSession = async (
 export const getBillingPortal = async ({
   redirectUrl,
   referenceId,
+  cancelSubscriptionId,
   user,
 }: GetBillingPortalPayload & { user: BillingUser }) => {
   try {
@@ -95,10 +97,33 @@ export const getBillingPortal = async ({
       email: user.email,
     });
 
-    const { url } = await createBillingPortalSession({
+    const overview = {
       customer: stripeCustomer.id,
       return_url: redirectUrl,
-    });
+    };
+
+    // While an invoice is due, the overview only offers to pay it.
+    if (
+      cancelSubscriptionId &&
+      (await listSubscriptions(stripeCustomer.id)).some(
+        ({ externalId }) => externalId === cancelSubscriptionId,
+      )
+    ) {
+      try {
+        const { url } = await createBillingPortalSession({
+          ...overview,
+          flow_data: {
+            type: "subscription_cancel",
+            subscription_cancel: { subscription: cancelSubscriptionId },
+          },
+        });
+        return { url };
+      } catch {
+        // Already set to end, or ended: the overview shows that.
+      }
+    }
+
+    const { url } = await createBillingPortalSession(overview);
 
     return { url };
   } catch (e) {

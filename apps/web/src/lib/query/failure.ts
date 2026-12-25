@@ -1,3 +1,5 @@
+import { ACCOUNT_DELETION_BLOCKED } from "@workspace/auth";
+
 interface Answer {
   readonly code?: string;
   readonly message?: string;
@@ -23,6 +25,11 @@ export const getFailure = (error: unknown): Answer & { status?: number } => {
     ? readAnswer(error)
     : { status, ...readAnswer(error.error) };
 };
+
+/** Codes of the sign-in library that we have words for. */
+const KNOWN = new Map([
+  [ACCOUNT_DELETION_BLOCKED, "auth:error.accountDeletionBlocked"],
+]);
 
 const GENERAL = "common:error.general";
 
@@ -50,6 +57,8 @@ export const describeFailure = (
   if (code && isTranslated(code)) {
     return message ? { key: code, message } : { key: code };
   }
+  const known = code && KNOWN.get(code);
+  if (known) return { key: known };
   if (code && SIGN_IN_AGAIN.has(code)) {
     return { key: "common:error.signInAgain" };
   }

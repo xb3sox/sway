@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SubscriptionStatus } from "../../types";
-import { getBillingPeriod } from "../subscription";
+import { canStillCharge, getBillingPeriod } from "../subscription";
 
 describe("getBillingPeriod", () => {
   beforeEach(() => {
@@ -406,5 +406,17 @@ describe("getBillingPeriod", () => {
       expect(result.daysRemaining).toBeGreaterThanOrEqual(24);
       expect(result.daysRemaining).toBeLessThanOrEqual(25);
     });
+  });
+});
+
+describe("canStillCharge", () => {
+  it("is over only for the two final statuses", () => {
+    const over = Object.values(SubscriptionStatus).filter(
+      (status) => !canStillCharge({ status }),
+    );
+    expect(over.sort()).toEqual([
+      SubscriptionStatus.CANCELED,
+      SubscriptionStatus.INCOMPLETE_EXPIRED,
+    ]);
   });
 });
