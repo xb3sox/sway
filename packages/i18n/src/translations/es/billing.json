@@ -123,7 +123,9 @@
       "paused": "Pausado",
       "trialing": "En prueba",
       "unpaid": "Sin pagar"
-    }
+    },
+    "cancel": "Cancelar suscripción",
+    "incomplete": "Este pago no se completó. Termina solo en un día."
   },
   "order": {
     "cta": "Ver detalles",

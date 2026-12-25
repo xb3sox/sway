@@ -28,6 +28,7 @@ export const PortalLink = ({
   variantId,
   referenceId,
   referenceType,
+  cancelSubscriptionId,
   ...props
 }: React.ComponentProps<typeof Button> & {
   store?: string;
@@ -35,6 +36,8 @@ export const PortalLink = ({
   variantId?: string;
   referenceId: string;
   referenceType: BillingReference;
+  /** Opens the page that cancels this subscription, not the overview. */
+  cancelSubscriptionId?: string;
 }) => {
   const { t } = useTranslation("billing");
   const router = useRouter();
@@ -121,6 +124,7 @@ export const PortalLink = ({
           query: {
             referenceId,
             redirectUrl: url.toString(),
+            cancelSubscriptionId,
           },
         })
       }

@@ -1,4 +1,9 @@
-import { auth } from "@workspace/auth/server";
+import {
+  auth,
+  endLateSubscriptions,
+  getProviderCustomerIds,
+  hasChargeableSubscription,
+} from "@workspace/auth/server";
 import { and, eq } from "@workspace/db";
 import { invitation, member, organization } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
@@ -10,8 +15,19 @@ import type {
   UpdateOrganizationPayload,
 } from "@workspace/auth";
 
-export const deleteOrganization = async ({ id }: { id: string }) =>
-  db.delete(organization).where(eq(organization.id, id));
+/** Same rule as for its owners (`beforeDeleteOrganization`). */
+export const deleteOrganization = async ({ id }: { id: string }) => {
+  if (await hasChargeableSubscription(id)) {
+    throw new HttpException(HttpStatusCode.BAD_REQUEST, {
+      code: "organization:error.openSubscription",
+    });
+  }
+
+  const customerIds = await getProviderCustomerIds(id);
+  const result = await db.delete(organization).where(eq(organization.id, id));
+  await endLateSubscriptions(customerIds);
+  return result;
+};
 
 export const updateOrganization = async ({
   id,

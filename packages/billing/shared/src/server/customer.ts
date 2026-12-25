@@ -1,5 +1,5 @@
 import { and, count, eq, inArray, sql } from "@workspace/db";
-import { customer, member } from "@workspace/db/schema";
+import { customer, member, organization, user } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
 import { ACTIVE_SUBSCRIPTION_STATUSES } from "../config";
@@ -55,6 +55,18 @@ export const getCustomersWithPurchasesByReferenceId = async (
     where: eq(customer.referenceId, referenceId),
     orderBy: (t) => sql`${t.createdAt} desc`,
   });
+
+/** Whether the person or organization that pays is still there. */
+export const referenceExists = async (referenceId: string) => {
+  const found = await Promise.all([
+    db.select({ id: user.id }).from(user).where(eq(user.id, referenceId)),
+    db
+      .select({ id: organization.id })
+      .from(organization)
+      .where(eq(organization.id, referenceId)),
+  ]);
+  return found.some((rows) => rows.length > 0);
+};
 
 export const getCustomerById = async (id: string) => {
   const [data] = await db.select().from(customer).where(eq(customer.id, id));

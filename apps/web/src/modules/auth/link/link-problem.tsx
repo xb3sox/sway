@@ -45,7 +45,7 @@ const NextStep = ({
   redirectTo,
   isSignedIn,
 }: LinkProblemProps) => {
-  const { t } = useTranslation("auth");
+  const { t } = useTranslation(["auth", "common"]);
 
   if (reason === LinkReason.DONE || reason === LinkReason.BUSY) {
     return (
@@ -72,12 +72,22 @@ const NextStep = ({
 
   if (reason === LinkReason.BLOCKED || kind === LinkKind.CHANGE_EMAIL) {
     return (
-      <TurboLink
-        href={pathsConfig.dashboard.user.settings.index}
-        className={buttonVariants({ size: "lg" })}
-      >
-        {t("link.settings")}
-      </TurboLink>
+      <>
+        <TurboLink
+          href={pathsConfig.dashboard.user.settings.index}
+          className={buttonVariants({ size: "lg" })}
+        >
+          {t("link.settings")}
+        </TurboLink>
+        {reason === LinkReason.BLOCKED && (
+          <TurboLink
+            href={pathsConfig.marketing.contact}
+            className={buttonVariants({ size: "lg", variant: "outline" })}
+          >
+            {t("contactUs")}
+          </TurboLink>
+        )}
+      </>
     );
   }
 

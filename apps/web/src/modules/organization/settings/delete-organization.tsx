@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
 import { MemberRole } from "@workspace/auth";
-import { isSubscriptionActive } from "@workspace/billing";
+import { canStillCharge } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Alert, AlertTitle, AlertDescription } from "@workspace/ui-web/alert";
 import { Button } from "@workspace/ui-web/button";
@@ -63,19 +63,19 @@ export const DeleteOrganization = ({
     enabled: !!activeOrganization && hasDeletePermission,
   });
 
-  const activeSubscriptions = useMemo(
+  const openSubscriptions = useMemo(
     () =>
       summary.data?.flatMap((customer) =>
-        customer.subscriptions.filter(isSubscriptionActive),
+        customer.subscriptions.filter(canStillCharge),
       ),
     [summary.data],
   );
 
   const canDelete = useMemo(() => {
     return (
-      hasDeletePermission && !summary.isLoading && !activeSubscriptions?.length
+      hasDeletePermission && !summary.isLoading && !openSubscriptions?.length
     );
-  }, [hasDeletePermission, summary.isLoading, activeSubscriptions]);
+  }, [hasDeletePermission, summary.isLoading, openSubscriptions]);
 
   if (!activeOrganization) {
     return null;
@@ -91,8 +91,8 @@ export const DeleteOrganization = ({
       </SettingsCardHeader>
 
       {hasDeletePermission &&
-        activeSubscriptions &&
-        activeSubscriptions.length > 0 && (
+        openSubscriptions &&
+        openSubscriptions.length > 0 && (
           <SettingsCardContent className="flex flex-col gap-2">
             <TurboLink
               href={
@@ -108,15 +108,19 @@ export const DeleteOrganization = ({
                 <Icons.AlertTriangle />
                 <AlertTitle>
                   {t("delete.blocker.subscriptions.title", {
-                    count: activeSubscriptions.length,
+                    count: openSubscriptions.length,
                   })}
                 </AlertTitle>
                 <AlertDescription>
-                  {t("delete.blocker.subscriptions.description", {
-                    count: activeSubscriptions.length,
-                  })}
+                  {t("delete.blocker.subscriptions.description")}
                 </AlertDescription>
               </Alert>
+            </TurboLink>
+            <TurboLink
+              href={pathsConfig.marketing.contact}
+              className="text-muted-foreground hover:text-foreground w-fit text-sm underline"
+            >
+              {t("delete.blocker.subscriptions.contact")}
             </TurboLink>
           </SettingsCardContent>
         )}

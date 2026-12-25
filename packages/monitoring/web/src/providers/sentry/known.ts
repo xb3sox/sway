@@ -66,6 +66,8 @@ export const CODES: Record<string, string> = {
   FAILED_TO_GET_SESSION: "A sign-in session could not be read",
 
   // Payments
+  subscription_after_deletion:
+    "A payment came in while its account was deleted: check for a refund",
   webhook_secret_mismatch:
     "Stripe's webhook secret is wrong: payment events are refused",
   "billing:error.checkout": "A checkout could not be started",
