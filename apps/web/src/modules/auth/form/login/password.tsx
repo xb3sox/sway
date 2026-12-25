@@ -1,7 +1,6 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation } from "@tanstack/react-query";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -13,6 +12,8 @@ import { Input, PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { useEarlyInput } from "~/modules/common/use-early-input";
@@ -44,7 +45,7 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
     });
     const { ref, isReady } = useEarlyInput(form);
 
-    const signIn = useMutation({
+    const signIn = useFormMutation({
       ...auth.mutations.signIn.email,
       onSuccess: (ctx) => {
         if ("twoFactorRedirect" in ctx) {
@@ -152,6 +153,8 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
             </Field>
           )}
         />
+
+        <FormError error={signIn.error} />
 
         <SubmitButton
           className="w-full"

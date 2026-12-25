@@ -261,7 +261,14 @@ const ERROR_MESSAGES = {
   RESOLVE_USER_REQUIRED: "auth:error.user.resolveRequired",
   SESSION_REQUIRED: "auth:error.session.required",
   EMAIL_NOT_VERIFIED: "auth:error.user.emailNotVerified",
+  INVALID_EMAIL: "auth:error.credentials.email.invalidFormat",
   INVALID_EMAIL_OR_PASSWORD: "auth:error.credentials.wrong",
+  INVALID_PASSWORD: "auth:error.credentials.password.wrong",
+  PASSWORD_TOO_SHORT: "auth:error.credentials.password.tooShort",
+  PASSWORD_TOO_LONG: "auth:error.credentials.password.tooLong",
+  FAILED_TO_CREATE_USER: "common:error.server",
+  FAILED_TO_CREATE_SESSION: "common:error.server",
+  FAILED_TO_UPDATE_USER: "common:error.server",
 } as const satisfies Record<
   Exclude<AuthErrorCode, keyof typeof BASE_ERROR_CODES>,
   TranslationKey

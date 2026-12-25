@@ -4,8 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HttpException } from "@workspace/shared/utils";
 
+vi.mock("../../../env", () => ({
+  env: { BETTER_AUTH_SECRET: "a-test-value" },
+}));
+
 const mocks = vi.hoisted(() => ({
-  add: vi.fn<(email: string) => Promise<void>>(),
+  add: vi.fn<(email: string, locale: string | null) => Promise<void>>(),
   admit: vi.fn<(key: string) => Promise<boolean>>(),
 }));
 
@@ -48,10 +52,21 @@ describe("waitlist router", () => {
   it("stores a valid email and does not echo it back", async () => {
     const response = await join({ email: EMAIL });
     expect(response.status).toBe(200);
-    expect(mocks.add).toHaveBeenCalledWith(EMAIL);
+    expect(mocks.add).toHaveBeenCalledWith(EMAIL, "en");
     const text = await response.text();
     expect(text.toLowerCase()).not.toContain("someone");
     expect(JSON.parse(text)).toEqual({ ok: true });
+  });
+
+  it("stores the page language, else the request's", async () => {
+    await join({ email: EMAIL, locale: "ar" });
+    await join({ email: EMAIL }, { "accept-language": "es-ES,es;q=0.9" });
+    await join({ email: EMAIL, locale: "xx" }, { cookie: "locale=zz" });
+    expect(mocks.add.mock.calls.map(([, locale]) => locale)).toEqual([
+      "ar",
+      "es",
+      null,
+    ]);
   });
 
   it("rejects an invalid email without storing it", async () => {

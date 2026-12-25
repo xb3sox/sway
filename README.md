@@ -8,11 +8,11 @@ YOVLO is an AI dating assistant in a Chrome or Edge side panel, next to Tinder o
 - **Drafts in your voice:** openers, replies, follow-ups and date invitations in English, Arabic or Spanish.
 - **Plans the date** when a chat is ready for it.
 - **Leaves you in control:** Copilot (the default) prepares and you send. Autopilot is opt-in, acts within the limits you set, and one Pause stops everything.
-- **Local-first:** names, chats and places are stored in your browser, and no account is needed. Drafting sends the match's name, the chat, profile notes and any planned place to the AI you choose: one on your device (built-in browser AI, Ollama, LM Studio), your own API key, or YOVLO Cloud AI on YOVLO Plus.
+- **Local-first:** names, chats and places are stored in your browser, and no account is needed. Drafting sends the match's name, the chat, profile notes and any planned place to the AI you choose: one on your device (built-in browser AI, Ollama, LM Studio), your own API key, or, once you turn it on, YOVLO Cloud AI (20 free drafts per account, or YOVLO Plus).
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 
-![Chat with reply drafts](./apps/extension/store-assets/screenshot-2-1280x800.png)
+![The YOVLO panel with a sample chat and a draft that is not sent](./apps/extension/store-assets/en/screenshot-1-1280x800.png)
 
 ## Platforms
 
@@ -62,14 +62,14 @@ YOVLO Cloud AI also needs `OPENAI_API_KEY`.
 
 ## Documentation
 
-| Topic                                   | Where                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Product: why, spec, metrics             | [PRODUCT.md](./PRODUCT.md), [PRD](./apps/extension/PRD.md), [metrics](./apps/extension/METRICS.md)      |
-| Contributing, architecture, conventions | [AGENTS.md](./AGENTS.md)                                                                                |
-| Design and quality limits               | [DESIGN.md](./DESIGN.md), [CONSTRAINTS.md](./CONSTRAINTS.md)                                            |
-| Decisions                               | [DECISIONS.md](./DECISIONS.md)                                                                          |
-| Release, rollback, incidents            | [Runbook](./docs/runbook.md), [support](./docs/support.md)                                              |
-| Privacy                                 | [DPIA](./docs/dpia.md), [sub-processors](./docs/subprocessors.md)                                       |
-| Store listings, brand, press            | [STORE.md](./apps/extension/STORE.md), [brand](./marketing/BRAND.md), [press kit](./marketing/PRESS.md) |
+| Topic                                   | Where                                                                                              |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Product: why, spec, metrics             | [PRODUCT.md](./PRODUCT.md), [PRD](./apps/extension/PRD.md), [metrics](./apps/extension/METRICS.md) |
+| Contributing, architecture, conventions | [AGENTS.md](./AGENTS.md)                                                                           |
+| Design and quality limits               | [DESIGN.md](./DESIGN.md), [CONSTRAINTS.md](./CONSTRAINTS.md)                                       |
+| Decisions                               | [DECISIONS.md](./DECISIONS.md)                                                                     |
+| Release, rollback, incidents            | [Runbook](./docs/runbook.md), [support](./docs/support.md)                                         |
+| Privacy                                 | [DPIA](./docs/dpia.md), [sub-processors](./docs/subprocessors.md)                                  |
+| Store listings, brand, press            | [STORE.md](./apps/extension/STORE.md), [brand](./docs/BRAND.md), [press kit](./marketing/PRESS.md) |
 
 Built on [TurboStarter](https://www.turbostarter.dev/docs/web).

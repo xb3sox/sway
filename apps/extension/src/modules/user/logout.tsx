@@ -1,21 +1,16 @@
-import { useMutation } from "@tanstack/react-query";
-
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { authClient } from "~/lib/auth";
+import { useSignOut } from "./use-sign-out";
 
 export const Logout = ({
   className,
+  onClick,
   ...props
 }: React.ComponentProps<"button">) => {
   const { t } = useTranslation("auth");
-
-  const signOut = useMutation({
-    mutationKey: ["auth", "signOut"],
-    mutationFn: () => authClient.signOut(),
-  });
+  const signOut = useSignOut();
 
   return (
     <button
@@ -23,7 +18,11 @@ export const Logout = ({
         "flex w-full cursor-pointer items-center gap-1.5 text-start",
         className,
       )}
-      onClick={() => signOut.mutate()}
+      // The menu item passes its own handler (it closes the menu): run both.
+      onClick={(event) => {
+        onClick?.(event);
+        signOut.mutate();
+      }}
       {...props}
     >
       <Icons.LogOut className="size-4" />

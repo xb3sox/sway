@@ -6,6 +6,8 @@ type Call = (...args: unknown[]) => Promise<unknown>;
 const mocks = vi.hoisted(() => ({
   create: vi.fn<Call>(),
   promotionCodes: vi.fn<Call>(),
+  referenceExists: vi.fn<Call>(),
+  closeCheckouts: vi.fn<Call>(),
 }));
 
 vi.mock("../env", () => ({
@@ -21,9 +23,16 @@ vi.mock("../customer", () => ({
   createOrRetrieveCustomer: () =>
     Promise.resolve({ stripeCustomer: { id: "cus_1" } }),
 }));
+vi.mock("../live", () => ({
+  closeCheckouts: mocks.closeCheckouts,
+  keepNewestCheckout: () => Promise.resolve("cs_1"),
+  listSubscriptions: () => Promise.resolve([]),
+}));
 vi.mock("@workspace/billing/server", () => ({
   getCustomerByExternalId: vi.fn<Call>(),
+  getCustomersWithPurchasesByReferenceId: () => Promise.resolve([]),
   getOrganizationBillableSeatsCount: vi.fn<Call>(),
+  referenceExists: mocks.referenceExists,
   upsertOrder: vi.fn<Call>(),
   upsertSubscription: vi.fn<Call>(),
 }));
@@ -42,7 +51,8 @@ const payload = (variantId: string, code?: string) => ({
 describe("stripe checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.create.mockResolvedValue({ url: "https://stripe/cs" });
+    mocks.create.mockResolvedValue({ id: "cs_1", url: "https://stripe/cs" });
+    mocks.referenceExists.mockResolvedValue(true);
     mocks.promotionCodes.mockResolvedValue({ data: [{ id: "promo_1" }] });
   });
 
@@ -80,6 +90,14 @@ describe("stripe checkout", () => {
         customer_update: { address: "auto", name: "auto" },
       }),
     );
+  });
+
+  it("closes the page again when the account went meanwhile", async () => {
+    mocks.referenceExists.mockResolvedValue(false);
+    await expect(
+      checkout(payload("core_premium_recurring_month_flat")),
+    ).rejects.toMatchObject({ status: 500 });
+    expect(mocks.closeCheckouts).toHaveBeenCalledWith("cus_1");
   });
 
   it("refuses an unknown price", async () => {

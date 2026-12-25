@@ -13,5 +13,7 @@ export async function dismissPreviewConsent(page: Page) {
   ) {
     await reject.click();
     await reject.waitFor({ state: "hidden" });
+    // The banner closes at once; the choice is saved when c15t has loaded.
+    await page.waitForFunction(() => document.cookie.includes("c15t="));
   }
 }

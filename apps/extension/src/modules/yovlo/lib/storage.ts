@@ -8,6 +8,7 @@ import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import {
   DEFAULT_ORDER,
+  OLLAMA_URL,
   OWN_URL,
   isPreset,
   migrateLegacyKey,
@@ -28,6 +29,7 @@ import type { AskWay } from "./ask";
 import type { PlatformId } from "./platforms";
 import type { Preferences, TinderPrefs } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
+import type { SendLog, SendRecords } from "./sends";
 import type { Signal, Taste, Trait } from "./taste";
 
 export type { Provider } from "./providers";
@@ -37,6 +39,19 @@ export interface AutomationState {
   paused: boolean;
   /** Last Pause tap: a panel Send queued before it is never sent. */
   pausedAt?: number;
+  /** Set by each Resume (see Asked). */
+  asked?: string;
+}
+
+/**
+ * A new id each time something automatic is turned on, saved in the same write
+ * as that change. It runs only once a check of the kill switches and region
+ * that started after it is done: that check lists the id (KEYS.checkedFor).
+ * No id: it was on before ids existed, so nothing waits.
+ */
+export interface Asked {
+  auto?: string;
+  photos?: string;
 }
 
 export type Mode = "copilot" | "autopilot";
@@ -100,6 +115,38 @@ export const DEFAULT_KILL_SWITCHES: KillSwitches = {
   automation: true,
   photos: true,
 };
+
+/** The server's last answer: are automatic actions offered in this country? */
+export interface AutoRegion {
+  allowed: boolean;
+  /** When the server last said so (ms). */
+  at: number;
+}
+
+/**
+ * How long a "yes" holds without a new one. The background asks every minute,
+ * so an hour rides out a network error or a server restart, and still ends
+ * soon for someone who travelled into the EU, EEA or UK.
+ */
+export const REGION_TRUST_MS = 60 * 60_000;
+/** A repeated yes is saved again only this often (each save is an event). */
+const REGION_RESAVE_MS = 10 * 60_000;
+
+/**
+ * A "no" this recent was said where the user is now. An older one may be from
+ * a trip: it still stops automation, but never changes the saved mode.
+ */
+const REGION_FRESH_MS = 2 * 60_000;
+export const isFreshNo = (region: AutoRegion | null, now = Date.now()) =>
+  region?.allowed === false &&
+  now >= region.at &&
+  now - region.at < REGION_FRESH_MS;
+
+/** No answer yet, a "no", or a "yes" that is too old: nothing runs by itself. */
+export const regionAllows = (region: AutoRegion | null, now = Date.now()) =>
+  region?.allowed === true &&
+  now >= region.at &&
+  now - region.at < REGION_TRUST_MS;
 
 /**
  * What a switched-off flag changes in the settings, or null when nothing
@@ -182,6 +229,10 @@ export interface Settings {
   usePhotos: boolean;
   /** Opt-in: goal, dates and activity (no names, no chats) sync to the account. */
   cloudSync: boolean;
+  /** The account that turned `cloudSync` on; no other one syncs. */
+  cloudSyncFor?: string;
+  /** Written only by the storage itself; a patch can't set it. */
+  asked?: Asked;
 }
 
 export interface Goal {
@@ -259,7 +310,12 @@ export interface Conversation {
     kind?: AskWay;
     /** Other ways to say it (the chat screen offers all of them). */
     options?: string[];
+    /** The text and chat the model cleared of meeting (`clearedKey`). Local. */
+    cleared?: string;
   };
+  /** The AI's answer was no use for this chat (`clearedKey`): not asked again
+   * until something changes here, or for a while. Local. */
+  noDraft?: { chat: string; at: number };
   /** Date journey: a plan was proposed, then confirmed by the user. */
   date?: {
     stage: "proposed" | "confirmed";
@@ -297,7 +353,7 @@ export interface AutoSwipeState {
 
 export const DEFAULT_SETTINGS: Settings = {
   aiProvider: "auto",
-  ollamaUrl: "http://localhost:11434",
+  ollamaUrl: OLLAMA_URL,
   ollamaModel: "",
   aiOrder: DEFAULT_ORDER,
   providers: {},
@@ -380,6 +436,8 @@ export type ActivityKind =
 export interface Activity {
   kind: ActivityKind;
   name: string;
+  /** Sends only: which chat (two matches can share a name). Never uploaded. */
+  matchId?: string;
   at: number;
   /** Sends only: what triggered it (a panel tap or an auto permission). */
   via?: "panel" | "auto";
@@ -514,6 +572,11 @@ export const KEYS = {
    * so a conversation update from another context can't erase it.
    */
   manualSends: "manualSends",
+  /**
+   * What went out per chat, by its exact words and time (see sends.ts):
+   * written only by the background. Local, never synced.
+   */
+  sends: "sends",
   /** The chat the panel just opened, so the tinder tab can correct a bad landing. */
   opening: "opening",
   /** Autopilot's next send, shown in the panel with a few seconds to cancel. */
@@ -528,16 +591,32 @@ export const KEYS = {
   cloudAi: "cloudAi",
   /** The account `cloudAi` was last checked for. */
   cloudAiFor: "cloudAiFor",
+  cloudPause: "cloudPause",
   /**
    * Opt-in for YOVLO Cloud drafts: the id of the account that turned it on.
    * Its own key (not in settings) so no stale settings write can restore it.
    */
   cloudConsent: "cloudConsent",
+  /** Free Cloud drafts the account has left; null: none are offered. */
+  freeDrafts: "freeDrafts",
+  /**
+   * The same opt-in, given while only free drafts were on offer. Its own key:
+   * a plan bought later must not start Autopilot on Cloud by itself.
+   */
+  freeConsent: "freeConsent",
   /**
    * Remote flags as last read by the background. Applied on every settings
    * read, so the Tinder tab stops on its next tick, panel open or not.
    */
   killSwitches: "killSwitches",
+  /** The server's last answer for this country (AutoRegion), applied like them. */
+  autoRegion: "autoRegion",
+  /** Which turned-on settings the last finished check was for (see Asked). */
+  checkedFor: "checkedFor",
+  /** When the background last asked for the kill switches (ms). */
+  flagsCheckedAt: "flagsCheckedAt",
+  /** Autopilot was set back to Copilot here: the panel says why until dismissed. */
+  copilotNotice: "copilotNotice",
   /**
    * Set by the Tinder tab's DOM canary; applied like the automation kill
    * switch on every settings read. Cleared once Tinder reads fine again.
@@ -575,6 +654,13 @@ export interface Opening {
   at: number;
 }
 
+/** Automatic drafting leaves a failing YOVLO Cloud alone until `until`. */
+export interface CloudPause {
+  /** How long this pause is; the next one doubles it. */
+  wait: number;
+  until: number;
+}
+
 /** Autopilot will type `text` in this chat once its cancel window is over. */
 export interface AutoHold {
   matchId: string;
@@ -588,15 +674,29 @@ export interface AutoHold {
 export const storage = {
   /** The saved settings with the kill switches applied (what automation obeys). */
   getSettings: async () => {
-    const [settings, flags, changed] = await Promise.all([
+    const [settings, flags, changed, region, checkedFor] = await Promise.all([
       storage.getSavedSettings(),
       storage.getKillSwitches(),
       storage.getTinderChanged(),
+      storage.getAutoRegion(),
+      storage.getCheckedFor(),
     ]);
-    const automation = flags.automation && !changed;
+    // Last: whoever reads Pause next to this call never sees a Resume that
+    // this read missed.
+    const { asked: resumed } = await storage.getAutomation();
+    const isChecked = (id?: string) => !id || checkedFor.includes(id);
+    const { auto, photos } = settings.asked ?? {};
     return {
       ...settings,
-      ...killSwitchPatch(settings, { ...flags, automation }),
+      ...killSwitchPatch(settings, {
+        automation:
+          flags.automation &&
+          !changed &&
+          regionAllows(region) &&
+          isChecked(auto) &&
+          isChecked(resumed),
+        photos: flags.photos && isChecked(photos) && isChecked(resumed),
+      }),
     };
   },
   getSavedSettings: async () => {
@@ -628,7 +728,7 @@ export const storage = {
     const { providers } = patch;
     if (!providers) {
       await saveGuarded(patch);
-      return merge(KEYS.settings, patch, DEFAULT_SETTINGS);
+      return mergeSettings(patch);
     }
     // A blank key keeps the saved one unless the user cleared it (keySet:
     // false). Removed providers lose theirs.
@@ -643,11 +743,10 @@ export const storage = {
     await setUrls(urlsOf(providers));
     // After the keys: a heal running in between sees this save's keySet.
     await saveGuarded(patch);
-    return merge(
-      KEYS.settings,
-      { ...patch, providers: withoutKeys(providers, keys) },
-      DEFAULT_SETTINGS,
-    );
+    return mergeSettings({
+      ...patch,
+      providers: withoutKeys(providers, keys),
+    });
   },
   getGoal: () => get<Goal | null>(KEYS.goal, null),
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
@@ -668,6 +767,17 @@ export const storage = {
   getManualSends: () => get<Record<string, string[]>>(KEYS.manualSends, {}),
   setManualSends: (sends: Record<string, string[]>) =>
     set(KEYS.manualSends, sends),
+  getSends: () => get<SendRecords>(KEYS.sends, {}),
+  setSends: (sends: SendRecords) => set(KEYS.sends, sends),
+  /** Everything the "is it out?" rule reads. */
+  getSendLog: async (): Promise<SendLog> => {
+    const [sends, outbox, activity] = await Promise.all([
+      storage.getSends(),
+      storage.getOutbox(),
+      storage.getActivity(),
+    ]);
+    return { sends, outbox, activity };
+  },
   /** Serialized read-modify-write of the whole list (same array back = no write). */
   updateConversations: (next: (list: Conversation[]) => Conversation[]) =>
     serial(() =>
@@ -701,11 +811,12 @@ export const storage = {
     forMessageCount: number,
     kind?: AskWay,
     options?: string[],
+    cleared?: string,
   ) => {
     const at = Date.now(); // once, so a retried write stays the same
     return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at, kind, options } }
+        ? { ...c, draft: { text, at, kind, options, cleared } }
         : c,
     );
   },
@@ -724,6 +835,7 @@ export const storage = {
       c.name,
       via,
       as,
+      c.matchId,
     );
     const at = Date.now();
     await storage.updateConversation(c.matchId, (x) => ({
@@ -748,6 +860,7 @@ export const storage = {
     name: string,
     via?: Activity["via"],
     as?: SentAs,
+    matchId?: string,
   ) =>
     serial(async () =>
       set(
@@ -758,6 +871,7 @@ export const storage = {
           at: Date.now(),
           ...(via && { via }),
           ...(as && { as }),
+          ...(matchId && { matchId }),
         }),
       ),
     ),
@@ -859,7 +973,7 @@ export const storage = {
     set(KEYS.hubRequest, request),
   getHubPaths: () => get<Record<string, string>>(KEYS.hubPaths, {}),
   setHubPaths: (paths: Record<string, string>) => set(KEYS.hubPaths, paths),
-  setAiOk: (ok: boolean) => set(KEYS.aiOk, ok),
+  setAiOk: (ok: boolean | null) => set(KEYS.aiOk, ok),
   getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
   setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
     merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
@@ -882,8 +996,14 @@ export const storage = {
   getCloudAi: () => get<boolean>(KEYS.cloudAi, false),
   setCloudAi: (ok: boolean) => set(KEYS.cloudAi, ok),
   setCloudAiFor: (userId: string | null) => set(KEYS.cloudAiFor, userId),
+  getCloudPause: () => get<CloudPause | null>(KEYS.cloudPause, null),
+  setCloudPause: (pause: CloudPause | null) => set(KEYS.cloudPause, pause),
   getCloudConsent: () => get<string | null>(KEYS.cloudConsent, null),
   setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
+  getFreeDrafts: () => get<number | null>(KEYS.freeDrafts, null),
+  setFreeDrafts: (left: number | null) => set(KEYS.freeDrafts, left),
+  getFreeConsent: () => get<string | null>(KEYS.freeConsent, null),
+  setFreeConsent: (userId: string | null) => set(KEYS.freeConsent, userId),
   getTrackedAt: () => get<number>(KEYS.trackedAt, 0),
   setTrackedAt: (at: number) => set(KEYS.trackedAt, at),
   getOptedInAt: () => get<number>(KEYS.optedInAt, 0),
@@ -896,6 +1016,33 @@ export const storage = {
     if (!same(await storage.getKillSwitches(), flags))
       await set(KEYS.killSwitches, flags);
   },
+  getAutoRegion: () => get<AutoRegion | null>(KEYS.autoRegion, null),
+  /** Records the server's answer for this country, just received. */
+  setAutoRegion: async (allowed: boolean) => {
+    const known = await storage.getAutoRegion();
+    const age = Date.now() - (known?.at ?? 0);
+    // A no is saved every time: only a fresh one may change the saved mode.
+    if (!allowed || !known?.allowed || age < 0 || age >= REGION_RESAVE_MS)
+      await set(KEYS.autoRegion, { allowed, at: Date.now() });
+  },
+  /** The ids a check starting now is for (see Asked). */
+  getAsked: async () => {
+    const [{ asked }, automation] = await Promise.all([
+      getMerged(KEYS.settings, DEFAULT_SETTINGS),
+      storage.getAutomation(),
+    ]);
+    return [asked?.auto, asked?.photos, automation.asked].filter(
+      (id) => id !== undefined,
+    );
+  },
+  getCheckedFor: () => get<string[]>(KEYS.checkedFor, []),
+  setCheckedFor: async (ids: string[]) => {
+    if (!same(await storage.getCheckedFor(), ids))
+      await set(KEYS.checkedFor, ids);
+  },
+  getFlagsCheckedAt: () => get<number>(KEYS.flagsCheckedAt, 0),
+  setFlagsCheckedAt: (at: number) => set(KEYS.flagsCheckedAt, at),
+  setCopilotNotice: (on: boolean) => set(KEYS.copilotNotice, on),
   getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
   /** Writes only on a change, so a tick every few seconds costs no storage event. */
   setTinderChanged: async (changed: TinderChanged | null) => {
@@ -903,16 +1050,22 @@ export const storage = {
       await set(KEYS.tinderChanged, changed);
   },
   getAutomation: () => getMerged(KEYS.automation, DEFAULT_AUTOMATION),
-  /** Pausing stamps pausedAt, which cancels any Send queued before it. */
-  setAutomation: (patch: Partial<AutomationState>) =>
-    merge(
-      KEYS.automation,
-      // Stamped at the tap when given (a queued Pause keeps its own time).
-      patch.paused
-        ? { ...patch, pausedAt: patch.pausedAt ?? Date.now() }
-        : patch,
-      DEFAULT_AUTOMATION,
-    ),
+  /**
+   * Pausing stamps pausedAt, which cancels any Send queued before it.
+   * Resuming asks for a new check (see Asked).
+   */
+  setAutomation: (patch: Partial<AutomationState>) => {
+    // Stamped at the tap when given (a queued Pause keeps its own time).
+    const stamped = patch.paused
+      ? { ...patch, pausedAt: patch.pausedAt ?? Date.now() }
+      : patch;
+    return update(KEYS.automation, DEFAULT_AUTOMATION, (value) => {
+      const next = { ...value, ...stamped };
+      return value.paused && !next.paused
+        ? { ...next, asked: crypto.randomUUID() }
+        : next;
+    });
+  },
 };
 
 /**
@@ -951,19 +1104,40 @@ async function set(key: string, value: unknown): Promise<void> {
   await browserStorage.setItem(local(key), value);
 }
 
-function merge<T extends object>(
+function update<T extends object>(
+  key: string,
+  defaults: T,
+  change: (value: T) => T,
+): Promise<void> {
+  return serial(() => settle(key, () => getMerged(key, defaults), change));
+}
+
+const merge = <T extends object>(
   key: string,
   patch: Partial<T>,
   defaults: T,
-): Promise<void> {
-  return serial(() =>
-    settle(
-      key,
-      () => getMerged(key, defaults),
-      (value) => ({ ...value, ...patch }),
-    ),
+): Promise<void> => update(key, defaults, (value) => ({ ...value, ...patch }));
+
+/** Every settings write: what it turns on gets a new id (see Asked). */
+const mergeSettings = (patch: Partial<Settings>) =>
+  update(KEYS.settings, DEFAULT_SETTINGS, (value) =>
+    withAsked(value, { ...value, ...patch }),
   );
-}
+
+const withAsked = (before: Settings, after: Settings): Settings => {
+  const turnedOn: Asked = {
+    ...(!hasAuto(before.actions) &&
+      hasAuto(after.actions) && { auto: crypto.randomUUID() }),
+    ...(!before.usePhotos &&
+      after.usePhotos && { photos: crypto.randomUUID() }),
+  };
+  return {
+    ...after,
+    asked: Object.keys(turnedOn).length
+      ? { ...before.asked, ...turnedOn }
+      : before.asked,
+  };
+};
 
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -1096,8 +1270,8 @@ const withGuarded = async (stored: Settings): Promise<Settings> => {
     ),
   };
   const healed = { ...saved, ...providers };
-  await merge(KEYS.settings, healed, DEFAULT_SETTINGS);
-  return { ...stored, ...healed };
+  await mergeSettings(healed);
+  return withAsked(stored, { ...stored, ...healed });
 };
 
 const urlsOf = (providers: Providers): Record<string, string> =>

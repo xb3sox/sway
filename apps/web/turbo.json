@@ -2,11 +2,19 @@
   "$schema": "https://turborepo.org/schema.json",
   "extends": ["//"],
   "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/cms/src/collections/**",
+        "$TURBO_ROOT$/packages/i18n/src/translations/**"
+      ]
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "next-env.d.ts"],
       "env": [
         "CONTACT_EMAIL",
+        "CRON_SECRET",
         "VERCEL_ENV",
 
         "BETTER_AUTH_URL",
@@ -54,6 +62,8 @@
         "NODEMAILER_PORT",
 
         "SENTRY_AUTH_TOKEN",
+        "SENTRY_DSN",
+        "SENTRY_ENVIRONMENT",
 
         "OPEN_PANEL_SECRET",
         "GOOGLE_ANALYTICS_SECRET",
@@ -69,6 +79,7 @@
         "OPENAI_API_KEY",
         "YOVLO_DRAFT_MODEL",
         "YOVLO_AUTOMATION",
+        "YOVLO_AUTOMATION_EU_UK",
         "YOVLO_PHOTO_OPENERS",
         "ANTHROPIC_API_KEY",
         "GOOGLE_GENERATIVE_AI_API_KEY",

@@ -3,9 +3,11 @@ import { authClient } from "~/lib/auth";
 import { Message, sendMessage } from "~/lib/messaging";
 
 import {
+  OLLAMA_URL,
   PRESETS,
   aiError,
   baseUrlOf,
+  isLocalUrl,
   isSafeAiUrl,
   errorCode,
   isPreset,
@@ -40,6 +42,10 @@ export interface ChatOptions {
   json?: boolean;
   /** An Arabic draft: the browser's small built-in model goes last. */
   arabic?: boolean;
+  /** Drafted on YOVLO's own, not on the user's tap: waits out a Cloud outage. */
+  auto?: boolean;
+  /** The very draft the user tapped for: only this may use a free Cloud draft. */
+  free?: boolean;
 }
 
 /** Network AI call proxied through the background (see `Message.AI_CHAT`). */
@@ -53,8 +59,22 @@ export const MAX_PROMPT = 24_000;
 /** Per-provider wait; covers a cold Ollama model load (~1 min on CPU). */
 const AI_TIMEOUT = 120_000;
 const TEST_TIMEOUT = 45_000;
+/** The server gives up after 30 s and says so; this only covers the way back. */
+const CLOUD_TIMEOUT = 35_000;
 
 const isExtensionPage = () => location.protocol === "chrome-extension:";
+
+/** Automatic drafts leave Cloud alone this long after it fails, doubling. */
+const FIRST_PAUSE = 60_000;
+const MAX_PAUSE = 15 * 60_000;
+
+const pauseCloud = async () => {
+  const last = await storage.getCloudPause();
+  // A call that was already out when the pause began doesn't lengthen it.
+  if (last && Date.now() < last.until) return;
+  const wait = last ? Math.min(last.wait * 2, MAX_PAUSE) : FIRST_PAUSE;
+  await storage.setCloudPause({ wait, until: Date.now() + wait });
+};
 
 /** YOVLO Cloud needs both a plan that includes it and the user's opt-in. */
 export const cloudAllowed = (
@@ -71,12 +91,24 @@ export const loadCloudAllowed = async (): Promise<boolean> => {
   return cloudAllowed(eligible, consent);
 };
 
+/** Free drafts count without a plan only: with one, its own opt-in decides. */
+export const loadFreeAllowed = async (): Promise<boolean> => {
+  if (await storage.getCloudAi()) return false;
+  const left = await storage.getFreeDrafts();
+  return !!left && (await loadConsent(true)) !== null;
+};
+
+/** Who turned Cloud on: for everything, or else for their free drafts. */
+const loadConsent = async (free = false): Promise<string | null> =>
+  (await storage.getCloudConsent()) ??
+  (free ? await storage.getFreeConsent() : null);
+
 /** The stored opt-in belongs to the account signed in right now. */
-const hasCloudConsent = async (): Promise<boolean> => {
-  if ((await storage.getCloudConsent()) === null) return false;
+const hasCloudConsent = async (free?: boolean): Promise<boolean> => {
+  if ((await loadConsent(free)) === null) return false;
   const session = await authClient.getSession().catch(() => null);
   // Read again after the lookup: a switch-off during it still wins.
-  const consent = await storage.getCloudConsent();
+  const consent = await loadConsent(free);
   return consent !== null && session?.user.id === consent;
 };
 
@@ -98,6 +130,12 @@ export const isSetUp = (
   return PRESETS[p].tier === "local" || hasKey;
 };
 
+/** Auto always tries Ollama; it is the user's own once it answered or was picked. */
+export const isOllamaSetUp = (settings: Settings): boolean =>
+  settings.aiProvider === "ollama" ||
+  Boolean(settings.ollamaModel) ||
+  settings.ollamaUrl !== OLLAMA_URL;
+
 /**
  * What chat() will try, in order. Cloud needs `cloudAllowed` even when
  * pinned; a Cloud pin without it falls back to Auto (minus Cloud), so it
@@ -109,22 +147,52 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
     ? settings.aiOrder.filter((p) => isSetUp(p, settings, cloudAi))
     : [settings.aiProvider];
 
-const VAGUE = new Set<AiErrorCode>(["empty", "unknown"]);
-// "It isn't there": weaker than a cause the user can fix on another provider.
-const ABSENT = new Set<AiErrorCode>(["offline", "unavailable", "setup"]);
+// "It isn't there": weaker than any cause from an AI that is set up.
+const ABSENT = new Set<AiErrorCode>(["unavailable", "setup"]);
+// Set up, but no answer: weaker than a cause with its own fix.
+const SILENT = new Set<AiErrorCode>(["offline", "ollama", "empty", "unknown"]);
 const rank = (code: AiErrorCode) =>
-  VAGUE.has(code) ? 0 : ABSENT.has(code) ? 1 : 2;
+  ABSENT.has(code)
+    ? 0
+    : SILENT.has(code)
+      ? 1
+      : code === "internet"
+        ? 2
+        : code === "cloud"
+          ? 3
+          : 4;
+
+/** Ollama is named: under a draft, "it isn't running" doesn't say what. */
+const ollamaCode = (cause: AiErrorCode, settings: Settings): AiErrorCode => {
+  if (cause === "unknown") return "ollama";
+  if (cause !== "offline") return cause;
+  // Never set up: "is it running?" is not the question.
+  return isOllamaSetUp(settings) ? "ollama" : "setup";
+};
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 
-/** The message for a failed draft: the specific cause when it has one. */
+/** The message for a failed draft. No cause: nothing was set up to try. */
 export const draftErrorKey = (code?: AiErrorCode): DraftErrorKey =>
-  code && !VAGUE.has(code) ? `ai.err.${code}` : "ai.none";
+  code ? `ai.err.${code}` : "ai.none";
+
+/** Causes that only say no AI is there: what to do next says more. */
+const NOT_THERE = new Set<DraftErrorKey>([
+  "ai.none",
+  "ai.err.offline",
+  "ai.err.unavailable",
+  "ai.err.download",
+  "ai.err.setup",
+  "ai.err.plan",
+]);
+export const isNotThere = (key: DraftErrorKey) => NOT_THERE.has(key);
 
 /** chat()'s text, or "" with why nothing answered (for screens to explain). */
 export interface ChatResult {
   text: string;
   error?: AiErrorCode;
+  /** It asked YOVLO Cloud for a free draft, whatever came back. */
+  isFree?: boolean;
 }
 
 export const chat = async (input: ChatOptions): Promise<string> =>
@@ -136,39 +204,66 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
     system: input.system.slice(0, MAX_SYSTEM),
     prompt: input.prompt.slice(-MAX_PROMPT),
   };
-  const [settings, cloudAi] = await Promise.all([
+  const [settings, cloudAi, isFree] = await Promise.all([
     storage.getSettings(),
     loadCloudAllowed(),
+    options.free ? loadFreeAllowed() : false,
   ]);
 
-  const chain = chainOf(settings, cloudAi);
+  const chain = chainOf(settings, cloudAi || isFree);
   const order = options.arabic
     ? [
         ...chain.filter((p) => p !== "builtin"),
         ...chain.filter((p) => p === "builtin"),
       ]
     : chain;
-  const request = { ...options, arabic: undefined };
+  const request = { ...options, arabic: undefined, auto: undefined };
   let failure: AiErrorCode | undefined;
+  // The most fixable cause wins; on a tie, the provider the user put first.
+  const note = (code: AiErrorCode) => {
+    if (!failure || rank(code) > rank(failure)) failure = code;
+  };
+
+  // The user's tap ends the pause; YOVLO's own drafting waits it out.
+  let paused = false;
+  if (order.includes("cloud")) {
+    if (options.auto) {
+      const pause = await storage.getCloudPause();
+      paused = pause !== null && Date.now() < pause.until;
+    } else await storage.setCloudPause(null);
+  }
+  if (paused) failure = "cloud";
 
   for (const provider of order) {
+    if (paused && provider === "cloud") continue;
     try {
       const text = await callProvider(provider, request, settings);
+      if (provider === "cloud") await storage.setCloudPause(null);
       if (text.trim()) {
         void storage.setAiOk(true);
-        return { text: text.trim() };
+        // The server decides: a plan that has just ended leaves the free ones.
+        const tookFree =
+          provider === "cloud" &&
+          options.free === true &&
+          !(await storage.getCloudAi());
+        return { text: text.trim(), ...(tookFree && { isFree: true }) };
       }
+      note("empty");
       console.warn(`[yovlo] ${provider} answered empty`);
     } catch (error) {
-      const code = errorCode(error);
-      // The most fixable cause wins; on a tie, the provider the user put first.
-      if (!failure || rank(code) > rank(failure)) failure = code;
+      const cause = errorCode(error);
+      const code = provider === "ollama" ? ollamaCode(cause, settings) : cause;
+      if (provider === "cloud" && (code === "cloud" || code === "slow"))
+        await pauseCloud();
+      note(code);
       console.warn(`[yovlo] ${provider} unavailable:`, code, error);
     }
   }
 
-  void storage.setAiOk(false);
-  return { text: "", error: failure };
+  // Autopilot and notes can't use free drafts: a tap on Write still can.
+  if (options.free || !(await loadFreeAllowed())) void storage.setAiOk(false);
+  const askedFree = isFree && order.includes("cloud");
+  return { text: "", error: failure, ...(askedFree && { isFree: true }) };
 };
 
 const callProvider = (
@@ -202,6 +297,7 @@ export const testProvider = async (provider: Provider): Promise<TestResult> => {
       settings,
       TEST_TIMEOUT,
     );
+    if (provider === "cloud") await storage.setCloudPause(null);
     if (!text.trim()) return { ok: false, code: "empty" };
     const after = await storage.getSettings();
     return {
@@ -303,24 +399,42 @@ export async function runNetwork(
   if (provider === "cloud") {
     // Opt-in only, and only for the account that gave it: checked right
     // before sending, so switching off (or another account) stops Cloud at once.
-    if (!(await hasCloudConsent())) throw aiError("setup");
+    if (!(await hasCloudConsent(options.free))) throw aiError("setup");
+    const { system, prompt, free, json } = options;
+    const signal = AbortSignal.timeout(CLOUD_TIMEOUT);
     const response = await api.yovlo.draft
-      .$post({
-        json: { system: options.system, prompt: options.prompt, temperature },
-      })
+      .$post(
+        { json: { system, prompt, temperature, free, json } },
+        { init: { signal } },
+      )
       .catch(() => null);
-    if (!response) throw aiError("offline");
+    if (!response) throw aiError(signal.aborted ? "slow" : "internet");
     // Busy: YOVLO Cloud's per-user cap, not the plan.
-    if (response.status === 429) throw aiError("rate");
+    if (response.status === 429) {
+      const why = await response.text().catch(() => "");
+      // Free drafts only: too many tries without an answer.
+      throw aiError(why.includes("ai.err.paused") ? "paused" : "rate");
+    }
     if (response.status === 401 || response.status === 403) {
       // Signed out or the plan ended: stop trying Cloud until the panel
       // sees the plan again (Account card re-checks on open).
       await storage.setCloudAi(false);
+      // Used up elsewhere, too.
+      if (free && response.status === 403 && (await storage.getFreeDrafts()))
+        await storage.setFreeDrafts(0);
       throw aiError("plan");
     }
+    if (response.status === 504) throw aiError("slow");
+    // Our server or its AI provider failed: not the plan, not the user's key.
+    if (response.status >= 500) throw aiError("cloud");
     if (!response.ok) throw aiError("offline");
-    const { text } = await response.json();
-    return text;
+    const answer: { text: string; freeDrafts?: number } = await response.json();
+    if (answer.freeDrafts !== undefined) {
+      // It took a free draft, so there is no plan (any more).
+      await storage.setCloudAi(false);
+      await storage.setFreeDrafts(answer.freeDrafts);
+    }
+    return answer.text;
   }
 
   if (provider === "ollama") {
@@ -445,7 +559,8 @@ async function request(
       signal: AbortSignal.timeout(timeout),
     });
   } catch (error) {
-    throw aiError(errorCode(error));
+    const code = errorCode(error);
+    throw aiError(code === "offline" && !isLocalUrl(url) ? "internet" : code);
   }
   if (!response.ok) {
     const detail = await response.text().catch(() => "");

@@ -3,18 +3,20 @@
     "label": "Pricing",
     "title": "Simple, transparent pricing",
     "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
+    "descriptionFree": "YOVLO is free with your own AI. An account adds 20 free drafts from YOVLO's AI, no card. YOVLO Plus comes later.",
     "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge.",
-    "note": "Cancel anytime. You are not charged until the free trial ends.",
+    "note": "Cancel anytime. One free trial per customer, and no charge until it ends.",
+    "noteNoTrial": "Cancel anytime. You have had your free trial, so you pay from the first day.",
     "refundLink": "Refund policy",
     "faq": {
       "title": "Billing questions",
       "trial": {
         "question": "How does the free trial work?",
-        "answer": "YOVLO Plus starts with a free trial: {{monthDays}} days on the monthly plan, {{yearDays}} days on the yearly plan. You are not charged until the trial ends, and you can cancel before then at no cost."
+        "answer": "YOVLO Plus starts with a free trial: {{monthDays}} days on the monthly plan, {{yearDays}} days on the yearly plan. You are not charged until the trial ends, and you can cancel before then at no cost. Each customer gets one free trial."
       },
       "cancel": {
         "question": "How do I cancel?",
-        "answer": "Anytime, from Billing in your dashboard or Manage subscription in the extension panel. YOVLO Plus stays on until the end of the period you paid for, then you are back on Free. Your data stays on your device either way."
+        "answer": "Anytime, from Billing in your dashboard or Manage subscription in the extension panel. YOVLO Plus stays on until the end of the period you paid for, then you are back on Free. The data stored on your device is kept either way."
       },
       "refund": {
         "question": "Can I get a refund?",
@@ -46,13 +48,19 @@
   "upToIncluded": "Up to {{upTo}} {{unit}} included",
   "infiniteUsage": "above {{threshold}} {{unit}}",
   "currentBillingCycle": "Current billing cycle",
+  "comingLater": "Coming later",
   "subscribe": "Subscribe now",
   "updatePlan": "Update plan",
   "getLifetimeAccess": "Get lifetime access",
   "trial": {
     "label": "Free trial",
     "cta": "Start for free",
-    "period": "Try with {{period}}-days trial"
+    "period_zero": "Try for free",
+    "period_one": "Try free for {{count}} day",
+    "period_two": "Try free for {{count}} days",
+    "period_few": "Try free for {{count}} days",
+    "period_many": "Try free for {{count}} days",
+    "period_other": "Try free for {{count}} days"
   },
   "discount": {
     "specialOffer": "SPECIAL OFFER: <bold>-{{discount}} off</bold>"
@@ -60,26 +68,29 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick."
+      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick. With an account you also get 20 drafts from YOVLO's AI, once, no card. They send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to it."
     },
     "premium": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI.",
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to YOVLO's AI.",
       "badge": "No setup needed"
     },
     "enterprise": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send recent chat text to YOVLO's AI."
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to YOVLO's AI."
     }
   },
   "feature": {
     "ownAi": "AI drafts with a local model or your own key",
     "onDevice": "Names, chats and places are stored on your device and never synced",
     "sync": "Opt-in sync of goals, dates and activity counts",
-    "yovloCloudAi": "AI drafts with no setup (YOVLO Cloud)"
+    "yovloCloudAi": "AI drafts with no setup after the 20 free ones (YOVLO Cloud)"
   },
   "error": {
     "checkout": "An error occurred while checking out.",
+    "plusNotOnSale": "YOVLO Plus is not on sale yet.",
+    "subscriptionOpen": "You already have a subscription. Manage it in Billing.",
+    "checkoutReplaced": "Another payment page was opened at the same time. Pay there, or try again here.",
     "checkoutRetrieve": "An error occurred while retrieving the checkout session.",
     "portal": "An error occurred while getting the portal URL.",
     "invalidProvider": "Invalid billing provider!",
@@ -115,7 +126,9 @@
       "paused": "Paused",
       "trialing": "Trialing",
       "unpaid": "Unpaid"
-    }
+    },
+    "cancel": "Cancel subscription",
+    "incomplete": "This payment was not finished. It ends by itself within a day."
   },
   "order": {
     "cta": "See details",

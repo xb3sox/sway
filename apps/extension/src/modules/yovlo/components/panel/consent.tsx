@@ -1,27 +1,62 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import { Card, SwitchRow } from "~/modules/yovlo/components/panel/kit";
 import { useAccount } from "~/modules/yovlo/lib/account";
-import { useCloudConsent, useT } from "~/modules/yovlo/lib/hooks";
+import {
+  useCloudConsent,
+  useFreeConsent,
+  useT,
+} from "~/modules/yovlo/lib/hooks";
 import { CONSENT_KEY, storage } from "~/modules/yovlo/lib/storage";
 
-/** Opt-in: YOVLO Cloud drafts, for the signed-in account with a paid plan. Off until turned on. */
-export const CloudConsent = () => {
+/**
+ * Opt-in: YOVLO Cloud drafts, for the signed-in account with a paid plan or
+ * free drafts left. Off until turned on, and again when a plan starts: free
+ * drafts are only for replies asked for by hand, a plan's also for Autopilot.
+ */
+export const CloudConsent = ({ onTurnedOn }: { onTurnedOn?: () => void }) => {
   const { t } = useT();
-  const { user, cloudAi } = useAccount();
+  const { user, cloudAi, freeDrafts, isPending } = useAccount();
   const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
+  const isOn =
+    !!user && (cloudAi ? consent : (consent ?? freeConsent)) === user.id;
+  const isOffered = !!user && (cloudAi || !!freeDrafts);
+  // A chat can show it in two places.
+  const id = useId();
 
   return (
     <SwitchRow
-      id="use-cloud"
+      id={id}
       label={t("settings.useCloud")}
-      desc={cloudAi ? t("settings.useCloudDesc") : t("settings.useCloudPlan")}
-      disabled={!cloudAi || !user}
-      checked={cloudAi && !!user && consent === user.id}
-      onCheckedChange={(on) =>
-        void storage.setCloudConsent(on && user ? user.id : null)
+      desc={
+        cloudAi ? (
+          t("settings.useCloudDesc")
+        ) : freeDrafts ? (
+          <>
+            <strong className="text-foreground font-medium">
+              {t("ai.freeLeft", { count: freeDrafts })}
+            </strong>
+            . {t("settings.useCloudFree")}
+          </>
+        ) : freeDrafts === 0 ? (
+          t("ai.freeUsed")
+        ) : user && isPending ? null : (
+          t(user ? "settings.useCloudPlan" : "settings.useCloudSignIn")
+        )
       }
+      disabled={!isOffered}
+      checked={isOffered && isOn}
+      onCheckedChange={(on) => {
+        const account = on && user ? user.id : null;
+        void storage.setFreeConsent(cloudAi ? null : account);
+        if (cloudAi || !on) void storage.setCloudConsent(account);
+        if (!on) return;
+        // The last failure was without Cloud: it says nothing now.
+        void storage.setAiOk(null);
+        onTurnedOn?.();
+      }}
     />
   );
 };
@@ -29,7 +64,10 @@ export const CloudConsent = () => {
 /** One key, defined in storage (also cleared by Delete all data): off until turned on. */
 const CONSENT_ITEM = `local:${CONSENT_KEY}` as const;
 
-/** Opt-in: anonymous counts and crash reports. Never names or chats. */
+/**
+ * Opt-in: counts and crash reports, linked to the account id once signed in.
+ * Never names or chats.
+ */
 export const UsageConsent = () => {
   const { t } = useT();
   const [on, setOn] = useState(false);

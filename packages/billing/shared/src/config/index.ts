@@ -24,6 +24,12 @@ export const PREMIUM_TRIAL_DAYS = {
   [RecurringInterval.YEAR]: 14,
 } as const;
 
+/**
+ * YOVLO Cloud drafts each account gets once, without a plan (DECISIONS.md,
+ * 2026-12-16). The one source for the server, the panel and the texts.
+ */
+export const FREE_CLOUD_DRAFTS = 20;
+
 /*
  * The starter's web demo price ids belong to TurboStarter's own Stripe
  * account: YOVLO never sold them, so they are gone. Store products (mobile)

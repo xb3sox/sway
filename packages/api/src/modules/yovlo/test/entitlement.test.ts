@@ -32,6 +32,10 @@ vi.mock("../queries", () => ({
   getYovloSnapshot: vi.fn<() => Promise<null>>(),
   saveYovloSnapshot: vi.fn<() => Promise<void>>(),
   deleteYovloSnapshot: vi.fn<() => Promise<void>>(),
+  releaseDraft: vi.fn<() => Promise<void>>(),
+  countFailure: vi.fn<() => Promise<void>>(),
+  tooManyFailures: vi.fn<() => Promise<boolean>>(),
+  freeDraftsLeft: vi.fn<() => Promise<null>>().mockResolvedValue(null),
   admitDraft: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
 }));
 
@@ -95,6 +99,7 @@ const DAY = 86_400_000;
 
 describe("yovlo Cloud AI entitlement", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", "");
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
   });
 
@@ -120,6 +125,44 @@ describe("yovlo Cloud AI entitlement", () => {
     };
     expect((await draft()).status).toBe(200);
     expect((await cloud()).cloudAi).toBe(true);
+  });
+
+  it.each([
+    [SubscriptionStatus.ACTIVE, true],
+    [SubscriptionStatus.PAST_DUE, true],
+    [SubscriptionStatus.UNPAID, true],
+    [SubscriptionStatus.PAUSED, true],
+    [SubscriptionStatus.CANCELED, false],
+    [SubscriptionStatus.INCOMPLETE, false],
+    [SubscriptionStatus.INCOMPLETE_EXPIRED, false],
+  ])(
+    "tells the panel whether a %s subscription needs managing",
+    async (status, expected) => {
+      mocks.purchases = subscribed(status);
+      expect(await cloud()).toMatchObject({ hasOpenSubscription: expected });
+    },
+  );
+
+  it.each([
+    [SubscriptionStatus.CANCELED, true],
+    [SubscriptionStatus.ACTIVE, false],
+    [SubscriptionStatus.PAST_DUE, false],
+    // The first payment never went through: there was no plan.
+    [SubscriptionStatus.INCOMPLETE_EXPIRED, false],
+  ])("tells the panel whether a %s plan ended", async (status, expected) => {
+    mocks.purchases = subscribed(status);
+    expect(await cloud()).toMatchObject({ hasEndedPlan: expected });
+  });
+
+  it("an old plan next to a new one has not ended", async () => {
+    mocks.purchases = {
+      subscriptions: [
+        ...subscribed(SubscriptionStatus.CANCELED).subscriptions,
+        ...subscribed(SubscriptionStatus.ACTIVE).subscriptions,
+      ],
+      orders: [],
+    };
+    expect(await cloud()).toMatchObject({ hasEndedPlan: false });
   });
 
   it.each<[string, Purchases]>([
@@ -150,6 +193,13 @@ describe("yovlo Cloud AI entitlement", () => {
     mocks.purchases = purchases;
     expect((await draft()).status).toBe(403);
     expect(mocks.generateText).not.toHaveBeenCalled();
-    expect(await cloud()).toEqual({ plan: "free", cloudAi: false });
+    expect(await cloud()).toEqual({
+      plan: "free",
+      cloudAi: false,
+      plusOnSale: false,
+      hasOpenSubscription: expect.any(Boolean) as boolean,
+      hasEndedPlan: expect.any(Boolean) as boolean,
+      freeDrafts: null,
+    });
   });
 });

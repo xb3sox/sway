@@ -54,6 +54,7 @@ export interface Platform extends Site {
     text: string,
     mayClick?: () => boolean,
     onClick?: () => void,
+    lastCheck?: () => Promise<boolean>,
   ) => Promise<SendResult>;
   fillImpression: (doc: Document, text: string) => boolean;
 

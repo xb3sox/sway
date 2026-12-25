@@ -1,1 +1,1 @@
-export * from "./log/server";
+export * from "./sentry/server";

@@ -1,16 +1,24 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import {
+  AI_NEED_TEXT,
+  AiNotice,
+} from "~/modules/yovlo/components/panel/ai-notice";
+import {
   Avatar,
   Card,
+  DatePill,
+  DraftLine,
   EmptyState,
   HIT,
   MODE_ICONS,
   Pill,
+  ROWS,
   Row,
   Section,
   ago,
@@ -19,7 +27,10 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
+import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
+import { dateLabel } from "~/modules/yovlo/lib/dates-view";
+import { swipeActionLabel } from "~/modules/yovlo/lib/deal-breakers";
 import {
   useActivity,
   useAiOk,
@@ -33,10 +44,11 @@ import {
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
 import { datesOf, whenOf } from "~/modules/yovlo/lib/journey";
-import { nextMoves } from "~/modules/yovlo/lib/learn";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { hasAuto, isAllOff, modeOf } from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
+import type { Move } from "~/modules/yovlo/lib/learn";
 import type { ActivityKind } from "~/modules/yovlo/lib/storage";
 
 /** Today: what YOVLO is doing, what needs you, what just happened. */
@@ -48,7 +60,10 @@ export const Today = () => {
   const raw = useSiteConversations();
   // Re-triage at render: ages move on even without a sync.
   const conversations = useMemo(() => raw.map((c) => withTriage(c)), [raw]);
-  const moves = useMemo(() => nextMoves(conversations), [conversations]);
+  const { moves: movesOf, out } = useSendStates();
+  const moves = movesOf(conversations);
+  // Nobody knows if these went out: only the user can look.
+  const toCheck = conversations.filter((c) => out(c)?.state === "unsure");
   // One recommendation leads; the rest wait below it.
   const [next, ...later] = moves;
   // Confirmed only: a proposal that is unanswered or unsent is not a date yet.
@@ -57,13 +72,6 @@ export const Today = () => {
   );
   // Stored as an instant: shown in the user's own time, like the Dates screen.
   const upcomingAt = whenOf(upcoming?.date?.when);
-  const dateFormat = new Intl.DateTimeFormat(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
   const hour = new Date().getHours();
   const greeting =
     hour < 12
@@ -73,7 +81,7 @@ export const Today = () => {
         : "today.evening";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
         {t(greeting)}
         {profile?.name ? `, ${profile.name}` : ""}
@@ -81,22 +89,11 @@ export const Today = () => {
 
       <StatusCard />
 
-      {aiOk === false ? (
-        <button
-          type="button"
-          onClick={() => nav.open({ screen: "settings" })}
-          className="bg-peach text-on-tint flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium"
-        >
-          <span className="flex items-center gap-2">
-            <Icons.Zap className="size-4" /> {t("ai.banner")}
-          </span>
-          <Icons.ArrowRight className="size-4 rtl:rotate-180" />
-        </button>
-      ) : null}
+      {aiOk === false ? <AiBanner /> : null}
 
       {next ? (
         <NextMove key={next.conversation.matchId} move={next} />
-      ) : conversations.length ? (
+      ) : toCheck.length ? null : conversations.length ? (
         <EmptyState icon={<Icons.PartyPopper />} text={t("today.caughtUp")} />
       ) : (
         <EmptyState
@@ -110,30 +107,33 @@ export const Today = () => {
         />
       )}
 
-      {later.length ? (
-        <Section title={t("today.alsoNeedsYou")}>
-          {later.map((m) => (
-            <Row
-              key={m.conversation.matchId}
-              matchId={m.conversation.matchId}
-              name={m.conversation.name}
-              photo={m.conversation.photo}
-              title={t(`move.${m.kind}`, { name: m.conversation.name })}
-              subtitle={
-                m.conversation.draft?.text ??
-                lastLine(m.conversation, t("common.you"))
-              }
-              right={
-                // "Reply to X is ready" already says it: no second "Ready".
-                m.conversation.draft && m.kind !== "send" ? (
-                  <Pill tone="primary">{t("chat.ready")}</Pill>
-                ) : null
-              }
-              onClick={() =>
-                nav.open({ screen: "chat", matchId: m.conversation.matchId })
-              }
-            />
-          ))}
+      {later.length || toCheck.length ? (
+        <Section title={next ? t("today.alsoNeedsYou") : undefined}>
+          <ul className={ROWS}>
+            {toCheck.map((c) => (
+              <li key={`check-${c.matchId}`}>
+                <Row
+                  name={c.name}
+                  photo={c.photo}
+                  title={c.name}
+                  subtitle={
+                    <span className="whitespace-normal">
+                      {t("chat.status.unsure")}
+                    </span>
+                  }
+                  right={<Icons.CircleAlert aria-hidden className="size-4" />}
+                  onClick={() =>
+                    nav.open({ screen: "chat", matchId: c.matchId })
+                  }
+                />
+              </li>
+            ))}
+            {later.map((m) => (
+              <li key={m.conversation.matchId}>
+                <LaterRow move={m} />
+              </li>
+            ))}
+          </ul>
         </Section>
       ) : null}
 
@@ -142,11 +142,18 @@ export const Today = () => {
           <Row
             name={upcoming.name}
             photo={upcoming.photo}
-            title={t("dates.with", { name: upcoming.name })}
+            title={
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="min-w-[4ch] truncate">
+                  {t("dates.with", { name: upcoming.name })}
+                </span>
+                {upcoming.date ? <DatePill date={upcoming.date} /> : null}
+              </span>
+            }
             subtitle={[
               upcomingAt === null
                 ? t("dates.noDay")
-                : dateFormat.format(upcomingAt),
+                : shortDate(locale).format(upcomingAt),
               upcoming.date?.place,
             ]
               .filter(Boolean)
@@ -181,11 +188,106 @@ export const Today = () => {
   );
 };
 
-/** The one thing worth doing now, with its own primary button. */
-const NextMove = ({ move }: { move: Move }) => {
+/** The last draft found no AI: one line that leads on. */
+const AiBanner = () => {
   const { t } = useT();
   const nav = useNav();
+  const { need } = useAiNeed();
+  const [isOpen, setIsOpen] = useState(false);
+  // These two are solved right here, the others in Settings.
+  const opensHere = need === "cloudOff" || need === "paymentDue";
+  if (opensHere && isOpen)
+    return (
+      <Card className="p-3">
+        <AiNotice isAnswer />
+      </Card>
+    );
+
+  return (
+    <button
+      type="button"
+      aria-expanded={opensHere ? false : undefined}
+      onClick={() =>
+        opensHere
+          ? setIsOpen(true)
+          : nav.open({ screen: "settings", tab: "app" })
+      }
+      className="bg-muted text-foreground flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-0.5 text-start text-sm font-medium"
+    >
+      <span className="flex items-center gap-2">
+        <Icons.Zap className="size-4 shrink-0" />{" "}
+        {t(
+          need && need !== "connect" && need !== "signIn"
+            ? AI_NEED_TEXT[need]
+            : "ai.banner",
+        )}
+      </span>
+      <Icons.ArrowRight
+        className={cn(
+          "size-4 shrink-0",
+          opensHere ? "rotate-90" : "rtl:rotate-180",
+        )}
+      />
+    </button>
+  );
+};
+
+/** A move that waits below the first one. */
+const LaterRow = ({ move: { kind, conversation: c } }: { move: Move }) => {
+  const { t } = useT();
+  const nav = useNav();
+  const title = t(`move.${kind}`, { name: c.name });
+  const pending =
+    c.date && dateLabel(c.date) !== "confirmed" ? (
+      <DatePill date={c.date} />
+    ) : null;
+
+  return (
+    <Row
+      matchId={c.matchId}
+      name={c.name}
+      photo={c.photo}
+      // Beside their last words where they show, so the row stays two lines.
+      title={
+        pending && c.draft ? (
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="min-w-[4ch] truncate">{title}</span>
+            {pending}
+          </span>
+        ) : (
+          title
+        )
+      }
+      draft={c.draft?.text}
+      subtitle={
+        pending ? (
+          <>
+            {pending} <bdi>{lastLine(c, t("common.you"))}</bdi>
+          </>
+        ) : (
+          lastLine(c, t("common.you"))
+        )
+      }
+      right={
+        // "Reply to X is ready" already says it: no second "Ready".
+        c.draft && kind !== "send" ? (
+          <Pill tone="draft">
+            <Icons.Pencil /> {t("chat.ready")}
+          </Pill>
+        ) : null
+      }
+      onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
+    />
+  );
+};
+
+/** The one thing worth doing now, with its own primary button. */
+const NextMove = ({ move }: { move: Move }) => {
+  const { t, locale } = useT();
+  const nav = useNav();
   const c = move.conversation;
+  const plan = c.date && dateLabel(c.date) !== "confirmed" ? c.date : null;
+  const planAt = whenOf(plan?.when);
   // The button does what it says: planning opens the planner, writing starts.
   const cta =
     move.kind !== "confirm" && c.draft
@@ -207,9 +309,9 @@ const NextMove = ({ move }: { move: Move }) => {
     );
 
   return (
-    // The one ink card on the screen: nothing else competes with the next step.
-    <Card className="bg-primary text-primary-foreground flex flex-col gap-4 rounded-3xl border-transparent p-5">
-      <span className="text-xs font-semibold opacity-80">
+    // The one card with a strong outline: nothing else competes with it.
+    <Card className="border-input flex flex-col gap-3 rounded-3xl px-5 py-4">
+      <span className="text-muted-foreground text-xs font-semibold">
         {t("today.nextMove")}
       </span>
       <div className="flex items-center gap-3">
@@ -218,15 +320,47 @@ const NextMove = ({ move }: { move: Move }) => {
           <span className="text-lg leading-snug font-bold wrap-anywhere">
             {t(`move.${move.kind}`, { name: c.name })}
           </span>
-          <span dir="auto" className="line-clamp-2 text-sm opacity-80">
-            {c.draft?.text ?? lastLine(c, t("common.you"))}
-          </span>
+          {c.draft ? (
+            <DraftLine
+              text={c.draft.text}
+              // "Reply to X is ready" already says it.
+              label={
+                move.kind === "send"
+                  ? undefined
+                  : t(
+                      c.draft.kind === "date"
+                        ? "plan.invitationUnsent"
+                        : "chat.draftUnsent",
+                    )
+              }
+            />
+          ) : (
+            <span
+              dir="auto"
+              className="text-muted-foreground line-clamp-2 text-sm"
+            >
+              {lastLine(c, t("common.you"))}
+            </span>
+          )}
         </span>
       </div>
-      <Button
-        className="bg-peach text-on-tint hover:bg-peach/90 dark:hover:bg-peach/90 h-12 w-full rounded-full"
-        onClick={open}
-      >
+      {plan ? (
+        <div className="bg-draft text-draft-foreground min-w-0 rounded-xl px-3.5 py-2">
+          <p className="flex items-center gap-1.5 text-xs font-semibold">
+            <Icons.Clock aria-hidden className="size-3.5 shrink-0" />
+            {t("plan.unconfirmed")}
+          </p>
+          <p className="truncate text-sm">
+            <strong className="font-semibold">
+              {planAt === null
+                ? t("dates.noDay")
+                : shortDate(locale).format(planAt)}
+            </strong>
+            {plan.place ? ` · ${plan.place}` : null}
+          </p>
+        </div>
+      ) : null}
+      <Button className="h-12 w-full rounded-full" onClick={open}>
         {cta === "date" || cta === "confirm" ? (
           <Icons.CalendarHeart />
         ) : (
@@ -238,7 +372,14 @@ const NextMove = ({ move }: { move: Move }) => {
   );
 };
 
-type Move = ReturnType<typeof nextMoves>[number];
+const shortDate = (locale: string) =>
+  new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 /** Mode + running/paused + one big Pause. Without a tinder tab: coaching only. */
 const StatusCard = () => {
@@ -257,7 +398,10 @@ const StatusCard = () => {
 
   if (away) {
     return (
-      <Card role="status" className="flex flex-wrap items-center gap-3">
+      <Card
+        role="status"
+        className="flex flex-wrap items-center gap-x-2 gap-y-3 p-3"
+      >
         <span
           aria-hidden
           className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-xl"
@@ -265,7 +409,7 @@ const StatusCard = () => {
           <Icons.Flame className="size-5" />
         </span>
         {/* Under this width the button drops to its own line, not the words. */}
-        <span className="flex min-w-34 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-28 flex-1 flex-col gap-0.5">
           <span className="text-sm font-semibold">{t(`status.${away}`)}</span>
           <span className="text-muted-foreground text-xs">
             {t(`status.${away}Desc`)}
@@ -286,7 +430,7 @@ const StatusCard = () => {
   const line = paused
     ? t("status.pausedLine")
     : actions.swipe === "auto" && swipe.status !== "idle"
-      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipe.lastAction}` : ""}`
+      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipeActionLabel(swipe.lastAction, t)}` : ""}`
       : t(automated ? `status.${mode}Line` : "status.offLine");
   const Icon = paused
     ? Icons.Pause

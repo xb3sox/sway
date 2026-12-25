@@ -5,6 +5,7 @@ import { useTranslation } from "@workspace/i18n";
 
 import { useLocale } from "~/lib/i18n";
 
+import { toMarks } from "./cloud-marks";
 import { NAMESPACE, isRtl, toLocale } from "./i18n";
 import { platformFor, platformTabUrls } from "./platforms";
 import { storage } from "./storage";
@@ -15,15 +16,21 @@ import {
   DEFAULT_KILL_SWITCHES,
   KEYS,
   forSite,
+  hasAuto,
   normalizeSettings,
+  regionAllows,
+  withoutAuto,
 } from "./storage";
 import { EMPTY_TASTE } from "./taste";
 
+import type { CLOUD_MARKS, CloudMarks } from "./cloud-marks";
 import type { Locale } from "./i18n";
 import type { TinderPrefs } from "./prefs";
+import type { SendRecords } from "./sends";
 import type {
   AutoHold,
   AutomationState,
+  AutoRegion,
   AutoSwipeState,
   Conversation,
   Goal,
@@ -72,8 +79,44 @@ const NO_CONVERSATIONS: Conversation[] = [];
 
 let migrated = false;
 
-/** Settings as the AI chain sees them (provider order filled in). */
+/** The server's last answer for this country, as the background stored it. */
+export const useAutoRegion = () =>
+  useWatch<AutoRegion | null>(KEYS.autoRegion, null);
+
+/** Automatic actions are offered here, by the server's last answer. */
+export const useRegionAllows = () => {
+  const region = useAutoRegion();
+  const [isAllowed, setIsAllowed] = useState(false);
+  useEffect(() => {
+    const check = () => setIsAllowed(regionAllows(region));
+    check();
+    // An answer also runs out while the panel stays open.
+    const timer = setInterval(check, 30_000);
+    return () => clearInterval(timer);
+  }, [region]);
+  return isAllowed;
+};
+export const useCopilotNotice = () =>
+  useWatch<boolean>(KEYS.copilotNotice, false);
+
+/**
+ * Settings as they apply here: outside the countries with automatic actions
+ * the panel shows what really runs (Copilot), like storage.getSettings.
+ */
 export const useSettings = () => {
+  const saved = useSavedSettings();
+  const isAllowed = useRegionAllows();
+  return useMemo(
+    () =>
+      isAllowed || !hasAuto(saved.actions)
+        ? saved
+        : { ...saved, actions: withoutAuto(saved.actions) },
+    [saved, isAllowed],
+  );
+};
+
+/** Settings as the user saved them (provider order filled in). */
+export const useSavedSettings = () => {
   const raw = useWatch<Settings>(KEYS.settings, DEFAULT_SETTINGS);
   useEffect(() => {
     // One read runs the stored-settings migration (old single API key).
@@ -107,6 +150,14 @@ export const useKillSwitches = () =>
   useWatch<KillSwitches>(KEYS.killSwitches, DEFAULT_KILL_SWITCHES);
 export const useTinderChanged = () =>
   useWatch<TinderChanged | null>(KEYS.tinderChanged, null);
+const NO_SENDS: Record<string, string[]> = {};
+/** What the user tapped Send on, per chat (see KEYS.manualSends). */
+export const useManualSends = () => useWatch(KEYS.manualSends, NO_SENDS);
+
+const NO_RECORDS: SendRecords = {};
+/** What went out per chat (see KEYS.sends). */
+export const useSends = () => useWatch<SendRecords>(KEYS.sends, NO_RECORDS);
+
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
@@ -123,6 +174,20 @@ export const useCloudAiFor = () =>
 /** The account id that opted in to YOVLO Cloud drafts, or null. */
 export const useCloudConsent = () =>
   useWatch<string | null>(KEYS.cloudConsent, null);
+/** Free Cloud drafts left (mirrored by `useAccount`), or null. */
+export const useFreeDrafts = () =>
+  useWatch<number | null>(KEYS.freeDrafts, null);
+/** The account id that opted in to Cloud for its free drafts, or null. */
+export const useFreeConsent = () =>
+  useWatch<string | null>(KEYS.freeConsent, null);
+
+/** Accounts with a cloud copy to delete (`pending`) or maybe one (`copies`). */
+export const useCloudMarks = (
+  key: (typeof CLOUD_MARKS)[keyof typeof CLOUD_MARKS],
+) => {
+  const raw = useWatch<string | CloudMarks | null>(key, null);
+  return useMemo(() => toMarks(raw), [raw]);
+};
 
 export const useT = () => {
   const { t, i18n } = useTranslation(NAMESPACE);

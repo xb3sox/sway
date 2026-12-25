@@ -1,6 +1,6 @@
 # Channels
 
-Plan only; the owner decides spend and posts. Launch timeline: `marketing/LAUNCH.md`. Voice and banned words: `marketing/BRAND.md`.
+Plan only; the owner decides spend and posts. Launch timeline: `marketing/LAUNCH.md`. Voice and banned words: `docs/BRAND.md`.
 
 YOVLO Plus is $9.99/month or $59.99/year (`DECISIONS.md` 2026-12-16). CAC is judged against a ceiling expressed as a share of the first year of a Plus subscription (LTV₁ = 12 × monthly price, or the yearly price). Working ceiling until real numbers exist: **CAC per Plus trial ≤ 25% of LTV₁; CAC per activated free user ≤ 5% of LTV₁.** Replace with real numbers at T+14.
 
@@ -35,7 +35,7 @@ Ranked by expected cost per activated user for a niche, 18+, desktop-only, priva
 **Brief (honours BRAND.md):**
 
 - Say: "Sort your chats, reply in your voice, plan real dates." Show Copilot: the draft appears, you edit it, you press send.
-- Say: chats stay in your browser; no account needed; works with your own AI or YOVLO Cloud on Plus.
+- Say: chats are stored in your browser, and the AI you choose gets only what a draft needs; no account needed; works with your own AI or YOVLO Cloud on Plus.
 - Say on screen or in the caption: "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation."
 - Voice: plain, warm, honest. Use your own words; no script read.
 - Never say: "guaranteed", "undetectable", "safe automation", "hack", "unlock", "effortless"; no promise of matches or dates; no "Tinder" in the video title or thumbnail.

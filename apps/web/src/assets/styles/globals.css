@@ -1,4 +1,5 @@
 @import "@workspace/ui-web/globals.css";
+@import "./arabic-font.css";
 
 @source "../../../../../packages/ui/web/src";
 @source "../../../../../packages/ui/shared/src";
@@ -33,39 +34,15 @@ html:root[data-theme] {
 /* YOVLO: Arabic pages swap in the Arabic typeface and loosen leading. */
 html[lang="ar"] {
   /* Latin text (brand, numbers) keeps the Latin face, which is already
-     loaded: only the Arabic glyphs fetch the Arabic font (#290). */
-  --font-sans: "Plus Jakarta Sans", var(--font-arabic);
+     loaded: only the Arabic glyphs fetch the Arabic font (#290). The Latin
+     fallback comes last: it is Arial, which would draw the Arabic too. */
+  --font-sans:
+    "Plus Jakarta Sans", "IBM Plex Sans Arabic",
+    "IBM Plex Sans Arabic Fallback", "Plus Jakarta Sans Fallback", system-ui,
+    sans-serif;
 }
 html[dir="rtl"] {
   letter-spacing: 0;
-}
-
-/* Hero signature line: draws itself once on load. CSS, not Motion, so it
-   costs no main-thread work while the page hydrates. */
-@keyframes draw-line {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-.draw-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: draw-line 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s backwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .draw-line {
-    animation: none;
-  }
-}
-
-/* Step progress bar: fills once per step (duration set inline). */
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-.grow-x {
-  animation: grow-x 4s linear both;
 }
 
 /* Under a form's button while its scripts have not run: shows only when they
@@ -102,52 +79,43 @@ html[dir="rtl"] {
   }
 }
 
-/* While the cookie banner is open on a phone, keep room under the page so
-   its main action can be scrolled clear of the banner. */
-@media (max-width: 640px) {
-  [data-consent-banner] body {
-    padding-bottom: 18rem;
-  }
+/* The cookie banner is a bar, and the page ends where it starts: the body scrolls
+   above it, so no button or focused field can sit underneath. The height is
+   measured in lib/consent/early-banner.ts and banner-room.ts. */
+html[data-consent-banner] {
+  overflow: hidden;
+  /* The scroll bar moves to the body, and takes the same room there. */
+  scrollbar-gutter: auto;
+}
+[data-consent-banner] body {
+  height: calc(100dvh - var(--consent-banner-height, 0px));
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: none;
+  /* It holds the focus for the scroll keys (banner-room.ts). */
+  outline: none;
+  /* The end leaves room for the focus ring too. */
+  scroll-padding-block: 6rem 0.75rem;
+}
+[data-consent-banner] body > * {
+  flex-shrink: 0;
+}
+/* The window keeps its scroll bar on the right in Arabic too. An element does
+   not, and moving the bar would shift the page. */
+[data-consent-banner][dir="rtl"] body {
+  direction: ltr;
+}
+[data-consent-banner][dir="rtl"] body > :not([dir]) {
+  direction: rtl;
+}
+[data-consent-banner] [data-slot="toast-viewport"] {
+  bottom: calc(var(--consent-banner-height, 0px) + 1rem);
+}
+[data-consent-banner] [data-slot="sidebar-container"] {
+  height: calc(100svh - var(--consent-banner-height, 0px));
 }
 
-.yovlo-hero {
-  display: grid;
-  width: 100%;
-  isolation: isolate;
-  overflow: hidden;
-  position: relative;
-  border-radius: clamp(1.5rem, 3vw, 2.5rem);
-  background: color-mix(in srgb, var(--peach) 48%, var(--background));
-}
-.yovlo-scene {
-  grid-row: 1;
-  height: clamp(15rem, 66vw, 26rem);
-  position: relative;
-}
-.yovlo-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 68% 24%;
-  mask-image: linear-gradient(black 74%, transparent);
-}
-@media (min-width: 64rem) {
-  .yovlo-hero {
-    grid-template-columns: 48% 52%;
-    min-height: clamp(34rem, 45vw, 44rem);
-  }
-  .yovlo-scene {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    width: 68%;
-    height: auto;
-  }
-  .yovlo-photo {
-    /* The first 16% of the hero overlaps the copy column (16 / 68 of the photo). */
-    mask-image: linear-gradient(to right, transparent 24%, black 49%);
-  }
-}
 html[dir="rtl"] :is(h1, h2, h3) {
   letter-spacing: normal;
 }

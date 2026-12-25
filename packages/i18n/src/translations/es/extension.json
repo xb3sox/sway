@@ -10,6 +10,10 @@
   "ai": {
     "none": "No hay IA conectada.",
     "banner": "Conecta una IA para recibir borradores de mensajes",
+    "connect": "Conectar una IA",
+    "cloudOff": "YOVLO Cloud está apagado. Actívalo para tener borradores.",
+    "paymentDue": "Revisa tu pago: YOVLO Cloud no puede escribir borradores.",
+    "planEnded": "Tu plan terminó, así que YOVLO Cloud no puede escribir borradores.",
     "pick": "Añade una IA para tener borradores.",
     "browserReady": "IA del navegador disponible",
     "testConfigured": "Prueba la IA configurada",
@@ -38,7 +42,7 @@
     "serverUrl": "URL del servidor",
     "remove": "Quitar",
     "download": "Descargar el modelo (una sola vez)",
-    "cloudDesc": "Funciona en los servidores de YOVLO. El texto del chat se envía para escribir la respuesta y nunca se guarda. Incluido en los planes con YOVLO Cloud AI.",
+    "cloudDesc": "Funciona en los servidores de YOVLO. Recibe nombres, texto del chat, texto de perfiles, notas, planes de citas y tu estilo para escribir la respuesta, y nunca los guardamos. Cada cuenta recibe 20 borradores gratis, una sola vez.",
     "ollamaHint": "Gratis y privado en este equipo. Si está bloqueado, inicia Ollama con OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
       "available": "Listo. Funciona en privado en este navegador.",
@@ -53,19 +57,34 @@
       "model": "Modelo no encontrado. Elige otro.",
       "permission": "Aún no tiene acceso. Pulsa Probar y permítelo.",
       "offline": "No se puede conectar. ¿Está en marcha?",
+      "internet": "No se puede conectar. Revisa tu conexión a internet y vuelve a intentarlo.",
       "timeout": "Tardó demasiado en responder.",
       "download": "Necesita una descarga única.",
       "unavailable": "No disponible en este navegador.",
       "plan": "Necesita un plan con YOVLO Cloud AI.",
-      "empty": "Respondió sin texto.",
+      "cloud": "YOVLO Cloud tiene un problema de nuestro lado. Inténtalo en un momento o elige otra IA.",
+      "credit": "La cuenta de la clave se quedó sin saldo. Añade saldo o elige otra IA.",
+      "empty": "La IA envió una respuesta vacía. Inténtalo de nuevo o elige otra IA.",
       "unusable": "La IA respondió, pero no con un mensaje que sirva. Inténtalo de nuevo o elige una IA más potente en Ajustes.",
       "setup": "Aún no está configurada.",
-      "unknown": "No respondió."
+      "unknown": "La IA tuvo un problema. Inténtalo de nuevo o elige otra IA.",
+      "slow": "YOVLO Cloud tardó más de 30 segundos y lo detuvimos. Ese intento no cuenta. Inténtalo de nuevo.",
+      "paused": "Demasiados intentos sin respuesta: los borradores gratis están en pausa. Podrás volver a intentarlo en 24 horas como máximo. Esos intentos no cuentan.",
+      "ollama": "Ollama no respondió. Ábrelo o reinícialo y vuelve a intentarlo."
     },
     "noneHint": "Añade una abajo o revisa su clave.",
     "advanced": "Avanzado",
     "urlHttps": "Usa una dirección https://. http sin cifrar solo sirve para un servidor en este equipo.",
-    "hostedNote": "Una IA en línea recibe el texto del chat y las notas del perfil para los que escribe, bajo los términos de privacidad de esa empresa. Las IA locales lo dejan todo en este equipo."
+    "hostedNote": "Una IA en línea recibe nombres, texto del chat, texto de perfiles, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir, bajo los términos de privacidad de esa empresa. Las IA locales lo dejan todo en este equipo.",
+    "signIn": "O inicia sesión: 20 borradores gratis",
+    "freeUsed": "Usaste tus 20 borradores gratis. Añade tu propia IA.",
+    "byHand": "Los borradores gratis son para las respuestas que pides tú. Autopilot y las notas sobre un match necesitan tu propia IA o un plan de pago.",
+    "freeLeft_zero": "No te quedan borradores gratis",
+    "freeLeft_one": "Te queda {{count}} borrador gratis",
+    "freeLeft_two": "Te quedan {{count}} borradores gratis",
+    "freeLeft_few": "Te quedan {{count}} borradores gratis",
+    "freeLeft_many": "Te quedan {{count}} borradores gratis",
+    "freeLeft_other": "Te quedan {{count}} borradores gratis"
   },
   "tab": {
     "today": "Hoy",
@@ -77,13 +96,14 @@
   "onb": {
     "step": "{{n}} de {{total}}",
     "welcome": "Tu asistente de citas con IA",
-    "sub": "Mejores matches, conversaciones reales, citas reales.",
+    "sub": "Ordena tus chats, responde con tu estilo y planea citas reales.",
     "private": "Privado",
-    "privateDesc": "Tus chats permanecen en este dispositivo de forma predeterminada.",
+    "privateDesc": "Tus chats se guardan en este dispositivo. La IA que elijas recibe solo lo que necesita para escribir.",
     "control": "Tú tienes el control",
     "controlDesc": "Aprueba cada mensaje o deja que YOVLO se encargue.",
-    "tinder": "Funciona dentro de Tinder",
-    "tinderDesc": "Usa el Tinder en el que ya iniciaste sesión.",
+    "controlAsk": "Apruebas cada mensaje antes de que se envíe.",
+    "tinder": "Riesgo para tu cuenta de Tinder",
+    "tinderDesc": "Los términos de Tinder pueden no permitir herramientas como YOVLO. Tinder puede limitar o bloquear tu cuenta.",
     "adult": "Tengo 18 años o más",
     "adultNeeded": "Confirma que tienes 18 años o más para empezar.",
     "start": "Empezar",
@@ -108,11 +128,18 @@
     },
     "ai": {
       "checking": "Comprobando…"
-    }
+    },
+    "platform": "Tinder"
   },
   "prefs": {
     "boundaries": "Lo que no aceptas",
-    "boundaryAdd": "Añade algo que no aceptas y pulsa Intro"
+    "boundaryAdd": "Añade algo que no aceptas y pulsa Intro",
+    "dealBreaker": {
+      "smoker": "fuma",
+      "married": "casado/a",
+      "longDistance": "a distancia",
+      "noKids": "sin hijos"
+    }
   },
   "intent": {
     "serious": "Pareja estable",
@@ -137,8 +164,18 @@
     "notesPlaceholder": "p. ej. más bromista, sin emojis, llámala por su nombre, digo “jaja” mucho",
     "learned": {
       "none": "YOVLO aprende tu estilo de los chats que abres en Tinder, mensajes viejos y nuevos.",
-      "from": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
-      "words": "~{{count}} palabras",
+      "from_zero": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_one": "Aprendido de {{count}} mensaje tuyo:",
+      "from_two": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_few": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_many": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "from_other": "Aprendido de {{count}} mensajes tuyos, viejos y nuevos:",
+      "words_zero": "~{{count}} palabras",
+      "words_one": "~{{count}} palabra",
+      "words_two": "~{{count}} palabras",
+      "words_few": "~{{count}} palabras",
+      "words_many": "~{{count}} palabras",
+      "words_other": "~{{count}} palabras",
       "emojiOften": "emoji a menudo",
       "emojiSome": "emoji a veces",
       "emojiRare": "casi sin emoji",
@@ -172,6 +209,7 @@
     "recommended": "Recomendado",
     "autopilotWarn": "YOVLO hace swipes y chatea por ti, dentro de tus límites. Tinder puede limitar la automatización.",
     "autopilotOn": "Activar Autopilot",
+    "region": "Autopilot y los swipes automáticos no están disponibles por ahora en la UE, el EEE y el Reino Unido, ni cuando no sabemos tu país. YOVLO usa Copilot: tú apruebas cada mensaje.",
     "example": "Ejemplo",
     "copilotExample": "Sara pregunta «¿qué tal el finde?» y YOVLO tiene una respuesta lista. La editas o tocas Enviar.",
     "autopilotExample": "Llega un match nuevo. YOVLO saluda, sigue la charla y te pregunta antes de proponer una cita.",
@@ -262,7 +300,12 @@
     "superLike": "Super Like a {{name}}"
   },
   "matches": {
-    "count": "{{n}} matches nuevos esperan un primer mensaje",
+    "count_zero": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_one": "{{count}} match nuevo espera un primer mensaje",
+    "count_two": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_few": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_many": "{{count}} matches nuevos esperan un primer mensaje",
+    "count_other": "{{count}} matches nuevos esperan un primer mensaje",
     "empty": "No hay matches nuevos. Abre los Matches de Tinder para que YOVLO los lea.",
     "sayHi": "Match {{when}} · saluda",
     "matchedAt": "Match {{when}}",
@@ -308,7 +351,7 @@
     "gone": "Este chat ya no está en tu lista.",
     "yourMessage": "Tu mensaje",
     "typeOwn": "Escribe tu propio mensaje",
-    "inviteSuggested": "Invitación sugerida",
+    "draftUnsent": "Borrador, sin enviar",
     "write": "Escribir una respuesta",
     "writeOpener": "Escribir un primer mensaje",
     "writing": "Escribiendo…",
@@ -317,6 +360,7 @@
     "send": "Enviar",
     "sendInvite": "Enviar invitación",
     "sendNote": "Abre el chat en Tinder y lo envía.",
+    "planWaits": "YOVLO no puede descartar que en este chat se hable de quedar, así que espera a que lo envíes tú.",
     "status": {
       "sending": "Enviando en Tinder…",
       "sent": "Enviado",
@@ -357,6 +401,19 @@
     "refresh": "Actualizar notas",
     "unreadable": "La IA respondió, pero las notas no salieron bien. Inténtalo de nuevo o elige una IA más potente en Ajustes."
   },
+  "skip": {
+    "fake": "podría ser falso",
+    "ai": "podría ser falso (según la IA)",
+    "taste": "no es tu tipo",
+    "age": "edad",
+    "goal": "busca otra cosa",
+    "smoking": "tabaco",
+    "drinking": "alcohol",
+    "kids": "hijos",
+    "bio": "sin biografía",
+    "unverified": "sin verificar",
+    "inactive": "sin actividad reciente"
+  },
   "flag": {
     "phone": "Comparte un número",
     "snapchat": "Insiste con Snapchat",
@@ -389,7 +446,8 @@
     "useText": "Usar este texto",
     "rewrite": "Escribir otra",
     "write": "Escribir invitación",
-    "invitation": "Invitación (edítala si quieres)",
+    "invitationUnsent": "Invitación, sin enviar",
+    "unconfirmed": "Tu plan, sin confirmar",
     "who": "Con",
     "day": "Día",
     "time": "Hora",
@@ -414,7 +472,12 @@
     "empty": "Los resultados aparecen cuando YOVLO haya hecho swipes o enviado algo.",
     "period": "Últimos 7 días",
     "swiped": "Deslizamientos",
-    "liked": "{{n}} me gusta",
+    "liked_zero": "{{count}} me gusta",
+    "liked_one": "{{count}} me gusta",
+    "liked_two": "{{count}} me gusta",
+    "liked_few": "{{count}} me gusta",
+    "liked_many": "{{count}} me gusta",
+    "liked_other": "{{count}} me gusta",
     "sent": "Mensajes enviados",
     "dates": "Citas confirmadas",
     "replyRate": "Primeros mensajes respondidos",
@@ -425,7 +488,12 @@
     "working": "Lo que funciona",
     "workingDesc": "Tus primeros mensajes que recibieron respuesta:",
     "style": "Tu estilo (aprendido)",
-    "words": "~{{n}} palabras",
+    "words_zero": "~{{count}} palabras",
+    "words_one": "~{{count}} palabra",
+    "words_two": "~{{count}} palabras",
+    "words_few": "~{{count}} palabras",
+    "words_many": "~{{count}} palabras",
+    "words_other": "~{{count}} palabras",
     "emojiOften": "Emojis a menudo",
     "emojiSome": "Algunos emojis",
     "emojiRare": "Pocos emojis",
@@ -456,7 +524,7 @@
       "title": "IA",
       "builtin": "IA integrada del navegador",
       "ollama": "Ollama (este equipo)",
-      "cloud": "YOVLO Cloud (plan de pago)"
+      "cloud": "YOVLO Cloud"
     },
     "language": "Idioma",
     "privacy": "Privacidad y datos",
@@ -467,15 +535,19 @@
     "dangerDesc": "Acciones permanentes. No se pueden deshacer.",
     "wipe": "Borrar todos los datos",
     "wipeWarnCloud": "Borra todo lo que YOVLO guardó, en este dispositivo y tu copia en la nube. No se puede deshacer.",
-    "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se queda hasta que inicies sesión y borres de nuevo. No se puede deshacer.",
+    "wipeWarnLocal": "Borra todo lo que YOVLO guardó en este dispositivo. Si hay una copia en la nube, se borra cuando tengas conexión e inicies sesión aquí en su cuenta. No se puede deshacer.",
+    "wipeFailed": "No se pudieron borrar tus datos. Inténtalo de nuevo.",
+    "wipeCloudFailed": "Este dispositivo está limpio, pero puede que quede una copia en la nube",
+    "wipeCloudRetry": "YOVLO lo intentará de nuevo cuando esté abierto, con conexión y con la sesión iniciada en su cuenta.",
     "test": "Probar",
     "sync": "Sincronizar con mi cuenta",
-    "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats se quedan aquí.",
+    "syncDesc": "Objetivo, citas y cifras para el panel web. Los chats nunca se sincronizan.",
     "syncSignIn": "Inicia sesión para sincronizar tu objetivo y tus citas con el panel web.",
     "useCloud": "Usar YOVLO Cloud para borradores",
-    "useCloudDesc": "Envía la petición de cada borrador a la IA de YOVLO: nombres, últimas líneas del chat, tus notas de estilo y ejemplos de tus chats.",
+    "useCloudDesc": "Envía a la IA de YOVLO nombres, chats, perfiles, notas, planes de citas y tu propio perfil, usuarios y estilo.",
+    "useCloudFree": "Envía a la IA de YOVLO nombres, chats, perfiles (y el tuyo), notas, planes, tus usuarios y estilo.",
     "useCloudPlan": "Requiere un plan de pago. Apagado hasta que lo actives.",
-    "privacySynced": "Los chats, nombres y memoria se quedan en este navegador. El objetivo, las citas y la actividad se sincronizan con tu cuenta.",
+    "privacySynced": "Los chats, nombres y memoria se guardan solo en este navegador. El objetivo, las citas y la actividad se sincronizan con tu cuenta.",
     "data": {
       "title": "Qué guarda YOVLO",
       "chats": "Chats",
@@ -485,6 +557,11 @@
       "keys": "Claves de IA",
       "device": "Solo este navegador",
       "synced": "Sincronizado con tu cuenta",
+      "deleting": "Borrando tu copia en la nube…",
+      "deleteFailed": "Tu copia en la nube aún no se ha borrado. YOVLO lo sigue intentando mientras esté abierto.",
+      "deleteWaiting": "Hay una copia en la nube pendiente de borrar. Si aún existe, se borra al iniciar sesión en su cuenta.",
+      "deleteOffline": "Una copia en la nube aún no se ha borrado. YOVLO continuará cuando vuelvas a tener conexión.",
+      "copyKept": "Puede que quede una copia en la cuenta con la que sincronizaste. Para borrarla, inicia sesión en esa cuenta y usa Borrar todos los datos.",
       "none": "Nada"
     },
     "tab": {
@@ -496,25 +573,28 @@
     "superLikes": "Super Likes al día",
     "superLikesDesc": "Solo los mejores matches. Solo gratis.",
     "usage": "Ayuda a mejorar YOVLO",
-    "usageDesc": "Comparte recuentos de uso anónimos e informes de errores. Nunca nombres, chats ni fotos.",
+    "usageDesc": "Comparte recuentos de uso e informes de errores con un ID aleatorio, vinculado a tu cuenta en cuanto inicias sesión. Nunca nombres, chats ni fotos.",
     "autoTo": "Mensajes de Autopilot",
     "autoToDesc": "Cuando dejas Tinder un rato, Autopilot abre estos chats y envía las respuestas listas.",
-    "notAffiliated": "Sin afiliación con Tinder ni Match Group."
+    "notAffiliated": "Sin afiliación con Tinder ni Match Group.",
+    "useCloudSignIn": "Inicia sesión para recibir 20 borradores gratis. Apagado hasta que lo actives."
   },
   "account": {
     "title": "Cuenta",
-    "signedOutDesc": "Opcional. YOVLO funciona sin cuenta; inicia sesión para desbloquear YOVLO Cloud.",
+    "signedOutDesc": "Opcional. YOVLO funciona sin cuenta. Inicia sesión para recibir 20 borradores gratis de YOVLO Cloud.",
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
+    "signOutFailed": "No se pudo cerrar la sesión. Tu sesión sigue abierta. Inténtalo de nuevo.",
     "free": "Gratis",
     "pro": "Plus",
     "upgrade": "Obtener YOVLO Plus",
     "manage": "Gestionar suscripción",
     "cloudOn": "YOVLO Cloud está activado: los borradores funcionan sin configurar una IA.",
     "cloudOff": "YOVLO Cloud está listo. Actívalo en Privacidad y datos para usarlo en borradores.",
-    "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. Prueba gratis: {{monthDays}} días el mensual, {{yearDays}} días el anual. Todo lo demás sigue gratis con tu propia IA.",
+    "plusPerks": "Plus: YOVLO Cloud escribe tus borradores sin configurar IA. Una prueba gratis por cliente: {{monthDays}} días el mensual, {{yearDays}} días el anual. Todo lo demás sigue gratis con tu propia IA.",
     "syncFailed": "No se pudo sincronizar. Tus datos siguen seguros en este dispositivo.",
-    "syncRetry": "Reintentar"
+    "syncRetry": "Reintentar",
+    "dismiss": "Descartar"
   },
   "options": {
     "description": "YOVLO vive en el panel lateral: haz clic en el icono de YOVLO en tu barra de herramientas. Aquí puedes gestionar tu cuenta."
@@ -547,12 +627,22 @@
   "taste": {
     "title": "Tu tipo",
     "empty": "Haz swipe a mano en Tinder y YOVLO aprende tu tipo por intereses, metas y estilo de vida. Nunca por el físico.",
-    "learned": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_zero": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_one": "Aprendido de {{count}} swipe tuyo y tus mejores chats.",
+    "learned_two": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_few": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_many": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
+    "learned_other": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
     "likes": "Te suelen gustar",
     "skips": "Sueles saltar",
     "use": "Usar mi tipo en el swipe automático",
     "useDesc": "Salta a quien claramente no es tu tipo y dice por qué le gustó alguien.",
-    "notYet": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_zero": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_one": "Empieza tras {{count}} swipe más a mano.",
+    "notYet_two": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_few": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_many": "Empieza tras {{count}} swipes más a mano.",
+    "notYet_other": "Empieza tras {{count}} swipes más a mano.",
     "reset": "Empezar de cero",
     "resetWarn": "Olvida todo lo que YOVLO aprendió de tu tipo.",
     "forget": "Olvidar {{trait}}",
@@ -584,7 +674,6 @@
     "number": "Pedir número",
     "snapchat": "Pedir Snapchat",
     "instagram": "Pedir Instagram",
-    "suggested": "Petición sugerida",
     "stat": "{{yes}} de {{asked}} dijeron que sí",
     "why": {
       "mentioned": "{{name}} lo mencionó",
@@ -605,7 +694,12 @@
   },
   "check": {
     "since": "En Tinder desde {{when}}",
-    "fresh": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_zero": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_one": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_two": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_few": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_many": "Cuenta nueva · {{count}} d, ten cuidado",
+    "fresh_other": "Cuenta nueva · {{count}} d, ten cuidado",
     "photo": "Revisar foto",
     "photoDesc": "Búsqueda inversa: ¿es la foto de otra persona?"
   },
@@ -643,7 +737,12 @@
     },
     "deep": {
       "title": "Sabes mantener una conversación",
-      "tip": "{{n}} de tus chats fueron largos. Aprovecha para proponer quedar."
+      "tip_zero": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_one": "{{count}} de tus chats fue largo. Aprovecha para proponer quedar.",
+      "tip_two": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_few": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_many": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar.",
+      "tip_other": "{{count}} de tus chats fueron largos. Aprovecha para proponer quedar."
     },
     "closer": {
       "title": "Cuando pides, funciona: {{rate}} dijeron que sí",
@@ -662,7 +761,12 @@
       "tip": "Los mensajes cortos son más fáciles de responder. Iguala su longitud."
     },
     "doubleText": {
-      "title": "{{n}} chats terminan con dos mensajes tuyos",
+      "title_zero": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_one": "{{count}} chat termina con dos mensajes tuyos",
+      "title_two": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_few": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_many": "{{count}} chats terminan con dos mensajes tuyos",
+      "title_other": "{{count}} chats terminan con dos mensajes tuyos",
       "tip": "Un seguimiento basta. Luego deja que vuelvan."
     },
     "askMore": {
@@ -674,7 +778,12 @@
       "tip": "Los chats se enfrían rápido. Responde los animados el mismo día."
     },
     "askSooner": {
-      "title": "{{n}} chats largos sin pedir nada",
+      "title_zero": "{{count}} chats largos sin pedir nada",
+      "title_one": "{{count}} chat largo sin pedir nada",
+      "title_two": "{{count}} chats largos sin pedir nada",
+      "title_few": "{{count}} chats largos sin pedir nada",
+      "title_many": "{{count}} chats largos sin pedir nada",
+      "title_other": "{{count}} chats largos sin pedir nada",
       "tip": "Tras una buena charla, propone una cita o intercambiad Snapchat."
     }
   },

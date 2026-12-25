@@ -10,9 +10,8 @@ export type TranslationKey = ParseKeys<typeof NAMESPACE>;
 /** Locales YOVLO drafts and reads in. */
 export type Locale = "en" | "ar" | "es";
 
-/** Names that are never translated. */
+/** A name that is never translated. */
 export const BRAND = "YOVLO";
-export const PLATFORM = "Tinder";
 
 export const isRtl = (locale: string) => RtlLocales.has(locale);
 

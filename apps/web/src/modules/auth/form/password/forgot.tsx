@@ -1,7 +1,6 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 
 import { forgotPasswordSchema } from "@workspace/auth";
@@ -12,6 +11,8 @@ import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { useEarlyInput } from "~/modules/common/use-early-input";
@@ -30,7 +31,7 @@ export const ForgotPasswordForm = () => {
   });
   const { ref, isReady } = useEarlyInput(form);
 
-  const forgetPassword = useMutation({
+  const forgetPassword = useFormMutation({
     ...auth.mutations.password.forget,
     onSuccess: () => {
       form.reset();
@@ -99,6 +100,8 @@ export const ForgotPasswordForm = () => {
           </Field>
         )}
       />
+
+      <FormError error={forgetPassword.error} />
 
       <SubmitButton
         className="w-full"

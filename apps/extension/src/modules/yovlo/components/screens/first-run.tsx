@@ -6,6 +6,7 @@ import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { CloudCopyNote } from "~/modules/yovlo/components/panel/account";
 import { AiSetup } from "~/modules/yovlo/components/panel/ai-setup";
 import { UsageConsent } from "~/modules/yovlo/components/panel/consent";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
@@ -20,6 +21,7 @@ import {
   openChat,
   openTinderProfile,
 } from "~/modules/yovlo/components/panel/shared";
+import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
   useProfile,
   useSetLocale,
@@ -27,7 +29,6 @@ import {
   useT,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import { PLATFORM } from "~/modules/yovlo/lib/i18n";
 import { storage } from "~/modules/yovlo/lib/storage";
 import {
   ONBOARDING_STEPS as STEPS,
@@ -88,7 +89,11 @@ export const FirstRun = () => {
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {name === "welcome" ? (
-          <Welcome adult={saved || adult} onAdult={setAdult} />
+          <>
+            <Welcome adult={saved || adult} onAdult={setAdult} />
+            {/* After Delete all data: a copy it couldn't delete yet. */}
+            <CloudCopyNote />
+          </>
         ) : null}
         {name === "disclosure" ? (
           <Disclosure onAccept={() => setStep(step + 1)} />
@@ -99,7 +104,7 @@ export const FirstRun = () => {
             <Title title={t("onb.mode.title")} sub={t("onb.mode.sub")} />
             <ModePicker />
             {/* Optional, off by default: the only first-run place to share
-                anonymous usage stats (the onboarding funnel needs it). */}
+                usage stats (the onboarding funnel needs it). */}
             <UsageConsent />
           </>
         ) : null}
@@ -173,10 +178,11 @@ const Welcome = ({
 }) => {
   const { t, locale } = useT();
   const setLocale = useSetLocale();
+  const { region } = useYovloFlags();
   const promises = [
     [Icons.Lock, "onb.private", "onb.privateDesc"],
-    [Icons.Hand, "onb.control", "onb.controlDesc"],
-    [Icons.Flame, "onb.tinder", "onb.tinderDesc"],
+    [Icons.Hand, "onb.control", region ? "onb.controlDesc" : "onb.controlAsk"],
+    [Icons.TriangleAlert, "onb.tinder", "onb.tinderDesc"],
   ] as const;
 
   return (
@@ -193,7 +199,7 @@ const Welcome = ({
           <li key={title} className="flex items-start gap-3">
             <span
               aria-hidden
-              className="bg-peach text-primary flex size-9 shrink-0 items-center justify-center rounded-full"
+              className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full"
             >
               <Icon className="size-4" />
             </span>
@@ -244,7 +250,7 @@ const Connect = () => {
       <Card className="flex items-center gap-3">
         <Icons.Flame className="text-primary size-5 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">{PLATFORM}</span>
+          <span className="text-sm font-medium">{t("onb.platform")}</span>
           <span className="text-muted-foreground text-xs">
             {tinder ? t("onb.connect.open") : t("onb.connect.closed")}
           </span>

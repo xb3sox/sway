@@ -8,28 +8,26 @@ import {
 } from "@workspace/api/lib/form-limit";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
-import { logger } from "@workspace/shared/logger";
-
-import { getTranslation } from "~/lib/i18n";
 
 import env from "../../../../../env.config";
 import { contactFormSchema } from "../utils/schema";
 
-export const sendContactForm = async (data: unknown) => {
-  const { t } = await getTranslation({ ns: "common" });
+import type { SendResult } from "../send-failure";
 
+export const sendContactForm = async (data: unknown): Promise<SendResult> => {
   // Every submission counts, valid or not, before anything is mailed.
-  if (!(await admitFormSubmission("contact", await headers()))) {
-    return { error: t("error.general") };
+  const admission = await admitFormSubmission("contact", await headers());
+  if (admission !== "admitted") {
+    return { error: admission };
   }
 
   const parsed = contactFormSchema.safeParse(data);
   if (!parsed.success) {
-    return { error: t("error.invalid") };
+    return { error: "invalid" };
   }
 
   if (!(await admitFormEmail("contact"))) {
-    return { error: t("error.general") };
+    return { error: "failed" };
   }
 
   try {
@@ -39,8 +37,8 @@ export const sendContactForm = async (data: unknown) => {
       variables: parsed.data,
     });
     return { error: null };
-  } catch (error) {
-    logger.error(error);
-    return { error: t("error.general") };
+  } catch {
+    // `sendEmail` has logged and reported it.
+    return { error: "failed" };
   }
 };

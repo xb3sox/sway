@@ -12,7 +12,10 @@ import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { AutoHoldBar } from "~/modules/yovlo/components/panel/auto-hold";
-import { AutoPausedBanner } from "~/modules/yovlo/components/panel/auto-paused";
+import {
+  AutoPausedBanner,
+  CopilotOnlyNotice,
+} from "~/modules/yovlo/components/panel/auto-paused";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
@@ -27,23 +30,22 @@ import { PlanDate } from "~/modules/yovlo/components/screens/plan-date";
 import { SettingsScreen } from "~/modules/yovlo/components/screens/settings";
 import { Today } from "~/modules/yovlo/components/screens/today";
 import { useAccount } from "~/modules/yovlo/lib/account";
+import { AiNeedContext, useAiNeedState } from "~/modules/yovlo/lib/ai-need";
 import { chatListStore } from "~/modules/yovlo/lib/chat-list";
 import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useFlagGuards } from "~/modules/yovlo/lib/flags";
 import {
+  useAiOk,
   useAutomation,
   useConversations,
   useLocaleMirror,
-  useOutbox,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
-import {
-  BUSY_MS,
-  awaitingDelivery,
-  outboxOp,
-} from "~/modules/yovlo/lib/outbox";
+import { outboxOp } from "~/modules/yovlo/lib/outbox";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
+import { isSlotUnsure } from "~/modules/yovlo/lib/sends";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   setPaused,
@@ -54,22 +56,23 @@ import { forgetUnsent } from "~/modules/yovlo/lib/unsent";
 
 import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
 
-const DeliveryCheck = () => {
+/** A message that may be out: the open chat's, else the one holding up Send. */
+const DeliveryCheck = ({ matchId }: { matchId?: string }) => {
   const { t } = useT();
-  const entry = useOutbox();
+  const { log, out } = useSendStates();
   const conversations = useConversations();
-  const [expired, setExpired] = useState(0);
-  const deadline = entry && awaitingDelivery(entry) ? entry.at + BUSY_MS : 0;
-  useEffect(() => {
-    if (!deadline) return;
-    const timer = setTimeout(
-      () => setExpired(deadline),
-      Math.max(0, deadline - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [deadline]);
-  if (!entry || !deadline || expired !== deadline) return null;
-  const chat = conversations.find((c) => c.matchId === entry.matchId);
+  const find = (id?: string) => conversations.find((c) => c.matchId === id);
+  const open = find(matchId);
+  const mine = open && out(open);
+  const slot = log.outbox;
+  const entry =
+    open && mine?.state === "unsure"
+      ? { matchId: open.matchId, text: mine.record.text }
+      : slot && isSlotUnsure(log, find(slot.matchId))
+        ? slot
+        : null;
+  if (!entry) return null;
+  const chat = find(entry.matchId);
   return (
     <section className="bg-muted mb-4 grid gap-2 rounded-xl p-3 text-sm">
       <p role="status" className="break-words">
@@ -90,7 +93,11 @@ const DeliveryCheck = () => {
         onClick={() => {
           // This card goes away: keep the keyboard on the screen under it.
           document.querySelector<HTMLElement>(".yovlo-screen")?.focus();
-          void outboxOp({ kind: "replace", ref: entry, next: null });
+          void outboxOp({
+            kind: "checked",
+            matchId: entry.matchId,
+            text: entry.text,
+          });
         }}
       >
         {t("chat.checked")}
@@ -113,11 +120,12 @@ export const App = () => {
   const { t, locale, rtl } = useT();
   useLocaleMirror();
   useFlagGuards();
-  useAccount();
+  const account = useAccount();
   useCloudSync();
   useActivityTracking();
   useSelectorBrokenTracking();
   const settings = useSettings();
+  const aiOk = useAiOk();
   const [tab, setTab] = useState<Tab>("today");
   const [stack, setStack] = useState<Detail[]>([]);
   const [arrival, setArrival] = useState<Arrival>("none");
@@ -211,6 +219,13 @@ export const App = () => {
       : tab
   }`;
 
+  const need = useAiNeedState(
+    account,
+    screenKey,
+    // Today shows it once a draft has failed.
+    detail !== null || tab === "matches" || (tab === "today" && aiOk === false),
+  );
+
   // Each keyed screen mounts once per navigation, including consecutive pushes.
   const focusScreen = useCallback(
     (node: HTMLDivElement | null) => {
@@ -223,7 +238,7 @@ export const App = () => {
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={locale}
-      className="bg-background text-foreground from-peach/70 to-40 min-h-screen bg-linear-to-b to-transparent font-sans"
+      className="bg-background text-foreground min-h-screen font-sans"
     >
       {!settings.onboarded ? (
         <FirstRun />
@@ -261,7 +276,12 @@ export const App = () => {
               </h1>
             ) : null}
             <AutoPausedBanner />
-            <DeliveryCheck />
+            <CopilotOnlyNotice />
+            <DeliveryCheck
+              matchId={
+                detail && "matchId" in detail ? detail.matchId : undefined
+              }
+            />
             <AutoHoldBar />
             <div
               ref={focusScreen}
@@ -270,27 +290,29 @@ export const App = () => {
               data-arrival={arrival}
               className="yovlo-screen outline-none"
             >
-              {detail?.screen === "chat" ? (
-                <ChatScreen
-                  key={detail.matchId}
-                  matchId={detail.matchId}
-                  write={detail.write}
-                />
-              ) : detail?.screen === "plan" ? (
-                <PlanDate matchId={detail.matchId} retry={detail.retry} />
-              ) : detail?.screen === "settings" ? (
-                <SettingsScreen initialTab={detail.tab} />
-              ) : tab === "today" ? (
-                <Today />
-              ) : tab === "matches" ? (
-                <Matches />
-              ) : tab === "chats" ? (
-                <Chats />
-              ) : tab === "dates" ? (
-                <Dates />
-              ) : (
-                <Insights />
-              )}
+              <AiNeedContext.Provider value={need}>
+                {detail?.screen === "chat" ? (
+                  <ChatScreen
+                    key={detail.matchId}
+                    matchId={detail.matchId}
+                    write={detail.write}
+                  />
+                ) : detail?.screen === "plan" ? (
+                  <PlanDate matchId={detail.matchId} retry={detail.retry} />
+                ) : detail?.screen === "settings" ? (
+                  <SettingsScreen initialTab={detail.tab} />
+                ) : tab === "today" ? (
+                  <Today />
+                ) : tab === "matches" ? (
+                  <Matches />
+                ) : tab === "chats" ? (
+                  <Chats />
+                ) : tab === "dates" ? (
+                  <Dates />
+                ) : (
+                  <Insights />
+                )}
+              </AiNeedContext.Provider>
             </div>
           </main>
 
@@ -311,10 +333,11 @@ export const App = () => {
                   aria-current={on ? "page" : undefined}
                   onClick={() => nav.go(value)}
                   className={cn(
-                    "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs font-semibold wrap-anywhere transition-colors",
+                    "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs wrap-anywhere transition-colors",
+                    // The bar hangs from the line above the tabs.
                     on
-                      ? "bg-peach text-on-tint"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "text-foreground before:bg-foreground font-extrabold before:absolute before:-top-2 before:h-[3px] before:w-10 before:rounded-b-[3px]"
+                      : "text-muted-foreground hover:text-foreground font-semibold",
                   )}
                 >
                   <Icon aria-hidden className="size-5" />

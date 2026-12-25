@@ -233,12 +233,6 @@ test.describe("a form with JavaScript off", () => {
       await expect(
         page.getByText(NOTE).filter({ visible: true }),
       ).toBeVisible();
-      // The sign-in tabs arrive through a script, so without one there is
-      // only the note.
-      if (path === pathsConfig.auth.login) {
-        await expect(page.locator(form)).toBeHidden();
-        return;
-      }
 
       await expect(
         page.locator(`${form} button[type='submit']`),

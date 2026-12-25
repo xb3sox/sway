@@ -27,7 +27,7 @@ Puedes borrarlo todo cuando quieras: **Ajustes → App → Borrar todos los dato
 
 - **IA integrada del navegador o un servidor local (Ollama, LM Studio):** nada sale de tu equipo.
 - **Una IA en línea que añadas (por ejemplo OpenAI, Google Gemini, Groq):** el texto va a esa empresa con tu propia clave y bajo sus términos de privacidad. YOVLO pide a tu navegador acceso solo a ese sitio cuando lo añades.
-- **YOVLO Cloud AI (planes de pago, desactivada por defecto):** solo se usa si activas **Usar YOVLO Cloud para borradores** en **Privacidad y datos**; la suscripción por sí sola no la activa. Entonces el texto va a nuestro servidor, que lo pasa a nuestro proveedor de IA para esa tarea. No lo guardamos. Al desactivarla se deja de enviar al momento, y es independiente de la sincronización.
+- **YOVLO Cloud AI (planes de pago y los 20 borradores gratis que cada cuenta recibe una sola vez, desactivada por defecto):** solo se usa si activas **Usar YOVLO Cloud para borradores** en **Privacidad y datos**; ni la cuenta ni la suscripción por sí solas la activan. Los borradores gratis se usan solo para respuestas que pides tú, nunca en piloto automático. Entonces el texto va a nuestro servidor, que lo pasa a nuestro proveedor de IA para esa tarea. No lo guardamos. Al desactivarla se deja de enviar al momento, y es independiente de la sincronización.
 
 **Fotos de matches (desactivadas por defecto).** Si activas **Usar fotos para los primeros mensajes** en **Estilo de chat**, YOVLO lee la foto principal de un match nuevo para escribir un mejor primer mensaje:
 
@@ -39,7 +39,19 @@ Puedes borrarlo todo cuando quieras: **Ajustes → App → Borrar todos los dato
 
 **Sincronización (desactivada por defecto).** Si la activas, guardamos tu objetivo, tus citas registradas (etapa y hora, sin nombres ni lugares) y un registro de tus acciones con su hora para el panel web. Nunca nombres de matches, texto de chats, fotos ni IDs de matches. Al desactivarla se borra la copia en la nube.
 
+**Interruptores de seguridad.** Cada 1 a 15 minutos, la extensión pregunta a nuestro servidor qué funciones están desactivadas. Como cualquier petición, muestra tu dirección IP a nuestro proveedor de alojamiento. A partir de ella leemos el país, porque algunas funciones no se ofrecen en todas partes, y no lo guardamos.
+
 **Estadísticas de uso e informes de errores (desactivados por defecto).** Si activas **Ayuda a mejorar YOVLO**, recogemos recuentos, eventos (por ejemplo, un envío y si editaste el borrador) e informes de errores. Nunca nombres, chats ni fotos. Se vinculan a tu cuenta si has iniciado sesión. Los informes de errores no llevan dirección IP.
+
+**Lista de espera.** Si nos pides que te avisemos cuando abra YOVLO, guardamos tu correo y el idioma que elegiste. Solo los usamos para eso. Los borramos cuando te das de baja o nos escribes a privacy@yovlo.co y, como máximo, a los 12 meses.
+
+**Formulario de contacto.** Si nos escribes, recibimos por correo tu nombre, tu dirección de correo, el tema y tu mensaje, y los usamos para responderte. Los borramos, como máximo, a los 12 meses.
+
+**Formulario de desinstalación.** Si nos cuentas por qué quitaste YOVLO, recibimos el motivo y el texto que añadas. No te pedimos el nombre ni el correo.
+
+**Sesiones.** Cuando inicias sesión, guardamos cuándo empezó y cuándo termina la sesión, y la dirección IP y el navegador desde los que se abrió, para proteger tu cuenta y mostrarte dónde tienes la sesión iniciada.
+
+**Límites contra el abuso.** Para evitar envíos masivos, guardamos durante poco tiempo una forma codificada de tu dirección IP cuando usas la lista de espera o uno de los formularios.
 
 **Pagos.** Nuestro proveedor de pagos gestiona los datos de tu tarjeta. Solo recibimos tu plan y el estado de facturación.
 
@@ -59,19 +71,31 @@ El uso de la información recibida de las API de Google cumplirá la [Política 
 
 Solo con los servicios que hacen funcionar YOVLO (nuestros subencargados), cada uno limitado a lo que necesita. Podemos revelar datos si la ley lo exige.
 
-| Servicio                                  | Proveedor            | Qué recibe                                                                                                  | Cuándo                                                         |
-| ----------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Alojamiento del sitio web y la API        | Vercel               | Las peticiones a nuestro sitio y API, incluido el texto de Cloud AI en tránsito y los datos sincronizados   | Cuando usas el sitio, una cuenta, Cloud AI o la sincronización |
-| Analítica del sitio web                   | Vercel Web Analytics | Páginas vistas                                                                                              | Cuando visitas el sitio web                                    |
-| Base de datos                             | Supabase             | Tu cuenta, tu plan, los datos sincronizados y la hora de tus borradores de Cloud AI (para el límite de uso) | Cuando tienes una cuenta                                       |
-| Almacenamiento de archivos                | Supabase Storage     | Tu foto de perfil                                                                                           | Solo si subes una                                              |
-| Correo de inicio de sesión                | Resend               | Tu correo y el mensaje que enviamos                                                                         | Cuando inicias sesión por correo                               |
-| Pagos                                     | Stripe               | Datos de tarjeta y facturación                                                                              | Cuando compras un plan en el sitio web                         |
-| Compras en la app                         | RevenueCat           | El ID de tu cuenta y el estado de la compra                                                                 | Cuando compras en la app móvil                                 |
-| YOVLO Cloud AI                            | OpenAI               | El texto de cada petición de borrador (ver "Borradores con IA" arriba), nunca fotos                         | Solo con **Usar YOVLO Cloud para borradores** activado         |
-| Estadísticas de uso e informes de errores | PostHog              | Recuentos, eventos e informes de errores, nunca nombres, chats ni fotos                                     | Solo con **Ayuda a mejorar YOVLO** activado                    |
+| Servicio                                  | Proveedor            | Qué recibe                                                                                                                                                                              | Cuándo                                                                                 |
+| ----------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Alojamiento del sitio web y la API        | Vercel               | Las peticiones a nuestro sitio y API, incluido el texto de Cloud AI en tránsito y los datos sincronizados                                                                               | Cuando usas el sitio, la extensión, una cuenta, Cloud AI o la sincronización           |
+| Analítica del sitio web                   | Vercel Web Analytics | Páginas vistas, clics en botones, idioma y enlaces de campañas                                                                                                                          | Cuando visitas el sitio web y permites la analítica                                    |
+| Base de datos                             | Supabase             | Tu cuenta, tu plan, tus sesiones, los datos sincronizados, las altas en la lista de espera y la hora de tus borradores de Cloud AI y cuántos gratis has usado (para los límites de uso) | Cuando tienes una cuenta o te apuntas a la lista de espera                             |
+| Almacenamiento de archivos                | Supabase Storage     | Tu foto de perfil                                                                                                                                                                       | Solo si subes una                                                                      |
+| Correo                                    | Resend               | Tu correo y el mensaje que enviamos, o que nos envías con un formulario                                                                                                                 | Cuando inicias sesión por correo, te apuntas a la lista de espera o usas un formulario |
+| Pagos                                     | Stripe               | Datos de tarjeta y facturación                                                                                                                                                          | Cuando compras un plan en el sitio web                                                 |
+| Compras en la app                         | RevenueCat           | El ID de tu cuenta y el estado de la compra                                                                                                                                             | Cuando compras en la app móvil                                                         |
+| YOVLO Cloud AI                            | OpenAI               | El texto de cada petición de borrador (ver "Borradores con IA" arriba), nunca fotos                                                                                                     | Solo con **Usar YOVLO Cloud para borradores** activado                                 |
+| Avisos de fallos                          | Sentry               | El tipo de fallo y en qué parte de nuestro código ocurrió, nunca tus mensajes, tu correo ni tu dirección IP                                                                             | Cuando falla nuestro servidor                                                          |
+| Estadísticas de uso e informes de errores | PostHog              | Recuentos, eventos e informes de errores, nunca nombres, chats ni fotos                                                                                                                 | Solo con **Ayuda a mejorar YOVLO** activado                                            |
 
 Si inicias sesión con Apple, Google o GitHub, esa empresa confirma quién eres según sus propios términos. Una IA en línea que añades con tu propia clave no es nuestro subencargado: funciona con tu propia cuenta y sus términos.
+
+## Adónde van tus datos
+
+Algunas de estas empresas trabajan en Estados Unidos. Cuando la ley lo pide, nos basamos en las cláusulas contractuales tipo de la Comisión Europea o en una decisión de adecuación.
+
+## Por qué podemos usar tus datos
+
+- **Para darte lo que pediste (contrato):** tu cuenta, el inicio de sesión, la sincronización en la nube, los borradores de Cloud AI y tu plan.
+- **Con tu consentimiento:** la lista de espera, la analítica del sitio web, las estadísticas de uso y los informes de errores. Puedes retirarlo cuando quieras.
+- **Porque tenemos un motivo justo (interés legítimo):** proteger YOVLO del abuso, detectar fallos y responder a los mensajes que nos envías.
+- **Porque la ley lo exige:** facturas y registros fiscales.
 
 ## Conservación y borrado
 
@@ -79,7 +103,7 @@ Los datos de tu dispositivo se quedan hasta que los borres o desinstales YOVLO. 
 
 ## Tus derechos
 
-Según dónde vivas, puedes pedir acceder, corregir, exportar o borrar tus datos, u oponerte a cómo los usamos. Casi todo puedes hacerlo tú en la extensión o en los ajustes de tu cuenta. Para lo demás, escribe a privacy@yovlo.co. Respondemos a toda solicitud sobre tus datos en un plazo de 30 días. Si la ley nos permite más tiempo y lo necesitamos, te explicamos el motivo dentro de esos 30 días. Antes podemos pedirte que confirmes que eres tú, por ejemplo desde el correo de tu cuenta. Los datos que se quedan en tu dispositivo nunca nos llegan, así que bórralos tú en **Ajustes → App → Borrar todos los datos**.
+Según dónde vivas, puedes pedir acceder, corregir, exportar o borrar tus datos, u oponerte a cómo los usamos. También puedes limitar cómo los usamos, retirar un consentimiento, recibir tus datos en un formato común y reclamar ante la autoridad de protección de datos de donde vives. Casi todo puedes hacerlo tú en la extensión o en los ajustes de tu cuenta. Para lo demás, escribe a privacy@yovlo.co. Respondemos a toda solicitud sobre tus datos en un plazo de 30 días. Si la ley nos permite más tiempo y lo necesitamos, te explicamos el motivo dentro de esos 30 días. Antes podemos pedirte que confirmes que eres tú, por ejemplo desde el correo de tu cuenta. Los datos que se quedan en tu dispositivo nunca nos llegan, así que bórralos tú en **Ajustes → App → Borrar todos los datos**.
 
 **No vendemos tu información personal** ni la compartimos para publicidad conductual entre contextos, tal como define esos términos la Ley de Privacidad del Consumidor de California (CCPA, modificada por la CPRA). Ejercer tus derechos nunca cambia el servicio ni el precio que recibes.
 

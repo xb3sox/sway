@@ -14,6 +14,7 @@ import { toast } from "@workspace/ui-web/toast";
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
+import { getFailure } from "~/lib/query/failure";
 import { billing } from "~/modules/billing/lib/api";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { organization } from "~/modules/organization/lib/api";
@@ -23,7 +24,7 @@ import type { Permissions } from "@workspace/auth";
 import type { BillingConfigPlan } from "@workspace/billing";
 
 export const usePlan = ({ plan }: { plan: BillingConfigPlan }) => {
-  const { t } = useTranslation("billing");
+  const { t } = useTranslation(["billing", "common"]);
   const controls = usePricingControls((c) => c.controls);
   const { data: session } = authClient.useSession();
   const user = session?.user ?? null;
@@ -45,6 +46,12 @@ export const usePlan = ({ plan }: { plan: BillingConfigPlan }) => {
 
   const router = useRouter();
   const queryClient = useQueryClient();
+  const billingPath =
+    controls.referenceType === BillingReference.ORGANIZATION &&
+    referenceOrganization
+      ? pathsConfig.dashboard.organization(referenceOrganization.slug).settings
+          .billing
+      : pathsConfig.dashboard.user.settings.billing;
   const checkout = useMutation({
     ...billing.mutations.checkout.create,
     onSuccess: (data) => {
@@ -52,6 +59,25 @@ export const usePlan = ({ plan }: { plan: BillingConfigPlan }) => {
         return toast.add({ title: t("error.checkout"), type: "error" });
       }
       return router.push(data.url);
+    },
+    onError: async (error, ...args) => {
+      const { code } = getFailure(error);
+      if (code !== "billing:error.subscriptionOpen") {
+        queryClient.getDefaultOptions().mutations?.onError?.(error, ...args);
+        return;
+      }
+      toast.add({
+        title: t("error.subscriptionOpen"),
+        type: "error",
+        actionProps: {
+          children: t("common:manage"),
+          onClick: () => router.push(billingPath),
+        },
+      });
+      // The page did not know of it yet: show "Manage" instead.
+      await queryClient.invalidateQueries(
+        billing.queries.summary.get(controls.referenceId ?? user?.id ?? ""),
+      );
     },
   });
 

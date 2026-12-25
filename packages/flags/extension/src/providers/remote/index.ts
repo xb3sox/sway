@@ -6,6 +6,8 @@ import {
 } from "@openfeature/web-sdk";
 import * as z from "zod";
 
+const TIMEOUT_MS = 15_000;
+
 /** Lenient on purpose: a field added later never breaks installed builds. */
 const remoteFlagsSchema = z
   .record(z.string(), z.unknown())
@@ -51,7 +53,11 @@ export const createRemoteProvider = (url: string) => {
   /** Fetches the flags; throws (leaving every flag unknown) on any failure. */
   const refresh = async () => {
     values = null;
-    const response = await fetch(url, { credentials: "omit" });
+    const response = await fetch(url, {
+      credentials: "omit",
+      // A request that hangs would hold up every later one.
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`flags: HTTP ${response.status}`);
     values = remoteFlagsSchema.parse(await response.json());
   };

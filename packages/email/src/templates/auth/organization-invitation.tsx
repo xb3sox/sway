@@ -31,7 +31,7 @@ export const OrganizationInvitation = async ({
   return (
     <Layout origin={origin} locale={locale}>
       <Preview>{t("members.invite.email.preview", { inviter })}</Preview>
-      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold tracking-tight">
+      <Heading className="m-0 mb-4 text-2xl leading-tight font-semibold">
         {t("members.invite.email.subject")}
       </Heading>
 
@@ -52,11 +52,14 @@ export const OrganizationInvitation = async ({
 
       <Text>{t("members.invite.email.or")}</Text>
 
-      <code className="border-border bg-muted inline-block rounded-lg border border-solid px-4 py-3 font-mono text-xs break-all">
+      <code
+        dir="ltr"
+        className="em-code border-border bg-muted inline-block rounded-lg border border-solid px-4 py-3 font-mono text-xs break-all"
+      >
         {url}
       </code>
 
-      <Text className="text-muted-foreground">
+      <Text className="em-muted text-muted-foreground">
         {t("members.invite.email.disclaimer")}
       </Text>
     </Layout>

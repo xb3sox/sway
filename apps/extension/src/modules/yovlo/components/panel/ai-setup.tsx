@@ -15,9 +15,11 @@ import {
 
 import { UpgradePrompt } from "~/modules/yovlo/components/panel/account";
 import { HIT } from "~/modules/yovlo/components/panel/kit";
+import { useAccount } from "~/modules/yovlo/lib/account";
 import {
   useCloudAi,
   useCloudConsent,
+  useFreeConsent,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
@@ -26,6 +28,7 @@ import {
   downloadBuiltin,
   cloudAllowed,
   chainOf,
+  isOllamaSetUp,
   isSetUp,
   listModels,
   originOf,
@@ -55,7 +58,17 @@ type Result = TestResult | "busy";
  * Not installed, not offered by this browser, or not set up: a state, not an
  * error. Shown in grey, so a first run is not a wall of red.
  */
-const ABSENT = new Set(["offline", "unavailable", "setup", "plan", "download"]);
+const ABSENT = new Set([
+  "offline",
+  "internet",
+  "unavailable",
+  "setup",
+  "plan",
+  "download",
+]);
+
+/** These say that there is no AI to ask yet. */
+const NOT_SET_UP = new Set(["unavailable", "setup", "plan", "download"]);
 
 const isFailure = (result?: Result): boolean =>
   !!result && result !== "busy" && !result.ok && !ABSENT.has(result.code);
@@ -69,7 +82,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   const { t } = useT();
   const settings = useSettings();
   const cloudAi = useCloudAi();
+  const { user, plusOnSale, freeDrafts } = useAccount();
   const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
+  // Never in `candidates`: a test would take a free draft.
+  const isFreeOn =
+    !!user && !!freeDrafts && (consent ?? freeConsent) === user.id;
   const [results, setResults] = useState<Partial<Record<Provider, Result>>>({});
   const [open, setOpen] = useState<Provider | null>(null);
   const [browserStatus, setBrowserStatus] = useState<BuiltinStatus | null>(
@@ -93,8 +111,13 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
     (p) =>
       p === "builtin" ||
       p === "ollama" ||
-      // Cloud is always offered; picking it without Premium shows Upgrade.
-      p === "cloud" ||
+      // Cloud needs the plan, a way to buy it or free drafts; a picked one
+      // stays in view.
+      (p === "cloud" &&
+        (cloudAi ||
+          plusOnSale ||
+          freeDrafts !== null ||
+          settings.aiProvider === "cloud")) ||
       (isPreset(p) && settings.providers[p]),
   );
   const addable = PRESET_IDS.filter((id) => !settings.providers[id]);
@@ -154,7 +177,13 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   };
 
   const tested = candidates.some((p) => results[p] !== undefined);
-  const hasFailure = candidates.some((p) => isFailure(results[p]));
+  // Set up, and still no answer: "No AI connected" would be false.
+  const isBroken = candidates.some((p) => {
+    const r = results[p];
+    if (!r || r === "busy" || r.ok || NOT_SET_UP.has(r.code)) return false;
+    return p !== "ollama" || r.code !== "offline" || isOllamaSetUp(settings);
+  });
+  const hasFailure = !isFreeOn && candidates.some((p) => isFailure(results[p]));
 
   return (
     <div className="flex flex-col gap-3">
@@ -199,11 +228,13 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
                 ? t("ai.using", { name: nameOf(working, t) })
                 : browserReady && !tested
                   ? t("ai.browserReady")
-                  : tested
-                    ? t("ai.none")
-                    : t("ai.testConfigured")}
+                  : isFreeOn
+                    ? t("ai.using", { name: nameOf("cloud", t) })
+                    : tested
+                      ? t(isBroken ? "ai.err.unknown" : "ai.none")
+                      : t("ai.testConfigured")}
           </span>
-          {!busy && tested && !working ? (
+          {!busy && tested && !working && !isFreeOn && !isBroken ? (
             <span className="text-muted-foreground text-xs">
               {t("ai.noneHint")}
             </span>
@@ -228,7 +259,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
             provider={p}
             result={results[p]}
             open={open === p}
-            setUp={isSetUp(p, settings, cloudAllowed(cloudAi, consent))}
+            setUp={isSetUp(
+              p,
+              settings,
+              cloudAllowed(cloudAi, consent) || isFreeOn,
+            )}
+            canTest={p !== "cloud" || freeDrafts === null}
             accessUrl={
               isPreset(p)
                 ? urlOf(p, settings)
@@ -395,6 +431,7 @@ const ProviderRow = ({
   result,
   open,
   setUp,
+  canTest,
   accessUrl,
   onToggle,
   onTest,
@@ -403,6 +440,7 @@ const ProviderRow = ({
   result?: Result;
   open: boolean;
   setUp: boolean;
+  canTest: boolean;
   /** A hosted provider's site, asked for inside the Test click. */
   accessUrl?: string;
   onToggle: () => void;
@@ -427,7 +465,9 @@ const ProviderRow = ({
             <span className="text-sm font-medium [overflow-wrap:anywhere]">
               {name}
             </span>
-            <StatusLine result={result} setUp={setUp} />
+            {canTest || !setUp ? (
+              <StatusLine result={result} setUp={setUp} />
+            ) : null}
           </span>
           <Icons.ChevronDown
             className={cn(
@@ -449,20 +489,22 @@ const ProviderRow = ({
           ) : (
             <PresetBody id={p} />
           )}
-          <Button
-            size="sm"
-            className={HIT}
-            variant="outline"
-            disabled={result === "busy"}
-            onClick={() => {
-              // Asked inside the click: the permission prompt needs the gesture.
-              void (
-                accessUrl ? requestAccess([accessUrl]) : Promise.resolve(true)
-              ).then(onTest);
-            }}
-          >
-            {t("settings.test")}
-          </Button>
+          {canTest ? (
+            <Button
+              size="sm"
+              className={HIT}
+              variant="outline"
+              disabled={result === "busy"}
+              onClick={() => {
+                // Asked inside the click: the permission prompt needs the gesture.
+                void (
+                  accessUrl ? requestAccess([accessUrl]) : Promise.resolve(true)
+                ).then(onTest);
+              }}
+            >
+              {t("settings.test")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </li>
@@ -872,14 +914,24 @@ const removeProvider = async (id: PresetId) => {
   });
 };
 
-/** Cloud row: what it is, then Upgrade (no Premium) or how to turn it on. */
+/** Cloud row: what it is, then Upgrade (no Premium, on sale) or how to turn it on. */
 const CloudBody = () => {
   const { t } = useT();
   const cloudAi = useCloudAi();
   const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
+  const { freeDrafts } = useAccount();
   return (
     <>
       <span className="text-muted-foreground text-xs">{t("ai.cloudDesc")}</span>
+      {freeDrafts === null ? null : (
+        <span className="text-muted-foreground text-xs">
+          {t("ai.freeLeft", { count: freeDrafts })}
+          {freeDrafts && !consent && !freeConsent
+            ? `. ${t("account.cloudOff")}`
+            : null}
+        </span>
+      )}
       {cloudAi ? (
         consent ? null : (
           <span className="text-muted-foreground text-xs">

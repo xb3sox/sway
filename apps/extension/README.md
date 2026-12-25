@@ -15,10 +15,11 @@ pnpm with-env pnpm --filter extension dev                   # reloads; build/chr
 pnpm with-env pnpm --filter extension build:chrome:unpacked # production build; build/chrome-mv3
 pnpm with-env pnpm --filter extension build:chrome          # zip; build/yovlo-<version>-chrome.zip
 pnpm with-env pnpm --filter extension build:edge            # zip; build/yovlo-<version>-edge.zip
+pnpm with-env pnpm --filter extension build:beta            # tester zips with a fixed ID; build/yovlo-<version>-{chrome,edge}-beta.zip
 pnpm --filter extension test                                # unit tests
 ```
 
-Load the unpacked folder from `apps/extension/build/`. For a tester or store zip, set `PRODUCT_NAME=YOVLO` and `URL` (the YOVLO site) in the root `.env`, and `VITE_POSTHOG_KEY` in `apps/extension/.env.local`. "Invalid environment variables" means one is missing. Type checks run for the whole repo: `pnpm typecheck`.
+Load the unpacked folder from `apps/extension/build/`. Testers get the `-beta` zips, stores the others ([runbook](../../docs/runbook.md#tell-the-live-server-which-extension-ids-to-trust)). For either, set `PRODUCT_NAME=YOVLO` and `URL` (the YOVLO site) in the root `.env`, and `VITE_POSTHOG_KEY` in `apps/extension/.env.local`. "Invalid environment variables" means one is missing. Type checks run for the whole repo: `pnpm typecheck`.
 
 Click the toolbar icon to open the side panel and follow the 4-step first run.
 
@@ -36,7 +37,7 @@ With no working AI, YOVLO drafts nothing. It never stores canned text.
 
 ## Privacy
 
-Chats, drafts and settings live in `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Settings → **Delete all data** wipes both.
+Chats, drafts and settings live in `chrome.storage`; AI keys sit in a separate IndexedDB store the Tinder tab can't read. Settings → **Delete all data** wipes both, and your cloud copy if you are signed in.
 
 What leaves the device: prompts (and match photos, if you turn on photo openers) to the AI you chose, a public safety-switch check with no user data, sign-in if you use an account, and, only if you turn them on, Sync and usage stats. Details: [PRD, How it works](./PRD.md#how-it-works).
 

@@ -1,6 +1,6 @@
 # Social posts (drafts)
 
-Drafts only; the owner posts. Rules: `marketing/BRAND.md` (voice, banned words) and `marketing/LAUNCH.md` (rules for every channel, timeline). Replace `<chrome>` and `<edge>` with the store links plus the UTM for that channel (`?utm_source=<channel>&utm_medium=organic&utm_campaign=launch`). The not-affiliated line goes in every post or, where the post is too short, in the first reply or comment.
+Drafts only; the owner posts. Rules: `docs/BRAND.md` (voice, banned words) and `marketing/LAUNCH.md` (rules for every channel, timeline). Replace `<chrome>` and `<edge>` with the store links plus the UTM for that channel (`?utm_source=<channel>&utm_medium=organic&utm_campaign=launch`). The not-affiliated line goes in every post or, where the post is too short, in the first reply or comment.
 
 A thread (posts 2 to 5) counts as one post: post 2 carries the line.
 
@@ -65,13 +65,13 @@ First reply (both): the not-affiliated line.
 
 **en**
 
-> Your chats stay in your browser.
+> Your chats are stored in your browser. The AI you pick gets only what a draft needs.
 > No account needed.
 > Use the AI built into your browser, Ollama or LM Studio on your laptop, or your own key. YOVLO Cloud AI is there on Plus if you want it.
 
 **ar**
 
-> محادثاتك تبقى في متصفحك.
+> محادثاتك محفوظة في متصفحك. والذكاء الاصطناعي الذي تختاره يستلم فقط ما تحتاجه المسودة.
 > لا حاجة لحساب.
 > استخدم الذكاء الاصطناعي المدمج في متصفحك، أو Ollama أو LM Studio على جهازك، أو مفتاحك الخاص. وYOVLO Cloud AI متاح في Plus إن أردته.
 
@@ -107,12 +107,12 @@ First reply (both): the not-affiliated line.
 
 **en**
 
-> Three drafts, in your words, in English, Arabic or Spanish. Pick one, change it, send it. Your chats stay in your browser. Link in bio.
+> Three drafts, in your words, in English, Arabic or Spanish. Pick one, change it, send it. Your chats are stored in your browser. Link in bio.
 > Not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 
 **ar**
 
-> ثلاث مسودات، بكلماتك، بالعربية أو الإنجليزية أو الإسبانية. اختر واحدة، عدّلها، أرسلها. محادثاتك تبقى في متصفحك. الرابط في البايو.
+> ثلاث مسودات، بكلماتك، بالعربية أو الإنجليزية أو الإسبانية. اختر واحدة، عدّلها، أرسلها. محادثاتك محفوظة في متصفحك. الرابط في البايو.
 > غير تابع لـ Tinder أو Match Group ولا معتمد منهما. قد يقيّد Tinder الأتمتة.
 
 ## 8. TikTok / Shorts clip 3 caption — "Plan real dates" — T+3
@@ -133,7 +133,7 @@ Check the sidebar first (LAUNCH.md, Reddit). Post text only, link in a comment i
 
 **en**
 
-> **I built a dating side panel that keeps your chats in your browser**
+> **I built a dating side panel that stores your chats in your browser**
 >
 > YOVLO sits next to Tinder on the web (Chrome and Edge). It lists who is waiting on a reply, drafts replies in your voice, and helps plan a date when a chat is ready. You press send.
 >
@@ -143,7 +143,7 @@ Check the sidebar first (LAUNCH.md, Reddit). Post text only, link in a comment i
 
 **ar** (only for an Arabic-language community whose rules allow it)
 
-> **بنيت لوحة جانبية للمواعدة تُبقي محادثاتك في متصفحك**
+> **بنيت لوحة جانبية للمواعدة تحفظ محادثاتك في متصفحك**
 >
 > YOVLO يعمل بجانب Tinder على الويب (Chrome و Edge). يعرض من ينتظر ردك، ويكتب ردودًا بأسلوبك، ويساعدك على تخطيط الموعد عندما تكون المحادثة جاهزة. أنت من يضغط إرسال.
 >
@@ -177,14 +177,14 @@ Check the sidebar first (LAUNCH.md, Reddit). Post text only, link in a comment i
 
 > Most asked yesterday:
 > Does it send messages for me? Only if you turn on Autopilot. By default you press send.
-> Where do my chats go? They are stored in your browser. To write a draft, recent chat text goes only to the AI you pick; with built-in or local AI it stays on your computer.
+> Where do my chats go? They are stored in your browser. To write a draft, the AI you pick gets what it needs: names, profile text, chat text, notes, date plans and your style; with built-in or local AI that stays on your computer.
 > Do I need an account? No.
 
 **ar**
 
 > أكثر الأسئلة طرحًا أمس:
 > هل يرسل الرسائل عني؟ فقط إذا شغّلت الوضع التلقائي. افتراضيًا أنت من يرسل.
-> أين تذهب محادثاتي؟ تُحفظ في متصفحك. لكتابة مسودة، يذهب نص المحادثة الأخير فقط إلى الذكاء الاصطناعي الذي تختاره؛ ومع الذكاء المدمج أو المحلي يبقى على جهازك.
+> أين تذهب محادثاتي؟ تُحفظ في متصفحك. لكتابة مسودة، يستلم الذكاء الاصطناعي الذي تختاره ما تحتاجه: الأسماء ونصوص الملفات الشخصية والمحادثة والملاحظات وخطط المواعيد وأسلوبك؛ ومع الذكاء المدمج أو المحلي يبقى ذلك على جهازك.
 > هل أحتاج حسابًا؟ لا.
 
 First reply (both): the not-affiliated line.

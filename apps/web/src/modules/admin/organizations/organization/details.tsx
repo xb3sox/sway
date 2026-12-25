@@ -8,6 +8,7 @@ import { Controller, useForm } from "react-hook-form";
 import { updateOrganizationSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
 import { useDebounceCallback } from "@workspace/shared/hooks";
+import { intlLocale } from "@workspace/shared/utils";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
 import {
@@ -215,7 +216,9 @@ export const OrganizationDetails = ({ id }: OrganizationDetailsProps) => {
       component: (
         <div className="flex flex-col items-start gap-3">
           <span className="text-sm font-medium">{t("createdAt")}</span>
-          <span>{organization?.createdAt.toLocaleString(i18n.language)}</span>
+          <span>
+            {organization?.createdAt.toLocaleString(intlLocale(i18n.language))}
+          </span>
         </div>
       ),
       visible: true,

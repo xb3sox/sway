@@ -27,7 +27,7 @@ You can delete all of it at any time: **Settings → App → Delete all data**, 
 
 - **Built-in browser AI or a local server (Ollama, LM Studio):** nothing leaves your computer.
 - **An online AI you add (for example OpenAI, Google Gemini, Groq):** the text goes to that company under your own key and their privacy terms. YOVLO asks your browser for access to that one site when you add it.
-- **YOVLO Cloud AI (paid plans, off by default):** used only if you turn on **Use YOVLO Cloud for drafts** in **Privacy & data**; a subscription alone does not turn it on. The text then goes to our server, which passes it to our AI provider for that task. We do not store it. Turning it off stops sending at once, and it is separate from cloud sync.
+- **YOVLO Cloud AI (paid plans and the 20 free drafts every account gets once, off by default):** used only if you turn on **Use YOVLO Cloud for drafts** in **Privacy & data**; neither an account nor a subscription alone turns it on. Free drafts are used only for replies you ask for yourself, never on autopilot. The text then goes to our server, which passes it to our AI provider for that task. We do not store it. Turning it off stops sending at once, and it is separate from cloud sync.
 
 **Match photos (off by default).** If you turn on **Use photos for openers** in **Chat style**, YOVLO reads a new match's main photo to write a better first message:
 
@@ -39,7 +39,19 @@ You can delete all of it at any time: **Settings → App → Delete all data**, 
 
 **Cloud sync (off by default).** If you turn on sync, we store your goal, your logged dates (stage and time, no names and no places) and a log of your actions with their time, so the web dashboard can show them. Never match names, chat text, photos or match IDs. Turning sync off deletes the cloud copy.
 
+**Safety switches.** Every 1 to 15 minutes, the extension asks our server which features are switched off. Like any request, it shows your IP address to our hosting provider. We read the country from it, because some features are not offered everywhere, and do not store it.
+
 **Usage stats and crash reports (off by default).** If you turn on **Help improve YOVLO**, we collect counts, events (for example, a send and whether you edited the draft) and error reports. Never names, chats or photos. They are linked to your account if you are signed in. Error reports carry no IP address.
+
+**Waitlist.** If you ask us to tell you when YOVLO opens, we store your email address and the language you chose. We use them for that one purpose. We delete them when you unsubscribe or email privacy@yovlo.co, or after 12 months at most.
+
+**Contact form.** If you write to us, we receive your name, your email address, the topic and your message by email, and use them to answer you. We delete them after 12 months at most.
+
+**Uninstall form.** If you tell us why you removed YOVLO, we receive the reason and any text you add. We do not ask for your name or email address.
+
+**Sign-in sessions.** When you sign in, we store when the session started and ends, and the IP address and browser it came from, to keep your account safe and to show you where you are signed in.
+
+**Limits against abuse.** To stop mass sending, we store a scrambled form of your IP address for a short time when you use the waitlist or one of the forms.
 
 **Payments.** Our payment provider handles your card details. We only receive your plan and billing status.
 
@@ -59,19 +71,31 @@ The use of information received from Google APIs will adhere to the [Chrome Web 
 
 Only the services that run YOVLO (our sub-processors), each limited to what it needs. We may disclose data if the law requires it.
 
-| Service                       | Provider             | What it receives                                                                            | When                                                   |
-| ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Website and API hosting       | Vercel               | Requests to our website and API, including Cloud AI text in transit and synced data         | When you use the website, an account, Cloud AI or sync |
-| Website analytics             | Vercel Web Analytics | Page views                                                                                  | When you visit the website                             |
-| Database                      | Supabase             | Your account, plan, synced data and the times of your Cloud AI drafts (for the usage limit) | When you have an account                               |
-| File storage                  | Supabase Storage     | Your profile picture                                                                        | Only if you upload one                                 |
-| Sign-in email                 | Resend               | Your email address and the email we send                                                    | When you sign in by email                              |
-| Payments                      | Stripe               | Card and billing details                                                                    | When you buy a plan on the website                     |
-| In-app purchases              | RevenueCat           | Your account ID and purchase status                                                         | When you buy in the mobile app                         |
-| YOVLO Cloud AI                | OpenAI               | The text of each draft request (see "AI drafts" above), never photos                        | Only with **Use YOVLO Cloud for drafts** on            |
-| Usage stats and crash reports | PostHog              | Counts, events and error reports, never names, chats or photos                              | Only with **Help improve YOVLO** on                    |
+| Service                       | Provider             | What it receives                                                                                                                                                 | When                                                                  |
+| ----------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Website and API hosting       | Vercel               | Requests to our website and API, including Cloud AI text in transit and synced data                                                                              | When you use the website, the extension, an account, Cloud AI or sync |
+| Website analytics             | Vercel Web Analytics | Page views, button clicks, language and campaign links                                                                                                           | When you visit the website and allow analytics                        |
+| Database                      | Supabase             | Your account, plan, sign-in sessions, synced data, waitlist entries and the times of your Cloud AI drafts and how many free ones you used (for the usage limits) | When you have an account or join the waitlist                         |
+| File storage                  | Supabase Storage     | Your profile picture                                                                                                                                             | Only if you upload one                                                |
+| Email                         | Resend               | Your email address and the email we send, or that you send us through a form                                                                                     | When you sign in by email, join the waitlist or use a form            |
+| Payments                      | Stripe               | Card and billing details                                                                                                                                         | When you buy a plan on the website                                    |
+| In-app purchases              | RevenueCat           | Your account ID and purchase status                                                                                                                              | When you buy in the mobile app                                        |
+| YOVLO Cloud AI                | OpenAI               | The text of each draft request (see "AI drafts" above), never photos                                                                                             | Only with **Use YOVLO Cloud for drafts** on                           |
+| Failure alerts                | Sentry               | The kind of failure and where in our code, never your messages, email or IP address                                                                              | When our server fails                                                 |
+| Usage stats and crash reports | PostHog              | Counts, events and error reports, never names, chats or photos                                                                                                   | Only with **Help improve YOVLO** on                                   |
 
 If you sign in with Apple, Google or GitHub, that company confirms who you are under its own terms. An online AI you add with your own key is not our sub-processor: it works under your own account and its terms.
+
+## Where your data goes
+
+Some of these companies work in the United States. Where the law asks for it, we rely on the European Commission's standard contractual clauses or an adequacy decision.
+
+## Why we may use your data
+
+- **To give you what you asked for (contract):** your account, sign-in, cloud sync, Cloud AI drafts and your plan.
+- **With your consent:** the waitlist, website analytics, usage stats and crash reports. You can take it back at any time.
+- **Because we have a fair reason (legitimate interest):** keeping YOVLO safe from abuse, finding failures, and answering messages you send us.
+- **Because the law requires it:** invoices and tax records.
 
 ## Keeping and deleting
 
@@ -79,7 +103,7 @@ Data on your device stays until you delete it or uninstall YOVLO. Synced data is
 
 ## Your rights
 
-Depending on where you live, you can ask to access, correct, export or delete your data, or object to how we use it. Most of this you can do yourself in the extension or your account settings. For anything else, email privacy@yovlo.co. We answer every data request within 30 days. If the law lets us take longer and we need to, we tell you why within those 30 days. We may first ask you to confirm it is you, for example from the email on your account. Data that stays on your device never reaches us, so delete it yourself in **Settings → App → Delete all data**.
+Depending on where you live, you can ask to access, correct, export or delete your data, or object to how we use it. You can also limit how we use your data, take back a consent, get your data in a common format, and complain to the data protection authority where you live. Most of this you can do yourself in the extension or your account settings. For anything else, email privacy@yovlo.co. We answer every data request within 30 days. If the law lets us take longer and we need to, we tell you why within those 30 days. We may first ask you to confirm it is you, for example from the email on your account. Data that stays on your device never reaches us, so delete it yourself in **Settings → App → Delete all data**.
 
 **We do not sell your personal information**, and we do not share it for cross-context behavioral advertising, as the California Consumer Privacy Act (CCPA, as amended by the CPRA) defines those terms. Using your rights never changes the service or price you get.
 

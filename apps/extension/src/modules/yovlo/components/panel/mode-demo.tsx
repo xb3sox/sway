@@ -97,7 +97,7 @@ export const ModeDemo = ({ mode }: { mode: Mode }) => {
     >
       {/* A tiny chat header, so it reads as a phone at a glance. */}
       <div className="bg-background/70 flex items-center gap-2 border-b px-3 py-2">
-        <span className="bg-peach text-on-tint flex size-6 items-center justify-center rounded-full text-[11px] font-semibold">
+        <span className="bg-theirs text-theirs-foreground flex size-6 items-center justify-center rounded-full text-[11px] font-semibold">
           {t("demo.name").slice(0, 1)}
         </span>
         <span className="text-xs font-medium">{t("demo.name")}</span>
@@ -212,7 +212,7 @@ const Bubble = ({
   switch (item.kind) {
     case "them":
       return (
-        <span className="bg-background block rounded-2xl rounded-es-md px-3 py-2 shadow-xs">
+        <span className="bg-theirs text-theirs-foreground block rounded-2xl rounded-es-md px-3 py-2">
           {text}
         </span>
       );
@@ -225,7 +225,7 @@ const Bubble = ({
               <Icons.Bot className="size-3" /> YOVLO
             </span>
           ) : null}
-          <span className="bg-primary text-primary-foreground block rounded-2xl rounded-ee-md px-3 py-2">
+          <span className="bg-sent text-sent-foreground block rounded-2xl rounded-ee-md px-3 py-2">
             {text}
           </span>
         </span>
@@ -240,9 +240,11 @@ const Bubble = ({
       return (
         <span className="bg-background border-primary/40 flex flex-col gap-2 rounded-xl border p-2.5 shadow-sm">
           <span className="text-primary flex items-center gap-1 text-[10px] font-medium">
-            <Icons.Sparkles className="size-3" /> {t("chat.suggested")}
+            <Icons.Pencil className="size-3" /> {t("chat.draftUnsent")}
           </span>
-          <span>{text}</span>
+          <span className="bg-draft text-draft-foreground rounded-2xl rounded-ee-md px-3 py-2">
+            {text}
+          </span>
           <motion.span
             animate={tapping ? { scale: [1, 0.9, 1] } : { scale: 1 }}
             transition={{ duration: 0.45 }}

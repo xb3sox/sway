@@ -8,12 +8,11 @@ import { logger } from "@workspace/shared/logger";
 
 import { appConfig } from "~/config/app";
 import { isSlop } from "~/modules/yovlo/lib/ai";
-import { withTriage } from "~/modules/yovlo/lib/analyze";
+import { registerBadge } from "~/modules/yovlo/lib/badge";
 import {
   FLAGS_PATH,
   registerKillSwitches,
 } from "~/modules/yovlo/lib/kill-switches";
-import { nextMoves } from "~/modules/yovlo/lib/learn";
 import { registerLifecycle } from "~/modules/yovlo/lib/lifecycle";
 import { syncSiteScripts } from "~/modules/yovlo/lib/platforms/access";
 import { KEYS, storage } from "~/modules/yovlo/lib/storage";
@@ -23,18 +22,6 @@ import "./messaging/outbox";
 import "./messaging/settings";
 
 import type { Conversation } from "~/modules/yovlo/lib/storage";
-
-/** Toolbar badge = chats that need the user now (opened chats only). */
-const updateBadge = async () => {
-  const conversations = (await storage.getConversations()).map((c) =>
-    withTriage(c),
-  );
-  const n = nextMoves(conversations, Infinity).filter(
-    (m) => m.conversation.messages.length > 0,
-  ).length;
-  await chrome.action.setBadgeBackgroundColor({ color: "#8b5cf6" });
-  await chrome.action.setBadgeText({ text: n ? String(n) : "" });
-};
 
 /** Saved by an older build, but it (or an option) breaks today's rules. */
 const hasBadDraft = ({ draft }: Conversation) =>
@@ -57,7 +44,7 @@ const main = () => {
     .setPanelBehavior({ openPanelOnActionClick: true })
     .catch((error: unknown) => logger.error("[yovlo] panel behavior", error));
 
-  updateBadge().catch((error: unknown) => logger.error("[yovlo] badge", error));
+  registerBadge();
 
   // Install opens the welcome page; uninstall opens goodbye (feedback form).
   registerLifecycle({
@@ -77,7 +64,6 @@ const main = () => {
           ? list.map((c) => (hasBadDraft(c) ? { ...c, draft: undefined } : c))
           : list,
       )
-      .then(updateBadge)
       .catch((error: unknown) => logger.error("[yovlo] update cleanup", error));
   });
 
@@ -86,7 +72,6 @@ const main = () => {
   chrome.permissions.onAdded.addListener(syncSites);
   chrome.permissions.onRemoved.addListener(syncSites);
 
-  browserStorage.watch(`local:${KEYS.conversations}`, () => void updateBadge());
   // A Tinder tab that wrote actions or AI picks straight to chrome.storage
   // gets them put back (a trusted read restores the panel's).
   // Reading once at start also keeps the panel's copy before a tab can write.

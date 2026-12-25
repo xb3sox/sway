@@ -1,3 +1,5 @@
+import { isPlusOnSale } from "@workspace/billing";
+
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
@@ -7,7 +9,9 @@ import { ProductJsonLd } from "~/modules/marketing/seo/product-json-ld";
 
 export const generateMetadata = getMetadata({
   title: "billing:pricing.label",
-  description: "billing:pricing.description",
+  description: isPlusOnSale()
+    ? "billing:pricing.description"
+    : "billing:pricing.descriptionFree",
   path: pathsConfig.marketing.pricing,
 });
 

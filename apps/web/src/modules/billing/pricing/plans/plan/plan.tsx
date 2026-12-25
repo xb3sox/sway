@@ -12,9 +12,13 @@ import {
   getLowerPlans,
   getVariantDiscount,
   getVariantInitialCost,
+  hasOpenSubscription,
+  hasUsedTrial,
   isFree,
+  isPlusOnSale,
 } from "@workspace/billing";
 import { isKey, useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
@@ -22,12 +26,14 @@ import { Card } from "@workspace/ui-web/card";
 import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
 
+import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
 import { billing } from "~/modules/billing/lib/api";
 import { usePricingControls } from "~/modules/billing/pricing/controls";
 import { RefundPolicyLink } from "~/modules/billing/pricing/faq/faq";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { getInstallAction } from "~/modules/yovlo/install-action";
 
 import { usePlan } from "./hooks/use-plan";
 
@@ -70,15 +76,15 @@ const Tiers = ({
     return null;
   }
 
-  const singleUnit = isKey(unit, i18n, "common", { count: 1 })
-    ? (t(unit, { count: 1 }) as string)
-    : unit;
-  const pluralUnit = isKey(unit, i18n, "common", { count: tiers.length })
-    ? (t(unit, { count: tiers.length }) as string)
-    : unit;
+  // The form that fits the number beside it: Arabic has six.
+  const unitFor = (count: number) =>
+    isKey(unit, i18n, "common", { count })
+      ? (t(unit, { count }) as string)
+      : unit;
+  const singleUnit = unitFor(1);
 
   const formatThreshold = (threshold: number) =>
-    new Intl.NumberFormat(i18n.language, {
+    new Intl.NumberFormat(intlLocale(i18n.language), {
       style: "decimal",
       notation: "compact",
       maximumFractionDigits: 0,
@@ -87,14 +93,18 @@ const Tiers = ({
   return (
     <div className="bg-accent -my-2 rounded-md px-4 py-3">
       <span className="text-sm font-medium">
-        {t("additionalUsage", { unit: pluralUnit })}
+        {/* 3 gives the plain plural in every language. */}
+        {t("additionalUsage", { unit: unitFor(3) })}
       </span>
       <ul className="text-sm">
         {tiers.map((tier, index) => {
-          const price = formatPrice({
-            amount: tier.cost,
-            ...("currency" in variant ? { currency: variant.currency } : {}),
-          });
+          const price = formatPrice(
+            {
+              amount: tier.cost,
+              ...("currency" in variant ? { currency: variant.currency } : {}),
+            },
+            i18n.language,
+          );
 
           const isInfiniteTier = !tier.upTo || tier.upTo === "infinite";
           const isFirstTier = index === 0;
@@ -111,7 +121,7 @@ const Tiers = ({
           const label = (() => {
             if (isInfiniteTier) {
               return `${price}/${singleUnit} ${t("infiniteUsage", {
-                unit: pluralUnit,
+                unit: unitFor(previousThreshold),
                 threshold: formatThreshold(previousThreshold),
               })}`;
             }
@@ -119,13 +129,15 @@ const Tiers = ({
             if (typeof tier.upTo !== "number") {
               return null;
             }
-            const upTo = formatThreshold(tier.upTo - previousThreshold);
+            const size = tier.upTo - previousThreshold;
+            const upTo = formatThreshold(size);
+            const unit = unitFor(size);
 
             return isFirstTier && tier.cost === 0
-              ? t("upToIncluded", { unit: pluralUnit, upTo })
+              ? t("upToIncluded", { unit, upTo })
               : isFirstTier
-                ? `${price}/${singleUnit} ${t("forFirst", { unit: pluralUnit, upTo })}`
-                : `${price}/${singleUnit} ${t("forNext", { unit: pluralUnit, upTo })}`;
+                ? `${price}/${singleUnit} ${t("forFirst", { unit, upTo })}`
+                : `${price}/${singleUnit} ${t("forNext", { unit, upTo })}`;
           })();
 
           return <li key={tier.cost}>- {label}</li>;
@@ -152,9 +164,9 @@ const Price = ({
 
   const usageSuffix =
     variant.type === BillingType.PER_SEAT
-      ? `/ ${t("seat")} `
+      ? `/ ${t("seat", { count: 1 })} `
       : variant.type === BillingType.METERED && "unit" in variant
-        ? `/ ${isKey(variant.unit, i18n, "common") ? (t(variant.unit) as string) : variant.unit} `
+        ? `/ ${isKey(variant.unit, i18n, "common", { count: 1 }) ? (t(variant.unit, { count: 1 }) as string) : variant.unit} `
         : "";
 
   const suffix = !variant.custom && (
@@ -173,7 +185,7 @@ const Price = ({
   ) {
     return (
       <p className="relative flex w-fit items-end gap-1 py-2">
-        <span className="text-muted-foreground mr-2 text-lg line-through md:text-xl">
+        <span className="text-muted-foreground me-2 text-lg line-through md:text-xl">
           {formatPrice(
             {
               amount: getVariantInitialCost(priceWithDiscount.original),
@@ -221,7 +233,7 @@ interface PlanProps {
 }
 
 export const Plan = memo<PlanProps>(({ plan }) => {
-  const { t, i18n } = useTranslation(["common", "billing"]);
+  const { t, i18n } = useTranslation(["common", "billing", "marketing"]);
   const controls = usePricingControls((c) => c.controls);
   const { data: session } = authClient.useSession();
   const user = session?.user ?? null;
@@ -244,10 +256,19 @@ export const Plan = memo<PlanProps>(({ plan }) => {
     canDelete,
   } = usePlan({ plan });
 
-  const hasPlan = !getLowerPlans(plan.id).some((p) => p.id === activePlan);
+  // Someone past due has no active plan, but still needs "Manage" to pay.
+  const hasPlan =
+    !getLowerPlans(plan.id).some((p) => p.id === activePlan) ||
+    hasOpenSubscription(summary.data);
+
+  const isTrialDue = !hasUsedTrial(summary.data);
+
+  const install = getInstallAction(appConfig.stores);
 
   return plan.variants.map((variant) => {
     const discount = getVariantDiscount(variant);
+    // A subscriber keeps "Manage" even while Plus is not on sale.
+    const isAvailable = isFree(variant) || hasPlan || isPlusOnSale();
 
     return (
       <div
@@ -312,27 +333,37 @@ export const Plan = memo<PlanProps>(({ plan }) => {
           </div>
 
           <div className="mt-auto flex flex-col gap-2">
-            {"trialDays" in variant && variant.trialDays && !hasPlan && (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  handleCheckout({
-                    variant: { id: variant.id },
-                    ...(discount ? { discount: { code: discount.code } } : {}),
-                  })
-                }
-                disabled={!canCreate || isPending}
-              >
-                {isPending ? (
-                  <Spinner />
-                ) : (
-                  t("trial.period", { period: variant.trialDays })
-                )}
-              </Button>
-            )}
+            {"trialDays" in variant &&
+              variant.trialDays &&
+              isTrialDue &&
+              !hasPlan &&
+              isAvailable && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    handleCheckout({
+                      variant: { id: variant.id },
+                      ...(discount
+                        ? { discount: { code: discount.code } }
+                        : {}),
+                    })
+                  }
+                  disabled={!canCreate || isPending}
+                >
+                  {isPending ? (
+                    <Spinner />
+                  ) : (
+                    t("trial.period", { count: variant.trialDays })
+                  )}
+                </Button>
+              )}
 
             {/* A subscriber still gets the portal ("Manage"), never the custom link. */}
-            {variant.custom && !hasPlan ? (
+            {!isAvailable ? (
+              <p className="text-muted-foreground text-center text-sm">
+                {t("billing:comingLater")}
+              </p>
+            ) : variant.custom && !hasPlan ? (
               <TurboLink href={variant.href} className={buttonVariants()}>
                 {t("getStarted")}
               </TurboLink>
@@ -345,11 +376,17 @@ export const Plan = memo<PlanProps>(({ plan }) => {
                       : pathsConfig.dashboard.organization(
                           referenceOrganization?.slug ?? "",
                         ).index
-                    : pathsConfig.auth.login
+                    : install.external
+                      ? pathsConfig.auth.login
+                      : install.href
                 }
                 className={buttonVariants({ variant: "outline" })}
               >
-                {user ? t("goToDashboard") : t("trial.cta")}
+                {user
+                  ? t("goToDashboard")
+                  : install.external
+                    ? t("trial.cta")
+                    : t(`marketing:${install.label}`)}
               </TurboLink>
             ) : (
               <Button
@@ -387,9 +424,13 @@ export const Plan = memo<PlanProps>(({ plan }) => {
               </Button>
             )}
 
-            {!variant.custom && !isFree(variant) && !hasPlan && (
+            {!variant.custom && !isFree(variant) && !hasPlan && isAvailable && (
               <p className="text-muted-foreground text-center text-xs">
-                {t("billing:pricing.note")}{" "}
+                {t(
+                  isTrialDue
+                    ? "billing:pricing.note"
+                    : "billing:pricing.noteNoTrial",
+                )}{" "}
                 <RefundPolicyLink className="text-xs" />
               </p>
             )}

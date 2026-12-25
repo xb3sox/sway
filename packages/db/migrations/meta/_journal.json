@@ -148,6 +148,20 @@
       "when": 1798092115045,
       "tag": "0020_email_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798157645253,
+      "tag": "0021_waitlist_launch",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798157654451,
+      "tag": "0022_free_drafts",
+      "breakpoints": true
     }
   ]
 }

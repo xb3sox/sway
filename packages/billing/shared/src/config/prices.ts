@@ -10,6 +10,15 @@ export const PREMIUM_PRICE_IDS = {
 } as const;
 
 /**
+ * Whether YOVLO Plus can be bought. Off unless the variable is exactly "on",
+ * so a missing or mistyped value never opens sales. Next.js inlines it at
+ * build time for browser and server alike, so the site and the API agree.
+ * Not for the extension's bundle: the panel asks `GET /api/yovlo/cloud`.
+ */
+export const isPlusOnSale = () =>
+  process.env.NEXT_PUBLIC_BILLING_PLUS_ON_SALE === "on";
+
+/**
  * Web price ids for the regional Premium price (REGIONAL_PRICE_COUNTRIES).
  * Unset → no regional offer: every country pays PREMIUM_PRICE_IDS.
  */
@@ -40,6 +49,19 @@ export const isRegionalPriceSetPartial = (variantId: string) =>
   INTERVALS.some(
     (interval) =>
       !!PREMIUM_PRICE_IDS[interval] !== !!REGIONAL_PREMIUM_PRICE_IDS[interval],
+  );
+
+/**
+ * Whether a new customer can buy this price: a full price, or the regional
+ * one of a full price. Retired, hidden and unknown prices are not for sale;
+ * whoever pays one already keeps it.
+ */
+export const isPriceOnSale = (id: string) =>
+  INTERVALS.some(
+    (interval) =>
+      !!PREMIUM_PRICE_IDS[interval] &&
+      (PREMIUM_PRICE_IDS[interval] === id ||
+        REGIONAL_PREMIUM_PRICE_IDS[interval] === id),
   );
 
 /**

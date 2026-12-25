@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { dismissPreviewConsent } from "../helpers/preview-consent";
+import { test } from "../helpers/worker-user";
 
 for (const timezoneId of ["America/Los_Angeles", "Asia/Riyadh"]) {
   test.describe(timezoneId, () => {

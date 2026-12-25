@@ -138,12 +138,16 @@ export default defineContentScript({
         ("settings" in changes ||
           "automation" in changes ||
           "killSwitches" in changes ||
+          "autoRegion" in changes ||
+          "checkedFor" in changes ||
           "tinderChanged" in changes)
       )
         syncGlow();
     };
     chrome.storage.onChanged.addListener(onStorage);
     syncGlow();
+    // A region answer also runs out with no storage change.
+    every(60_000, "glow", () => Promise.resolve(syncGlow()));
 
     // Panel → "show this page": switch like a click in Tinder, no reload.
     // A chat opened this way sends a queued panel message at once.
@@ -196,21 +200,20 @@ export default defineContentScript({
       );
     every(45_000, "chat round", async () => {
       if (document.hidden || Date.now() - lastInput < IDLE_BEFORE_ROUND) return;
-      const [settings, automation, conversations, activity, outbox] =
-        await Promise.all([
-          storage.getSettings(),
-          storage.getAutomation(),
-          storage.getConversations(),
-          storage.getActivity(),
-          storage.getOutbox(),
-        ]);
+      const [settings, automation, conversations, log] = await Promise.all([
+        storage.getSettings(),
+        storage.getAutomation(),
+        storage.getConversations(),
+        storage.getSendLog(),
+      ]);
       if (automation.paused || platform.composerValue(document)) return;
       const next = nextAutoChat(
         conversations,
         settings,
-        activity,
+        log.activity,
         Date.now(),
-        outbox,
+        log.outbox,
+        log.sends,
       );
       if (!next) return;
       const back = location.pathname;

@@ -9,6 +9,7 @@ import {
   getContentItems,
 } from "@workspace/cms";
 import { getPathname } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { badgeVariants } from "@workspace/ui-web/badge";
 
 import { appConfig } from "~/config/app";
@@ -100,14 +101,16 @@ export default async function Page({
             className="text-muted-foreground"
             dateTime={item.publishedAt.toISOString()}
           >
-            {dayjs(item.publishedAt).format("MMMM D, YYYY")}
+            {item.publishedAt.toLocaleDateString(intlLocale(locale), {
+              dateStyle: "long",
+            })}
           </time>
 
           {item.timeToRead && <span>·</span>}
           {typeof item.timeToRead !== "undefined" && (
             <span>
               {t("blog.timeToRead", {
-                time: Math.ceil(dayjs.duration(item.timeToRead).asMinutes()),
+                count: Math.ceil(dayjs.duration(item.timeToRead).asMinutes()),
               })}
             </span>
           )}
@@ -119,10 +122,10 @@ export default async function Page({
 
         <div className="relative -mx-2 mt-4 aspect-[12/8] w-[calc(100%+1rem)]">
           <Image
-            alt=""
+            alt={item.thumbnailAlt}
             fill
             src={item.thumbnail}
-            className="rounded-lg object-cover"
+            className="rounded-lg border object-cover"
           />
         </div>
       </SectionHeader>
@@ -166,7 +169,7 @@ export async function generateMetadata({
         url: item.thumbnail,
         width: 1200,
         height: 800,
-        alt: item.title,
+        alt: item.thumbnailAlt,
       },
     ],
   })({ params });

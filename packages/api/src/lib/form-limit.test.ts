@@ -9,9 +9,11 @@ vi.mock("../modules/waitlist/queries", () => ({
 vi.mock("@workspace/auth/email-budget", () => ({
   claimFormEmail: claimShare,
 }));
-vi.mock("@workspace/shared/logger", () => ({
-  logger: { error: vi.fn<(...args: unknown[]) => void>() },
-}));
+const env = vi.hoisted(() => ({ BETTER_AUTH_SECRET: "first-test-value" }));
+vi.mock("../env", () => ({ env }));
+const report = vi.hoisted(() => vi.fn<(...args: unknown[]) => void>());
+vi.mock("@workspace/shared/logger", () => ({ logger: { error: report } }));
+vi.mock("@workspace/monitoring-web/server", () => ({ reportFailure: report }));
 
 const { admitFormEmail, admitFormSubmission } = await import("./form-limit");
 const { clientKey } = await import("../modules/waitlist/client");
@@ -28,18 +30,38 @@ describe("admitFormSubmission", () => {
     await admitFormSubmission("contact", client);
     await admitFormSubmission("feedback", client);
     const [contact, feedback] = admit.mock.calls.map(([key]) => key);
-    const waitlist = await clientKey("waitlist", client);
+    const waitlist = clientKey("waitlist", client);
     expect(new Set([contact, feedback, waitlist]).size).toBe(3);
     expect(contact).not.toContain("203.0.113.7");
   });
 
+  it("keys a client with our secret, so the address can't be guessed back", () => {
+    const first = clientKey("contact", client);
+    expect(clientKey("contact", client)).toBe(first);
+    env.BETTER_AUTH_SECRET = "second-test-value";
+    expect(clientKey("contact", client)).not.toBe(first);
+  });
+
   it("refuses once the client is over the limit", async () => {
     admit.mockResolvedValue(false);
-    expect(await admitFormSubmission("feedback", client)).toBe(false);
+    expect(await admitFormSubmission("feedback", client)).toBe("tooMany");
+  });
+
+  it("logs why the database failed, without the client's key", async () => {
+    const key = clientKey("contact", client);
+    const cause = new Error("connection refused");
+    admit.mockRejectedValue(
+      new Error(`Failed query: insert\nparams: ${key}`, { cause }),
+    );
+    await admitFormSubmission("contact", client);
+    expect(report.mock.calls).toEqual([
+      ["[contact] rate limit unavailable", cause],
+      [cause, { area: "server" }],
+    ]);
   });
 
   it("takes none of the day's emails before the form is checked", async () => {
-    expect(await admitFormSubmission("contact", client)).toBe(true);
+    expect(await admitFormSubmission("contact", client)).toBe("admitted");
     expect(claimShare).not.toHaveBeenCalled();
   });
 
@@ -47,9 +69,9 @@ describe("admitFormSubmission", () => {
     admit.mockRejectedValue(
       Object.assign(new Error("relation does not exist"), { code: "42P01" }),
     );
-    expect(await admitFormSubmission("contact", client)).toBe(false);
+    expect(await admitFormSubmission("contact", client)).toBe("failed");
     admit.mockRejectedValue(new Error("connection refused"));
-    expect(await admitFormSubmission("contact", client)).toBe(false);
+    expect(await admitFormSubmission("contact", client)).toBe("failed");
   });
 });
 

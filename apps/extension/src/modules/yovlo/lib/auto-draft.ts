@@ -2,10 +2,13 @@ import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
 import { dateReady } from "./learn";
+import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
+import { isResting, slotOf, unloggedAuto } from "./sends";
 import { isAllOff, storage } from "./storage";
 
+import type { SendRecords } from "./sends";
 import type {
   Actions,
   Activity,
@@ -43,6 +46,14 @@ export const isNewMatch = (c: Conversation) =>
 export const autoTargets = (c: Conversation, autoTo: AutoTo) =>
   autoTo === "both" || (autoTo === "new") === isNewMatch(c);
 
+/** After an unusable answer, the same chat waits this long for another try. */
+const RETRY_DRAFT_MS = 60 * 60_000;
+
+const gaveUp = ({ noDraft, messages }: Conversation) =>
+  noDraft !== undefined &&
+  noDraft.chat === clearedKey({ messages }, "") &&
+  Date.now() - noDraft.at < RETRY_DRAFT_MS;
+
 /** Threads YOVLO should draft for: due, allowed (auto/ask), unflagged, not excluded. */
 const needsDraft = (c: Conversation, actions: Actions) => {
   const action = actionFor(c);
@@ -51,6 +62,7 @@ const needsDraft = (c: Conversation, actions: Actions) => {
     !c.flags?.length &&
     !c.excluded &&
     !c.draft &&
+    !gaveUp(c) &&
     action !== null &&
     actions[action] !== "off"
   );
@@ -89,7 +101,7 @@ export const autoDraftTick = async () => {
 
   for (const c of conversations.filter(needsInsight).slice(0, 2)) {
     if (!(await settingsToRun())) return;
-    const result = await generateInsight(c);
+    const result = await generateInsight(c, true);
     if ("error" in result) {
       if (result.error === "noAi") return; // try again next tick
       continue;
@@ -106,33 +118,41 @@ export const autoDraftTick = async () => {
     if (!settings) return;
     if (!needsDraft(c, settings.actions)) continue; // turned off meanwhile
     // Asking out: the way that suits this match (their hints, what worked).
-    const { text, kind } = await draftFor(
+    const action = actionFor(c);
+    const { actions } = settings;
+    const { text, kind, noMeeting, answered, error } = await draftFor(
       c,
-      actionFor(c) === "askOut"
-        ? bestWay(c, fresh, settings.askWay).way
-        : "auto",
+      action === "askOut" ? bestWay(c, fresh, settings.askWay).way : "auto",
+      undefined,
+      false,
+      undefined,
+      // Autopilot may send this one, but not a meeting: the model labels it.
+      action !== null &&
+        actions[action] === "auto" &&
+        actions.askOut !== "auto",
+      true,
     );
-    if (!text) return;
-    await storage.setDraft(c.matchId, text, c.messages.length, kind);
+    if (!text) {
+      // No AI, no key or out of quota: no other chat would get one either.
+      if (error !== "unusable" || !answered) return;
+      // Only this answer was no use: leave the chat a while, do the others.
+      const noDraft = { chat: clearedKey(c, ""), at: Date.now() };
+      await storage.updateConversation(c.matchId, (x) => ({ ...x, noDraft }));
+      continue;
+    }
+    await storage.setDraft(
+      c.matchId,
+      text,
+      c.messages.length,
+      kind,
+      undefined,
+      noMeeting ? clearedKey(c, text) : undefined,
+    );
   }
 };
 
-const SEND_GAP = 10 * 60_000;
-
-/** Safety net: at most one YOVLO send per chat every 10 minutes, whatever asked. */
-export const sentRecently = (
-  activity: Activity[],
-  name: string,
-  now = Date.now(),
-) =>
-  activity.some(
-    (a) =>
-      a.name === name &&
-      (a.kind === "sent" || a.kind === "followUp" || a.kind === "invite") &&
-      now - a.at < SEND_GAP,
-  );
-
 export { autoTriedBefore };
+export { sendStatus, sentRecently } from "./sends";
 export { withTried, withoutTried } from "./outbox";
 
 /** This tab (page load): names whose Autopilot claim is whose. */
@@ -205,31 +225,6 @@ export const hasLanded = (
   (awaitingDelivery(outbox) || now - outbox.at < OUTBOX_TTL) &&
   thread.slice(-3).some((m) => m.role === "me" && m.content === outbox.text);
 
-/** unsure: submitted but never seen in the thread, so it may have landed. */
-export type SendStatus = "sending" | "sent" | "unsure" | "failed" | null;
-
-/** What the panel shows after Send, derived from the outbox + activity log. */
-export const sendStatus = (
-  outbox: Outbox | null,
-  activity: Activity[],
-  c: Pick<Conversation, "matchId" | "name">,
-  now = Date.now(),
-): SendStatus => {
-  if (
-    outbox?.matchId === c.matchId &&
-    (awaitingDelivery(outbox) || now - outbox.at < SEND_GAP)
-  ) {
-    if (outbox.failed) return "failed";
-    if (now - outbox.at < OUTBOX_TTL) return "sending";
-    return outbox.tried ? "unsure" : "failed";
-  }
-  return activity.some(
-    (a) => a.name === c.name && a.via === "panel" && now - a.at < 2 * 60_000,
-  )
-    ? "sent"
-    : null;
-};
-
 /**
  * Sends into the open thread. Either the user tapped Send in the panel
  * (outbox, allowed unless paused), or the draft's action is set to auto (their
@@ -249,6 +244,13 @@ export const sendTick = async (doc: Document) => {
   }
 };
 
+/** The page's last message is still the one this chat's draft was made for. */
+const endsAsRead = (doc: Document, c: Conversation) => {
+  const shown = site().extractThread(doc).at(-1);
+  const read = c.messages.at(-1);
+  return shown?.role === read?.role && shown?.content === read?.content;
+};
+
 const sendOnce = async (doc: Document) => {
   const matchId = site().matchId(location.href);
 
@@ -256,15 +258,15 @@ const sendOnce = async (doc: Document) => {
     return; // no composer, or the user is typing — never overwrite them
   }
 
-  const [conversations, settings, automation, outbox, activity, openHold] =
+  const [conversations, settings, automation, log, openHold] =
     await Promise.all([
       storage.getConversations(),
       storage.getSettings(),
       storage.getAutomation(),
-      storage.getOutbox(),
-      storage.getActivity(),
+      storage.getSendLog(),
       storage.getAutoHold(),
     ]);
+  const { outbox } = log;
   const c = conversations.find((x) => x.matchId === matchId);
   // A panel send for this chat (tried or not) whose text already shows in
   // the thread landed: mark it sent, never type it again.
@@ -285,6 +287,18 @@ const sendOnce = async (doc: Document) => {
     await outboxOp({ kind: "replace", ref: outbox, next: null });
     return;
   }
+  // Autopilot's message that was never seen shows now: logged like any other.
+  const seen = c && unloggedAuto(c, log, site().extractThread(doc));
+  if (seen && (await outboxOp({ kind: "seen", matchId, at: seen.at }))) {
+    const { text, at, way } = seen;
+    await storage.markSent(
+      { ...c, draft: { text, at, kind: way } },
+      seen.followUp ?? false,
+      "auto",
+    );
+    return;
+  }
+  const slot = slotOf(log, conversations);
   const action = c ? actionFor(c) : null;
   const followUp = action === "followUp";
   const asked =
@@ -303,7 +317,7 @@ const sendOnce = async (doc: Document) => {
   const auto =
     c &&
     draft &&
-    !(outbox?.matchId === matchId && awaitingDelivery(outbox)) &&
+    !(slot?.matchId === matchId && awaitingDelivery(slot)) &&
     draft !== notSent &&
     !autoTriedBefore(c, draft)
       ? draft
@@ -314,8 +328,9 @@ const sendOnce = async (doc: Document) => {
     c &&
     auto &&
     !c.flags?.length &&
-    !sentRecently(activity, c.name) &&
-    c.name === site().currentMatchName(doc)
+    !isResting(log, c, "auto") &&
+    c.name === site().currentMatchName(doc) &&
+    endsAsRead(doc, c)
       ? auto
       : null;
   if (!asked && holdDropped(openHold, matchId, autoNow, TAB))
@@ -331,13 +346,18 @@ const sendOnce = async (doc: Document) => {
   if (
     !c ||
     !text ||
+    (!asked && !endsAsRead(doc, c)) ||
     c.flags?.length ||
-    sentRecently(activity, c.name) ||
+    isResting(log, c, asked ? "panel" : "auto") ||
     // SPA navigation: the URL can switch before the DOM — the header must match too.
     c.name !== site().currentMatchName(doc)
   ) {
     return;
   }
+
+  // What the chat shows now: anything newer means it moved on.
+  const shown = site().extractThread(doc);
+  const thread = shown.length ? shown : c.messages;
 
   // One try: mark it before typing, so no later tick can send it twice.
   if (asked && outbox) {
@@ -348,7 +368,7 @@ const sendOnce = async (doc: Document) => {
       outboxOp({ kind: "replace", ref: outbox, next });
     // Claimed in one step: still this Send, still queued, not cancelled by a
     // Pause. A newer Send or a Pause wins.
-    if (!(await outboxOp({ kind: "claim", ref: outbox }))) return;
+    if (!(await outboxOp({ kind: "claim", ref: outbox, thread }))) return;
     const claimed = { ...outbox, tried: true };
     // Read after the claim: a Pause any time before this point (typing
     // hasn't started) still cancels it.
@@ -377,8 +397,8 @@ const sendOnce = async (doc: Document) => {
   // Marked tried so a closed tab can't lose it; the holder releases it only
   // if nothing gets typed.
   const claim = { matchId: c.matchId, text, tab: TAB };
-  const release = (typed = false) =>
-    outboxOp({ kind: "autoRelease", claim, typed });
+  const release = (typed = false, refused = false) =>
+    outboxOp({ kind: "autoRelease", claim, typed, refused });
   // The window this send waited out (autopilot only), closed once it's used.
   let hold: AutoHold | null = null;
   // Cancel (or a newer window) changes the hold: checked again right
@@ -411,7 +431,13 @@ const sendOnce = async (doc: Document) => {
     });
     // Window over: claim it. Lost (another tab is typing it, the user kept
     // or sent it): not ours, so the window is left to its owner.
-    if (!(await outboxOp({ kind: "autoClaim", claim }))) {
+    if (
+      !(await outboxOp({
+        kind: "autoClaim",
+        claim,
+        send: { thread, followUp, way: c.draft?.kind },
+      }))
+    ) {
       unwatch();
       return;
     }
@@ -438,6 +464,7 @@ const sendOnce = async (doc: Document) => {
       autoText(now, nowSettings, nowAutomation.paused, doc.hidden) !== text ||
       site().matchId(location.href) !== matchId ||
       c.name !== site().currentMatchName(doc) ||
+      !endsAsRead(doc, now) ||
       site().composerValue(doc) !== ""
     ) {
       await release();
@@ -447,14 +474,25 @@ const sendOnce = async (doc: Document) => {
   }
 
   // Autopilot: the button can take a moment to enable; never click it
-  // once the tab went to the background or the user cancelled (the user's
-  // own Send still goes).
+  // once the tab went to the background, the user cancelled or a new message
+  // landed (the user's own Send still goes).
   const result = await site().sendIntoComposer(
     doc,
     text,
-    asked ? undefined : () => !doc.hidden && !holdChanged,
+    asked ? undefined : () => !doc.hidden && !holdChanged && endsAsRead(doc, c),
     // Clicking: Cancel can't stop it any more, so the panel stops offering it.
     asked ? undefined : () => void closeHold(),
+    // The button can take seconds: Pause, the emergency stop, the country's
+    // answer and the user's settings are read again right before the click.
+    asked
+      ? undefined
+      : async () => {
+          const [nowSettings, { paused }] = await Promise.all([
+            storage.getSettings(),
+            storage.getAutomation(),
+          ]);
+          return autoText(c, nowSettings, paused, doc.hidden) === text;
+        },
   );
   await closeHold();
   if (!asked && (result === "noComposer" || result === "held")) {
@@ -462,7 +500,7 @@ const sendOnce = async (doc: Document) => {
     return;
   }
   // Typed (or maybe): stays tried for good; the claim is let go.
-  if (!asked) await release(true);
+  if (!asked) await release(true, result !== "sent" && result !== "unsure");
   // No draft clear: the next sync sees the sent message and drops it.
   if (result === "sent") {
     await storage.markSent(
@@ -476,9 +514,14 @@ const sendOnce = async (doc: Document) => {
       await outboxOp({ kind: "replace", ref: outbox, next: null });
   } else if (result === "unsure") {
     // Submitted but not seen yet. Panel: stays "sending" while the check
-    // at the top watches the thread (then "not sent" on expiry). Autopilot:
-    // counted as sent (cooldown); autoTried keeps it from ever being retyped.
-    if (!asked) await storage.markSent(c, followUp, "auto");
+    // at the top watches the thread. Autopilot: its record stays unsure (and
+    // counts for the pause); autoTried keeps it from ever being retyped, and
+    // one follow-up is still all this quiet spell gets.
+    if (!asked && followUp)
+      await storage.updateConversation(c.matchId, (x) => ({
+        ...x,
+        followedUp: true,
+      }));
   } else if (asked && outbox && result === "noComposer") {
     // Nothing was typed (the chat was still rendering): a later tick tries
     // (a Pause meanwhile still cancels it: see cancelQueued).
@@ -493,6 +536,53 @@ const sendOnce = async (doc: Document) => {
 };
 
 /**
+ * A meeting may be on the table: the word rules see one, or the model didn't
+ * clearly say no about this exact text and chat (also a draft from Copilot,
+ * the panel or an older version, which it never labeled).
+ */
+const maybeMeeting = (c: Conversation, text: string) =>
+  c.draft?.cleared !== clearedKey(c, text) || planInChat(c, text);
+
+/**
+ * The permission this chat's draft needs. Setting a meeting or asking for a
+ * contact needs askOut, whatever made the text: an ordinary reply can still
+ * say "Friday at 8?" or agree to it. Its own permission has to allow it too.
+ */
+const draftAllowed = (c: Conversation, actions: Actions) => {
+  if (!c.draft) return false;
+  if (c.draft.kind) return actions.askOut === "auto";
+  const action = actionFor(c);
+  return (
+    action !== null &&
+    actions[action] === "auto" &&
+    (actions.askOut === "auto" || !maybeMeeting(c, c.draft.text))
+  );
+};
+
+/**
+ * Autopilot handles this chat but leaves this draft to the user, because a
+ * meeting may be on the table here and "Ask out" isn't automatic.
+ */
+export const waitsForPlan = (
+  c: Conversation,
+  settings: Pick<Settings, "actions" | "autoTo">,
+) => {
+  const { actions } = settings;
+  const own = actionFor(c) === "followUp" ? "followUp" : "chat";
+  const askOut = "auto" as const;
+  const mayAsk = { ...settings, actions: { ...actions, askOut } };
+  const { draft } = c;
+  return (
+    draft !== undefined &&
+    actions[own] === "auto" &&
+    // A warm chat also waits for "Ask out" with a draft about anything else.
+    (draft.kind === "date" || maybeMeeting(c, draft.text)) &&
+    autoText(c, settings, false, false) === null &&
+    autoText(c, mayAsk, false, false) !== null
+  );
+};
+
+/**
  * The draft autopilot may type in this chat now, or null: an auto
  * permission, not paused, a visible tab, a chat the user wants autopilot
  * in, nothing risky.
@@ -504,12 +594,9 @@ export const autoText = (
   paused: boolean,
   hidden: boolean,
 ) => {
-  // A date or contact ask needs askOut permission, whatever made it.
-  const allowed = c.draft?.kind ? "askOut" : actionFor(c);
   const offApp = Boolean(c.draft?.kind && c.draft.kind !== "date");
   return !offApp &&
-    allowed &&
-    settings.actions[allowed] === "auto" &&
+    draftAllowed(c, settings.actions) &&
     !paused &&
     !hidden &&
     !c.excluded &&
@@ -530,14 +617,15 @@ export const nextAutoChat = (
   now = Date.now(),
   /** The panel's Send slot: a text it holds (queued or not sent) is the user's. */
   outbox: Outbox | null = null,
-) =>
-  conversations.find((c) => {
-    const action = actionFor(c);
-    const allowed = c.draft?.kind ? "askOut" : action;
-    return (
+  /** What went out: a chat whose message may be out is left to the user. */
+  sends: SendRecords = {},
+) => {
+  const log = { sends, outbox, activity };
+  const slot = slotOf(log, conversations, now);
+  const next = conversations.find(
+    (c) =>
       c.draft &&
-      allowed &&
-      settings.actions[allowed] === "auto" &&
+      draftAllowed(c, settings.actions) &&
       !(c.draft.kind && c.draft.kind !== "date") &&
       !c.flags?.length &&
       !c.excluded &&
@@ -546,12 +634,13 @@ export const nextAutoChat = (
       safeToAutoSend(c.draft.text) &&
       !autoTriedBefore(c, c.draft.text) &&
       !(
-        outbox?.matchId === c.matchId &&
-        (awaitingDelivery(outbox) || outbox.text === c.draft.text)
+        slot?.matchId === c.matchId &&
+        (awaitingDelivery(slot) || slot.text === c.draft.text)
       ) &&
-      !sentRecently(activity, c.name, now)
-    );
-  }) ?? null;
+      !isResting(log, c, "auto", now),
+  );
+  return next ?? null;
+};
 
 /**
  * Autopilot sends without a human look, so its text must look like a

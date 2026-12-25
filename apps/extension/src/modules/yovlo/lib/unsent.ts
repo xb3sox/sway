@@ -1,11 +1,12 @@
-import type { ReplyBox, SentWords } from "./reply-box";
+import type { ReplyBox } from "./reply-box";
+import type { SendRecord } from "./sends";
 
 /** What the reply box held when the user left the chat. */
 export interface UnsentReply extends ReplyBox {
   /** The user's own words that a draft replaced, still offered back. */
   previous?: ReplyBox;
-  /** Handed over by Send, not yet seen in the thread. */
-  sent?: SentWords;
+  /** This chat's message that is out, until the thread moves on. */
+  sent?: SendRecord;
 }
 
 /** The date form as the user left it. */

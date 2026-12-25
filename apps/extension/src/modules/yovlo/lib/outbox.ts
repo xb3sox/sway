@@ -1,8 +1,23 @@
 import { Message, sendMessage } from "~/lib/messaging";
 
 import { slotError } from "./plan-view";
+import { pageThread } from "./reply-box";
+import {
+  BUSY_MS,
+  awaitingDelivery,
+  boxState,
+  endOf,
+  isOut,
+  isResting,
+  recordOf,
+  slotOf,
+  withSend,
+  withoutEnded,
+} from "./sends";
 import { storage } from "./storage";
 
+import type { Thread } from "./reply-box";
+import type { SendRecord } from "./sends";
 import type {
   AutoHold,
   AutomationState,
@@ -10,11 +25,7 @@ import type {
   Outbox,
 } from "./storage";
 
-/** Only unclaimed sends may expire without a delivery check. */
-export const BUSY_MS = 60_000;
-
-export const awaitingDelivery = (entry: Outbox | null) =>
-  entry?.tried === true && !entry.failed;
+export { BUSY_MS, awaitingDelivery } from "./sends";
 
 /** One Send, by chat and tap time: a claim or update names the one it means. */
 export interface OutboxRef {
@@ -38,7 +49,16 @@ export type OutboxOp =
       learn?: { draft: Conversation["draft"]; base?: string };
     }
   /** Tinder tab: take a queued Send to type it (once; never after a Pause). */
-  | { kind: "claim"; ref: OutboxRef }
+  | {
+      kind: "claim";
+      ref: OutboxRef;
+      /** The thread on the page as typing starts. */
+      thread?: Thread;
+    }
+  /** The user looked in Tinder: these words are a draft again. */
+  | { kind: "checked"; matchId: string; text: string }
+  /** Autopilot's unseen message showed up: true once, to log it. */
+  | { kind: "seen"; matchId: string; at: number }
   /** Mark failed, requeue or clear, only while the slot holds that Send. */
   | { kind: "replace"; ref: OutboxRef; next: Outbox | null }
   /**
@@ -57,12 +77,23 @@ export type OutboxOp =
    * Tinder tab: take Autopilot's text in a chat to type it. One tab wins
    * (the same chat can be open in two); it holds the claim until it lets go.
    */
-  | { kind: "autoClaim"; claim: AutoClaim }
+  | {
+      kind: "autoClaim";
+      claim: AutoClaim;
+      /** Kept with the send, for when it is seen. */
+      send?: Pick<SendRecord, "thread" | "followUp" | "way">;
+    }
   /**
    * The holder only: let go. Untyped, the text is free again (a later tick
-   * may try it); typed, it stays tried for good.
+   * may try it); typed, it stays tried for good. Refused: typed, but Tinder
+   * surely did not take it.
    */
-  | { kind: "autoRelease"; claim: AutoClaim; typed: boolean }
+  | {
+      kind: "autoRelease";
+      claim: AutoClaim;
+      typed: boolean;
+      refused?: boolean;
+    }
   /**
    * Tester survey answered or dismissed: one queue for every panel, so only
    * the first close (in any window) is recorded and sent.
@@ -143,6 +174,8 @@ export const applyOutbox = (
     op.kind === "keep" ||
     op.kind === "autoClaim" ||
     op.kind === "autoRelease" ||
+    op.kind === "checked" ||
+    op.kind === "seen" ||
     op.kind === "surveyClose"
   )
     return { next: current, ok: false };
@@ -182,14 +215,35 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
       return true;
     }
     if (op.kind === "autoClaim") {
-      const [list, outbox] = await Promise.all([
+      const { matchId, text } = op.claim;
+      const [list, log] = await Promise.all([
         storage.getConversations(),
-        storage.getOutbox(),
+        storage.getSendLog(),
       ]);
-      const c = list.find((x) => x.matchId === op.claim.matchId);
-      if (!canAutoClaim(c, outbox, autoHolders, op.claim)) return false;
+      const c = list.find((x) => x.matchId === matchId);
+      if (!c || !canAutoClaim(c, slotOf(log, list), autoHolders, op.claim))
+        return false;
+      if (isResting(log, c, "auto")) return false;
       autoHolders.set(claimKey(op.claim), op.claim.tab);
       try {
+        await editSends(matchId, (sends) =>
+          withSend(
+            sends,
+            {
+              ...op.send,
+              thread: endOf(
+                op.send?.thread
+                  ? pageThread(op.send.thread, c.messages)
+                  : c.messages,
+              ),
+              text,
+              at: Date.now(),
+              tried: true,
+              auto: true,
+            },
+            c.messages,
+          ),
+        );
         await storage.updateConversation(op.claim.matchId, (x) => ({
           ...x,
           autoTried: withTried(x.autoTried, op.claim.text),
@@ -202,6 +256,10 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
     }
     if (op.kind === "autoRelease") {
       if (!holdsAutoClaim(autoHolders, op.claim)) return false;
+      if (!op.typed || op.refused)
+        await editSends(op.claim.matchId, (sends) =>
+          sends.filter((r) => !(r.auto && r.text === op.claim.text)),
+        );
       // Typed: the holder entry stays, so even if a tab's sync rewrites the
       // list from an older copy (dropping autoTried), no tab claims it again.
       if (op.typed) return true;
@@ -230,7 +288,30 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
         await storage.setAutoHold(null);
       return true;
     }
-    const current = await storage.getOutbox();
+    if (op.kind === "seen") {
+      let isFirst = false;
+      await editSends(op.matchId, (sends) =>
+        sends.map((r) => {
+          if (r.at !== op.at || r.seen) return r;
+          isFirst = true;
+          return { ...r, seen: true };
+        }),
+      );
+      return isFirst;
+    }
+    if (op.kind === "checked") {
+      await markChecked(op.matchId, op.text);
+      return true;
+    }
+    const log = await storage.getSendLog();
+    let current = log.outbox;
+    if (op.kind === "enqueue") {
+      const list = await storage.getConversations();
+      const c = list.find((x) => x.matchId === op.entry.matchId);
+      // Another panel, or this one reopened: the same words never go twice.
+      if (c && isOut(boxState(op.entry.text, c, log, op.now))) return false;
+      current = slotOf(log, list, op.now);
+    }
     const { next, ok } = applyOutbox(current, op);
     if (!ok) return false;
     // Recheck delayed invitations and manual retries in the serialized writer.
@@ -255,6 +336,7 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
     // Saved first: if it fails, nothing is queued.
     if (op.kind === "enqueue")
       await markManual(op.entry.matchId, op.entry.text);
+    await recordOp(op);
     await storage.setOutbox(next);
     if (op.kind === "enqueue" && op.learn)
       await storage.learnFromSend(op.learn.draft, op.entry.text, op.learn.base);
@@ -271,6 +353,76 @@ const markManual = async (matchId: string, text: string) => {
   const mine = sends[matchId] ?? [];
   if (!mine.includes(text))
     await storage.setManualSends({ ...sends, [matchId]: [...mine, text] });
+};
+
+/** Read-modify-write of one chat's send records (background only). */
+const editSends = async (
+  matchId: string,
+  edit: (sends: SendRecord[]) => SendRecord[],
+) => {
+  const [all, list] = await Promise.all([
+    storage.getSends(),
+    storage.getConversations(),
+  ]);
+  await storage.setSends(
+    withoutEnded({ ...all, [matchId]: edit(all[matchId] ?? []) }, list),
+  );
+};
+
+/** Keeps the record of a panel Send in step with its slot. */
+const recordOp = async (
+  op: Extract<OutboxOp, { kind: "enqueue" | "claim" | "replace" }>,
+) => {
+  if (op.kind === "enqueue") {
+    const { matchId, text, at, id } = op.entry;
+    const thread =
+      (await storage.getConversations()).find((c) => c.matchId === matchId)
+        ?.messages ?? [];
+    await editSends(matchId, (sends) =>
+      withSend(sends, { text, at, id, thread: endOf(thread) }, thread),
+    );
+    return;
+  }
+  // Emptied: it landed, and the log says so.
+  if (op.kind === "replace" && !op.next) return;
+  const isOurs = (r: SendRecord) =>
+    op.ref.id === undefined ? r.at === op.ref.at : r.id === op.ref.id;
+  await editSends(op.ref.matchId, (sends) =>
+    op.kind === "claim"
+      ? sends.map((r) =>
+          isOurs(r)
+            ? {
+                ...r,
+                tried: true,
+                thread: op.thread
+                  ? endOf(pageThread(op.thread, r.thread))
+                  : r.thread,
+              }
+            : r,
+        )
+      : op.next?.failed
+        ? sends.filter((r) => !isOurs(r))
+        : sends.map((r) => (isOurs(r) ? { ...r, tried: op.next?.tried } : r)),
+  );
+};
+
+/** Kept, not removed: Autopilot still rests after it, and the words stay. */
+const markChecked = async (matchId: string, text: string) => {
+  const [log, list] = await Promise.all([
+    storage.getSendLog(),
+    storage.getConversations(),
+  ]);
+  const c = list.find((x) => x.matchId === matchId);
+  const record = c && recordOf(text, c, log);
+  await editSends(matchId, (sends) => {
+    const isKnown = sends.some((r) => r.text === text);
+    return [...sends, ...(!isKnown && record?.text === text ? [record] : [])]
+      .toSorted((a, b) => a.at - b.at)
+      .map((r) => (r.text === text ? { ...r, checked: true } : r));
+  });
+  const { outbox } = log;
+  if (outbox?.matchId === matchId && outbox.text === text)
+    await storage.setOutbox(null);
 };
 
 /** Any context: ask the background to run `op`; true when it applied. */

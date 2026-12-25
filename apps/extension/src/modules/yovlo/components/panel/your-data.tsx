@@ -1,3 +1,5 @@
+import { intlLocale } from "@workspace/shared/utils";
+
 import { Card, Pill, SettingRow } from "~/modules/yovlo/components/panel/kit";
 import { summarizeData } from "~/modules/yovlo/lib/data-summary";
 import {
@@ -9,8 +11,10 @@ import {
   useTaste,
 } from "~/modules/yovlo/lib/hooks";
 
+import type { DataPlace } from "~/modules/yovlo/lib/data-summary";
+
 /** What YOVLO holds and where it lives. Counts only: never names, chats or keys. */
-export const YourData = ({ signedIn }: { signedIn: boolean }) => {
+export const YourData = ({ cloud }: { cloud: DataPlace }) => {
   const { t, locale } = useT();
   const settings = useSettings();
   const conversations = useConversations();
@@ -28,8 +32,7 @@ export const YourData = ({ signedIn }: { signedIn: boolean }) => {
     profile,
     taste,
     keyCount,
-    cloudSync: settings.cloudSync,
-    signedIn,
+    cloud,
   });
 
   return (
@@ -43,7 +46,7 @@ export const YourData = ({ signedIn }: { signedIn: boolean }) => {
         >
           <Pill tone={row.count > 0 ? "primary" : "muted"}>
             {row.count > 0
-              ? row.count.toLocaleString(locale)
+              ? row.count.toLocaleString(intlLocale(locale))
               : t("settings.data.none")}
           </Pill>
         </SettingRow>

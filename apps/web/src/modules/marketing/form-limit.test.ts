@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  admit: vi.fn<(form: string, headers: Headers) => Promise<boolean>>(),
+  admit: vi.fn<(form: string, headers: Headers) => Promise<string>>(),
   admitEmail: vi.fn<(form: string) => Promise<boolean>>(),
   send: vi.fn<(input: unknown) => Promise<void>>(),
 }));
@@ -14,14 +14,8 @@ vi.mock("@workspace/email/server", () => ({ sendEmail: mocks.send }));
 vi.mock("@workspace/email", () => ({
   EmailTemplate: { CONTACT_FORM: "contact" },
 }));
-vi.mock("@workspace/shared/logger", () => ({
-  logger: { error: vi.fn<(...args: unknown[]) => void>() },
-}));
 vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ "x-real-ip": "203.0.113.7" })),
-}));
-vi.mock("~/lib/i18n", () => ({
-  getTranslation: () => Promise.resolve({ t: (key: string) => key }),
 }));
 vi.mock("../../../env.config", () => ({
   default: { CONTACT_EMAIL: "team@example.com" },
@@ -50,7 +44,7 @@ const forms = [
 
 describe.each(forms)("$form action rate limit", ({ form, submit, data }) => {
   beforeEach(() => {
-    mocks.admit.mockReset().mockResolvedValue(true);
+    mocks.admit.mockReset().mockResolvedValue("admitted");
     mocks.admitEmail.mockReset().mockResolvedValue(true);
     mocks.send.mockReset().mockResolvedValue();
   });
@@ -64,14 +58,22 @@ describe.each(forms)("$form action rate limit", ({ form, submit, data }) => {
     expect(mocks.send).toHaveBeenCalledOnce();
   });
 
-  it("sends nothing once the client is over the limit", async () => {
-    mocks.admit.mockResolvedValue(false);
-    expect(await submit(data)).toEqual({ error: "error.general" });
-    expect(mocks.send).not.toHaveBeenCalled();
+  it.each(["tooMany", "failed"])(
+    "sends nothing when the limit says %s",
+    async (admission) => {
+      mocks.admit.mockResolvedValue(admission);
+      expect(await submit(data)).toEqual({ error: admission });
+      expect(mocks.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it("says so when the email can't be sent", async () => {
+    mocks.send.mockRejectedValue(new Error("connect ECONNREFUSED"));
+    expect(await submit(data)).toEqual({ error: "failed" });
   });
 
   it("counts invalid submissions against the limit too", async () => {
-    expect(await submit({})).toEqual({ error: "error.invalid" });
+    expect(await submit({})).toEqual({ error: "invalid" });
     expect(mocks.admit).toHaveBeenCalledOnce();
     // But they take none of the day's emails.
     expect(mocks.admitEmail).not.toHaveBeenCalled();
@@ -79,14 +81,14 @@ describe.each(forms)("$form action rate limit", ({ form, submit, data }) => {
 
   it("sends nothing once the forms' emails for today are used up", async () => {
     mocks.admitEmail.mockResolvedValue(false);
-    expect(await submit(data)).toEqual({ error: "error.general" });
+    expect(await submit(data)).toEqual({ error: "failed" });
     expect(mocks.admitEmail).toHaveBeenCalledExactlyOnceWith(form);
     expect(mocks.send).not.toHaveBeenCalled();
   });
 });
 
 it("mails the contact topic so it lands in the subject", async () => {
-  mocks.admit.mockReset().mockResolvedValue(true);
+  mocks.admit.mockReset().mockResolvedValue("admitted");
   mocks.admitEmail.mockReset().mockResolvedValue(true);
   mocks.send.mockReset().mockResolvedValue();
   await sendContactForm(forms[0].data);

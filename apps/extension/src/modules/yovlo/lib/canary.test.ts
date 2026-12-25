@@ -10,7 +10,9 @@ import {
   canaryTick,
   selectorHealth,
 } from "./canary";
+import { checkDone } from "./checked.fake";
 import { swipeAllowed } from "./engine";
+import { clearedKey } from "./meetup";
 import { MODES, storage } from "./storage";
 
 import type { Conversation } from "./storage";
@@ -48,7 +50,15 @@ const chat: Conversation = {
   name: "Sam",
   messages: [{ role: "them", content: "hey" }],
   updatedAt: 0,
-  draft: { text: "Hey Sam, beach or mountains?", at: 0 },
+  draft: {
+    text: "Hey Sam, beach or mountains?",
+    at: 0,
+    // The model cleared it of meeting: only the page check can stop it.
+    cleared: clearedKey(
+      { messages: [{ role: "them", content: "hey" }] },
+      "Hey Sam, beach or mountains?",
+    ),
+  },
   triage: { category: "needs_reply", reason: "", at: 0 },
 };
 
@@ -197,6 +207,8 @@ describe("canaryTick", () => {
 
   it("with a mutated DOM: 0 sends, 0 swipes, drafts still allowed", async () => {
     await storage.setSettings({ actions: MODES.autopilot, autoTo: "both" });
+    await checkDone();
+    await storage.setAutoRegion(true);
     // Readable Tinder: autopilot would send and swipe.
     const before = await storage.getSettings();
     expect(nextAutoChat([chat], before, [])?.matchId).toBe(chat.matchId);

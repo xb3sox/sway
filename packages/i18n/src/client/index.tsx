@@ -15,6 +15,7 @@ import {
 import { logger } from "@workspace/shared/logger";
 
 import { getInitOptions, config, isLocale } from "../config";
+import { fieldMessage } from "../field-messages";
 import { loadTranslation } from "../utils";
 
 import type {
@@ -30,7 +31,8 @@ import type { FallbackNs, UseTranslationOptions } from "react-i18next";
  * Points zod's error messages at `locale`. Writes zod's shared global config
  * (`globalThis.__zod_globalConfig`, which zod adopts when it loads) and loads
  * only that one locale file: importing zod here put zod and every locale on
- * pages with no forms.
+ * pages with no forms. The mistakes people make in a field get our own words
+ * (`fieldMessage`), ahead of zod's.
  */
 const validationLocales = {
   ar: () => import("zod/v4/locales/ar.js"),
@@ -44,10 +46,22 @@ declare global {
   var __zod_globalConfig: Record<string, unknown> | undefined;
 }
 
+let hasValidationLocale = false;
+
 const applyValidationLocale = (locale?: string) => {
-  if (locale === config.defaultLocale && !globalThis.__zod_globalConfig) {
+  // Only in the browser: on the server the config is shared by every request,
+  // and this would outrank the locale each API request sets.
+  if ("window" in globalThis) {
+    globalThis.__zod_globalConfig ??= {};
+    globalThis.__zod_globalConfig.customError = fieldMessage(
+      isLocale(locale) ? locale : config.defaultLocale,
+    );
+  }
+  // English is zod's own default: nothing to load until another one was.
+  if (locale === config.defaultLocale && !hasValidationLocale) {
     return;
   }
+  hasValidationLocale = true;
   const load = isLocale(locale)
     ? validationLocales[locale]
     : validationLocales[config.defaultLocale];

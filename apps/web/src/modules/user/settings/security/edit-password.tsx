@@ -1,7 +1,7 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 
 import { changePasswordSchema } from "@workspace/auth";
@@ -15,6 +15,8 @@ import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { auth } from "~/modules/auth/lib/api";
 import {
   SettingsCard,
@@ -48,7 +50,7 @@ export const EditPassword = ({
     },
   });
 
-  const changePassword = useMutation({
+  const changePassword = useFormMutation({
     ...auth.mutations.password.change,
     onSuccess: () => {
       toast.add({
@@ -169,6 +171,7 @@ export const EditPassword = ({
                     </Field>
                   )}
                 />
+                <FormError error={changePassword.error} />
               </div>
             ) : (
               <div className="flex w-full items-center justify-center rounded-md border border-dashed p-6">
