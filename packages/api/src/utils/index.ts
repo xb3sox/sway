@@ -86,10 +86,15 @@ export const handle = <
 
     if (!response.ok) {
       if (throwOnError) {
-        // The code lets a page translate the reason, or offer a next step.
-        throw isAPIError(data)
-          ? Object.assign(new Error(data.message), { code: data.code })
-          : new Error("Something went wrong. Please try again later.");
+        if (!isAPIError(data)) {
+          throw new Error("Something went wrong. Please try again later.");
+        }
+        const error = new Error(data.message);
+        // A `namespace:key` lets a page translate the reason, or offer a next
+        // step. Any other code means nothing to it: the message has the words.
+        throw data.code?.includes(":")
+          ? Object.assign(error, { code: data.code })
+          : error;
       }
       return null as HandleReturn<TResponse, E, S>;
     }

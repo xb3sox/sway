@@ -96,6 +96,19 @@ describe("handle", () => {
     });
   });
 
+  it.each(["error.forbidden", "error.unauthorized", "error.notFound"])(
+    "leaves out %s: the server already put its reason in words",
+    async (code) => {
+      const body = { code, message: "m", timestamp: "t", path: "/p" };
+      const handler = handle(() =>
+        Promise.resolve({ ok: false, json: () => Promise.resolve(body) }),
+      );
+      const error: unknown = await handler({}).catch((e: unknown) => e);
+      expect(error).toMatchObject({ message: "m" });
+      expect(error).not.toHaveProperty("code");
+    },
+  );
+
   it("should return null on failure if throwOnError is false", async () => {
     const mockFn = vi.fn<MockRequest>().mockResolvedValue({
       ok: false,
