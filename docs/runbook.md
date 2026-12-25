@@ -158,8 +158,9 @@ builds a preview (Preview env = staging database), check it, then run
 
 ### Daily backup
 
-- **Supabase Pro daily backups** (owner switches this on; kept 7 days; see Dashboard → Database → Backups). The project is unavailable while one is restored.
-- **Manual encrypted dump**: daily until Pro is on, and before a risky migration. Keep the file off this repository and off the machine that made it. Keep the passphrase in your password manager.
+Supabase's paid daily backups are not used (owner's decision, 2026-12-25), so these dumps are the only copy.
+
+- **Encrypted dump**: every day, and before a risky migration. Keep the file off this repository and off the machine that made it. Keep the passphrase in your password manager.
 
 Run in Git Bash with Docker on. `<passphrase-file>` is a file holding only the passphrase. Paste the Supabase **Session pooler** URL (port `5432`, Dashboard → Connect) after `read`, so it stays out of shell history.
 
@@ -220,7 +221,7 @@ docker rm -fv yovlo-restore
 
 ### Real recovery
 
-If Supabase has a daily backup from before the damage, restore that from the dashboard. Otherwise restore a dump into a new, empty database (`NEW_URL`, entered like `DB_URL`), then switch `DATABASE_URL` to it and publish:
+Restore the newest dump from before the damage into a new, empty database (`NEW_URL`, entered like `DB_URL`), then switch `DATABASE_URL` to it and publish:
 
 ```bash
 set -o pipefail
@@ -241,15 +242,17 @@ The `DELETE FROM session` line signs everyone out, so sessions ended after the b
 
 ### Time measured
 
-Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: dump and encrypt 1.3 s, start the throwaway database 3.6 s, decrypt and restore under 2 s, about 8 s from dump to checked copy; counts, constraints, indexes, sequences and journal matched. This says nothing about production size or network speed: time the first real restore and write it here.
+Drill on 2026-12-24, local Postgres 18, 16 app tables, about 2,400 fake rows: dump and encrypt 1.3 s, start the throwaway database 3.6 s, decrypt and restore under 2 s, about 8 s from dump to checked copy; counts, constraints, indexes, sequences and journal matched.
 
 Repeated on 2026-12-25 with 2,000 fake users: backup 6 s, restore with a new container 13 s, recovery after deleting users 4 s, all tables the same.
 
-**Not tested:** Supabase (as source or target), Postgres 17, and Supabase's own backup restore.
+First real backup, 2026-12-25: production (Supabase, Postgres 17), 18 tables, 59 rows. Dump, encryption, restore into a throwaway Postgres 18 and the check took 301 s in total; row counts matched table by table.
+
+**Not tested:** restoring into Supabase, and restoring into Postgres 17.
 
 ### Not covered
 
-- Uploaded pictures (Supabase Storage). Neither backup holds the files.
+- Uploaded pictures (Supabase Storage). The dump does not hold the files.
 - Environment variables and secrets. Keep a copy of `BETTER_AUTH_SECRET`: two-factor logins need the same one.
 - Data that never leaves the user's device (names, chats, places).
 
