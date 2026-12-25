@@ -60,25 +60,9 @@ html[dir="rtl"] {
   }
 }
 
-/* Cookie banner (docs/BRAND.md): flat, on the page color, pill buttons that
-   all look the same, so declining is as easy as accepting. */
-[data-testid="consent-banner-root"] {
-  /* Over the page, under an open dialog or menu (z-50). */
-  --consent-banner-z-index: 45;
-  --consent-banner-shadow: none;
-  --consent-banner-shadow-dark: none;
-  --consent-banner-border-radius: calc(var(--radius) + 4px);
-  --consent-banner-footer-background-color: transparent;
-  --consent-banner-footer-background-color-dark: transparent;
-  --button-border-radius: 9999px;
-}
-[data-testid="consent-banner-root"] button[data-action]:not(:focus-visible) {
-  box-shadow: inset 0 0 0 1px var(--input);
-}
-
-/* The banner is a bar, and the page ends where it starts: the body scrolls
+/* The cookie banner is a bar, and the page ends where it starts: the body scrolls
    above it, so no button or focused field can sit underneath. The height is
-   measured in lib/providers/consent-root.tsx. */
+   measured in lib/consent/early-banner.ts and banner-room.ts. */
 html[data-consent-banner] {
   overflow: hidden;
   /* The scroll bar moves to the body, and takes the same room there. */
@@ -90,7 +74,7 @@ html[data-consent-banner] {
   overflow: hidden auto;
   scrollbar-gutter: stable;
   overscroll-behavior: none;
-  /* It holds the focus for the scroll keys (consent-root.tsx). */
+  /* It holds the focus for the scroll keys (banner-room.ts). */
   outline: none;
   /* The end leaves room for the focus ring too. */
   scroll-padding-block: 6rem 0.75rem;
@@ -111,101 +95,6 @@ html[data-consent-banner] {
 }
 [data-consent-banner] [data-slot="sidebar-container"] {
   height: calc(100svh - var(--consent-banner-height, 0px));
-}
-
-[data-testid="consent-banner-root"]:not(.headless) {
-  inset-inline: 0;
-  width: 100%;
-  max-width: none !important;
-  padding: 0;
-}
-[data-testid="consent-banner-root"]:not(.headless) > * {
-  width: 100%;
-  max-width: none !important;
-}
-[data-testid="consent-banner-card"]:not(.headless) {
-  border-width: 1px 0 0;
-  border-radius: 0;
-  /* On a short or zoomed screen the page keeps at least half. */
-  max-height: 50dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
-}
-[data-testid="consent-banner-header"]:not(.headless) {
-  padding: 0;
-}
-[data-testid="consent-banner-title"]:not(.headless) {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 700;
-}
-[data-testid="consent-banner-description"][data-context]:not(.headless) {
-  margin-top: 0.125rem;
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-}
-[data-testid^="consent-banner-legal-link"] {
-  font-size: inherit !important;
-  line-height: inherit !important;
-}
-/* One row, two when the words do not fit. */
-[data-testid="consent-banner-footer"]:not(.headless) {
-  flex-flow: row wrap;
-  gap: 0.5rem;
-  padding: 0.625rem 0 0;
-  border-top-width: 0 !important;
-}
-[data-testid="consent-banner-footer"]
-  [data-testid="consent-banner-footer-sub-group"] {
-  display: grid;
-  flex: 1 1 auto;
-  width: auto;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 0.5rem;
-}
-[data-testid="consent-banner-footer"] button[data-action] {
-  min-height: 2.75rem;
-  padding-inline: 0.625rem;
-  font-size: 0.8125rem;
-  height: auto;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-@media (width < 20rem) {
-  [data-testid="consent-banner-footer"]:not(.headless) {
-    flex-flow: column;
-    align-items: stretch;
-  }
-  [data-testid="consent-banner-footer"]
-    [data-testid="consent-banner-footer-sub-group"] {
-    grid-auto-flow: row;
-    grid-auto-rows: 1fr;
-  }
-}
-
-/* Wide enough for the words and the buttons side by side. */
-@media (width >= 48rem) {
-  [data-testid="consent-banner-card"]:not(.headless) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2rem;
-    padding-inline: 2rem;
-  }
-  [data-testid="consent-banner-header"]:not(.headless) {
-    flex: 0 1 44rem;
-  }
-  [data-testid="consent-banner-footer"]:not(.headless) {
-    flex: none;
-    flex-wrap: nowrap;
-    width: auto;
-    padding: 0;
-  }
-  [data-testid="consent-banner-footer"] button[data-action] {
-    padding-inline: 1rem;
-  }
 }
 
 html[dir="rtl"] :is(h1, h2, h3) {

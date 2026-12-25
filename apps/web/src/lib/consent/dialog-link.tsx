@@ -2,7 +2,10 @@
 
 import { useConsentState } from "./store";
 
-/** Opens the c15t preferences dialog once c15t has loaded. */
+/**
+ * Opens the c15t preferences dialog. Until c15t has loaded it only keeps its
+ * place, so the page does not move.
+ */
 export const ConsentDialogLink = ({
   children,
   className,
@@ -12,12 +15,13 @@ export const ConsentDialogLink = ({
 }) => {
   const { openDialog } = useConsentState();
 
-  if (!openDialog) {
-    return null;
-  }
-
   return (
-    <button type="button" className={className} onClick={openDialog}>
+    <button
+      type="button"
+      className={className}
+      style={openDialog ? undefined : { visibility: "hidden" }}
+      onClick={openDialog ?? undefined}
+    >
       {children}
     </button>
   );

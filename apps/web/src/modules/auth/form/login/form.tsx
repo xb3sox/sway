@@ -1,7 +1,6 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 
 import { AuthProvider } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
@@ -101,13 +100,11 @@ export const LoginForm = ({
         const Component = LOGIN_OPTIONS_DETAILS[provider].component;
         return (
           <TabsContent key={provider} value={provider} className="mt-4 w-full">
-            <Suspense>
-              <Component
-                redirectTo={redirectTo}
-                email={email}
-                onTwoFactorRedirect={onTwoFactorRedirect}
-              />
-            </Suspense>
+            <Component
+              redirectTo={redirectTo}
+              email={email}
+              onTwoFactorRedirect={onTwoFactorRedirect}
+            />
           </TabsContent>
         );
       })}

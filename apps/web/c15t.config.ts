@@ -38,14 +38,5 @@ export default defineConsentConfig({
         es,
       },
     },
-    theme: {
-      slots: {
-        consentBanner: {
-          style: {
-            maxWidth: "calc(var(--consent-banner-max-width) + 3rem)",
-          },
-        },
-      },
-    },
   },
 });
