@@ -35,7 +35,13 @@ export const originGuards = (trustedOrigins: readonly string[]) =>
         origin && isAllowedOrigin(origin, c, trustedOrigins)
           ? origin
           : undefined,
-      allowHeaders: ["Content-Type", "Authorization", "x-client-platform"],
+      allowHeaders: [
+        "Content-Type",
+        "Authorization",
+        "x-client-platform",
+        // The account a cloud sync or delete is meant for.
+        "X-Yovlo-Account",
+      ],
       maxAge: 3600,
       credentials: true,
     }),

@@ -85,6 +85,20 @@ describe("originGuards", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
+  it("lets the extension name the account a sync is meant for", async () => {
+    const res = await createApp().request(`${API}/api/test`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: `chrome-extension://${YOVLO_ID}`,
+        "Access-Control-Request-Method": "DELETE",
+        "Access-Control-Request-Headers": "x-yovlo-account",
+      },
+    });
+    expect(
+      res.headers.get("Access-Control-Allow-Headers")?.toLowerCase(),
+    ).toContain("x-yovlo-account");
+  });
+
   it("allows the deployment's own origin", async () => {
     const res = await post(API);
     expect(res.status).toBe(200);
