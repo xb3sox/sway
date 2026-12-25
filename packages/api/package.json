@@ -29,7 +29,7 @@
     "@workspace/storage": "workspace:*",
     "ai": "7.0.166",
     "envin": "catalog:",
-    "hono": "4.13.18",
+    "hono": "4.13.26",
     "zod": "catalog:"
   },
   "devDependencies": {
