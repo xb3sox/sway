@@ -9,7 +9,7 @@ Goal: more real dates, less effort. You stay in control.
 **Had an older YOVLO copy? Remove it first.** The new one installs as a separate extension, so two copies could both act on your Tinder.
 
 1. In the old copy, open Settings and turn on **Pause everything**.
-2. Save any AI key you typed in. The new copy starts empty: chats, settings and keys do not move over.
+2. Have your AI key ready from your provider: YOVLO never shows a saved key. The new copy starts empty, so chats, settings and keys do not move over.
 3. Open `chrome://extensions` or `edge://extensions` and press **Remove** on the old YOVLO.
 
 **Install the new one:**
