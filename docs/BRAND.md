@@ -9,7 +9,7 @@ The one guide for how YOVLO looks and sounds. Layout and motion live in [`DESIGN
 - **Short line (under 12 words):** Sort your chats, reply in your voice, plan real dates.
 - **Name:** always "YOVLO", in every language. On the store: "YOVLO: AI dating assistant".
 - **Audience:** adults (18+) who use Tinder on a computer, chat in English, Spanish or Arabic, and want fewer stalled chats and more real dates.
-- **True today:** chats stay in the browser, no account needed, bring your own AI (built into the browser, on your computer, or your own key), three languages, Copilot (you send) or Autopilot, one Pause for everything.
+- **True today:** chats are stored in the browser and a draft sends the chosen AI only what it needs, no account needed, bring your own AI (built into the browser, on your computer, or your own key), three languages, Copilot (you send) or Autopilot, one Pause for everything.
 - **Always say:** YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 - **Proof points:** real numbers only. None are recorded yet, so we show none.
 

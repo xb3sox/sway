@@ -28,6 +28,7 @@ import {
   downloadBuiltin,
   cloudAllowed,
   chainOf,
+  isOllamaSetUp,
   isSetUp,
   listModels,
   originOf,
@@ -65,6 +66,9 @@ const ABSENT = new Set([
   "plan",
   "download",
 ]);
+
+/** These say that there is no AI to ask yet. */
+const NOT_SET_UP = new Set(["unavailable", "setup", "plan", "download"]);
 
 const isFailure = (result?: Result): boolean =>
   !!result && result !== "busy" && !result.ok && !ABSENT.has(result.code);
@@ -173,6 +177,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
   };
 
   const tested = candidates.some((p) => results[p] !== undefined);
+  // Set up, and still no answer: "No AI connected" would be false.
+  const isBroken = candidates.some((p) => {
+    const r = results[p];
+    if (!r || r === "busy" || r.ok || NOT_SET_UP.has(r.code)) return false;
+    return p !== "ollama" || r.code !== "offline" || isOllamaSetUp(settings);
+  });
   const hasFailure = !isFreeOn && candidates.some((p) => isFailure(results[p]));
 
   return (
@@ -221,10 +231,10 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
                   : isFreeOn
                     ? t("ai.using", { name: nameOf("cloud", t) })
                     : tested
-                      ? t("ai.none")
+                      ? t(isBroken ? "ai.err.unknown" : "ai.none")
                       : t("ai.testConfigured")}
           </span>
-          {!busy && tested && !working && !isFreeOn ? (
+          {!busy && tested && !working && !isFreeOn && !isBroken ? (
             <span className="text-muted-foreground text-xs">
               {t("ai.noneHint")}
             </span>

@@ -67,7 +67,7 @@
       "empty": "The AI sent back an empty answer. Try again, or pick another AI.",
       "unusable": "The AI answered, but not with a usable reply. Try again, or pick a stronger AI in Settings.",
       "setup": "Not set up yet.",
-      "unknown": "Didn't answer.",
+      "unknown": "The AI had a problem. Try again, or pick another AI.",
       "slow": "YOVLO Cloud took longer than 30 seconds, so we stopped it. That try wasn't counted. Try again.",
       "paused": "Too many tries without an answer, so free drafts are paused. Try again in 24 hours at the latest. Those tries weren't counted.",
       "ollama": "Ollama didn't answer. Open or restart it, then try again."

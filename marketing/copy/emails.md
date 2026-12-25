@@ -34,7 +34,7 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Preview:** Sort your chats, reply in your voice, plan real dates.
 - **Heading:** Welcome to YOVLO
 - **Body:** YOVLO helps you sort your chats, reply in your own voice and move good conversations toward a real date.
-- **Detail:** Your chats stay in your browser. You choose the AI, and you decide what gets sent.
+- **Detail:** Your chats are stored in your browser. The AI you choose gets only what a draft needs, and you decide what gets sent.
 - **Button:** Open your dashboard
 
 ### Español
@@ -43,7 +43,7 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Preview:** Ordena tus chats, responde con tu voz y planea citas reales.
 - **Heading:** Te damos la bienvenida a YOVLO
 - **Body:** YOVLO te ayuda a ordenar tus chats, responder con tu propia voz y llevar las buenas conversaciones hacia una cita real.
-- **Detail:** Tus chats se quedan en tu navegador. Tú eliges la IA y tú decides qué se envía.
+- **Detail:** Tus chats se guardan en tu navegador. La IA que elijas recibe solo lo que un borrador necesita, y tú decides qué se envía.
 - **Button:** Abrir tu panel
 
 ### العربية
@@ -54,7 +54,7 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Preview:** رتّب محادثاتك، وردّ بأسلوبك، وخطّط لمواعيد حقيقية.
 - **Heading:** أهلًا بك في YOVLO
 - **Body:** يساعدك YOVLO على ترتيب محادثاتك والرد بأسلوبك ونقل المحادثات الجيدة نحو موعد حقيقي.
-- **Detail:** تبقى محادثاتك في متصفحك. أنت تختار الذكاء الاصطناعي، وأنت تقرر ما يُرسَل.
+- **Detail:** محادثاتك محفوظة في متصفحك. الذكاء الاصطناعي الذي تختاره يستلم فقط ما تحتاجه المسودة، وأنت تقرر ما يُرسَل.
 - **Button:** افتح لوحة التحكم
 
 </div>

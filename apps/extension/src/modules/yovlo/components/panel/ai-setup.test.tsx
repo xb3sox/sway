@@ -158,4 +158,11 @@ describe("testing YOVLO Cloud", () => {
     expect(await testCloud()).toContain(message);
     expect(await storage.getCloudAi()).toBe(allowed);
   });
+
+  it("an AI that is set up and fails is not called missing", async () => {
+    draft.mockResolvedValue(Response.json({}, { status: 503 }));
+    const text = await testCloud();
+    expect(text).toContain("ai.err.unknown");
+    expect(text).not.toContain("ai.none");
+  });
 });

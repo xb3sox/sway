@@ -150,19 +150,17 @@ export const chainOf = (settings: Settings, cloudAi: boolean): Provider[] =>
 // "It isn't there": weaker than any cause from an AI that is set up.
 const ABSENT = new Set<AiErrorCode>(["unavailable", "setup"]);
 // Set up, but no answer: weaker than a cause with its own fix.
-const SILENT = new Set<AiErrorCode>(["offline", "ollama", "empty"]);
+const SILENT = new Set<AiErrorCode>(["offline", "ollama", "empty", "unknown"]);
 const rank = (code: AiErrorCode) =>
-  code === "unknown"
+  ABSENT.has(code)
     ? 0
-    : ABSENT.has(code)
+    : SILENT.has(code)
       ? 1
-      : SILENT.has(code)
+      : code === "internet"
         ? 2
-        : code === "internet"
+        : code === "cloud"
           ? 3
-          : code === "cloud"
-            ? 4
-            : 5;
+          : 4;
 
 /** Ollama is named: under a draft, "it isn't running" doesn't say what. */
 const ollamaCode = (cause: AiErrorCode, settings: Settings): AiErrorCode => {
@@ -174,9 +172,9 @@ const ollamaCode = (cause: AiErrorCode, settings: Settings): AiErrorCode => {
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
 
-/** The message for a failed draft: the specific cause when it has one. */
+/** The message for a failed draft. No cause: nothing was set up to try. */
 export const draftErrorKey = (code?: AiErrorCode): DraftErrorKey =>
-  code && code !== "unknown" ? `ai.err.${code}` : "ai.none";
+  code ? `ai.err.${code}` : "ai.none";
 
 /** Causes that only say no AI is there: what to do next says more. */
 const NOT_THERE = new Set<DraftErrorKey>([
