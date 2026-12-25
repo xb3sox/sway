@@ -78,6 +78,12 @@ const sweepExpired = () =>
     ),
   );
 
+/** The daily run: old clients' rows go even if nobody uses a form again. */
+export const deleteExpiredAttempts = () =>
+  db
+    .delete(waitlistAttempt)
+    .where(sql`${waitlistAttempt.windowStart} < now() - interval '1 day'`);
+
 /** Every entry past the retention period: run daily, and on each signup. */
 export const deleteExpiredWaitlist = () =>
   db

@@ -46,11 +46,12 @@ GrowthBook (flags use `in-memory`: `packages/flags/*/src/providers/index.ts`).
 
 ## Owner checklist
 
-- [ ] Name Sentry in the privacy policy (en, es, ar) before `SENTRY_DSN` is set
-      in production (#360).
+- [x] Name Sentry in the privacy policy (en, es, ar) before `SENTRY_DSN` is set
+      in production (#360; owner approved the text, 2026-12-25).
 - [x] Name the seller, contact, database and file storage providers in the
       privacy policy (en, es, ar) and here (#184; owner, 2026-12-20).
 - [ ] Accept each DPA above (most are click-through in the provider's
-      dashboard) and note the date here.
+      dashboard) and note the date here. Do this before the release that
+      publishes the privacy policy section "Where your data goes".
 - [ ] Confirm OpenAI API retention for Cloud AI (see `docs/dpia.md`, risk R3).
 - [x] Confirm PostHog region: EU cloud (owner, 2026-12-20)

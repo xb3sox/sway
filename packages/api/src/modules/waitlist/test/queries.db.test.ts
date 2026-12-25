@@ -108,6 +108,24 @@ describe.skipIf(!hasDb)("waitlist on the database", () => {
     ).toHaveLength(1);
   });
 
+  it("deletes clients' rows after a day in the daily run", async () => {
+    const { db, deleteExpiredAttempts, inArray, sql, waitlistAttempt } =
+      await load();
+    const keys = [`${key}-sweep`, key];
+    await db.delete(waitlistAttempt).where(inArray(waitlistAttempt.key, keys));
+    await db.insert(waitlistAttempt).values([
+      { key: keys[0]!, windowStart: sql`now() - interval '25 hours'` },
+      { key: keys[1]!, windowStart: sql`now() - interval '23 hours'` },
+    ]);
+    await deleteExpiredAttempts();
+    expect(
+      await db
+        .select({ key: waitlistAttempt.key })
+        .from(waitlistAttempt)
+        .where(inArray(waitlistAttempt.key, keys)),
+    ).toEqual([{ key }]);
+  });
+
   it("deletes every expired entry, not only one batch", async () => {
     const { db, deleteExpiredWaitlist, like, sql, waitlist } = await load();
     const old = `bulk-%-${email}`;

@@ -200,7 +200,7 @@ Response rate: `yovlo_survey_answered` testers / (`yovlo_survey_answered` + `yov
 
 ## Beta exit bar
 
-**Proposed: owner to confirm.** The beta ends when all of these hold in the same weekly review:
+**Confirmed by the owner on 2026-12-25.** The beta ends when all of these hold in the same weekly review:
 
 | Check                                         | Bar                                                                                   |
 | --------------------------------------------- | ------------------------------------------------------------------------------------- |
