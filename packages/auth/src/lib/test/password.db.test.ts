@@ -121,17 +121,29 @@ describe.skipIf(!testDatabase)("passwords on the server", () => {
     },
   };
 
-  it.each(Object.entries(WAYS))("one rule: %s", async (_, choose) => {
-    expect(await choose(TOO_SHORT)).toMatchObject({
-      status: 400,
-      answer: { code: "PASSWORD_TOO_SHORT" },
-    });
-    expect(await choose(TOO_LONG)).toMatchObject({
-      status: 400,
-      answer: { code: "PASSWORD_TOO_LONG" },
-    });
-    expect(await choose("a".repeat(PASSWORD_LENGTH.min))).toMatchObject({
-      status: 200,
+  const RULES = [
+    {
+      name: "too short",
+      password: TOO_SHORT,
+      result: { status: 400, answer: { code: "PASSWORD_TOO_SHORT" } },
+    },
+    {
+      name: "too long",
+      password: TOO_LONG,
+      result: { status: 400, answer: { code: "PASSWORD_TOO_LONG" } },
+    },
+    {
+      name: "long enough",
+      password: "a".repeat(PASSWORD_LENGTH.min),
+      result: { status: 200 },
+    },
+  ];
+
+  // One password each: hashing is slow on purpose, and three accounts in one
+  // test came close to its time limit.
+  describe.each(Object.entries(WAYS))("one rule: %s", (_, choose) => {
+    it.each(RULES)("$name", async ({ password, result }) => {
+      expect(await choose(password)).toMatchObject(result);
     });
   });
 
