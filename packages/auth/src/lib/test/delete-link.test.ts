@@ -41,7 +41,7 @@ const createApp = () => {
       },
     },
     hooks: {
-      before: holdDeleteLink,
+      before: createAuthMiddleware(holdDeleteLink),
       after: createAuthMiddleware((ctx) => {
         endDeletedSession(ctx);
         return Promise.resolve();

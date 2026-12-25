@@ -8,7 +8,6 @@ import { Controller, useForm } from "react-hook-form";
 
 import { updateUserSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
@@ -22,6 +21,8 @@ import {
   SettingsCardHeader,
   SettingsCardTitle,
 } from "~/modules/common/layout/dashboard/settings-card";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { user } from "../../lib/api";
@@ -44,6 +45,7 @@ export const EditName = memo<EditNameProps>((props) => {
       name: props.user.name,
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const updateUser = useMutation({
     ...user.mutations.update,
@@ -79,6 +81,8 @@ export const EditName = memo<EditNameProps>((props) => {
       </SettingsCardHeader>
       <SettingsCardContent className={props.compact ? "min-w-0" : undefined}>
         <form
+          ref={ref}
+          method="post"
           id="user-edit-name-form"
           onSubmit={onPromise(
             form.handleSubmit((data) => updateUser.mutateAsync(data)),
@@ -123,10 +127,10 @@ export const EditName = memo<EditNameProps>((props) => {
 
       <SettingsCardFooter className={props.compact ? "justify-end" : undefined}>
         {!props.compact && t("account.name.edit.info")}
-        <Button
+        <SubmitButton
           form="user-edit-name-form"
-          type="submit"
           size="sm"
+          isReady={isReady}
           disabled={form.formState.isSubmitting || !form.formState.isDirty}
         >
           {form.formState.isSubmitting ? (
@@ -134,7 +138,7 @@ export const EditName = memo<EditNameProps>((props) => {
           ) : (
             t("save")
           )}
-        </Button>
+        </SubmitButton>
       </SettingsCardFooter>
     </SettingsCard>
   );

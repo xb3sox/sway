@@ -28,7 +28,7 @@ const enforceWaitlistLimit = createMiddleware(async (c, next) => {
   let admitted: boolean;
   try {
     admitted = await admitWaitlistAttempt(
-      await clientKey("waitlist", c.req.raw.headers),
+      clientKey("waitlist", c.req.raw.headers),
     );
   } catch (error) {
     if (!isMissingTable(error)) throw error;

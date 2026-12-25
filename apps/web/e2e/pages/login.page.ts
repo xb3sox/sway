@@ -25,8 +25,12 @@ export class LoginPage {
     ).toBeVisible();
   }
 
+  tab(tab: keyof typeof LOGIN_TABS) {
+    return this.page.getByRole("tab", { name: LOGIN_TABS[tab] });
+  }
+
   async selectTab(tab: keyof typeof LOGIN_TABS) {
-    await this.page.getByRole("tab", { name: LOGIN_TABS[tab] }).click();
+    await this.tab(tab).click();
   }
 
   async signIn(email: string, password: string) {

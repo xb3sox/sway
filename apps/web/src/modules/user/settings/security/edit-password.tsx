@@ -83,6 +83,7 @@ export const EditPassword = ({
 
       <SettingsCardContent>
         <form
+          method="post"
           id="user-edit-password-form"
           onSubmit={onPromise(
             form.handleSubmit((data) =>

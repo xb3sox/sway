@@ -38,6 +38,7 @@
   "disable": "Disable",
   "download": "Download",
   "loading": "Loading",
+  "formNotReady": "Still loading. If this stays, reload the page and check that JavaScript is on.",
   "edit": "Edit",
   "add": "Add",
   "regenerate": "Regenerate",

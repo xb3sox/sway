@@ -9,6 +9,7 @@ import { createHmac, randomUUID } from "node:crypto";
 
 import { pathsConfig } from "~/config/paths";
 
+import { seedAdmin } from "../constants";
 import { installConsentBannerHandler } from "../helpers/consent";
 import { extractAuthLink, waitForEmailHtml } from "../helpers/mailbox";
 import { visitor } from "../helpers/visitor";
@@ -186,6 +187,17 @@ for (const locale of ["en", "ar"] as const) {
       return response.status();
     };
 
+    /** Only admins can create an organization. */
+    const makeAdmin = async (page: Page) => {
+      const session = await page.request.get("/api/auth/get-session");
+      const { user }: { user: { id: string } } = await session.json();
+      const admin = await otherBrowser(page);
+      await post(admin, "sign-in/email", seedAdmin);
+      await post(admin, "admin/set-role", { userId: user.id, role: "admin" });
+      // The session in the cookie still has the old role.
+      await page.request.get("/api/auth/get-session?disableCookieCache=true");
+    };
+
     const requestDeletion = async (page: Page, email: string) => {
       await page.goto(pathsConfig.dashboard.user.settings.index);
       await page.getByRole("button", { name: copy.deleteCta }).click();
@@ -309,6 +321,7 @@ for (const locale of ["en", "ar"] as const) {
     }) => {
       const email = await signUpAndConfirm(page);
       const link = await requestDeletion(page, email);
+      await makeAdmin(page);
       const { id } = await post(page, "organization/create", {
         name: "Link test",
         slug: `link-${randomUUID()}`,

@@ -5,6 +5,7 @@ import { Trans } from "@workspace/i18n";
 import { getTranslation } from "@workspace/i18n/server";
 import { getOrigin } from "@workspace/shared/utils";
 
+import { toPlainName } from "../../utils/name";
 import { Button } from "../_components/button";
 import { Layout } from "../_components/layout/layout";
 
@@ -19,10 +20,11 @@ type Props = EmailVariables[typeof EmailTemplate.ORGANIZATION_INVITATION] &
 
 export const OrganizationInvitation = async ({
   url,
-  inviter,
-  organization,
   locale,
+  ...names
 }: Props) => {
+  const inviter = toPlainName(names.inviter);
+  const organization = toPlainName(names.organization);
   const { t } = await getTranslation({ locale, ns: "organization" });
   const origin = getOrigin(url);
 

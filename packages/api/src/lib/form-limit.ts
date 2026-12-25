@@ -1,3 +1,4 @@
+import { claimFormEmail } from "@workspace/auth/email-budget";
 import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
 
@@ -20,7 +21,7 @@ export const admitFormSubmission = async (
   headers: Headers,
 ): Promise<Admission> => {
   try {
-    return (await admitWaitlistAttempt(await clientKey(form, headers)))
+    return (await admitWaitlistAttempt(clientKey(form, headers)))
       ? "admitted"
       : "tooMany";
   } catch (error) {
@@ -30,5 +31,16 @@ export const admitFormSubmission = async (
     logger.error(`[${form}] rate limit unavailable`, reason);
     reportFailure(reason, { area: "server" });
     return "failed";
+  }
+};
+
+/** Take one of the day's emails for a valid submission. Fails closed too. */
+export const admitFormEmail = async (form: PublicForm) => {
+  try {
+    return await claimFormEmail();
+  } catch (error) {
+    logger.error(`[${form}] email limit unavailable`, error);
+    reportFailure(error, { area: "email" });
+    return false;
   }
 };

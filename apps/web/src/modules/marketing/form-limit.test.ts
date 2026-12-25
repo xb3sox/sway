@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   admit: vi.fn<(form: string, headers: Headers) => Promise<string>>(),
+  admitEmail: vi.fn<(form: string) => Promise<boolean>>(),
   send: vi.fn<(input: unknown) => Promise<void>>(),
 }));
 
 vi.mock("@workspace/api/lib/form-limit", () => ({
   admitFormSubmission: mocks.admit,
+  admitFormEmail: mocks.admitEmail,
 }));
 vi.mock("@workspace/email/server", () => ({ sendEmail: mocks.send }));
 vi.mock("@workspace/email", () => ({
@@ -43,6 +45,7 @@ const forms = [
 describe.each(forms)("$form action rate limit", ({ form, submit, data }) => {
   beforeEach(() => {
     mocks.admit.mockReset().mockResolvedValue("admitted");
+    mocks.admitEmail.mockReset().mockResolvedValue(true);
     mocks.send.mockReset().mockResolvedValue();
   });
 
@@ -72,11 +75,21 @@ describe.each(forms)("$form action rate limit", ({ form, submit, data }) => {
   it("counts invalid submissions against the limit too", async () => {
     expect(await submit({})).toEqual({ error: "invalid" });
     expect(mocks.admit).toHaveBeenCalledOnce();
+    // But they take none of the day's emails.
+    expect(mocks.admitEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing once the forms' emails for today are used up", async () => {
+    mocks.admitEmail.mockResolvedValue(false);
+    expect(await submit(data)).toEqual({ error: "failed" });
+    expect(mocks.admitEmail).toHaveBeenCalledExactlyOnceWith(form);
+    expect(mocks.send).not.toHaveBeenCalled();
   });
 });
 
 it("mails the contact topic so it lands in the subject", async () => {
   mocks.admit.mockReset().mockResolvedValue("admitted");
+  mocks.admitEmail.mockReset().mockResolvedValue(true);
   mocks.send.mockReset().mockResolvedValue();
   await sendContactForm(forms[0].data);
   expect(mocks.send).toHaveBeenCalledWith(

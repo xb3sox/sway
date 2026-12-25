@@ -4,7 +4,6 @@ import { e2eUser } from "../constants";
 import {
   clearMailbox,
   extractMagicLink,
-  extractOtp,
   waitForEmailHtml,
 } from "../helpers/mailbox";
 import { DashboardPage } from "../pages/dashboard.page";
@@ -46,26 +45,24 @@ test.describe("sign in", () => {
     await dashboard.waitForReady();
   });
 
-  test("user can sign in with an email otp", async ({ page }) => {
+  test("user cannot sign in with an email otp", async ({ page }) => {
     const login = new LoginPage(page);
-    const dashboard = new DashboardPage(page);
 
-    await clearMailbox();
     await login.goto();
     await login.waitForReady();
-    await login.requestEmailOtp(e2eUser.email);
+    await expect(login.tab("password")).toBeVisible();
+    await expect(login.tab("magicLink")).toBeVisible();
+    await expect(login.tab("emailOtp")).toHaveCount(0);
 
-    await expect(async () => {
-      const html = await waitForEmailHtml(e2eUser.email, {
-        subject: "login code",
-      });
-      expect(html).toBeTruthy();
-
-      const otp = extractOtp(html!);
-      expect(otp).toBeTruthy();
-      await login.verifyEmailOtp(otp!);
-    }).toPass();
-
-    await dashboard.waitForReady();
+    const { email } = e2eUser;
+    const send = await page.request.post(
+      "/api/auth/email-otp/send-verification-otp",
+      { data: { email, type: "sign-in" } },
+    );
+    expect(send.status()).toBe(404);
+    const signIn = await page.request.post("/api/auth/sign-in/email-otp", {
+      data: { email, otp: "000000" },
+    });
+    expect(signIn.status()).toBe(404);
   });
 });

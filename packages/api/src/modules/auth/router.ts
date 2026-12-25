@@ -18,6 +18,15 @@ const SAVE_FAILURES = new Set([
   "FAILED_TO_UPDATE_USER",
 ]);
 
+const MESSAGES = {
+  ...ERROR_MESSAGES,
+  // Our own, from the email limits.
+  TOO_MANY_REQUESTS: "auth:error.tooManyRequests",
+  EMAIL_UNAVAILABLE: "auth:error.emailUnavailable",
+  EMAIL_LIMIT_REACHED: "auth:error.emailLimitReached",
+  INVITATIONS_USED_UP: "auth:error.invitationLimitReached",
+};
+
 export const authRouter = new Hono().on(["GET", "POST"], "*", async (c) => {
   const { response: res, error } = await handleAuth(c.req.raw);
 
@@ -34,15 +43,20 @@ export const authRouter = new Hono().on(["GET", "POST"], "*", async (c) => {
     }
   })();
 
+  // Better Auth's own limit, of a minute, sends English text and no code.
+  if (res.status === HttpStatusCode.TOO_MANY_REQUESTS && !json?.code) {
+    throw new HttpException(res.status, { code: "common:error.tooMany" });
+  }
+
   const exception = new HttpException(
     isHttpStatus(res.status)
       ? res.status
       : HttpStatusCode.INTERNAL_SERVER_ERROR,
     {
       ...(json &&
-        (json.code in ERROR_MESSAGES
+        (json.code in MESSAGES
           ? {
-              code: ERROR_MESSAGES[json.code as keyof typeof ERROR_MESSAGES],
+              code: MESSAGES[json.code as keyof typeof MESSAGES],
             }
           : { code: json.code, message: json.message })),
       cause: error,

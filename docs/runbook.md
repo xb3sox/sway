@@ -304,6 +304,55 @@ Both start closed. Set them in Vercel → Settings → Environment Variables →
 - **Contact messages:** on the first day of each month, delete messages older than 12 months from the mailbox. The privacy policy promises it.
 - **Launch email:** send it with Resend from the export (owner, 2026-12-25). Another tool must first be named in the privacy policy. Put each row's `unsubscribe_url` in that person's email, visibly. The text and design are in the `waitlist-launch` template (`packages/email`).
 
+## Email limits
+
+Every email the site sends is counted in the `email_limit` table
+(`packages/auth/src/lib/email-budget.ts`), across all servers.
+
+| Limit                                | Value                                    |
+| ------------------------------------ | ---------------------------------------- |
+| Requests from one network            | a third of each pool a day (15)          |
+| Emails to one mailbox, one network   | 4 in 15 minutes                          |
+| Emails a day (UTC)                   | `EMAIL_DAILY_LIMIT`, default 90, min. 10 |
+| Contact and uninstall forms together | 10% of the day, from the sign-up pool    |
+| Invitations by one person            | 20 a day, over all their organizations   |
+| Invitations together                 | half of the sign-up pool (22)            |
+
+- The day is two equal pools. **sign-up**: new accounts, confirmations, email
+  changes, account deletion, invitations, forms. **sign-in**: links, codes and
+  password resets. A full pool never touches the other. Password, passkey and
+  Google sign-in never depend on these limits.
+- The default fits a plan with 100 emails a day. After a plan change, set
+  `EMAIL_DAILY_LIMIT` in Vercel about 10% under the new limit and redeploy.
+- At 70% of a pool, `CONTACT_EMAIL` gets one alert.
+- A request takes its place whether or not its address has an account, so the
+  count can be higher than the emails sent.
+- Only the network limit, the forms, inviting people and changing one's own email (both steps)
+  say no. Past any other limit the page answers as usual and no email goes out
+  ("not sent" in the logs); links and codes already sent keep working. "I got
+  no email" on a busy day usually means this, and the sign-in pages always say
+  it can happen. Deleting an account and resending a confirmation from the
+  settings don't say it.
+- If a sign-up or an address change fails on our side, the page says "We can't
+  send emails right now", nothing is stored. The try still counts.
+- If the counts are locked for half a second, or one query takes a second,
+  emails are refused with "We can't send emails right now" and passwords keep
+  working. If the database doesn't answer at all, sign-in waits too: see the
+  status check below.
+- **Capacity:** three networks together can fill a pool before 00:00 UTC. If
+  that gets close, the owner has two options: a bigger email plan (then raise
+  `EMAIL_DAILY_LIMIT`), or a rate rule on `/api/auth/*` in Vercel → Firewall.
+- **On an alert:** compare with new users in the admin area. A normal busy day:
+  raise the plan and the variable. Abuse: block the address in Vercel →
+  Firewall.
+- Give everyone a fresh day:
+  `delete from email_limit where key in ('sign-up', 'sign-in', 'invitations');`
+- A shared network (an office, a school) that used up its share waits until
+  00:00 UTC. To let every network start again:
+  `delete from email_limit where key like 'network:%';`
+- To let everybody who reached their own limit invite again today:
+  `delete from email_limit where key like 'inviter:%';`
+
 ## Monitoring and paging
 
 An external uptime monitor (owner sets it up, #178) checks every 1–5 minutes:
@@ -373,6 +422,10 @@ tracking at store launch.
 **Who is paged:** the owner, by email and phone push from the monitor app, and
 by email from Sentry.
 There is no second on-call yet.
+
+**An email did not arrive:** search the runtime logs for `Failed to send email`.
+The line names the template, the id shared by every line about that email, and
+the provider's code. Links in emails always lead to `NEXT_PUBLIC_URL`.
 
 **Escalation:**
 

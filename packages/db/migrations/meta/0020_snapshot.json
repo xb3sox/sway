@@ -1,5 +1,5 @@
 {
-  "id": "4554b018-30e9-460a-85d3-5315d37f9f6d",
+  "id": "6c199b42-ebe9-40e3-8044-5c9de6944020",
   "prevId": "0fb3452a-cc28-4a92-809b-519b6b2b6edf",
   "version": "7",
   "dialect": "postgresql",
@@ -1331,19 +1331,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "locale": {
-          "name": "locale",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unsubscribe_token": {
-          "name": "unsubscribe_token",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
         }
       },
       "indexes": {},
@@ -1354,11 +1341,6 @@
           "name": "waitlist_email_unique",
           "nullsNotDistinct": false,
           "columns": ["email"]
-        },
-        "waitlist_unsubscribeToken_unique": {
-          "name": "waitlist_unsubscribeToken_unique",
-          "nullsNotDistinct": false,
-          "columns": ["unsubscribe_token"]
         }
       },
       "policies": {},
@@ -1396,6 +1378,54 @@
           "columns": [
             {
               "expression": "window_start",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.email_limit": {
+      "name": "email_limit",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "email_limit_expires_at_index": {
+          "name": "email_limit_expires_at_index",
+          "columns": [
+            {
+              "expression": "expires_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

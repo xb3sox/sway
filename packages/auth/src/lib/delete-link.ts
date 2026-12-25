@@ -1,13 +1,10 @@
-import {
-  createAuthMiddleware,
-  getSessionFromCtx,
-  isAPIError,
-} from "better-auth/api";
+import { getSessionFromCtx, isAPIError } from "better-auth/api";
 import { deleteSessionCookie, parseCookies } from "better-auth/cookies";
 
 import { getLinkProblemPath, LinkKind, LinkReason } from "./link";
 import { isPageVisit } from "./link-answer";
 
+import type { HookContext } from "../hooks/types";
 import type { AuthContext, GenericEndpointContext } from "better-auth";
 
 const COOKIE = "delete_account";
@@ -43,7 +40,7 @@ const getToken = ({ path, query, body }: GenericEndpointContext) => {
  * An account that must stay for now is refused here too, so that the same link
  * works once it may go.
  */
-export const holdDeleteLink = createAuthMiddleware(async (ctx) => {
+export const holdDeleteLink = async (ctx: HookContext) => {
   const token = getToken(ctx);
   if (!token) return;
 
@@ -80,7 +77,7 @@ export const holdDeleteLink = createAuthMiddleware(async (ctx) => {
   });
   ctx.setCookie(cookie.name, token, cookie.attributes);
   throw ctx.redirect("/auth/delete-account");
-});
+};
 
 /**
  * Better Auth loses its own sign-out cookies when a deletion is confirmed with

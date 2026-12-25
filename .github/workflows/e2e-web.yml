@@ -77,6 +77,8 @@ jobs:
         env:
           NEXT_PUBLIC_CHROME_STORE_URL: ${{ matrix.store }}
           NEXT_PUBLIC_BILLING_PLUS_ON_SALE: ${{ matrix.plus }}
+          # The specs sign up far more people than a day has emails.
+          EMAIL_DAILY_LIMIT: 5000
           # Made-up ids, so the pricing page shows prices. No test ever pays.
           NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID: price_e2e_month
           NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID: price_e2e_year

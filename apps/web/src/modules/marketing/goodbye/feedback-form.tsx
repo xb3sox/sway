@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import {
   Field,
   FieldLabel,
@@ -13,6 +12,9 @@ import {
 import { RadioGroup, RadioGroupItem } from "@workspace/ui-web/radio-group";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
+
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyText } from "~/modules/common/use-early-input";
 
 import { SendFailure, trySend } from "../contact/send-failure";
 import { sendUninstallFeedback } from "./actions";
@@ -28,6 +30,10 @@ export function FeedbackForm() {
   const [failure, setFailure] = useState<SendError | null>(null);
   const [isSent, setIsSent] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const { ref, isReady } = useEarlyText((name, value) => {
+    if (name === "message") setMessage(value);
+  });
 
   const isEmpty = !reason && !message.trim();
 
@@ -59,7 +65,12 @@ export function FeedbackForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-6">
+    <form
+      ref={ref}
+      method="post"
+      onSubmit={handleSubmit}
+      className="flex w-full flex-col gap-6"
+    >
       <FieldSet>
         <FieldLegend>{t("goodbye.feedback.reason")}</FieldLegend>
         <RadioGroup
@@ -90,6 +101,7 @@ export function FeedbackForm() {
         </FieldLabel>
         <Textarea
           id="goodbye-message"
+          name="message"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           placeholder={t("goodbye.feedback.placeholder")}
@@ -99,8 +111,8 @@ export function FeedbackForm() {
 
       <SendFailure error={failure} isSending={isPending} />
 
-      <Button
-        type="submit"
+      <SubmitButton
+        isReady={isReady}
         className="data-disabled:opacity-50"
         disabled={isEmpty || isPending}
         focusableWhenDisabled={isPending}
@@ -110,7 +122,7 @@ export function FeedbackForm() {
         ) : (
           t("goodbye.feedback.submit")
         )}
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

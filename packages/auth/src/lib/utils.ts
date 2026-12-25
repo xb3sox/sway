@@ -1,12 +1,7 @@
 import * as z from "zod";
 
-import {
-  getOrigin,
-  matchesPattern,
-  mergeSearchParams,
-} from "@workspace/shared/utils";
-
 import { MemberRole, UserRole } from "../types";
+import { toPagePath } from "./return-path";
 
 import type { User } from "../types";
 
@@ -58,64 +53,62 @@ export const getTrustedOrigins = (env: TrustedOriginsEnv): string[] => {
 
 export const trustedOrigins = getTrustedOrigins(process.env);
 
-const isTrustedOrigin = (candidate: string, request?: Request) => {
-  try {
-    const _url = new URL(candidate);
-  } catch {
-    return false;
-  }
+/**
+ * A page on our own site. Only our configuration says where that is: whoever
+ * sends a request chooses its headers and its host.
+ */
+export const getSiteUrl = (path = "/") => {
+  const site =
+    process.env.NEXT_PUBLIC_URL ||
+    (process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
+  if (!site) throw new Error("NEXT_PUBLIC_URL is not set");
 
-  const origins = [
-    ...trustedOrigins,
-    ...(request?.url ? [new URL(request.url).origin] : []),
-  ];
-
-  return origins.some((origin) => matchesPattern(candidate, origin));
+  return new URL(`${new URL(site).origin}/${path.replace(/^\/+/, "")}`);
 };
 
+const AUTH_PATH = "/api/auth";
+
+/** Where a link may lead once it worked: a page of ours, or nothing. */
+export const toReturnPath = (value?: string | null) => {
+  const { origin } = getSiteUrl();
+  return toPagePath(
+    value?.startsWith(`${origin}/`) ? value.slice(origin.length) : value,
+  );
+};
+
+/**
+ * The link for an email, from the one Better Auth made: its route and token,
+ * on our own site. It takes nothing from the request, apart from return paths
+ * that stay on our site.
+ */
 export const getUrl = ({
-  request,
   url,
   type,
+  fallback = "/",
 }: {
-  request?: Request;
-  url?: string;
+  url: string;
   type?: string;
+  /** Where to go when there is no safe return path. */
+  fallback?: string;
 }) => {
-  const passedUrl = request?.headers.get("x-url");
-  const expoOrigin = request?.headers.get("expo-origin");
+  // Better Auth leaves out the host and its base path outside a request.
+  const { pathname, searchParams } = new URL(url, getSiteUrl());
+  const result = getSiteUrl(
+    pathname.startsWith(`${AUTH_PATH}/`) ? pathname : `${AUTH_PATH}${pathname}`,
+  );
 
-  let resultUrl: URL;
-
-  if (passedUrl && isTrustedOrigin(passedUrl, request)) {
-    // Base on x-url; merge in params from provided `url` without overwriting existing keys
-    resultUrl = new URL(passedUrl);
-    if (url) {
-      const urlObj = new URL(
-        url,
-        getOrigin(resultUrl.toString()) ?? expoOrigin ?? undefined,
-      );
-      mergeSearchParams(resultUrl, urlObj, { overwrite: false });
-    }
-  } else if (expoOrigin && isTrustedOrigin(expoOrigin, request)) {
-    // For Expo/mobile, base on expo-origin; if `url` has a query, adopt it entirely
-    resultUrl = new URL(expoOrigin);
-    if (url) {
-      const targetUrl = new URL(url);
-      if (targetUrl.search) {
-        mergeSearchParams(resultUrl, targetUrl, { replace: true });
-      }
-    }
-  } else {
-    // For web, use the provided URL or fall back to the request URL
-    resultUrl = new URL(url ?? request?.url ?? "");
+  const params = {
+    token: searchParams.get("token"),
+    callbackURL: toReturnPath(searchParams.get("callbackURL")) ?? fallback,
+    newUserCallbackURL: toReturnPath(searchParams.get("newUserCallbackURL")),
+    errorCallbackURL: toReturnPath(searchParams.get("errorCallbackURL")),
+    type,
+  };
+  for (const [key, value] of Object.entries(params)) {
+    if (value) result.searchParams.set(key, value);
   }
 
-  if (type) {
-    resultUrl.searchParams.set("type", type);
-  }
-
-  return resultUrl;
+  return result;
 };
 
 const hierarchy: MemberRole[] = [
@@ -127,6 +120,15 @@ const hierarchy: MemberRole[] = [
 export const generateName = (email?: string) => {
   return email?.split("@")[0]?.trim() ?? "Anonymous";
 };
+
+/** The name a new account gets. */
+export const getUserName = ({
+  name,
+  email,
+}: {
+  name?: string;
+  email?: string;
+}) => name?.trim() || generateName(email);
 
 export const getAllRolesAtOrBelow = (role: MemberRole): MemberRole[] => {
   const idx = hierarchy.indexOf(role);
@@ -141,5 +143,7 @@ export const getAllRolesAtOrAbove = (role: MemberRole): MemberRole[] => {
   return hierarchy.slice(idx, hierarchy.length);
 };
 
-export const hasAdminPermission = (user: User) =>
-  user.role?.split(",").includes(UserRole.ADMIN) ?? false;
+export const hasAdminRole = (role: unknown) =>
+  typeof role === "string" && role.split(",").includes(UserRole.ADMIN);
+
+export const hasAdminPermission = (user: User) => hasAdminRole(user.role);

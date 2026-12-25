@@ -1,14 +1,12 @@
-import { generateName } from "../../lib/utils";
+import { getUserName } from "../../lib/utils";
 import { DatabaseHooks } from "../types";
 
 export const create = {
   before: async (user) => {
-    const name = user.name?.trim() || generateName(user.email);
-
     return {
       data: {
         ...user,
-        name,
+        name: getUserName(user),
       },
     };
   },

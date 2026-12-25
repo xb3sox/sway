@@ -19,7 +19,9 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
+import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { user } from "~/modules/user/lib/api";
 import { onPromise } from "~/utils";
 
@@ -71,6 +73,7 @@ const SendByEmail = ({
     resolver: standardSchemaResolver(emailSchema),
     defaultValues: { email: "" },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const confirm = useMutation({
     ...auth.mutations.email.sendVerification,
@@ -113,6 +116,8 @@ const SendByEmail = ({
 
   return (
     <form
+      ref={ref}
+      method="post"
       onSubmit={onPromise(form.handleSubmit(send))}
       className="flex flex-col gap-6"
     >
@@ -137,9 +142,13 @@ const SendByEmail = ({
           </Field>
         )}
       />
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <SubmitButton
+        size="lg"
+        isReady={isReady}
+        disabled={form.formState.isSubmitting}
+      >
         {form.formState.isSubmitting ? <Spinner /> : t("auth:link.send")}
-      </Button>
+      </SubmitButton>
     </form>
   );
 };

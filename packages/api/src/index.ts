@@ -1,8 +1,6 @@
 import { Hono } from "hono";
-import { logger as loggerMiddleware } from "hono/logger";
 
 import { auth } from "@workspace/auth/server";
-import { logger } from "@workspace/shared/logger";
 
 import { originGuards } from "./lib/origins";
 import { localize, delay } from "./middleware";
@@ -15,11 +13,12 @@ import { userRouter } from "./modules/user/router";
 import { waitlistRouter } from "./modules/waitlist/router";
 import { yovloRouter } from "./modules/yovlo/router";
 import { onError } from "./utils/on-error";
+import { requestLog } from "./utils/request-log";
 
 const appRouter = new Hono()
   .basePath("/api")
   .use(...originGuards(auth.options.trustedOrigins))
-  .use(loggerMiddleware((...args) => logger.info(...args)))
+  .use(requestLog)
   .use(delay)
   .use(localize)
   .route("/status", statusRouter)
