@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { createRequire } from "node:module";
 
 import type { Page } from "@playwright/test";
 
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const PHONE = { width: 390, height: 844 };
 
 const TEXT = {
@@ -112,6 +114,16 @@ for (const locale of LOCALES) {
       );
       if (path === home) await expect(settingsOf(page)).toBeAttached();
       expect(await places()).toEqual(before);
+
+      await page.addScriptTag({ path: axePath });
+      const findings = await page.evaluate(async () => {
+        const { axe } = window as unknown as {
+          axe: typeof import("axe-core");
+        };
+        const { violations } = await axe.run(document);
+        return violations.map(({ id }) => id);
+      });
+      expect(findings).toEqual([]);
     });
   }
 
