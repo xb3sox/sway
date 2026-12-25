@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Store art. One frame per #hash, rendered at its exact size by render.cjs. -->
+<!-- One template for every picture. render.cjs calls draw() with a picture from
+     pictures.json, its words and the panel capture, at the picture's own size. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -8,520 +9,333 @@
         font-family: "Plus Jakarta Sans";
         src: url("../../../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2")
           format("woff2");
-        font-weight: 100 900;
+        font-weight: 200 800;
       }
       @font-face {
         font-family: "IBM Plex Sans Arabic";
-        src: url("../../../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2")
+        src: url("../../../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2")
           format("woff2");
-        font-weight: 500;
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "IBM Plex Sans Arabic";
+        src: url("../../../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2")
+          format("woff2");
+        font-weight: 600;
       }
       @font-face {
         font-family: "IBM Plex Sans Arabic";
         src: url("../../../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2")
           format("woff2");
-        font-weight: 700;
+        font-weight: 700 800;
       }
+      /* Values and names: the light column in docs/BRAND.md. A test compares them. */
       :root {
-        --porcelain: #fffaf5;
-        --espresso: #19181b;
-        --muted: #5c4d49;
-        --green: #236548;
-        --brand-text: #236548;
-        --peach: #ffe5d2;
-        --lavender: #eadcf8;
-        --butter: #fff0be;
+        --background: #ffffff;
+        --foreground: #19181b;
+        --muted-foreground: #625c57;
+        --border: #e6e0db;
+        --draft: #ffc497;
+        --draft-foreground: #19181b;
+        --draft-edge: #8f4f2b;
       }
       * {
         box-sizing: border-box;
         margin: 0;
       }
-      html,
       body {
-        background: var(--porcelain);
+        position: relative;
+        width: 100vw;
+        height: 100vh;
         overflow: hidden;
-      }
-      body {
+        background: var(--background);
+        color: var(--foreground);
         font-family: "Plus Jakarta Sans", sans-serif;
-        color: var(--espresso);
         -webkit-font-smoothing: antialiased;
       }
-      .frame {
-        display: none;
-        position: relative;
-        overflow: hidden;
-        background: var(--porcelain);
-      }
-      .frame:target {
-        display: flex;
-      }
-      .frame > * {
-        position: relative;
-        z-index: 1;
-      }
-      /* Soft colour disc behind the panels, and the one connecting line. */
-      .blob {
-        position: absolute;
-        z-index: 0;
-        border-radius: 50%;
-        background: var(--peach);
-      }
-      .lavender .blob {
-        background: var(--lavender);
-      }
-      .butter .blob {
-        background: var(--butter);
-      }
-      .line {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        width: 100%;
-        height: 100%;
-        fill: none;
-        stroke: var(--green);
-        stroke-width: 1.5;
-        stroke-linecap: round;
-      }
-      .line circle {
-        fill: var(--green);
-        stroke: none;
-      }
-      [dir="rtl"] .line {
-        transform: scaleX(-1);
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-      }
-      .word {
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: 1;
-      }
-      .tag {
-        color: var(--muted);
-        font-weight: 500;
-        letter-spacing: -0.01em;
-      }
-      .panel {
-        border-radius: 28px;
-        overflow: hidden;
-        background: var(--porcelain);
-        box-shadow:
-          0 0 0 1px rgb(37 27 25 / 0.08),
-          0 40px 80px -24px rgb(37 27 25 / 0.35);
-      }
-      .panel img {
-        display: block;
-        width: 100%;
-      }
-      .panel.crop {
-        height: 420px;
-      }
-
-      /* 440 x 280 small promo tile */
-      #small {
-        width: 440px;
-        height: 280px;
-        padding: 0 0 0 36px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      #small .brand {
-        gap: 12px;
-      }
-      #small .brand img {
-        width: 125px;
-      }
-      #small .word {
-        font-size: 36px;
-      }
-      #small .tag {
-        font-size: 20px;
-        line-height: 1.25;
-        margin-top: 16px;
-        color: var(--espresso);
-      }
-      #small .panel {
-        width: 150px;
-        align-self: flex-end;
-        margin: 0 22px -80px 0;
-        border-radius: 20px;
-      }
-      #small .blob {
-        width: 300px;
-        height: 300px;
-        right: -70px;
-        top: -10px;
-      }
-
-      /* 1200 x 630 web link preview (apps/web opengraph-image.png) */
-      #og {
-        width: 1200px;
-        height: 630px;
-        padding: 0 0 0 96px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      #og .brand {
-        gap: 24px;
-      }
-      #og .brand img {
-        width: 250px;
-      }
-      #og .word {
-        font-size: 96px;
-      }
-      #og .tag {
-        font-size: 36px;
-        margin-top: 32px;
-        line-height: 1.25;
-        max-width: 560px;
-        color: var(--espresso);
-      }
-      #og .panel {
-        width: 320px;
-        align-self: flex-end;
-        margin: 0 120px -120px 0;
-      }
-      #og .blob {
-        width: 720px;
-        height: 720px;
-        right: -130px;
-        top: -40px;
-      }
-
-      /* 1400 x 560 marquee */
-      #marquee {
-        width: 1400px;
-        height: 560px;
-        padding: 0 0 0 96px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      #marquee .brand {
-        gap: 26px;
-      }
-      #marquee .brand img {
-        width: 269px;
-      }
-      #marquee .word {
-        font-size: 100px;
-      }
-      #marquee .tag {
-        font-size: 34px;
-        margin-top: 28px;
-        max-width: 600px;
-        line-height: 1.25;
-        color: var(--espresso);
-      }
-      #marquee .panels {
-        display: flex;
-        gap: 28px;
-        align-self: flex-end;
-        margin: 0 96px -150px 0;
-      }
-      #marquee .panel {
-        width: 290px;
-      }
-      #marquee .panel:first-child {
-        margin-top: 48px;
-        margin-top: 0;
-        align-self: flex-start;
-      }
-      #marquee .panels {
-        align-items: flex-start;
-        margin-top: 70px;
-        height: 100%;
-      }
-      #marquee .panel + .panel {
-        margin-top: 130px;
-      }
-      #marquee .blob {
-        width: 760px;
-        height: 760px;
-        right: -80px;
-        top: -100px;
-      }
-
-      /* 1280 x 800 screenshots */
-      .shot {
-        width: 1280px;
-        height: 800px;
-        padding: 0 120px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .shot .copy {
-        max-width: 560px;
-      }
-      .shot .brand {
-        gap: 12px;
-        margin-bottom: 56px;
-      }
-      .shot .brand img {
-        width: 96px;
-      }
-      .shot .brand .word {
-        font-size: 26px;
-      }
-      .shot h1 {
-        font-size: 62px;
-        font-weight: 700;
-        letter-spacing: -0.04em;
-        line-height: 1.04;
-        text-wrap: balance;
-      }
-      .shot h1 em {
-        font-style: normal;
-        color: var(--brand-text);
-      }
-      .shot p {
-        max-width: 500px;
-        margin-top: 24px;
-        font-size: 24px;
-        line-height: 1.45;
-        color: var(--muted);
-        text-wrap: pretty;
-      }
-      .shot .stage {
-        width: 340px;
-        margin-inline-end: 40px;
-      }
-      .shot .blob {
-        width: 620px;
-        height: 620px;
-        top: 90px;
-      }
-      .shot:not([dir="rtl"]) .blob {
-        right: 20px;
-      }
-      .shot[dir="rtl"] .blob {
-        left: 20px;
-      }
-      /* Arabic listing: right to left, the panel's Arabic font, no tracking
-         (it breaks the joined letters). */
-      .shot[dir="rtl"] .copy {
+      [lang="ar"] body {
         font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", sans-serif;
       }
-      .shot[dir="rtl"] h1 {
-        font-size: 54px;
+      svg,
+      img {
+        display: block;
+      }
+
+      /* The words: a wordmark, one title, one line. */
+      .copy {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 64px;
+        width: calc(100vw - var(--panel) - 100px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .logo {
+        position: absolute;
+        inset-block-start: 48px;
+        width: 132px;
+      }
+      .logo svg {
+        width: 100%;
+      }
+      h1 {
+        font-size: var(--title);
+        line-height: 1;
+        letter-spacing: -0.045em;
+        font-weight: 800;
+        text-wrap: balance;
+      }
+      h1 span {
+        display: block;
+      }
+      .line {
+        margin-top: 28px;
+        max-width: calc(100% - var(--out) + 20px);
+        font-size: 27px;
+        line-height: 1.42;
+        text-wrap: pretty;
+      }
+      .foot {
+        position: absolute;
+        inset-block-end: 40px;
+        max-width: 640px;
+        color: var(--muted-foreground);
+        font-size: 17px;
+        line-height: 1.45;
+        text-wrap: balance;
+      }
+      [lang="ar"] h1 {
+        line-height: 1.24;
         letter-spacing: 0;
-        line-height: 1.25;
+      }
+      [lang="ar"] .line {
+        line-height: 1.6;
+      }
+
+      /* The panel, docked where the browser docks it. */
+      .panel {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        width: var(--panel);
+        border-inline-start: 1px solid var(--border);
+      }
+      .strip {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: var(--strip);
+        padding-inline: 18px;
+        border-block-end: 1px solid var(--border);
+        background: var(--background);
+        color: var(--muted-foreground);
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .strip svg {
+        width: 24px;
+        color: var(--foreground);
+      }
+      .panel img {
+        width: 100%;
+      }
+
+      /* The one thing the picture is about, larger than the panel shows it. */
+      .pop {
+        position: absolute;
+        z-index: 2;
+      }
+      img.pop {
+        border-radius: 24px;
+      }
+      img.pop.is-framed {
+        padding: 12px 20px;
+        border: 1.5px solid var(--foreground);
+        background: var(--background);
+      }
+      .bubble {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 14px 28px 18px;
+        border: 1.5px solid var(--draft-edge);
+        border-radius: 32px;
+        border-end-end-radius: 8px;
+        background: var(--draft);
+        color: var(--draft-foreground);
+        font-size: var(--say);
+        line-height: 1.26;
+        letter-spacing: -0.02em;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      .label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 18px;
+        line-height: 1.4;
+        letter-spacing: 0;
         font-weight: 700;
       }
-      .shot[dir="rtl"] .brand {
-        direction: ltr;
-        justify-content: flex-end;
+      .label svg {
+        width: 19px;
+        flex: none;
+      }
+      [lang="ar"] .bubble {
+        line-height: 1.45;
+        letter-spacing: 0;
+      }
+
+      /* 440 x 280: the wordmark and the draft, nothing else. */
+      .tile .logo {
+        inset-block-start: 22px;
+        inset-inline-start: 26px;
+        width: 172px;
+      }
+      .tile .bubble {
+        position: absolute;
+        inset-inline: 22px;
+        inset-block-end: 22px;
+        padding: 14px 24px 18px;
+        font-size: 29px;
+        letter-spacing: -0.035em;
+        font-weight: 700;
+      }
+      .tile .label {
+        margin-bottom: 4px;
+        font-size: 16px;
+        letter-spacing: 0;
+      }
+      .tile[lang="ar"] .bubble,
+      .tile [lang="ar"] .bubble {
+        letter-spacing: 0;
       }
     </style>
   </head>
   <body>
-    <section id="small" class="frame">
-      <div class="blob"></div>
-      <div>
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <p class="tag">From match to<br />real date</p>
-      </div>
-      <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
-    </section>
+    <script>
+      const el = (className, ...children) => {
+        const node = document.createElement(className === "h1" ? "h1" : "div");
+        node.className = className;
+        node.append(...children);
+        return node;
+      };
+      const icon = (markup) => {
+        const node = document.createElement("template");
+        node.innerHTML = markup;
+        return node.content.firstElementChild;
+      };
+      const image = (src, className = "") => {
+        const node = new Image();
+        node.src = src;
+        node.className = className;
+        return node;
+      };
+      /* Lucide "pencil", the sign of a draft everywhere (docs/BRAND.md, Icons). */
+      const PENCIL =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
 
-    <section id="og" class="frame">
-      <div class="blob"></div>
-      <div>
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <p class="tag">Replies in your voice.<br />Dates, not small talk.</p>
-      </div>
-      <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
-    </section>
+      /** `box` is where the enlarged part sits in the capture, in panel pixels. */
+      globalThis.draw = ({
+        layout,
+        lang,
+        title,
+        line,
+        foot,
+        say,
+        box,
+        isFramed,
+        ui,
+        art,
+      }) => {
+        const root = document.documentElement;
+        root.lang = lang;
+        root.dir = lang === "ar" ? "rtl" : "ltr";
+        const set = (name, value) =>
+          document.body.style.setProperty(name, value);
+        const logo = el("logo", icon(art.wordmark));
+        const bubble = say
+          ? el("bubble", el("label", icon(PENCIL), say.label), say.text)
+          : null;
+        if (layout === "tile") {
+          document.body.className = "tile";
+          document.body.append(logo, bubble);
+          return;
+        }
 
-    <section id="marquee" class="frame">
-      <div class="blob"></div>
-      <div>
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <p class="tag">Replies in your voice.<br />Dates, not small talk.</p>
-      </div>
-      <div class="panels">
-        <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
-        <div class="panel"><img src="ui/today-en.png" alt="" /></div>
-      </div>
-    </section>
+        const isBrand = layout === "brand";
+        /* Wide, low pictures start at the second message (190 panel pixels down)
+           and end with the panel's own last row. */
+        const shift = isBrand ? 190 : 0;
+        const zoom = isBrand ? innerHeight / (44 + 652 - shift) : 1.15;
+        const strip = 44 * zoom;
+        const out = isBrand ? 120 : 130;
+        set("--panel", `${380 * zoom}px`);
+        set("--strip", `${strip}px`);
+        set("--out", `${out}px`);
+        set("--say", `${lang === "ar" ? 31 : 32}px`);
 
-    <section id="shot-1" class="frame shot">
-      <div class="blob"></div>
-      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
-        <path d="M -10 690 C 300 740, 520 700, 780 640" />
-        <circle cx="780" cy="640" r="5" />
-      </svg>
-      <div class="copy">
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <h1>Know who needs a <em>reply</em>.</h1>
-        <p>Every chat sorted: your turn, waiting, or ready to ask out.</p>
-      </div>
-      <div class="stage">
-        <div class="panel crop"><img src="ui/chats-en.png" alt="" /></div>
-      </div>
-    </section>
+        const h1 = el(
+          "h1",
+          ...title.map((part) =>
+            Object.assign(document.createElement("span"), {
+              textContent: part,
+            }),
+          ),
+        );
+        const copy = el("copy", logo, h1, el("line", line));
+        if (foot) copy.append(el("foot", foot));
 
-    <section id="shot-2" class="frame shot lavender">
-      <div class="blob"></div>
-      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
-        <path d="M -10 690 C 300 740, 520 700, 780 640" />
-        <circle cx="780" cy="640" r="5" />
-      </svg>
-      <div class="copy">
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <h1>Replies in <em>your</em> voice.</h1>
-        <p>
-          Three drafts that sound like you. Edit, pick, send. Or let Autopilot
-          handle it.
-        </p>
-      </div>
-      <div class="stage">
-        <div class="panel"><img src="ui/chat-en.png" alt="" /></div>
-      </div>
-    </section>
+        const shot = image(ui.panel);
+        shot.style.marginTop = `${-shift * zoom}px`;
+        const panel = el(
+          "panel",
+          el("strip", icon(art.mark), `YOVLO · ${art.sample}`),
+          shot,
+        );
+        const pop = bubble ?? image(ui.pop);
+        pop.classList.add("pop");
+        if (isFramed) pop.classList.add("is-framed");
+        const y = (value) => strip + (value - shift) * zoom;
+        if (bubble) {
+          /* It ends where the small one ends and grows up over its label row. */
+          pop.style.bottom = `${innerHeight - y(box.y + box.height) - 3}px`;
+          pop.style.minHeight = `${box.height * zoom + 24}px`;
+          pop.style.insetInlineEnd = `${box.end * zoom - 2}px`;
+        } else {
+          pop.style.top = `${y(box.y + box.height / 2)}px`;
+          pop.style.transform = "translateY(-50%)";
+          pop.style.insetInlineEnd = `${box.end * zoom - 6}px`;
+        }
+        pop.style.width = `${box.width * zoom + out}px`;
+        panel.append(pop);
+        document.body.append(copy, panel);
 
-    <section id="shot-3" class="frame shot butter">
-      <div class="blob"></div>
-      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
-        <path d="M -10 690 C 300 740, 520 700, 780 640" />
-        <circle cx="780" cy="640" r="5" />
-      </svg>
-      <div class="copy">
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <h1>From match to a <em>real date</em>.</h1>
-        <p>
-          Copilot writes, you tap Send. Autopilot works within your limits. All
-          in a side panel.
-        </p>
-      </div>
-      <div class="stage">
-        <div class="panel"><img src="ui/today-en.png" alt="" /></div>
-      </div>
-    </section>
-
-    <section id="shot-4" class="frame shot lavender">
-      <div class="blob"></div>
-      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
-        <path d="M -10 690 C 300 740, 520 700, 780 640" />
-        <circle cx="780" cy="640" r="5" />
-      </svg>
-      <div class="copy">
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <h1>Works in <em>Arabic</em>, too.</h1>
-        <p>
-          Full right-to-left panel and drafts in Arabic. Private: your chats
-          stay in your browser.
-        </p>
-      </div>
-      <div class="stage">
-        <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
-      </div>
-    </section>
-
-    <section id="shot-ar-1" class="frame shot" dir="rtl" lang="ar">
-      <div class="blob"></div>
-      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
-        <path d="M -10 690 C 300 740, 520 700, 780 640" />
-        <circle cx="780" cy="640" r="5" />
-      </svg>
-      <div class="copy">
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <h1>اعرف مين ينتظر <em>ردك</em>.</h1>
-        <p>كل محادثة مرتبة: دورك، بانتظار الرد، أو جاهزة لطلب موعد.</p>
-      </div>
-      <div class="stage">
-        <div class="panel crop" style="height: 300px">
-          <img src="ui/chats-ar.png" alt="" />
-        </div>
-      </div>
-    </section>
-
-    <section id="shot-ar-2" class="frame shot lavender" dir="rtl" lang="ar">
-      <div class="blob"></div>
-      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
-        <path d="M -10 690 C 300 740, 520 700, 780 640" />
-        <circle cx="780" cy="640" r="5" />
-      </svg>
-      <div class="copy">
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <h1>ردود <em>بأسلوبك</em>.</h1>
-        <p>مسودة تشبهك: عدّلها وأرسلها، أو دع الوضع التلقائي يتولاها.</p>
-      </div>
-      <div class="stage">
-        <div class="panel"><img src="ui/chat-ar.png" alt="" /></div>
-      </div>
-    </section>
-
-    <section id="shot-ar-3" class="frame shot butter" dir="rtl" lang="ar">
-      <div class="blob"></div>
-      <svg class="line" viewBox="0 0 1280 800" aria-hidden="true">
-        <path d="M -10 690 C 300 740, 520 700, 780 640" />
-        <circle cx="780" cy="640" r="5" />
-      </svg>
-      <div class="copy">
-        <div class="brand">
-          <img
-            src="../../../../packages/ui/shared/src/assets/svg/logo-text.svg"
-            alt="Yovlo"
-          />
-        </div>
-        <h1>من المطابقة إلى <em>موعد حقيقي.</em></h1>
-        <p>
-          وضع المساعد أو الوضع التلقائي، في لوحة جانبية بالعربية. محادثاتك تبقى
-          في متصفحك.
-        </p>
-      </div>
-      <div class="stage">
-        <div class="panel"><img src="ui/today-ar.png" alt="" /></div>
-      </div>
-    </section>
+        /* The largest title that fits its column in at most `rows` rows. */
+        const rows = isBrand ? 2 : 3;
+        let size = isBrand ? (lang === "ar" ? 90 : 104) : 84;
+        const edge = pop.getBoundingClientRect();
+        const start = copy.getBoundingClientRect();
+        const room = Math.floor(
+          (lang === "ar" ? start.right - edge.right : edge.left - start.left) -
+            28,
+        );
+        h1.style.width = `${room}px`;
+        const fits = () => {
+          set("--title", `${size}px`);
+          const lineHeight = parseFloat(getComputedStyle(h1).lineHeight);
+          return (
+            h1.scrollWidth <= room &&
+            Math.round(h1.offsetHeight / lineHeight) <= rows
+          );
+        };
+        while (!fits() && size > 40) size -= 2;
+      };
+    </script>
   </body>
 </html>

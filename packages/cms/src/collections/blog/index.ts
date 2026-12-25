@@ -18,6 +18,7 @@ export const blog = defineCollection({
     title: z.string(),
     description: z.string(),
     thumbnail: z.string(),
+    thumbnailAlt: z.string().min(1),
     publishedAt: z.coerce.date(),
     tags: z.array(z.enum(ContentTag)),
     status: z.enum(ContentStatus),

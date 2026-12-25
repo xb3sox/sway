@@ -122,10 +122,10 @@ export default async function Page({
 
         <div className="relative -mx-2 mt-4 aspect-[12/8] w-[calc(100%+1rem)]">
           <Image
-            alt=""
+            alt={item.thumbnailAlt}
             fill
             src={item.thumbnail}
-            className="rounded-lg object-cover"
+            className="rounded-lg border object-cover"
           />
         </div>
       </SectionHeader>
@@ -169,7 +169,7 @@ export async function generateMetadata({
         url: item.thumbnail,
         width: 1200,
         height: 800,
-        alt: item.title,
+        alt: item.thumbnailAlt,
       },
     ],
   })({ params });
