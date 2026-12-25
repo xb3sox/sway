@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Card, CardContent } from "@workspace/ui-web/card";
 import { Field, FieldLabel, FieldError } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
@@ -19,6 +18,9 @@ import {
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
+
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 
 import { sendContactForm } from "./actions";
 import { contactPrefill } from "./utils/prefill";
@@ -42,6 +44,7 @@ export function ContactForm() {
       message: "",
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   // Opened from the extension's Help: start the message with its version.
   useEffect(() => {
@@ -75,6 +78,8 @@ export function ContactForm() {
     <Card className="w-full max-w-lg border-none bg-transparent shadow-none">
       <CardContent className="w-full p-0">
         <form
+          ref={ref}
+          method="post"
           id="contact-form"
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
@@ -197,9 +202,9 @@ export function ContactForm() {
             )}
           />
 
-          <Button
-            type="submit"
+          <SubmitButton
             className="mt-2"
+            isReady={isReady}
             disabled={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? (
@@ -207,7 +212,7 @@ export function ContactForm() {
             ) : (
               t("contact.form.submit")
             )}
-          </Button>
+          </SubmitButton>
         </form>
       </CardContent>
     </Card>

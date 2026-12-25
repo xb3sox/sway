@@ -7,6 +7,7 @@
       "outputs": [".next/**", "!.next/cache/**", "next-env.d.ts"],
       "env": [
         "CONTACT_EMAIL",
+        "VERCEL_ENV",
 
         "BETTER_AUTH_URL",
         "BETTER_AUTH_SECRET",
@@ -36,6 +37,7 @@
         "REVENUECAT_API_KEY",
         "SUPERWALL_WEBHOOK_SECRET",
 
+        "EMAIL_DAILY_LIMIT",
         "EMAIL_FROM",
         "EMAIL_THEME",
         "EMAIL_PROVIDER",

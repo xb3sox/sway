@@ -1,5 +1,4 @@
-import { logger } from "@workspace/shared/logger";
-
+import { toResponseError } from "../error";
 import { env } from "./env";
 
 import type { EmailProviderStrategy } from "../types";
@@ -33,8 +32,7 @@ export const strategy = {
     );
 
     if (!response.ok) {
-      logger.error(await response.json());
-      throw new Error("Could not send email!");
+      throw await toResponseError(response);
     }
   },
 } satisfies EmailProviderStrategy;

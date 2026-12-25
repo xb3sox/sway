@@ -39,7 +39,7 @@ export const strategy = {
         ? request.headers.cookie.join("; ")
         : request.headers.cookie;
 
-      const postHogCookieMatch = /ph_phc_.*?_posthog=([^;]+)/.exec(
+      const postHogCookieMatch = /ph_phc_[^;=]{0,200}?_posthog=([^;]+)/.exec(
         cookieString,
       );
 

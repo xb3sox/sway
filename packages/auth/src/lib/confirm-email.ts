@@ -1,11 +1,10 @@
-import { waitUntil } from "@vercel/functions";
+import { APIError, BASE_ERROR_CODES } from "better-auth";
 
 import { EmailTemplate } from "@workspace/email";
-import { sendEmail } from "@workspace/email/server";
-import { getLocaleFromRequest } from "@workspace/i18n/server";
-import { logger } from "@workspace/shared/logger";
 
 import { VerificationType } from "../types";
+import { deliverAuthEmail } from "./auth-email";
+import { afterAnswer } from "./email-gate";
 import { claimEmail } from "./email-limit";
 import { getUrl } from "./utils";
 
@@ -16,24 +15,25 @@ interface ConfirmEmail {
   url: string;
 }
 
+/** Each sign-in to an unconfirmed account, with its password, asks for a link. */
+const isSignIn = (request?: Request) =>
+  !!request && new URL(request.url).pathname.endsWith("/sign-in/email");
+
 const deliver = async ({ user, url }: ConfirmEmail, request?: Request) => {
-  // Each sign-in to an unconfirmed account asks for a link, and sign-in
-  // allows far more tries than the resend route.
+  // Sign-in allows far more tries than the resend route.
   if (
-    request &&
-    new URL(request.url).pathname.endsWith("/sign-in/email") &&
+    isSignIn(request) &&
     !(await claimEmail(`confirm-email:${user.id}`, SIGN_IN_INTERVAL_MS))
   ) {
     return;
   }
 
-  await sendEmail({
+  await deliverAuthEmail({
     to: user.email,
     template: EmailTemplate.CONFIRM_EMAIL,
-    locale: getLocaleFromRequest(request),
+    request,
     variables: {
       url: getUrl({
-        request,
         url,
         type: VerificationType.CONFIRM_EMAIL,
       }).toString(),
@@ -44,14 +44,21 @@ const deliver = async ({ user, url }: ConfirmEmail, request?: Request) => {
 /**
  * Doesn't wait for delivery: Better Auth's resend route awaits this, and a
  * slow or failed send there would reveal that the email has an account.
+ *
+ * Sign-in then answers as for a wrong password. Not `async`: only an error
+ * thrown right away replaces Better Auth's own answer.
  */
-export const sendConfirmEmail = async (
+export const sendConfirmEmail = (
   data: ConfirmEmail,
   request?: Request,
-) => {
-  waitUntil(
-    deliver(data, request).catch((error) =>
-      logger.error("Failed to send the confirmation email", error),
-    ),
-  );
+): Promise<void> => {
+  afterAnswer(() => deliver(data, request));
+
+  if (isSignIn(request)) {
+    throw APIError.from(
+      "UNAUTHORIZED",
+      BASE_ERROR_CODES.INVALID_EMAIL_OR_PASSWORD,
+    );
+  }
+  return Promise.resolve();
 };

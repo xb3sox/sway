@@ -7,14 +7,15 @@ import { Controller, useForm } from "react-hook-form";
 
 import { passwordLoginSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { Input, PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { auth } from "../../lib/api";
@@ -41,6 +42,7 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
         password: "",
       },
     });
+    const { ref, isReady } = useEarlyInput(form);
 
     const signIn = useMutation({
       ...auth.mutations.signIn.email,
@@ -53,6 +55,8 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
 
     return (
       <form
+        ref={ref}
+        method="post"
         id="password-login-form"
         onSubmit={onPromise(
           form.handleSubmit((data) =>
@@ -149,14 +153,14 @@ export const PasswordLoginForm = memo<PasswordLoginFormProps>(
           )}
         />
 
-        <Button
-          type="submit"
+        <SubmitButton
           className="w-full"
           size="lg"
+          isReady={isReady}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? <Spinner /> : t("login.cta")}
-        </Button>
+        </SubmitButton>
       </form>
     );
   },

@@ -23,6 +23,7 @@ import {
   DetailsListItem,
 } from "~/modules/admin/layout/details-list";
 import { admin } from "~/modules/admin/lib/api";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 
 import type { UpdateOrganizationPayload } from "@workspace/auth";
 
@@ -67,9 +68,10 @@ const Name = ({ id }: { id: string }) => {
       leading: false,
     },
   );
+  const { ref } = useEarlyInput(form, debouncedOnSubmit);
 
   return (
-    <form id="admin-organization-name-form">
+    <form ref={ref} method="post" id="admin-organization-name-form">
       <Controller
         name="name"
         control={form.control}
@@ -95,6 +97,10 @@ const Name = ({ id }: { id: string }) => {
           </Field>
         )}
       />
+      {/* Saves by itself: an unusable submit button keeps Enter from sending. */}
+      <button type="submit" disabled hidden>
+        {t("save")}
+      </button>
     </form>
   );
 };
@@ -140,9 +146,10 @@ const Slug = ({ id }: { id: string }) => {
       leading: false,
     },
   );
+  const { ref } = useEarlyInput(form, debouncedOnSubmit);
 
   return (
-    <form id="admin-organization-slug-form">
+    <form ref={ref} method="post" id="admin-organization-slug-form">
       <Controller
         name="slug"
         control={form.control}
@@ -174,6 +181,10 @@ const Slug = ({ id }: { id: string }) => {
           </Field>
         )}
       />
+      {/* Saves by itself: an unusable submit button keeps Enter from sending. */}
+      <button type="submit" disabled hidden>
+        {t("save")}
+      </button>
     </form>
   );
 };

@@ -261,6 +261,7 @@ const ERROR_MESSAGES = {
   RESOLVE_USER_REQUIRED: "auth:error.user.resolveRequired",
   SESSION_REQUIRED: "auth:error.session.required",
   EMAIL_NOT_VERIFIED: "auth:error.user.emailNotVerified",
+  INVALID_EMAIL_OR_PASSWORD: "auth:error.credentials.wrong",
 } as const satisfies Record<
   Exclude<AuthErrorCode, keyof typeof BASE_ERROR_CODES>,
   TranslationKey

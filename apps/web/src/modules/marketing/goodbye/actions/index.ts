@@ -2,7 +2,10 @@
 
 import { headers } from "next/headers";
 
-import { admitFormSubmission } from "@workspace/api/lib/form-limit";
+import {
+  admitFormEmail,
+  admitFormSubmission,
+} from "@workspace/api/lib/form-limit";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { logger } from "@workspace/shared/logger";
@@ -24,6 +27,10 @@ export const sendUninstallFeedback = async (data: unknown) => {
   const parsed = feedbackSchema.safeParse(data);
   if (!parsed.success) {
     return { error: t("error.invalid") };
+  }
+
+  if (!(await admitFormEmail("feedback"))) {
+    return { error: t("error.general") };
   }
 
   const { reason, message } = parsed.data;

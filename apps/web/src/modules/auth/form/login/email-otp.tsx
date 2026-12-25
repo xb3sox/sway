@@ -19,9 +19,12 @@ import {
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { auth } from "../../lib/api";
+import { EmailHint } from "../email-hint";
 
 interface EmailOtpLoginFormProps {
   readonly redirectTo?: string;
@@ -46,6 +49,7 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
       resolver: standardSchemaResolver(magicLinkLoginSchema),
       defaultValues: { email: initialEmail ?? "" },
     });
+    const { ref, isReady } = useEarlyInput(requestForm);
 
     const verifyForm = useForm({
       resolver: standardSchemaResolver(emailOtpLoginSchema),
@@ -89,6 +93,8 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
 
     return step === STEP.REQUEST ? (
       <form
+        ref={ref}
+        method="post"
         key="request"
         id="email-otp-login-form"
         onSubmit={onPromise(handleRequestSubmit)}
@@ -118,17 +124,18 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
           )}
         />
 
-        <Button
-          type="submit"
+        <SubmitButton
           className="w-full"
           size="lg"
+          isReady={isReady}
           disabled={isRequestSubmitting}
         >
           {isRequestSubmitting ? <Spinner /> : t("login.emailOtp.cta")}
-        </Button>
+        </SubmitButton>
       </form>
     ) : (
       <form
+        method="post"
         key="verify"
         id="email-otp-verify-form"
         onSubmit={onPromise(handleVerifySubmit)}
@@ -177,6 +184,8 @@ export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
         >
           {isVerifySubmitting ? <Spinner /> : t("login.cta")}
         </Button>
+
+        <EmailHint />
       </form>
     );
   },

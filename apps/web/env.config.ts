@@ -18,6 +18,32 @@ export const storeUrlSchema = z.preprocess(
   z.url({ protocol: /^https$/ }).optional(),
 );
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+const isSiteUrl = (value: string) => {
+  if (!URL.canParse(value)) return false;
+  const { protocol, hostname, port, username, password, pathname, search } =
+    new URL(value);
+  if (username || password || pathname !== "/" || search) return false;
+
+  const isWeb = protocol === "https:" || protocol === "http:";
+  if (process.env.NODE_ENV !== NodeEnv.PRODUCTION) return isWeb;
+  // Tests build for production too, but never on the real site.
+  if (LOCAL_HOSTS.has(hostname)) {
+    return isWeb && process.env.VERCEL_ENV !== "production";
+  }
+  return (
+    protocol === "https:" &&
+    !port &&
+    /^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(hostname)
+  );
+};
+
+/** Every link in our emails starts with it, so a wrong value fails the build. */
+export const siteUrlSchema = z
+  .string()
+  .refine(isSiteUrl, "Must be the site's own https address, without a path");
+
 /**
  * Client-side variables. The browser reads them from `src/config/public-env.ts`
  * (no zod); keep its defaults in step (`public-env.test.ts`).
@@ -30,7 +56,7 @@ export const client = {
   NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID: z.string().optional().default(""),
 
   NEXT_PUBLIC_PRODUCT_NAME: z.string(),
-  NEXT_PUBLIC_URL: z.url(),
+  NEXT_PUBLIC_URL: siteUrlSchema,
   NEXT_PUBLIC_DEFAULT_LOCALE: z.string().optional().default("en"),
   NEXT_PUBLIC_THEME_MODE: z
     .enum(ThemeMode)

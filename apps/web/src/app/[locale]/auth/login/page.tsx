@@ -1,4 +1,4 @@
-import { toInternalPath } from "@workspace/shared/utils";
+import { toPagePath } from "@workspace/auth";
 
 import { getMetadata } from "~/lib/metadata";
 import { LoginFlow } from "~/modules/auth/login";
@@ -11,7 +11,7 @@ const Login = async ({
   searchParams,
 }: {
   searchParams: Promise<{
-    redirectTo?: string;
+    redirectTo?: string | string[];
     invitationId?: string;
     email?: string;
   }>;
@@ -20,7 +20,7 @@ const Login = async ({
 
   return (
     <LoginFlow
-      redirectTo={toInternalPath(redirectTo)}
+      redirectTo={toPagePath(redirectTo)}
       invitationId={invitationId}
       email={email}
     />

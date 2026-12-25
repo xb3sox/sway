@@ -115,6 +115,7 @@ export const UpdateMemberRoleModal = ({
 
         <ModalBody>
           <form
+            method="post"
             id="update-member-role-form"
             onSubmit={form.handleSubmit((data) =>
               updateMemberRole.mutateAsync({

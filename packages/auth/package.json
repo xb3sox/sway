@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./email-budget": "./src/lib/email-budget.ts",
+    "./email-gate": "./src/lib/email-gate.ts",
     "./env": "./src/env.ts",
     "./rbac": "./src/rbac/index.ts",
     "./server": "./src/server.ts",

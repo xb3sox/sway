@@ -4,6 +4,12 @@ const claimEmail = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
 const sendEmail = vi.hoisted(() => vi.fn<() => Promise<void>>());
 
 vi.mock("../email-limit", () => ({ claimEmail }));
+// The shared limits have their own test, on a real database.
+vi.mock("../email-budget", () => ({
+  claimDailyEmail: () => Promise.resolve(true),
+  claimMailbox: () => Promise.resolve(true),
+  claimNetworkRequest: () => Promise.resolve(true),
+}));
 vi.mock("@workspace/email/server", () => ({ sendEmail }));
 vi.mock("@workspace/shared/logger", () => ({
   logger: { error: vi.fn<(...args: unknown[]) => void>() },
@@ -17,6 +23,8 @@ const data = {
 };
 const from = (path: string) =>
   new Request(`http://localhost:3000/api/auth${path}`);
+/** Sign-in asks for a link only when the password is right. */
+const signIn = () => sendConfirmEmail(data, from("/sign-in/email"));
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("sendConfirmEmail", () => {
@@ -40,8 +48,21 @@ describe("sendConfirmEmail", () => {
     await settle();
   });
 
+  it("answers a sign-in at once, as for a wrong password", async () => {
+    claimEmail.mockResolvedValue(true);
+    sendEmail.mockReturnValue(new Promise(() => {}));
+    expect(signIn).toThrow(
+      expect.objectContaining({
+        statusCode: 401,
+        body: expect.objectContaining({ code: "INVALID_EMAIL_OR_PASSWORD" }),
+      }),
+    );
+    await settle();
+    expect(sendEmail).toHaveBeenCalledOnce();
+  });
+
   it("limits only the links asked for by signing in", async () => {
-    await sendConfirmEmail(data, from("/sign-in/email"));
+    expect(signIn).toThrow("Invalid email or password");
     await settle();
     expect(sendEmail).not.toHaveBeenCalled();
 

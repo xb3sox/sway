@@ -1,9 +1,18 @@
+import { randomUUID } from "node:crypto";
+
 import { logger } from "@workspace/shared/logger";
 
 import { strategy } from "./providers";
 import { getTemplate } from "./templates";
 
 import type { EmailTemplate, EmailVariables } from "./types";
+
+/** The provider's code for a failure, never its words (see `error.ts`). */
+const toCode = (error: unknown) => {
+  if (!(error instanceof Error)) return undefined;
+  if ("code" in error) return error.code;
+  return "statusCode" in error ? error.statusCode : error.name;
+};
 
 const sendEmail = async <T extends EmailTemplate>({
   to,
@@ -16,7 +25,9 @@ const sendEmail = async <T extends EmailTemplate>({
   variables: EmailVariables[T];
   locale?: string;
 }) => {
-  logger.info(`Sending email ${template} to ${to}`);
+  // Ties the lines about one email together, without its address.
+  const id = randomUUID();
+  logger.info(`Sending email ${template}`, { id });
 
   try {
     const { html, text, subject } = await getTemplate({
@@ -26,11 +37,14 @@ const sendEmail = async <T extends EmailTemplate>({
     });
 
     const result = await strategy.send({ to, subject, html, text });
-    logger.info(`Email sent successfully to ${to}`);
+    logger.info(`Email ${template} sent`, { id });
 
     return result;
   } catch (error) {
-    logger.error(error, `Failed to send email ${template} to ${to}`);
+    logger.error(`Failed to send email ${template}`, {
+      id,
+      code: toCode(error),
+    });
     throw error;
   }
 };
