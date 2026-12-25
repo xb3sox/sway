@@ -105,6 +105,30 @@ ORDER BY week DESC, step
 
 - **Drop-off:** `people` of a step divided by the step before it in the same week (step 3 rows in first-run order).
 
+## Waitlist and sign-up counts
+
+Counted from our own database, not from analytics: nothing extra is sent or stored, and people who decline cookies count too. Run it in Supabase, SQL editor. It returns totals only, no address.
+
+```sql
+SELECT
+  week::date AS week,
+  count(*) FILTER (WHERE kind = 'waitlist') AS waitlist,
+  count(*) FILTER (WHERE kind = 'account') AS accounts,
+  count(*) FILTER (WHERE kind = 'account' AND confirmed) AS confirmed_accounts
+FROM (
+  SELECT date_trunc('week', created_at) AS week, 'waitlist' AS kind, false AS confirmed
+  FROM waitlist
+  UNION ALL
+  SELECT date_trunc('week', created_at), 'account', email_verified
+  FROM "user"
+  WHERE is_anonymous IS NOT TRUE
+) AS joined
+GROUP BY week
+ORDER BY week DESC
+```
+
+- **Undercounts:** a person who leaves the waitlist or deletes the account is gone from the table, and waitlist entries are deleted after 12 months. Write the week's numbers down in the weekly review.
+
 ## Business metrics
 
 These need a source outside PostHog, or combine two:
@@ -174,6 +198,22 @@ Response rate: `yovlo_survey_answered` testers / (`yovlo_survey_answered` + `yov
 - **Iterate** (change onboarding, drafts or pricing; re-check in 30 days) if any of: activation under 25%, trial → paid under 10%, monthly churn over 15%, or the north star flat against the beta baseline.
 - **Kill or pivot** if, after one iterate cycle, MRR is under $200 **and** weekly active is under 150; or at once if restriction reports keep coming after a fix (more than 2 in any 30 days), since that means the product puts users' Tinder accounts at risk.
 
+## Beta exit bar
+
+**Proposed: owner to confirm.** The beta ends when all of these hold in the same weekly review:
+
+| Check                                         | Bar                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Testers with usage stats on, active that week | at least 15, two weeks in a row                                                       |
+| First draft sent within 7 days                | at least 30% of the testers who finished the first run (the 30-day activation target) |
+| Confirmed dates                               | at least 5 in total                                                                   |
+| Tinder restriction reports                    | 0 in the last 14 days                                                                 |
+| Messages lost, or sent without the user's OK  | 0 in the last 14 days                                                                 |
+| Open P0 or P1 bugs                            | 0                                                                                     |
+| Survey                                        | at least 10 answers, NPS 0 or higher                                                  |
+
+Start with 5 testers. Invite the rest after 7 days without a Tinder warning, a lost message or an open P0 or P1.
+
 ## Alert: `yovlo_restriction_reported > 0`
 
 Any Tinder restriction report is urgent: it can mean Tinder changed its detection, and the response is the `yovlo-automation` kill switch (PRD). Live since 2026-12-22 on the [YOVLO beta dashboard](https://eu.posthog.com/project/113767/dashboard/1238703). How it is set up:
@@ -188,6 +228,6 @@ PostHog menu names change; if a step does not match, follow PostHog's Alerts doc
 ## Weekly review
 
 - **When:** every Monday, 30 minutes, owner. The beta ends on evidence, not gut feel.
-- **Read, in order:** the weekly per-tester query, the funnel query, the survey query, then uninstall feedback from the goodbye page (#123).
+- **Read, in order:** the weekly per-tester query, the funnel query, the waitlist and sign-up counts, the survey query, then uninstall feedback from the goodbye page (#123).
 - **Write down:** one comment on the beta epic (#50) with the week's numbers, the top quit reason, and the one thing to fix next (opened as an issue).
-- **Decide:** compare against the go/no-go bar in #198. Once the bar holds, the beta ends.
+- **Decide:** compare against the [beta exit bar](#beta-exit-bar). Once the bar holds, the beta ends.
