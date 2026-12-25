@@ -15,6 +15,13 @@ const sendEmail = vi.hoisted(() =>
   ),
 );
 vi.mock("@workspace/email/server", () => ({ sendEmail }));
+// The limits have their own tests, which count every row.
+vi.mock("../email-budget", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  claimNetworkRequest: () => Promise.resolve(true),
+  claimMailbox: () => Promise.resolve(true),
+  claimDailyEmail: () => Promise.resolve(true),
+}));
 /** What Stripe knows, which our database may not know yet. */
 const stripe = vi.hoisted(() => ({
   open: new Set<string>(),
@@ -228,8 +235,13 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
   const askForLink = async ({ cookie }: Account) => {
     sendEmail.mockClear();
     await post("delete-user", { callbackURL: "/auth/deleted" }, cookie);
-    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled());
-    return new URL(sendEmail.mock.lastCall?.[0].variables.url ?? "");
+    // The confirmation from signing up can still be on its way.
+    return vi.waitFor(() => {
+      const links = sendEmail.mock.calls.map(([mail]) => mail.variables.url);
+      const link = links.find((url) => url.includes("/delete-user/"));
+      expect(link).toBeDefined();
+      return new URL(link ?? "");
+    });
   };
 
   /** Each way to remove an account. The last call must not need a new link. */

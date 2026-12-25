@@ -18,18 +18,31 @@ vi.mock("@workspace/db/server", () => ({
     delete: () => ({ where: dropPassword }),
   },
 }));
+// The shared limits have their own test, on a real database.
+vi.mock("../email-budget", () => ({
+  claimDailyEmail: () => Promise.resolve(true),
+  claimMailbox: () => Promise.resolve(true),
+  claimNetworkRequest: () => Promise.resolve(true),
+  hashKey: (...parts: string[]) => parts.join(),
+}));
 vi.mock("@workspace/email/server", () => ({ sendEmail }));
 
 const { notifyExistingAccount } = await import("../existing-account");
 
-const user = { id: "user-1", email: "sam@example.com", emailVerified: true };
+const user = {
+  id: "user-1",
+  email: "sam@example.com",
+  emailVerified: true,
+  createdAt: new Date(0),
+};
 const request = new Request(
-  "https://www.yovlo.co/api/auth/sign-up/email?email=sam@example.com",
+  "https://evil.example/api/auth/sign-up/email?email=sam@example.com",
   { headers: { "x-url": "https://evil.example/auth/register" } },
 );
 
 describe("notifyExistingAccount", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_URL", "https://www.yovlo.co");
     sendEmail.mockReset().mockResolvedValue();
     dropPassword.mockReset().mockResolvedValue();
     claim.mockReset().mockResolvedValue([{ id: "claimed" }]);

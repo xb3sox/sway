@@ -35,6 +35,8 @@ import {
   SettingsCardHeader,
   SettingsCardTitle,
 } from "~/modules/common/layout/dashboard/settings-card";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { useActiveOrganization } from "~/modules/organization/hooks/use-active-organization";
 import { organization } from "~/modules/organization/lib/api";
 
@@ -57,6 +59,7 @@ export const InviteMember = ({ organizationId }: InviteMemberProps) => {
       invites: [{ email: "", role: MemberRole.MEMBER }],
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -121,7 +124,12 @@ export const InviteMember = ({ organizationId }: InviteMemberProps) => {
       </SettingsCardHeader>
 
       <SettingsCardContent>
-        <form id="invite-member-form" onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          ref={ref}
+          method="post"
+          id="invite-member-form"
+          onSubmit={form.handleSubmit(onSubmit)}
+        >
           {fields.map((field, index) => (
             <div key={field.id} className="my-2 flex w-full gap-2">
               <Controller
@@ -240,9 +248,9 @@ export const InviteMember = ({ organizationId }: InviteMemberProps) => {
         {hasInvitePermission ? (
           <>
             {t("members.invite.info")}
-            <Button
-              type="submit"
+            <SubmitButton
               form="invite-member-form"
+              isReady={isReady}
               disabled={form.formState.isSubmitting}
               size="sm"
             >
@@ -251,7 +259,7 @@ export const InviteMember = ({ organizationId }: InviteMemberProps) => {
               ) : (
                 t("invite")
               )}
-            </Button>
+            </SubmitButton>
           </>
         ) : (
           t("members.invite.missingPermission")

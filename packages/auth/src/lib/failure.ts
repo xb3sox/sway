@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
+import { redact } from "@workspace/shared/utils";
 
 /** What Better Auth logs when a task after the answer fails. */
 const BACKGROUND_TASK = "Failed to run background task:";
@@ -30,7 +31,7 @@ export const logAuth = (
   message: string,
   ...args: unknown[]
 ) => {
-  logger[level](message, ...args);
+  logger[level](redact(message), ...args.map((arg) => redact(arg)));
   if (level !== "error") return;
 
   const error = args.find((arg) => arg instanceof Error) ?? message;
@@ -48,6 +49,11 @@ export const logAuth = (
     return;
   }
 
+  keepFailure(error);
+};
+
+/** Why the current request fails, for whoever handles it. */
+export const keepFailure = (error: unknown) => {
   const request = requests.getStore();
   if (request) request.error = error;
 };

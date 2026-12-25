@@ -117,6 +117,14 @@ describe("answerLink", () => {
     ).toMatchObject({ kind, reason });
   });
 
+  it.each(["EMAIL_LIMIT_REACHED", "EMAIL_UNAVAILABLE", "TOO_MANY_REQUESTS"])(
+    "leaves %s to the error page, which has words for it",
+    async (code) => {
+      const refused = redirect(`${ORIGIN}/auth/error?error=${code}`);
+      expect(await answerLink(click(CHANGE), refused)).toBe(refused);
+    },
+  );
+
   it("never carries the token or an email address along", async () => {
     const url = await answer(
       `/magic-link/verify?token=secret&callbackURL=${encodeURIComponent("/dashboard?tab=i1&email=sam@example.com")}`,

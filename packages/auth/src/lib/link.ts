@@ -42,6 +42,15 @@ const REASONS = new Map<string, LinkReason>([
   [ACCOUNT_DELETION_BLOCKED, LinkReason.BLOCKED],
 ]);
 
+/** From the email limits. The error page has its own words for these. */
+const EMAIL_LIMITS = new Set([
+  "EMAIL_LIMIT_REACHED",
+  "EMAIL_UNAVAILABLE",
+  "TOO_MANY_REQUESTS",
+]);
+
+export const isEmailLimit = (code: string) => EMAIL_LIMITS.has(code);
+
 const TOO_MANY_REQUESTS = 429;
 
 /** Turns Better Auth's answer into one of our reasons. */

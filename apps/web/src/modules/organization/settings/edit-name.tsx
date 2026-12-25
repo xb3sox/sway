@@ -6,7 +6,6 @@ import { Controller, useForm } from "react-hook-form";
 
 import { MemberRole, updateOrganizationSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
@@ -21,6 +20,8 @@ import {
   SettingsCardHeader,
   SettingsCardTitle,
 } from "~/modules/common/layout/dashboard/settings-card";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { organization } from "~/modules/organization/lib/api";
 import { onPromise } from "~/utils";
 
@@ -45,6 +46,7 @@ export const EditName = ({ organizationId }: { organizationId: string }) => {
     // A background refetch must not wipe what the user is typing.
     resetOptions: { keepDirtyValues: true },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const updateOrganization = useMutation({
     ...organization.mutations.update,
@@ -86,6 +88,8 @@ export const EditName = ({ organizationId }: { organizationId: string }) => {
       </SettingsCardHeader>
       <SettingsCardContent>
         <form
+          ref={ref}
+          method="post"
           id="organization-edit-name-form"
           onSubmit={onPromise(
             form.handleSubmit((data) =>
@@ -124,10 +128,10 @@ export const EditName = ({ organizationId }: { organizationId: string }) => {
         {hasUpdatePermission ? (
           <>
             {t("name.edit.info")}
-            <Button
+            <SubmitButton
               form="organization-edit-name-form"
-              type="submit"
               size="sm"
+              isReady={isReady}
               disabled={form.formState.isSubmitting}
             >
               {form.formState.isSubmitting ? (
@@ -135,7 +139,7 @@ export const EditName = ({ organizationId }: { organizationId: string }) => {
               ) : (
                 t("common:save")
               )}
-            </Button>
+            </SubmitButton>
           </>
         ) : (
           t("name.edit.missingPermission")

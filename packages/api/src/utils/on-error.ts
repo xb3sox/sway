@@ -6,7 +6,7 @@ import { getTranslation } from "@workspace/i18n/server";
 import { captureException } from "@workspace/monitoring-web/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
-import { HttpException, getStatusCode } from "@workspace/shared/utils";
+import { HttpException, getStatusCode, redact } from "@workspace/shared/utils";
 
 import type { Context } from "hono";
 
@@ -16,6 +16,9 @@ const IGNORED = new Set<string | undefined>([
   "billing:error.webhook.unauthorized",
   "billing:error.webhook.invalidEvent",
 ]);
+
+/** No emails left today: a limit of ours, not a failure. */
+const EMAIL_LIMIT = "auth:error.emailLimitReached";
 
 const WEBHOOK = "/api/billing/webhook/";
 
@@ -40,6 +43,8 @@ const isDeliberate = (e: unknown) =>
  * wrong), and a signed payment event we refused.
  */
 const isFailure = (e: unknown, status: number, route = "") => {
+  // The owner has an alert of its own for these, once a day.
+  if (e instanceof HttpException && e.code === EMAIL_LIMIT) return false;
   if (status >= HttpStatusCode.INTERNAL_SERVER_ERROR || !isDeliberate(e)) {
     return true;
   }
@@ -99,7 +104,7 @@ export const onError = async (
     );
   }
 
-  logger.error(e);
+  logger.error(redact(e));
   return new Response(
     JSON.stringify({
       code: "common:error.general",

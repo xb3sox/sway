@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toMemberRole } from "../../rbac";
 import { MemberRole, UserRole } from "../../types";
@@ -6,104 +6,172 @@ import {
   generateName,
   getAllRolesAtOrAbove,
   getAllRolesAtOrBelow,
+  getSiteUrl,
   getTrustedOrigins,
   getUrl,
   hasAdminPermission,
+  toReturnPath,
 } from "../utils";
 
 import type { User } from "../../types";
 
-const BASE_URL = "http://localhost:3000";
+const SITE = "https://www.yovlo.test";
+const RESET_PAGE = "/auth/password/update";
+
+const verify = (host: string, callbackURL: string) =>
+  `${host}/api/auth/verify-email?token=ours&callbackURL=${encodeURIComponent(callbackURL)}`;
 
 describe("getUrl", () => {
-  it("should use trusted x-url header if present", () => {
-    const request = new Request(BASE_URL, {
-      headers: { "x-url": "http://localhost:3000/path" },
-    });
-    const url = getUrl({ request });
-    expect(url.toString()).toBe("http://localhost:3000/path");
+  it.each([
+    ["/verify-email?token=real", "/api/auth/verify-email"],
+    ["/api/auth/verify-email?token=real", "/api/auth/verify-email"],
+    ["/reset-password/real?x=1", "/api/auth/reset-password/real"],
+    ["//evil.example/verify-email?token=real", "/api/auth/verify-email"],
+  ])("completes a link made outside a request: %s", (url, pathname) => {
+    vi.stubEnv("NEXT_PUBLIC_URL", SITE);
+    const result = getUrl({ url });
+    expect(result.origin).toBe(SITE);
+    expect(result.pathname).toBe(pathname);
   });
 
-  it("should merge params from passed url into x-url", () => {
-    const request = new Request(BASE_URL, {
-      headers: { "x-url": "http://localhost:3000?foo=bar" },
-    });
-    const url = getUrl({
-      request,
-      url: "https://ignored.com?baz=qux&foo=new",
-    });
-    expect(url.searchParams.get("foo")).toBe("bar");
-    expect(url.searchParams.get("baz")).toBe("qux");
-    expect(url.origin).toBe("http://localhost:3000");
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_URL", SITE);
   });
 
-  it("should ignore untrusted x-url and fall back to request url", () => {
-    const request = new Request(BASE_URL, {
-      headers: { "x-url": "https://evil.com/phish" },
-    });
-    const url = getUrl({ request });
-    expect(url.origin).toBe(BASE_URL);
-    expect(url.hostname).toBe("localhost");
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
-  it("should use expo-origin header if present (mobile)", () => {
-    const request = new Request(BASE_URL, {
-      headers: { "expo-origin": "exp://192.168.1.1:8081" },
-    });
-    const url = getUrl({ request });
-    expect(url.toString()).toBe("exp://192.168.1.1:8081");
-  });
-
-  it("should replace params from passed url into expo-origin", () => {
-    const request = new Request(BASE_URL, {
-      headers: { "expo-origin": "exp://host" },
-    });
-    const url = getUrl({
-      request,
-      url: "https://ignored.com?foo=bar",
-    });
-    expect(url.searchParams.get("foo")).toBe("bar");
-    expect(url.protocol).toBe("exp:");
-    expect(url.host).toBe("host");
-  });
-
-  it("should ignore untrusted expo-origin and fall back to provided url", () => {
-    const request = new Request(BASE_URL, {
-      headers: { "expo-origin": "evil://phish" },
-    });
-    const url = getUrl({
-      request,
-      url: "http://localhost:3000/api/auth/magic-link/verify?token=abc",
-    });
-    expect(url.toString()).toBe(
-      "http://localhost:3000/api/auth/magic-link/verify?token=abc",
+  it("keeps our route, token and return path", () => {
+    expect(
+      getUrl({
+        url: verify(SITE, "/auth/join?invitationId=1&email=a%40b.test"),
+        type: "confirm-email",
+      }).toString(),
+    ).toBe(
+      `${verify(SITE, "/auth/join?invitationId=1&email=a%40b.test")}&type=confirm-email`,
     );
   });
 
-  it("should ignore the template turbostarter scheme in x-url", () => {
-    const request = new Request(BASE_URL, {
-      headers: { "x-url": "turbostarter://setup/auth/join" },
+  it.each([
+    "https://evil.example",
+    "https://appleid.apple.com",
+    "http://www.yovlo.test",
+    "https://www.yovlo.test:8443",
+    "https://sam:pw@evil.example",
+  ])("replaces the host %s with ours", (host) => {
+    expect(getUrl({ url: verify(host, "/dashboard") }).toString()).toBe(
+      verify(SITE, "/dashboard"),
+    );
+  });
+
+  it("carries only the parameters we know, the first of each", () => {
+    const url = getUrl({
+      url: `${verify(SITE, "/")}&token=theirs&next=https://evil.example#x`,
     });
-    const url = getUrl({ request });
-    expect(url.toString()).toBe(`${BASE_URL}/`);
+    expect(url.toString()).toBe(verify(SITE, "/"));
   });
 
-  it("should fallback to request url for web", () => {
-    const request = new Request("https://web.com/current");
-    const url = getUrl({ request });
-    expect(url.toString()).toBe("https://web.com/current");
+  it("checks every return path of a sign-in link", () => {
+    const url = getUrl({
+      url: `${SITE}/api/auth/magic-link/verify?token=ours&callbackURL=%2Fdashboard&newUserCallbackURL=https%3A%2F%2Fevil.example&errorCallbackURL=%2Fauth%2Ferror`,
+    });
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      token: "ours",
+      callbackURL: "/dashboard",
+      errorCallbackURL: "/auth/error",
+    });
   });
 
-  it("should use provided url for web if no headers", () => {
-    const request = new Request("https://web.com");
-    const url = getUrl({ request, url: "https://target.com/page" });
-    expect(url.toString()).toBe("https://target.com/page");
+  it("falls back to the page a link needs", () => {
+    for (const query of ["", "?callbackURL=", "?callbackURL=//evil.example"]) {
+      const url = getUrl({
+        url: `https://evil.example/api/auth/reset-password/ours${query}`,
+        fallback: RESET_PAGE,
+      });
+      expect(url.toString()).toBe(
+        `${SITE}/api/auth/reset-password/ours?callbackURL=${encodeURIComponent(RESET_PAGE)}`,
+      );
+    }
+  });
+});
+
+describe("toReturnPath", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_URL", SITE);
   });
 
-  it("should append type param if provided", () => {
-    const request = new Request("https://web.com");
-    const url = getUrl({ request, type: "invite" });
-    expect(url.searchParams.get("type")).toBe("invite");
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["/", "/"],
+    ["/ar/dashboard?tab=1#top", "/ar/dashboard"],
+    ["/dashboard/settings/security", "/dashboard/settings/security"],
+    [`${SITE}/dashboard`, "/dashboard"],
+  ])("keeps %s", (value, path) => {
+    expect(toReturnPath(value)).toBe(path);
+  });
+
+  it.each([
+    null,
+    "",
+    "dashboard",
+    "//evil.example",
+    "///evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "/\t/evil.example",
+    "/.//evil.example",
+    "/x/..//evil.example",
+    "/%2Fevil.example",
+    "/%2f%2fevil.example",
+    "/%5Cevil.example",
+    "/%252F%252Fevil.example",
+    "/%25252F%25252Fevil.example",
+    "/%09/evil.example",
+    "/%",
+    "/api/auth/sign-out",
+    "/x/../api/auth/sign-out",
+    "/%61pi/auth/sign-out",
+    "https://evil.example/dashboard",
+    "https://appleid.apple.com/auth",
+    `${SITE}.evil.example/`,
+    `${SITE}@evil.example/`,
+    "https://sam:pw@www.yovlo.test/dashboard",
+    `${SITE}:8443/dashboard`,
+    "http://www.yovlo.test/dashboard",
+    "javascript:alert(1)",
+    "data:text/html,x",
+    "chrome-extension://abcdefghijklmnopabcdefghijklmnop/page.html",
+    "yovlo://dashboard",
+  ])("refuses %j", (value) => {
+    expect(toReturnPath(value)).toBeUndefined();
+  });
+});
+
+describe("getSiteUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("gives a page on the configured site", () => {
+    vi.stubEnv("NEXT_PUBLIC_URL", `${SITE}/`);
+    expect(getSiteUrl("/auth/join").toString()).toBe(`${SITE}/auth/join`);
+  });
+
+  it("stays on our site whatever the path", () => {
+    vi.stubEnv("NEXT_PUBLIC_URL", SITE);
+    for (const path of ["//evil.example", "@evil.example", ".evil.example"]) {
+      expect(getSiteUrl(path).origin).toBe(SITE);
+    }
+  });
+
+  it("refuses to guess the site in production", () => {
+    vi.stubEnv("NEXT_PUBLIC_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(() => getSiteUrl()).toThrow("NEXT_PUBLIC_URL");
   });
 });
 

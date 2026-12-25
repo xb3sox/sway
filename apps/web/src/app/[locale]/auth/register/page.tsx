@@ -1,4 +1,4 @@
-import { toInternalPath } from "@workspace/shared/utils";
+import { toPagePath } from "@workspace/auth";
 import { FieldSeparator } from "@workspace/ui-web/field";
 
 import { authConfig } from "~/config/auth";
@@ -18,7 +18,7 @@ const Register = async ({
   searchParams,
 }: {
   searchParams: Promise<{
-    redirectTo?: string;
+    redirectTo?: string | string[];
     invitationId?: string;
     email?: string;
   }>;
@@ -35,14 +35,14 @@ const Register = async ({
       {invitationId && <InvitationDisclaimer />}
       <SocialProviders
         providers={authConfig.providers.oAuth}
-        redirectTo={toInternalPath(redirectTo)}
+        redirectTo={toPagePath(redirectTo)}
         context="signup"
       />
       {authConfig.providers.oAuth.length > 0 && (
         <FieldSeparator>{t("divider")}</FieldSeparator>
       )}
       <div className="flex flex-col gap-2">
-        <RegisterForm redirectTo={toInternalPath(redirectTo)} email={email} />
+        <RegisterForm redirectTo={toPagePath(redirectTo)} email={email} />
       </div>
       <LoginCta />
     </>

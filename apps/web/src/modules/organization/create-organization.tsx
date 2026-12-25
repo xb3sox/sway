@@ -83,6 +83,7 @@ export const CreateOrganizationModal = ({
 
         <ModalBody>
           <form
+            method="post"
             id="create-organization-form"
             onSubmit={form.handleSubmit(createOrganization)}
           >

@@ -2,7 +2,10 @@
 
 import { headers } from "next/headers";
 
-import { admitFormSubmission } from "@workspace/api/lib/form-limit";
+import {
+  admitFormEmail,
+  admitFormSubmission,
+} from "@workspace/api/lib/form-limit";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 
@@ -21,6 +24,10 @@ export const sendContactForm = async (data: unknown): Promise<SendResult> => {
   const parsed = contactFormSchema.safeParse(data);
   if (!parsed.success) {
     return { error: "invalid" };
+  }
+
+  if (!(await admitFormEmail("contact"))) {
+    return { error: "failed" };
   }
 
   try {

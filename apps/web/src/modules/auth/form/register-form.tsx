@@ -16,10 +16,13 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { pathsConfig } from "~/config/paths";
 import { FormError } from "~/lib/query/failure-text";
 import { useFormMutation } from "~/lib/query/use-form-mutation";
+import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { auth } from "../lib/api";
+import { EmailHint } from "./email-hint";
 
 interface RegisterFormProps {
   readonly redirectTo?: string;
@@ -37,6 +40,7 @@ export const RegisterForm = memo<RegisterFormProps>(
         password: "",
       },
     });
+    const { ref, isReady } = useEarlyInput(form);
 
     const signUp = useFormMutation(auth.mutations.signUp.email);
 
@@ -44,6 +48,8 @@ export const RegisterForm = memo<RegisterFormProps>(
       <CheckInbox email={form.getValues("email")} redirectTo={redirectTo} />
     ) : (
       <form
+        ref={ref}
+        method="post"
         id="register-form"
         onSubmit={onPromise(
           form.handleSubmit((data) =>
@@ -102,14 +108,14 @@ export const RegisterForm = memo<RegisterFormProps>(
 
         <FormError error={signUp.error} />
 
-        <Button
-          type="submit"
+        <SubmitButton
           className="w-full"
           size="lg"
+          isReady={isReady}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? <Spinner /> : t("register.cta")}
-        </Button>
+        </SubmitButton>
 
         <p className="text-muted-foreground text-center text-sm text-pretty">
           <Trans
@@ -176,6 +182,7 @@ const CheckInbox = ({ email, redirectTo }: CheckInboxProps) => {
             : t("register.success.missing")}
         </p>
         <FormError error={resend.error} />
+        <EmailHint />
         {!resend.isSuccess && (
           <Button
             type="button"

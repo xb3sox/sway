@@ -42,6 +42,7 @@ const BackupCodeForm = memo<FormProps>(
 
     return (
       <form
+        method="post"
         id="two-factor-backup-code-form"
         onSubmit={form.handleSubmit((data) =>
           verifyBackupCode.mutateAsync(data),

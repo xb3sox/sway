@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { memo, useState } from "react";
 
+import { hasAdminPermission } from "@workspace/auth";
 import { getActivePlan } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui-web/avatar";
@@ -50,6 +51,8 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
 
   const [open, setOpen] = useState(false);
   const [createOrganizationOpen, setCreateOrganizationOpen] = useState(false);
+  // The server refuses everyone else.
+  const canCreateOrganization = hasAdminPermission(user);
 
   const { data: organizations } = authClient.useListOrganizations();
   const { activeOrganization } = useActiveOrganization();
@@ -230,30 +233,34 @@ export const AccountSwitcher = memo<AccountSwitcherProps>(({ user }) => {
                         </CommandItem>
                       ))}
                     </CommandGroup>
-                    <CommandSeparator />
+                    {canCreateOrganization && <CommandSeparator />}
                   </>
                 )}
 
-                <CommandGroup forceMount>
-                  <CommandItem
-                    className="p-2"
-                    onSelect={() => setCreateOrganizationOpen(true)}
-                  >
-                    <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                      <Icons.Plus className="size-4" />
-                    </div>
-                    {t("create.cta")}
-                  </CommandItem>
-                </CommandGroup>
+                {canCreateOrganization && (
+                  <CommandGroup forceMount>
+                    <CommandItem
+                      className="p-2"
+                      onSelect={() => setCreateOrganizationOpen(true)}
+                    >
+                      <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
+                        <Icons.Plus className="size-4" />
+                      </div>
+                      {t("create.cta")}
+                    </CommandItem>
+                  </CommandGroup>
+                )}
               </CommandList>
             </Command>
           </PopoverContent>
         </Popover>
 
-        <CreateOrganizationModal
-          open={createOrganizationOpen}
-          onOpenChange={setCreateOrganizationOpen}
-        />
+        {canCreateOrganization && (
+          <CreateOrganizationModal
+            open={createOrganizationOpen}
+            onOpenChange={setCreateOrganizationOpen}
+          />
+        )}
       </SidebarMenuItem>
     </SidebarMenu>
   );

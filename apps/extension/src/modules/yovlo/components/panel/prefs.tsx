@@ -443,6 +443,7 @@ export const Boundaries = () => {
           ))}
       </div>
       <form
+        method="post"
         onSubmit={(e) => {
           e.preventDefault();
           const word = draft.trim();

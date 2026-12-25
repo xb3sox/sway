@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * Auto-dismiss the c15t consent banner when it would intercept clicks.
@@ -16,4 +16,13 @@ export const installConsentBannerHandler = async (page: Page) => {
         .dispatchEvent("click");
     },
   );
+};
+
+/**
+ * Answer the cookie banner before pressing anything it covers. It opens some
+ * time after the page does, so it can slide under a click already on its way.
+ */
+export const acceptCookies = async (page: Page) => {
+  await page.getByRole("button", { name: /accept all/i }).click();
+  await expect(page.getByTestId("consent-banner-root")).toBeHidden();
 };

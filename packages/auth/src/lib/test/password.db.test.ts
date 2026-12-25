@@ -16,6 +16,13 @@ const sendEmail = vi.hoisted(() =>
   ),
 );
 vi.mock("@workspace/email/server", () => ({ sendEmail }));
+// The limits have their own tests, which count every row.
+vi.mock("../email-budget", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  claimNetworkRequest: () => Promise.resolve(true),
+  claimMailbox: () => Promise.resolve(true),
+  claimDailyEmail: () => Promise.resolve(true),
+}));
 vi.mock("@workspace/billing-web/server", () => ({}));
 
 const ORIGIN = "http://localhost:3000";
@@ -93,9 +100,15 @@ describe.skipIf(!testDatabase)("passwords on the server", () => {
     "sign-up": (password: string) => signUp(newEmail(), password),
     reset: async (newPassword: string) => {
       const { email } = await createAccount();
+      sendEmail.mockClear();
       await post("request-password-reset", { email, redirectTo: "/" });
-      const url = sendEmail.mock.lastCall?.[0].variables.url ?? "";
-      const token = new URL(url).pathname.split("/").at(-1);
+      // Emails go out after the answer.
+      const token = await vi.waitFor(() => {
+        const links = sendEmail.mock.calls.map(([mail]) => mail.variables.url);
+        const link = links.findLast((url) => url.includes("/reset-password/"));
+        expect(link).toBeDefined();
+        return new URL(link ?? "").pathname.split("/").at(-1);
+      });
       return post("reset-password", { newPassword, token });
     },
     change: async (newPassword: string) => {

@@ -12,7 +12,6 @@ import {
   updatePasswordSchema,
 } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
@@ -20,6 +19,8 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { pathsConfig } from "~/config/paths";
 import { FormError } from "~/lib/query/failure-text";
 import { useFormMutation } from "~/lib/query/use-form-mutation";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { AuthHeader } from "../../layout/header";
@@ -41,6 +42,7 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
       password: "",
     },
   });
+  const { ref, isReady } = useEarlyInput(form);
 
   const resetPassword = useFormMutation({
     ...auth.mutations.password.reset,
@@ -70,6 +72,8 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
         description={t("account.password.update.header.description")}
       />
       <form
+        ref={ref}
+        method="post"
         id="update-password-form"
         onSubmit={onPromise(
           form.handleSubmit((data) =>
@@ -104,10 +108,10 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
 
         <FormError error={resetPassword.error} />
 
-        <Button
-          type="submit"
+        <SubmitButton
           className="w-full"
           size="lg"
+          isReady={isReady}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? (
@@ -115,7 +119,7 @@ export const UpdatePasswordForm = memo<UpdatePasswordFormProps>(({ token }) => {
           ) : (
             t("account.password.update.cta")
           )}
-        </Button>
+        </SubmitButton>
       </form>
     </>
   );

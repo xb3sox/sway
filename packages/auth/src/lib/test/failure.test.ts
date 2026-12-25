@@ -29,7 +29,10 @@ describe("auth failures", () => {
         return response;
       }),
     ).resolves.toStrictEqual({ response, error });
-    expect(logger.error).toHaveBeenCalledWith("Error", error);
+    expect(logger.error).toHaveBeenCalledWith(
+      "Error",
+      expect.stringContaining("database down"),
+    );
     expect(reportFailure).not.toHaveBeenCalled();
   });
 

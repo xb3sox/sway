@@ -111,6 +111,11 @@ describe("failures that alert the owner", () => {
       "/api/yovlo/draft",
       new HttpException(403, { code: "error.forbidden" }),
     ],
+    [
+      "no emails left today (503)",
+      "/api/users/42",
+      new HttpException(503, { code: "auth:error.emailLimitReached" }),
+    ],
     ["too many drafts (429)", "/api/yovlo/draft", new HttpException(429)],
     ["a malformed body (400)", "/api/yovlo/draft", new HTTPException(400)],
     ["no permission (401)", "/api/users/42", apiError],

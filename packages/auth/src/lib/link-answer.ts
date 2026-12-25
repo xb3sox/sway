@@ -1,6 +1,7 @@
 import {
   getLinkProblemPath,
   getLinkReason,
+  isEmailLimit,
   LinkKind,
   LinkReason,
 } from "./link";
@@ -63,7 +64,7 @@ const getProblem = async (kind: LinkKind, url: URL, response: Response) => {
   if (!/^https?:$/.test(location.protocol)) return null;
 
   const code = location.searchParams.get("error");
-  if (code) return getLinkReason({ kind, code });
+  if (code) return isEmailLimit(code) ? null : getLinkReason({ kind, code });
 
   // An email that was already confirmed signs nobody in, and says nothing.
   return kind === LinkKind.CONFIRM_EMAIL &&

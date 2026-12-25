@@ -6,7 +6,6 @@ import { Controller, useForm } from "react-hook-form";
 
 import { generateName, magicLinkLoginSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Button } from "@workspace/ui-web/button";
 import { Field, FieldLabel, FieldError } from "@workspace/ui-web/field";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
@@ -15,9 +14,12 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { pathsConfig } from "~/config/paths";
 import { FormError } from "~/lib/query/failure-text";
 import { useFormMutation } from "~/lib/query/use-form-mutation";
+import { SubmitButton } from "~/modules/common/submit-button";
+import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { auth } from "../../lib/api";
+import { EmailHint } from "../email-hint";
 
 interface MagicLinkLoginFormProps {
   readonly redirectTo?: string;
@@ -34,6 +36,7 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
         email: email ?? "",
       },
     });
+    const { ref, isReady } = useEarlyInput(form);
 
     const signIn = useFormMutation(auth.mutations.signIn.magicLink);
 
@@ -52,9 +55,12 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
         <p className="max-w-sm text-center text-balance">
           {t("login.magicLink.success.description")}
         </p>
+        <EmailHint />
       </div>
     ) : (
       <form
+        ref={ref}
+        method="post"
         id="magic-link-login-form"
         onSubmit={onPromise(
           form.handleSubmit((data) =>
@@ -94,14 +100,14 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
 
         <FormError error={signIn.error} />
 
-        <Button
-          type="submit"
+        <SubmitButton
           className="w-full"
           size="lg"
+          isReady={isReady}
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? <Spinner /> : t("login.magicLink.cta")}
-        </Button>
+        </SubmitButton>
       </form>
     );
   },

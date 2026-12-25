@@ -12,7 +12,8 @@ import { visitor } from "../helpers/visitor";
 const COPY = {
   en: {
     path: "",
-    wrong: "Wrong email or password. Check both and try again.",
+    wrong:
+      "Wrong email or password. Check both and try again. If you just signed up, confirm your address first with the link we emailed you.",
     tooMany: "Too many tries. Wait a minute, then try again.",
     offline:
       "We can't reach YOVLO. Check your internet connection and try again.",
@@ -30,7 +31,8 @@ const COPY = {
   },
   es: {
     path: "/es",
-    wrong: "Correo o contraseña incorrectos. Revísalos e inténtalo otra vez.",
+    wrong:
+      "Correo o contraseña incorrectos. Revísalos e inténtalo otra vez. Si acabas de registrarte, confirma primero tu dirección con el enlace que te enviamos por correo.",
     tooMany: "Demasiados intentos. Espera un minuto e inténtalo otra vez.",
     offline:
       "No podemos conectar con YOVLO. Revisa tu conexión a internet e inténtalo otra vez.",
@@ -50,7 +52,7 @@ const COPY = {
   ar: {
     path: "/ar",
     wrong:
-      "البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق منهما وحاول مرة أخرى.",
+      "البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق منهما وحاول مرة أخرى. إذا كنت قد سجّلت للتو، فأكّد عنوانك أولًا عبر الرابط الذي أرسلناه إلى بريدك.",
     tooMany: "محاولات كثيرة. انتظر دقيقة، ثم حاول مرة أخرى.",
     offline: "تعذّر الاتصال بـ YOVLO. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
     server: "حدث خطأ من جهتنا. حاول مرة أخرى بعد دقيقة.",
