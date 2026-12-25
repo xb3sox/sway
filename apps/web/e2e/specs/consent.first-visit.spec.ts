@@ -189,6 +189,67 @@ for (const [action, saved] of [
   });
 }
 
+for (const { early, other, saved, isPressedLast } of [
+  { early: "accept", other: "reject", saved: "0", isPressedLast: false },
+  { early: "reject", other: "accept", saved: "1", isPressedLast: false },
+  { early: "accept", other: "reject", saved: "1", isPressedLast: true },
+  { early: "reject", other: "accept", saved: "0", isPressedLast: true },
+] as const)
+  test(`the last press wins: ${early} in a slow tab ${isPressedLast ? "after" : "before"} ${other} in another`, async ({
+    page,
+    context,
+  }) => {
+    const trackers = watchTrackers(page);
+    const release = await holdScripts(page);
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(bannerOf(page)).toBeVisible();
+    if (!isPressedLast) await buttonOf(page, early).click();
+
+    const tab = await context.newPage();
+    await tab.goto("/");
+    await buttonOf(tab, other).click();
+    await expect
+      .poll(() => savedChoice(tab))
+      .toBe(other === "accept" ? "1" : "0");
+    if (isPressedLast) await buttonOf(page, early).click();
+    expect(trackers).toEqual([]);
+
+    release();
+    await expect(settingsOf(page)).toBeVisible();
+    await expect.poll(() => savedChoice(page)).toBe(saved);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(500); // a late save would show by now
+    expect(await savedChoice(page)).toBe(saved);
+    if (saved === "0") expect(trackers).toEqual([]);
+
+    // c15t may ask again in the slow tab: it goes by the cookies the page was
+    // requested with. From the next page on, the saved choice counts there too.
+    await page.goto(page.url());
+    await expect(settingsOf(page)).toBeVisible();
+    await expect(bannerOf(page)).toBeHidden();
+    expect(await savedChoice(page)).toBe(saved);
+    if (saved === "0") expect(trackers).toEqual([]);
+  });
+
+test("a broken cookie is no choice: the banner asks, and Reject saves", async ({
+  page,
+  baseURL,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: "c15t", value: "broken", url: baseURL }]);
+  const trackers = watchTrackers(page);
+  await page.goto("/");
+  await expect(bannerOf(page)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(trackers).toEqual([]);
+
+  await buttonOf(page, "reject").click();
+  await expect(bannerOf(page)).toBeHidden();
+  await expect.poll(() => savedChoice(page)).toBe("0");
+  expect(trackers).toEqual([]);
+});
+
 test("Customize before the scripts arrive opens the settings", async ({
   page,
 }) => {

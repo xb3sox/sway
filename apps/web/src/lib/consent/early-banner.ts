@@ -11,7 +11,8 @@ export const earlyBannerScript = `(() => {
   const root = document.documentElement;
   const { body, currentScript } = document;
   const banner = currentScript.previousElementSibling;
-  if (/(^|; )c15t=/.test(document.cookie)) return;
+  const saved = () => /(?:^|; )c15t=([^;]*)/.exec(document.cookie)?.[1];
+  if (saved() !== undefined) return;
   const isOpen = () => root.hasAttribute("data-consent-banner");
   const placeKey = () =>
     "${STORAGE_PREFIX}" + (window.navigation?.currentEntry?.key || location.href);
@@ -47,6 +48,7 @@ export const earlyBannerScript = `(() => {
     const action = target.closest("[data-action]")?.dataset.action;
     if (!action) return;
     banner.dataset.pressed = action;
+    banner.dataset.savedBefore = saved() || "";
     if (action === "customize") return;
     const top = body.scrollTop;
     body.removeAttribute("tabindex");

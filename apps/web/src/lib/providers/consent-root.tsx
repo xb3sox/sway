@@ -16,7 +16,13 @@ import { useEffect } from "react";
 // Loaded with this lazy chunk, not the render-blocking global CSS.
 import "@c15t/nextjs/styles.css";
 
-import { setBannerState, useBannerState } from "~/lib/consent/banner-store";
+import {
+  getBannerState,
+  isOutdatedPress,
+  readSavedConsent,
+  setBannerState,
+  useBannerState,
+} from "~/lib/consent/banner-store";
 import { setConsentState } from "~/lib/consent/store";
 
 type ConsentRootProps = Omit<
@@ -64,8 +70,9 @@ const ConsentBridge = () => {
   useEffect(() => {
     if (!hasPreferences || policyPending) return;
     if (pressed) {
+      const isOutdated = isOutdatedPress(getBannerState(), readSavedConsent());
       setBannerState({ pressed: null });
-      void performAction(pressed);
+      if (!isOutdated) void performAction(pressed);
     } else if (activeUI !== "dialog") {
       setBannerState({ isOpen: activeUI === "banner" });
     }

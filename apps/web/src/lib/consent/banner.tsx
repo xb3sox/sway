@@ -3,7 +3,12 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { makeRoomForBanner, useRestoredPlace } from "./banner-room";
-import { pressBanner, setBannerState, useBannerState } from "./banner-store";
+import {
+  pressBanner,
+  readSavedConsent,
+  setBannerState,
+  useBannerState,
+} from "./banner-store";
 
 import type { BannerAction } from "./banner-store";
 
@@ -37,8 +42,10 @@ export const ConsentBanner = ({
     if (document.documentElement.hasAttribute("data-consent-banner"))
       setBannerState({ isOpen: true });
     const action = toAction(banner.dataset.pressed);
+    const savedBefore = banner.dataset.savedBefore ?? "";
     delete banner.dataset.pressed;
-    if (action) pressBanner(action);
+    delete banner.dataset.savedBefore;
+    if (action) pressBanner(action, savedBefore);
   }, []);
 
   useLayoutEffect(
@@ -53,7 +60,7 @@ export const ConsentBanner = ({
       type="button"
       data-action={action}
       data-testid={`consent-banner-${action}-button`}
-      onClick={() => pressBanner(action)}
+      onClick={() => pressBanner(action, readSavedConsent())}
       className={BUTTON}
     >
       {actions[action]}
