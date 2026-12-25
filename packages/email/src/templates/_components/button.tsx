@@ -7,11 +7,11 @@ import type { VariantProps } from "class-variance-authority";
 import type { ButtonProps as ReactEmailButtonProps } from "react-email";
 
 export const buttonVariants = cva(
-  "box-border block rounded-xl text-center text-base leading-6 font-semibold no-underline",
+  "box-border block rounded-full text-center text-base leading-6 font-semibold no-underline",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground",
+        default: "em-button bg-primary text-primary-foreground",
         destructive: "bg-destructive text-destructive-foreground",
         outline: "border-input bg-background border",
         secondary: "bg-secondary text-secondary-foreground",
@@ -19,8 +19,8 @@ export const buttonVariants = cva(
       },
       size: {
         default: "min-h-[48px] px-5 py-3",
-        sm: "min-h-[44px] rounded-xl px-4 py-2.5",
-        lg: "min-h-[52px] rounded-xl px-8 py-3.5",
+        sm: "min-h-[44px] px-4 py-2.5",
+        lg: "min-h-[52px] px-8 py-3.5",
       },
     },
     defaultVariants: {

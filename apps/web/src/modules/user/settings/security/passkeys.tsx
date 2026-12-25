@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { isKey, useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import {
@@ -21,6 +22,7 @@ import { toast } from "@workspace/ui-web/toast";
 
 import { authClient } from "~/lib/auth/client";
 import { auth } from "~/modules/auth/lib/api";
+import { isPasskeyCancelled } from "~/modules/auth/lib/error";
 import {
   SettingsCard,
   SettingsCardContent,
@@ -49,6 +51,11 @@ export const Passkeys = () => {
     onSuccess: async () => {
       await queryClient.invalidateQueries(auth.queries.passkeys.getAll(userId));
       toast.add({ title: t("account.passkeys.add.success"), type: "success" });
+    },
+    onError: (error, ...args) => {
+      if (!isPasskeyCancelled(error)) {
+        queryClient.getDefaultOptions().mutations?.onError?.(error, ...args);
+      }
     },
   });
 
@@ -97,7 +104,7 @@ export const Passkeys = () => {
                     <span className="text-muted-foreground truncate text-xs">
                       {t("account.passkeys.addedAt", {
                         date: passkey.createdAt.toLocaleDateString(
-                          i18n.language,
+                          intlLocale(i18n.language),
                         ),
                       })}
                     </span>

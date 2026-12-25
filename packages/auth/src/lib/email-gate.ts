@@ -4,6 +4,7 @@ import { hashPassword, verifyJWT, verifyPassword } from "better-auth/crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as z from "zod";
 
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
 import { redact } from "@workspace/shared/utils";
 
@@ -14,6 +15,7 @@ import {
   claimMailbox,
   claimNetworkRequest,
 } from "./email-budget";
+import { keepFailure } from "./failure";
 import { getSiteUrl, hasAdminRole } from "./utils";
 
 import type { HookContext } from "../hooks/types";
@@ -118,9 +120,13 @@ const admissions = new AsyncLocalStorage<Admission>();
 
 const run = (task: Promise<unknown>) =>
   waitUntil(
-    task.catch((error) =>
-      logger.error("Failed after the answer", redact(error)),
-    ),
+    task.catch((error) => {
+      logger.error("Failed after the answer", redact(error));
+      // A 4xx is an answer, which nobody waits for here.
+      if (!(error instanceof APIError) || error.statusCode >= 500) {
+        reportFailure(error, { area: "sign-in" });
+      }
+    }),
   );
 
 /**
@@ -291,6 +297,8 @@ const claimPlace = async (
     return isCounted ? undefined : "day";
   } catch (error) {
     logger.error("Failed to count an email request", redact(error));
+    reportFailure(error, { area: "email" });
+    keepFailure(error);
     return "failure";
   }
 };

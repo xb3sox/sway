@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
 
 import { strategy } from "./providers";
@@ -45,6 +46,7 @@ const sendEmail = async <T extends EmailTemplate>({
       id,
       code: toCode(error),
     });
+    reportFailure(error, { area: "email" });
     throw error;
   }
 };

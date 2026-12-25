@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [{ "path": "/api/waitlist/cleanup", "schedule": "0 3 * * *" }],
+  "functions": {
+    "src/app/api/yovlo/draft/route.ts": { "supportsCancellation": true }
+  },
   "git": {
     "deploymentEnabled": {
       "main": false,

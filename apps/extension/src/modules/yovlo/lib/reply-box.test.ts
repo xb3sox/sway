@@ -5,6 +5,7 @@ import {
   hasArrived,
   onNewDraft,
   openBox,
+  pageThread,
   syncDraft,
   wordsToRestore,
 } from "./reply-box";
@@ -184,11 +185,63 @@ describe("hasArrived", () => {
     expect(hasArrived([...thread, me("Tea?Or coffee?")], sent)).toBe(true);
   });
 
+  it("finds the end of a thread that starts later than it did", () => {
+    const sent = { text: "Tea?", thread };
+    expect(hasArrived([them("hi")], sent)).toBe(false);
+    expect(hasArrived([them("hi"), me("Tea?")], sent)).toBe(true);
+    expect(hasArrived([them("yo"), me("Tea?")], sent)).toBe(false);
+  });
+
+  it("does not take an older copy of the thread for a newer one", () => {
+    const known = [them("ok"), me("where?"), them("here"), them("ok")];
+    const sent = { text: "where?", thread: known };
+    expect(hasArrived(known.slice(0, 3), sent)).toBe(false);
+    expect(hasArrived([...known, me("where?")], sent)).toBe(true);
+    // Only the end was loaded: the same word starts it.
+    expect(hasArrived([them("ok"), me("where?")], sent)).toBe(false);
+    expect(hasArrived([them("ok"), me("where?"), them("yes")], sent)).toBe(
+      true,
+    );
+  });
+
   it("looks only at the end when no thread was known", () => {
     const sent = { text: "hey", thread: [] };
     const old = [me("hey"), them("a"), them("b"), them("c")];
     expect(hasArrived(old, sent)).toBe(false);
     expect(hasArrived([me("hey")], sent)).toBe(true);
+  });
+});
+
+describe("pageThread", () => {
+  const synced = [them("ok"), me("where?"), them("ok")];
+
+  it("fills in what the page has not read yet", () => {
+    expect(pageThread([them("ok")], synced)).toEqual(synced);
+    expect(pageThread([them("ok"), them("here")], synced)).toEqual([
+      ...synced,
+      them("here"),
+    ]);
+  });
+
+  it("never goes back behind what is synced", () => {
+    const known = [them("ok"), me("where?"), them("here")];
+    // Only their new "ok" was read: it is not the first one.
+    expect(pageThread([them("ok")], known)).toEqual(known);
+    expect(pageThread([them("ok"), me("where?")], known)).toEqual(known);
+    expect(pageThread([them("hi"), them("ok")], known)).toEqual(known);
+    expect(pageThread([], known)).toEqual(known);
+  });
+
+  it("does not double what the page shows in full", () => {
+    const page = [them("ok"), me("ok"), them("ok")];
+    expect(pageThread(page, [me("ok"), them("ok")])).toEqual(page);
+  });
+
+  it("goes by the page when it shows more, or nothing in common", () => {
+    const more = [them("hi"), ...synced, them("here")];
+    expect(pageThread(more, synced)).toEqual(more);
+    expect(pageThread([them("new")], synced)).toEqual([them("new")]);
+    expect(pageThread([them("new")], [])).toEqual([them("new")]);
   });
 });
 

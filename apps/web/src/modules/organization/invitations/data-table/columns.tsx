@@ -7,6 +7,7 @@ import {
   MemberRole,
 } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Avatar, AvatarFallback } from "@workspace/ui-web/avatar";
 import { Badge } from "@workspace/ui-web/badge";
@@ -237,13 +238,16 @@ export const useColumns = (): ColumnDef<DataTableFeatures, Invitation>[] => {
               ),
             })}
           >
-            {new Date(row.original.expiresAt).toLocaleString(i18n.language, {
-              hour: "2-digit",
-              minute: "2-digit",
-              year: "numeric",
-              month: "numeric",
-              day: "2-digit",
-            })}
+            {new Date(row.original.expiresAt).toLocaleString(
+              intlLocale(i18n.language),
+              {
+                hour: "2-digit",
+                minute: "2-digit",
+                year: "numeric",
+                month: "numeric",
+                day: "2-digit",
+              },
+            )}
           </div>
         );
       },

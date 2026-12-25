@@ -41,10 +41,12 @@
       "empty": {
         "title": "Aún no hay nada sincronizado",
         "description": "Cuando actives la sincronización, aquí verás tu objetivo de citas y tus últimos 7 días.",
+        "notOut": "YOVLO aún no ha salido. Cuando salga, aquí verás tu objetivo de citas, tus citas y tus últimos 7 días.",
+        "tester": "¿Ya lo estás probando? En la extensión, activa Ajustes → App → Privacidad y datos → Sincronizar con mi cuenta.",
         "steps": {
           "install": "Instala YOVLO y abre Tinder en la web",
           "signIn": "Inicia sesión dentro de la extensión",
-          "sync": "Activa Ajustes → Privacidad → Sincronizar con mi cuenta"
+          "sync": "Activa Ajustes → App → Privacidad y datos → Sincronizar con mi cuenta"
         },
         "privacy": "Los chats y los nombres nunca se sincronizan."
       },

@@ -8,10 +8,13 @@ export const Header = ({ origin }: HeaderProps) => {
   return (
     <Section className="pb-6">
       <Img
-        src={`${origin}/images/logo-text.png`}
+        // The icon tile is its own background, so it reads on any page.
+        src={`${origin}/images/email-icon.png`}
         alt="YOVLO"
-        height={36}
-        className="block"
+        width={48}
+        height={48}
+        // Styles the alt text shown when pictures are off.
+        className="em-logo text-foreground block text-xs leading-4 font-bold"
       />
     </Section>
   );

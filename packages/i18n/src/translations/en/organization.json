@@ -138,10 +138,10 @@
     "blocker": {
       "missingPermission": "You need additional permissions to delete this organization.",
       "subscriptions": {
-        "title_one": "Active subscription",
-        "title_other": "Active subscriptions",
-        "description_one": "This organization has 1 active subscription. Please cancel all subscriptions before deleting.",
-        "description_other": "This organization has {{count}} active subscriptions. Please cancel all subscriptions before deleting."
+        "title_one": "Open subscription",
+        "title_other": "Open subscriptions",
+        "description": "Cancel it in Billing first. You can delete the organization once it has ended: a canceled plan runs until its paid time is over, and a payment you did not finish ends by itself within a day.",
+        "contact": "You can't cancel, or want to delete sooner? Contact us."
       }
     }
   },
@@ -217,6 +217,7 @@
       "invalidResource": "The resource is invalid.",
       "cannotDeletePreDefinedRole": "You cannot delete a pre-defined role.",
       "roleNameAlreadyTaken": "The role name is already taken."
-    }
+    },
+    "openSubscription": "This organization still has a subscription that can be charged. Cancel it in Billing first, or contact us."
   }
 }

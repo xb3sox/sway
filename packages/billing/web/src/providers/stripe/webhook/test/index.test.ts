@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PaymentStatus, SubscriptionStatus } from "@workspace/billing";
 
@@ -8,6 +8,7 @@ type Call = (...args: unknown[]) => Promise<unknown>;
 const mocks = vi.hoisted(() => ({
   event: null as unknown,
   charges: { retrieve: vi.fn<Call>() },
+  events: { retrieve: vi.fn<Call>() },
   disputes: { list: vi.fn<Call>() },
   invoicePayments: { list: vi.fn<Call>() },
   subscriptions: { retrieve: vi.fn<Call>(), cancel: vi.fn<Call>() },
@@ -19,7 +20,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../env", () => ({
   env: { STRIPE_SECRET_KEY: "sk", STRIPE_WEBHOOK_SECRET: "whsec" },
 }));
-vi.mock("../event", () => ({
+vi.mock("../event", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../event")>()),
   constructEvent: () => {
     if (mocks.event instanceof Error) throw mocks.event;
     return mocks.event;
@@ -28,6 +30,7 @@ vi.mock("../event", () => ({
 vi.mock("../../sdk", () => ({
   stripe: () => ({
     charges: mocks.charges,
+    events: mocks.events,
     disputes: mocks.disputes,
     invoicePayments: mocks.invoicePayments,
     subscriptions: mocks.subscriptions,
@@ -285,6 +288,59 @@ describe("stripe webhook: existing events", () => {
     await expect(
       webhookHandler(new Request("https://x/webhook", { method: "POST" })),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  describe("a bad signature", () => {
+    const post = (body: string) =>
+      webhookHandler(
+        new Request("https://x/webhook", {
+          method: "POST",
+          headers: { "stripe-signature": "sig" },
+          body,
+        }),
+      ).catch((error: unknown) => error);
+    const event = JSON.stringify({ id: "evt_1NG8Du2eZvKYlo2CUI79vXWy" });
+    let now = 1_000_000;
+
+    beforeEach(() => {
+      mocks.event = new Error("bad signature");
+      mocks.events.retrieve.mockReset();
+      now += 60_000;
+      vi.spyOn(Date, "now").mockImplementation(() => now);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it("names a wrong secret when Stripe knows the event", async () => {
+      mocks.events.retrieve.mockResolvedValue({ id: "evt" });
+
+      expect(await post(event)).toMatchObject({
+        status: 400,
+        code: "billing:error.webhook.signatureInvalid",
+        cause: { code: "webhook_secret_mismatch" },
+      });
+    });
+
+    it.each([
+      ["an event Stripe does not know", event],
+      ["a body that is not JSON", "hello"],
+      ["an id that is not an event", '{"id":"../customers"}'],
+    ])("answers the same for %s, without a cause", async (_, body) => {
+      mocks.events.retrieve.mockRejectedValue(new Error("No such event"));
+
+      const error = await post(body);
+      expect(error).toMatchObject({
+        status: 400,
+        code: "billing:error.webhook.signatureInvalid",
+      });
+      expect(error).not.toMatchObject({ cause: expect.anything() });
+    });
+
+    it("asks Stripe only now and then", async () => {
+      mocks.events.retrieve.mockRejectedValue(new Error("No such event"));
+
+      await Promise.all([post(event), post(event), post(event)]);
+      expect(mocks.events.retrieve).toHaveBeenCalledOnce();
+    });
   });
 
   it("rejects a bad signature", async () => {

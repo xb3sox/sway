@@ -1,13 +1,12 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { generateName, registerSchema } from "@workspace/auth";
-import { useTranslation } from "@workspace/i18n";
+import { Trans, useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
 import { Icons } from "@workspace/ui-web/icons";
@@ -15,6 +14,8 @@ import { Input, PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { SubmitButton } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { useEarlyInput } from "~/modules/common/use-early-input";
@@ -41,7 +42,7 @@ export const RegisterForm = memo<RegisterFormProps>(
     });
     const { ref, isReady } = useEarlyInput(form);
 
-    const signUp = useMutation(auth.mutations.signUp.email);
+    const signUp = useFormMutation(auth.mutations.signUp.email);
 
     return form.formState.isSubmitSuccessful ? (
       <CheckInbox email={form.getValues("email")} redirectTo={redirectTo} />
@@ -105,6 +106,8 @@ export const RegisterForm = memo<RegisterFormProps>(
           )}
         />
 
+        <FormError error={signUp.error} />
+
         <SubmitButton
           className="w-full"
           size="lg"
@@ -113,12 +116,37 @@ export const RegisterForm = memo<RegisterFormProps>(
         >
           {form.formState.isSubmitting ? <Spinner /> : t("register.cta")}
         </SubmitButton>
+
+        <p className="text-muted-foreground text-center text-sm text-pretty">
+          <Trans
+            t={t}
+            i18nKey="auth:register.adultsOnly"
+            components={{
+              terms: <LegalLink slug="terms-and-conditions" />,
+              privacy: <LegalLink slug="privacy-policy" />,
+            }}
+          />
+        </p>
       </form>
     );
   },
 );
 
 RegisterForm.displayName = "RegisterForm";
+
+interface LegalLinkProps {
+  readonly slug: string;
+  readonly children?: React.ReactNode;
+}
+
+const LegalLink = ({ slug, children }: LegalLinkProps) => (
+  <TurboLink
+    href={pathsConfig.marketing.legal(slug)}
+    className="text-foreground hover:text-primary font-medium underline underline-offset-4"
+  >
+    {children}
+  </TurboLink>
+);
 
 interface CheckInboxProps {
   readonly email: string;
@@ -128,7 +156,7 @@ interface CheckInboxProps {
 /** Worded the same whether or not the email already had an account. */
 const CheckInbox = ({ email, redirectTo }: CheckInboxProps) => {
   const { t } = useTranslation("auth");
-  const resend = useMutation(auth.mutations.email.sendVerification);
+  const resend = useFormMutation(auth.mutations.email.sendVerification);
 
   return (
     <div
@@ -153,6 +181,7 @@ const CheckInbox = ({ email, redirectTo }: CheckInboxProps) => {
             ? t("register.success.resent")
             : t("register.success.missing")}
         </p>
+        <FormError error={resend.error} />
         <EmailHint />
         {!resend.isSuccess && (
           <Button

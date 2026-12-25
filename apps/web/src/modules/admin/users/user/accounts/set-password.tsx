@@ -1,9 +1,9 @@
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { passwordSchema } from "@workspace/auth";
+import { newPasswordSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
 import {
@@ -27,6 +27,8 @@ import {
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { admin } from "~/modules/admin/lib/api";
 
 interface SetPasswordModalProps {
@@ -50,13 +52,13 @@ export const SetPasswordModal = ({
   const { data: user } = useQuery(admin.queries.users.get({ id }));
 
   const form = useForm({
-    resolver: standardSchemaResolver(passwordSchema),
+    resolver: standardSchemaResolver(newPasswordSchema),
     defaultValues: {
       password: "",
     },
   });
 
-  const setPassword = useMutation({
+  const setPassword = useFormMutation({
     ...admin.mutations.users.setPassword,
     onSuccess: () => {
       toast.add({
@@ -127,6 +129,7 @@ export const SetPasswordModal = ({
                 </Field>
               )}
             />
+            <FormError error={setPassword.error} />
           </form>
         </ModalBody>
 

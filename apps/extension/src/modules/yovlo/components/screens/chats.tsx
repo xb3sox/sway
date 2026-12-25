@@ -5,9 +5,11 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 
 import {
+  DatePill,
   EmptyState,
   HIT,
   Pill,
+  ROWS,
   Row,
   FilterChips,
   ago,
@@ -24,7 +26,6 @@ import {
   countByFilter,
   filterChats,
 } from "~/modules/yovlo/lib/chat-list";
-import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
 import {
   useSiteConversations,
   useSettings,
@@ -32,6 +33,7 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { chatsOf } from "~/modules/yovlo/lib/journey";
 import { nextRowIndex, tabStopId } from "~/modules/yovlo/lib/list-keys";
+import { useSendStates } from "~/modules/yovlo/lib/send-state";
 
 import type { KeyboardEvent } from "react";
 import type { Filter } from "~/modules/yovlo/lib/chat-list";
@@ -42,6 +44,7 @@ export const Chats = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const { actions, autoTo } = useSettings();
+  const { out } = useSendStates();
   const raw = useSiteConversations();
   const { filter, query } = useSyncExternalStore(
     chatListStore.subscribe,
@@ -217,56 +220,54 @@ export const Chats = () => {
         <ul
           ref={listRef}
           aria-label={t("tab.chats")}
-          className="flex flex-col gap-2"
+          className={ROWS}
           onKeyDown={moveFocus}
         >
-          {visible.map((c) => (
-            <li key={c.matchId}>
-              <Row
-                // Clear of the bottom bar when the keyboard scrolls it into view.
-                className="scroll-mt-4 scroll-mb-20"
-                tabIndex={c.matchId === stop ? 0 : -1}
-                onFocus={() => setActive(c.matchId)}
-                matchId={c.matchId}
-                name={c.name}
-                photo={c.photo}
-                flagged={Boolean(c.flags?.length)}
-                title={
-                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <span className="min-w-[4ch] truncate">{c.name}</span>
-                    <HandledBy mark={markOf(c)} />
-                    {c.date ? (
-                      <Pill tone={DATE_TONE[dateLabel(c.date)]}>
-                        {dateLabel(c.date) === "confirmed" ? (
-                          <Icons.CalendarCheck />
-                        ) : (
-                          <Icons.Clock />
-                        )}{" "}
-                        {t(`date.${dateLabel(c.date)}`)}
-                      </Pill>
-                    ) : null}
-                  </span>
-                }
-                subtitle={
-                  c.flags?.length
-                    ? flagText(c, t)
-                    : lastLine(c, t("common.you"))
-                }
-                right={
-                  c.draft ? (
-                    <Pill tone="primary">
-                      <Icons.Sparkles /> {t("chat.ready")}
-                    </Pill>
-                  ) : c.messages.at(-1)?.sentAt ? (
-                    <span className="text-muted-foreground text-xs tabular-nums">
-                      {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
+          {visible.map((c) => {
+            const state = out(c)?.state;
+            return (
+              <li key={c.matchId}>
+                <Row
+                  // Clear of the bottom bar when the keyboard scrolls it into view.
+                  className="scroll-mt-4 scroll-mb-20"
+                  tabIndex={c.matchId === stop ? 0 : -1}
+                  onFocus={() => setActive(c.matchId)}
+                  matchId={c.matchId}
+                  name={c.name}
+                  photo={c.photo}
+                  flagged={Boolean(c.flags?.length)}
+                  title={
+                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span className="min-w-[4ch] truncate">{c.name}</span>
+                      <HandledBy mark={markOf(c)} />
+                      {c.date ? <DatePill date={c.date} /> : null}
                     </span>
-                  ) : null
-                }
-                onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
-              />
-            </li>
-          ))}
+                  }
+                  subtitle={
+                    c.flags?.length
+                      ? flagText(c, t)
+                      : state
+                        ? t(`chat.status.${state}`)
+                        : lastLine(c, t("common.you"))
+                  }
+                  right={
+                    c.draft && !state ? (
+                      <Pill tone="draft">
+                        <Icons.Pencil /> {t("chat.ready")}
+                      </Pill>
+                    ) : c.messages.at(-1)?.sentAt ? (
+                      <span className="text-muted-foreground text-xs tabular-nums">
+                        {ago(Date.parse(c.messages.at(-1)!.sentAt!), locale)}
+                      </span>
+                    ) : null
+                  }
+                  onClick={() =>
+                    nav.open({ screen: "chat", matchId: c.matchId })
+                  }
+                />
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>

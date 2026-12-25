@@ -161,10 +161,12 @@ describe.skipIf(!hasDb)("email limits across two instances", () => {
       },
     );
 
-  const get = async (path: string, cookie = "") =>
+  const get = async (path: string, cookie = "", accept = "*/*") =>
     instances[turn++ % 2]!.app.request(
       `http://localhost:3000/api/auth${path}`,
-      { headers: { "x-real-ip": newIp(), ...(cookie && { cookie }) } },
+      {
+        headers: { "x-real-ip": newIp(), accept, ...(cookie && { cookie }) },
+      },
     );
 
   const sentTo = (email: string) => sent.filter(({ to }) => to === email);
@@ -845,8 +847,13 @@ describe.skipIf(!hasDb)("email limits across two instances", () => {
     const [first] = sentTo(email);
     await setUsed(POOL);
     // Signed in or not: the link may be opened on another device.
-    for (const session of [cookie, ""]) {
-      const refused = await get(getLink(first!), session);
+    for (const [session, accept] of [
+      [cookie, "*/*"],
+      ["", "*/*"],
+      [cookie, "text/html"],
+      ["", "text/html"],
+    ]) {
+      const refused = await get(getLink(first!), session, accept);
       expect(refused.status).toBe(302);
       expect(refused.headers.get("location")).toBe(
         "http://localhost:3000/auth/error?error=EMAIL_LIMIT_REACHED",

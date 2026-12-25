@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { config as billingConfig } from "@workspace/billing";
-
-import {
+// Prices from env are read at import time.
+vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_MONTHLY_PRICE_ID", "price_m");
+vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_YEARLY_PRICE_ID", "price_y");
+const { config: billingConfig } = await import("@workspace/billing");
+const {
   getAlternateLanguages,
   getOrganizationJsonLd,
   getSoftwareApplicationJsonLd,
   toJsonLdHtml,
-} from "./structured-data";
+} = await import("./structured-data");
 
 const site = { name: "YOVLO", url: "https://yovlo.app" };
 
@@ -51,7 +53,22 @@ describe("getSoftwareApplicationJsonLd", () => {
     expect(jsonLd.operatingSystem).toBe("Chrome, Edge");
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("offers only the Free plan while Plus is not on sale", () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", undefined);
+    const { offers } = getSoftwareApplicationJsonLd({
+      ...site,
+      description: "d",
+    });
+    expect(offers.map((offer) => offer.price)).toEqual(["0.00"]);
+  });
+
   it("takes every offer from the billing config, never hidden or unpriced ones", () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_PLUS_ON_SALE", "on");
+    const jsonLd = getSoftwareApplicationJsonLd({ ...site, description: "d" });
     const prices = new Set(
       offered.map((variant) =>
         "cost" in variant ? (variant.cost / 100).toFixed(2) : "",

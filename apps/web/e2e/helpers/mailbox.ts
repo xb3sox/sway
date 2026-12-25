@@ -28,6 +28,19 @@ const searchMessages = async (email: string) => {
   return data.messages;
 };
 
+/** How many emails hold this text: give each test a marker of its own. */
+export const countEmails = async (text: string) => {
+  const query = encodeURIComponent(`"${text}"`);
+  const response = await fetch(mailpitApi(`/search?query=${query}`));
+
+  if (!response.ok) {
+    throw new Error(`Mailpit search failed: ${response.status}`);
+  }
+
+  const data = (await response.json()) as MailpitSearchResponse;
+  return data.messages.length;
+};
+
 const getMessage = async (id: string) => {
   const response = await fetch(mailpitApi(`/message/${id}`));
 
@@ -57,19 +70,23 @@ export const waitForEmailHtml = async (
   return full.HTML;
 };
 
-export const extractMagicLink = (html: string) => {
+/** The link in an email that opens this Better Auth route. */
+export const extractAuthLink = (html: string, route: string) => {
   const hrefMatch = html.match(
-    /href="([^"]*\/api\/auth\/magic-link\/verify[^"]*)"/,
+    new RegExp(`href="([^"]*/api/auth/${route}[^"]*)"`),
   );
   if (hrefMatch?.[1]) {
     return hrefMatch[1].replace(/&amp;/g, "&");
   }
 
   const textMatch = html.match(
-    /https?:\/\/[^\s<"]+\/api\/auth\/magic-link\/verify[^\s<"]*/,
+    new RegExp(`https?://[^\\s<"]+/api/auth/${route}[^\\s<"]*`),
   );
   return textMatch?.[0] ?? null;
 };
+
+export const extractMagicLink = (html: string) =>
+  extractAuthLink(html, "magic-link/verify");
 
 export const extractOtp = (html: string) => {
   const match = html.match(/\b(\d{6})\b/);

@@ -1,6 +1,6 @@
 # Launch plan
 
-Plan only. The agent drafts; the owner posts, replies and spends. Sources: `marketing/BRAND.md`, `apps/extension/STORE.md`, `apps/extension/PRD.md`, `media/launch-film/SPEC.md`. Channel ranking, CAC hypotheses and the creator pilot: `marketing/CHANNELS.md`. Post drafts: `marketing/copy/social.md`.
+Plan only. The agent drafts; the owner posts, replies and spends. Sources: `docs/BRAND.md`, `apps/extension/STORE.md`, `apps/extension/PRD.md`, `media/launch-film/SPEC.md`. Channel ranking, CAC hypotheses and the creator pilot: `marketing/CHANNELS.md`. Post drafts: `marketing/copy/social.md`.
 
 ## Launch day (T)
 
@@ -64,7 +64,7 @@ Post as a person with a history in the subreddit, never a brand-new account. Rea
 
 | Subreddit           | Angle                                                                                   | Self-promo rule (last known; re-check the live sidebar at T-10 and on T)                                                  | Post on |
 | ------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- |
-| r/SideProject       | Built a local-first dating side panel; what I learned about keeping chats on the device | The sub exists to share projects; show-and-tell posts allowed, be open that you built it                                  | T       |
+| r/SideProject       | Built a local-first dating side panel; what I learned about storing chats on the device | The sub exists to share projects; show-and-tell posts allowed, be open that you built it                                  | T       |
 | r/chrome_extensions | New extension: side panel, bring your own AI                                            | Sharing your own extension allowed; one post, no repeats                                                                  | T+1     |
 | r/LocalLLaMA        | Drafting replies with Ollama / LM Studio / Chrome built-in AI, no cloud                 | Limits self-promotion (most of your activity must not be your own product) and off-topic posts; post only if a mod OKs it | T+3     |
 | r/OnlineDating      | Do not post a link. Answer questions only when someone asks for a tool.                 | No self-promotion or advertising                                                                                          | never   |

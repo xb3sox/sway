@@ -1,7 +1,7 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { useTranslation } from "@workspace/i18n";
@@ -23,6 +23,7 @@ import { SubmitButton } from "~/modules/common/submit-button";
 import { useEarlyInput } from "~/modules/common/use-early-input";
 
 import { sendContactForm } from "./actions";
+import { SendFailure, trySend } from "./send-failure";
 import { contactPrefill } from "./utils/prefill";
 import {
   CONTACT_TOPICS,
@@ -31,10 +32,12 @@ import {
   MAX_NAME_LENGTH,
 } from "./utils/schema";
 
+import type { SendError } from "./send-failure";
 import type { ContactFormPayload } from "./utils/schema";
 
 export function ContactForm() {
   const { t } = useTranslation(["common", "marketing"]);
+  const [failure, setFailure] = useState<SendError | null>(null);
   const form = useForm({
     resolver: standardSchemaResolver(contactFormSchema),
     defaultValues: {
@@ -59,11 +62,9 @@ export function ContactForm() {
   }));
 
   const onSubmit = async (data: ContactFormPayload) => {
-    const { error } = await sendContactForm(data);
-
-    if (error) {
-      return toast.add({ title: error, type: "error" });
-    }
+    const { error } = await trySend(() => sendContactForm(data));
+    setFailure(error);
+    if (error) return;
 
     toast.add({
       title: t("contact.form.success.title"),
@@ -82,6 +83,8 @@ export function ContactForm() {
           method="post"
           id="contact-form"
           onSubmit={form.handleSubmit(onSubmit)}
+          // Our words for a missing answer, not the browser's.
+          noValidate
           className="flex flex-col gap-6"
         >
           <Controller
@@ -100,6 +103,7 @@ export function ContactForm() {
                   required
                 >
                   <SelectTrigger
+                    ref={field.ref}
                     id="contact-form-topic"
                     className="w-full"
                     aria-invalid={fieldState.invalid}
@@ -118,7 +122,7 @@ export function ContactForm() {
                   </SelectContent>
                 </Select>
                 {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldError>{t("contact.form.topic.placeholder")}</FieldError>
                 )}
               </Field>
             )}
@@ -202,10 +206,16 @@ export function ContactForm() {
             )}
           />
 
+          <SendFailure
+            error={failure}
+            isSending={form.formState.isSubmitting}
+          />
+
           <SubmitButton
-            className="mt-2"
+            className="mt-2 data-disabled:opacity-50"
             isReady={isReady}
             disabled={form.formState.isSubmitting}
+            focusableWhenDisabled
           >
             {form.formState.isSubmitting ? (
               <Spinner className="size-5" />

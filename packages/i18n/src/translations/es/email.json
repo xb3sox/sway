@@ -40,10 +40,19 @@
       "detail": "Abre YOVLO para ver qué chats esperan una respuesta.",
       "cta": "Volver a YOVLO"
     },
+    "waitlistLaunch": {
+      "subject": "YOVLO ya se puede instalar",
+      "preview": "Nos pediste que te avisáramos. Ya está.",
+      "heading": "YOVLO ya está aquí",
+      "body": "Te apuntaste a la lista de espera y ya puedes instalar YOVLO.",
+      "detail": "YOVLO te ayuda a responder con tu propia voz y a convertir buenas charlas en citas reales.",
+      "cta": "Conseguir YOVLO"
+    },
     "footer": {
       "reason": "Recibes este correo porque tienes una cuenta de YOVLO.",
       "unsubscribe": "Darse de baja",
-      "disclaimer": "YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo."
+      "disclaimer": "YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.",
+      "waitlistReason": "Recibes este correo porque te apuntaste a la lista de espera de YOVLO."
     }
   }
 }

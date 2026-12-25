@@ -21,21 +21,36 @@ import * as schema from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { EmailTemplate } from "@workspace/email";
 import { config, Locale } from "@workspace/i18n";
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { logger } from "@workspace/shared/logger";
 import { redact } from "@workspace/shared/utils";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
+import {
+  accountRemovalHooks,
+  assertDeletionMayGoOn,
+} from "./lib/account-deletion";
 import { sendAuthEmail } from "./lib/auth-email";
 import { refuseMalformedCallback } from "./lib/callback-url";
 import { sendConfirmEmail } from "./lib/confirm-email";
+import {
+  endDeletedSession,
+  findHeldDeleteLink,
+  holdDeleteLink,
+} from "./lib/delete-link";
 import {
   afterAnswer,
   hashPasswordOnce,
   ipAddress,
   limitEmailRequests,
+  withEmailAdmission,
 } from "./lib/email-gate";
 import { notifyExistingAccount } from "./lib/existing-account";
+import { keepFailure, logAuth, withAuthFailure } from "./lib/failure";
+import { answerLink } from "./lib/link-answer";
+import { passwordRule } from "./lib/password-rule";
+import { PASSWORD_LENGTH } from "./lib/schema";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getTakenEmailAnswer } from "./lib/sign-up-answer";
 import { queueSignUp } from "./lib/sign-up-lock";
@@ -54,6 +69,7 @@ export const auth = betterAuth({
   user: {
     deleteUser: {
       enabled: true,
+      beforeDelete: ({ id }) => assertDeletionMayGoOn(id),
       sendDeleteAccountVerification: async ({ user, url }, request) =>
         sendAuthEmail({
           to: user.email,
@@ -88,6 +104,8 @@ export const auth = betterAuth({
   trustedOrigins,
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: PASSWORD_LENGTH.min,
+    maxPasswordLength: PASSWORD_LENGTH.max,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     password: { hash: hashPasswordOnce },
@@ -117,15 +135,19 @@ export const auth = betterAuth({
     transaction: true,
   }),
   databaseHooks: {
+    ...accountRemovalHooks,
     user: hooks.user,
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       refuseMalformedCallback(ctx);
       queueSignUp(ctx);
+      await holdDeleteLink(ctx);
       return limitEmailRequests(ctx);
     }),
     after: createAuthMiddleware(async (ctx) => {
+      endDeletedSession(ctx);
+
       if (ctx.path !== "/organization/leave") {
         return;
       }
@@ -193,6 +215,7 @@ export const auth = betterAuth({
       emailDomainName: "yovlo.co",
     }),
     admin(),
+    passwordRule,
     organization({
       requireEmailVerificationOnInvitation: true,
       // Invitations carry the organization's own words to any mailbox.
@@ -238,6 +261,9 @@ export const auth = betterAuth({
     expo(),
     nextCookies(),
   ],
+  // Asking for a delete link sends an email, like the routes that Better Auth
+  // itself limits to 3 a minute.
+  rateLimit: { customRules: { "/delete-user": { window: 60, max: 3 } } },
   // No guest accounts (#268); the plugin stays so existing guests keep working.
   disabledPaths: [
     "/sign-in/anonymous",
@@ -292,16 +318,15 @@ export const auth = betterAuth({
   // Without this the router prints the error itself, past our log.
   onAPIError: { throw: true },
   logger: {
-    log: (level, message, ...args: unknown[]) =>
-      logger[level](redact(message), ...args.map((arg) => redact(arg))),
+    log: logAuth,
   },
 });
 
-/** Answers an auth request, and logs why when it failed. */
-export const handleAuth = async (request: Request) => {
+/** The answer of Better Auth. It throws when it fails, or has a 500 with a text. */
+const answerAuth = async (request: Request) => {
   try {
     const response = await auth.handler(request);
-    // Its own 500s have a text. The library no longer logs them itself.
+    // The library no longer logs its own 500s itself.
     if (response.status >= 500 && response.body) {
       logger.error(
         "Sign-in request failed",
@@ -311,9 +336,37 @@ export const handleAuth = async (request: Request) => {
     return response;
   } catch (error) {
     logger.error("Sign-in request failed", redact(error));
+    keepFailure(error);
     return new Response(null, { status: 500 });
   }
 };
+
+/** Answers an auth request and says why, when it failed. */
+export const handleAuth = async (request: Request) => {
+  let hasFailed = false;
+  const { response, error } = await withAuthFailure(() =>
+    withEmailAdmission(async () => {
+      const answer = await answerAuth(request);
+      hasFailed = answer.status >= 500;
+      return answer;
+    }, auth.api),
+  );
+  const answer = await answerLink(request, response);
+
+  // The visitor gets a page instead of the 500 that alerts us.
+  if (hasFailed && answer.status < 400) {
+    reportFailure(error ?? new Error("An emailed link failed"), {
+      area: "sign-in",
+      route: "/api/auth/*",
+    });
+  }
+
+  return { response: answer, error };
+};
+
+/** See `holdDeleteLink`. */
+export const getHeldDeleteLink = async (headers: Headers) =>
+  findHeldDeleteLink(await auth.$context, headers);
 
 export type AuthErrorCode = keyof typeof auth.$ERROR_CODES;
 export type Session = typeof auth.$Infer.Session;
@@ -329,4 +382,5 @@ export type Permissions = NonNullable<
 >;
 
 export * from "./hooks";
+export * from "./lib/open-subscription";
 export * from "./lib/server";

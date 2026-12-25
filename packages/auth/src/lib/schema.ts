@@ -6,9 +6,20 @@ const emailSchema = z.object({
   email: z.email().max(254),
 });
 
-const password = z.string().min(8);
+/** For a new password; the server takes it from here (`server.ts`). */
+const PASSWORD_LENGTH = { min: 8, max: 128 } as const;
+
+const newPassword = z
+  .string()
+  .min(PASSWORD_LENGTH.min)
+  .max(PASSWORD_LENGTH.max);
+const newPasswordSchema = z.object({
+  password: newPassword,
+});
+
+/** The one somebody already has: it may be older than the rule above. */
 const passwordSchema = z.object({
-  password,
+  password: z.string().min(1),
 });
 
 const otpSchema = z.object({
@@ -31,12 +42,12 @@ const updateUserSchema = z.object({
 
 const changePasswordSchema = z.object({
   ...passwordSchema.shape,
-  newPassword: password,
+  newPassword,
 });
 
 const registerSchema = z.object({
   ...emailSchema.shape,
-  ...passwordSchema.shape,
+  ...newPasswordSchema.shape,
 });
 
 const passwordLoginSchema = z.object({
@@ -51,7 +62,7 @@ const emailOtpLoginSchema = z.object({
   otp: z.string().min(6).max(6),
 });
 const forgotPasswordSchema = emailSchema;
-const updatePasswordSchema = passwordSchema;
+const updatePasswordSchema = newPasswordSchema;
 
 const otpVerificationSchema = z.object({
   ...otpSchema.shape,
@@ -113,7 +124,9 @@ type UpdateMemberPayload = z.infer<typeof updateMemberSchema>;
 type BanUserPayload = z.infer<typeof banUserSchema>;
 
 export {
+  PASSWORD_LENGTH,
   passwordSchema,
+  newPasswordSchema,
   registerSchema,
   passwordLoginSchema,
   magicLinkLoginSchema,

@@ -1,6 +1,6 @@
 "use client";
 
-import { PREMIUM_TRIAL_DAYS } from "@workspace/billing";
+import { isPlusOnSale, PREMIUM_TRIAL_DAYS } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import {
@@ -12,7 +12,7 @@ import {
 
 import { TurboLink } from "~/modules/common/turbo-link";
 
-import { billingFaq, refundPolicyHref } from "./content";
+import { getBillingFaq, refundPolicyHref } from "./content";
 
 export const BillingFaq = () => {
   const { t } = useTranslation("billing");
@@ -23,7 +23,7 @@ export const BillingFaq = () => {
         {t("pricing.faq.title")}
       </h2>
       <Accordion multiple>
-        {billingFaq.map((key) => (
+        {getBillingFaq(isPlusOnSale()).map((key) => (
           <AccordionItem key={key} value={key}>
             <AccordionTrigger className="text-base">
               {t(`pricing.faq.${key}.question`)}

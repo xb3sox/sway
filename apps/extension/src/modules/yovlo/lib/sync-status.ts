@@ -32,5 +32,7 @@ export const syncStatus = {
 };
 
 /** The last sync for this account failed. */
-export const useSyncFailed = (userId: string) =>
-  useSyncExternalStore(syncStatus.subscribe, syncStatus.get) === userId;
+export const useSyncFailed = (userId: string | null) => {
+  const failed = useSyncExternalStore(syncStatus.subscribe, syncStatus.get);
+  return failed !== null && failed === userId;
+};

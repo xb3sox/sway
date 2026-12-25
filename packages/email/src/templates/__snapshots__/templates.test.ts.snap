@@ -1,0 +1,868 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`activation email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "جهّز YOVLO في دقيقتين",
+  "text": "دقيقتان تفصلانك عن أول اقتراح
+
+أضف إضافة YOVLO إلى متصفحك، وافتح تيندر على الويب، ثم افتح لوحة YOVLO الجانبية.
+
+ابدأ بوضع المساعد: يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
+
+أكمل الإعداد https://yovlo.test/dashboard
+
+----------------------------------------
+
+تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`activation email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Set up YOVLO in two minutes",
+  "text": "TWO MINUTES TO YOUR FIRST SUGGESTION
+
+Add the YOVLO extension to your browser, open Tinder on the web, then open the YOVLO side panel.
+
+Start in Copilot: YOVLO suggests a reply and you choose whether to send it.
+
+Finish setup https://yovlo.test/dashboard
+
+----------------------------------------
+
+You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`activation email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Configura YOVLO en dos minutos",
+  "text": "DOS MINUTOS PARA TU PRIMERA SUGERENCIA
+
+Añade la extensión de YOVLO a tu navegador, abre Tinder en la web y luego abre el panel lateral de YOVLO.
+
+Empieza en Copilot: YOVLO sugiere una respuesta y tú eliges si la envías.
+
+Terminar la configuración https://yovlo.test/dashboard
+
+----------------------------------------
+
+Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`change-email email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "تأكيد تغيير عنوان البريد الإلكتروني",
+  "text": "تأكيد تغيير عنوان البريد الإلكتروني
+
+لقد طلبت تغيير عنوان بريدك الإلكتروني إلى new@example.com. انقر على الزر أدناه لتأكيد التغيير.
+
+تأكيد طلب تغيير البريد الإلكتروني https://yovlo.test/action?token=1
+
+أو انسخ هذا الرابط والصقه في متصفحك:
+
+https://yovlo.test/action?token=1
+
+إذا لم تطلب تغيير عنوان بريدك الإلكتروني، فلا داعي للقلق، يمكنك تجاهل هذه الرسالة بأمان.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`change-email email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Confirm email address change",
+  "text": "CONFIRM EMAIL ADDRESS CHANGE
+
+You are requesting to change your email address to new@example.com. Click the button below to confirm the change.
+
+Confirm change email request https://yovlo.test/action?token=1
+
+Or, copy and paste this link into your browser:
+
+https://yovlo.test/action?token=1
+
+If you didn't request to change your email address, there's nothing to worry about, you can safely ignore this email.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`change-email email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Confirma el cambio de correo electrónico",
+  "text": "CONFIRMA EL CAMBIO DE CORREO ELECTRÓNICO
+
+Estás solicitando cambiar tu correo electrónico a new@example.com. Haz clic en el botón de abajo para confirmar el cambio.
+
+Confirmar cambio de correo https://yovlo.test/action?token=1
+
+O copia y pega este enlace en tu navegador:
+
+https://yovlo.test/action?token=1
+
+Si no solicitaste el cambio de correo, puedes ignorar este correo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`confirm-email email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "أكّد عنوان بريدك الإلكتروني",
+  "text": "أكّد عنوان بريدك الإلكتروني
+
+بقيت خطوة واحدة! انقر على الزر أدناه للتحقق من عنوان بريدك الإلكتروني.
+
+تأكيد عنوان البريد الإلكتروني https://yovlo.test/action?token=1
+
+أو انسخ هذا الرابط والصقه في متصفحك:
+
+https://yovlo.test/action?token=1
+
+إذا لم تنشئ حسابًا، فلا داعي للقلق، يمكنك تجاهل هذه الرسالة بأمان.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`confirm-email email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Confirm your email address",
+  "text": "CONFIRM YOUR EMAIL ADDRESS
+
+One step left! Click the button below to verify your email address.
+
+Confirm email address https://yovlo.test/action?token=1
+
+Or, copy and paste this link into your browser:
+
+https://yovlo.test/action?token=1
+
+If you didn't sign up for an account, there's nothing to worry about, you can safely ignore this email.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`confirm-email email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Confirma tu dirección de correo electrónico",
+  "text": "CONFIRMA TU DIRECCIÓN DE CORREO ELECTRÓNICO
+
+¡Un paso más! Haz clic en el botón de abajo para verificar tu dirección de correo electrónico.
+
+Confirmar correo electrónico https://yovlo.test/action?token=1
+
+O copia y pega este enlace en tu navegador:
+
+https://yovlo.test/action?token=1
+
+Si no te registraste para una cuenta, puedes ignorar este correo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`contact-form email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "[الفواتير أو استرداد المبلغ] لقد استلمت رسالة جديدة من نموذج التواصل",
+  "text": "رسالة جديدة من نموذج التواصل
+
+الموضوع: الفواتير أو استرداد المبلغ
+
+الاسم: Sam
+
+البريد الإلكتروني: sam@example.com
+
+الرسالة: Where is my invoice?
+
+YOVLO https://www.yovlo.co",
+}
+`;
+
+exports[`contact-form email (en) > matches the snapshot 1`] = `
+{
+  "subject": "[Billing or refund] You've received a new contact form submission",
+  "text": "NEW CONTACT FORM SUBMISSION
+
+Topic: Billing or refund
+
+Name: Sam
+
+Email: sam@example.com
+
+Message: Where is my invoice?
+
+YOVLO https://www.yovlo.co",
+}
+`;
+
+exports[`contact-form email (es) > matches the snapshot 1`] = `
+{
+  "subject": "[Facturación o reembolso] Has recibido un nuevo envío del formulario de contacto",
+  "text": "NUEVO ENVÍO DEL FORMULARIO DE CONTACTO
+
+Tema: Facturación o reembolso
+
+Nombre: Sam
+
+Correo electrónico: sam@example.com
+
+Mensaje: Where is my invoice?
+
+YOVLO https://www.yovlo.co",
+}
+`;
+
+exports[`delete-account email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "يؤسفنا رحيلك",
+  "text": "يؤسفنا رحيلك
+
+انقر على الزر أدناه لحذف حسابك نهائيًا.
+
+حذف الحساب https://yovlo.test/action?token=1
+
+أو انسخ هذا الرابط والصقه في متصفحك:
+
+https://yovlo.test/action?token=1
+
+إذا لم تطلب حذف الحساب، فلا داعي للقلق، يمكنك تجاهل هذه الرسالة بأمان.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`delete-account email (en) > matches the snapshot 1`] = `
+{
+  "subject": "We're sorry to see you go",
+  "text": "WE'RE SORRY TO SEE YOU GO
+
+Click the button below to permanently delete your account.
+
+Delete account https://yovlo.test/action?token=1
+
+Or, copy and paste this link into your browser:
+
+https://yovlo.test/action?token=1
+
+If you didn't request account deletion, there's nothing to worry about, you can safely ignore this email.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`delete-account email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Lamentamos verte partir",
+  "text": "LAMENTAMOS VERTE PARTIR
+
+Haz clic en el botón de abajo para eliminar permanentemente tu cuenta.
+
+Eliminar cuenta https://yovlo.test/action?token=1
+
+O copia y pega este enlace en tu navegador:
+
+https://yovlo.test/action?token=1
+
+Si no solicitaste la eliminación de la cuenta, puedes ignorar este correo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`existing-account email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "لديك حساب بالفعل",
+  "text": "لديك حساب بالفعل
+
+حاول شخص ما، ونأمل أن يكون أنت، التسجيل في YOVLO بهذا البريد الإلكتروني. لديه حساب بالفعل، لذلك لم ننشئ حسابًا جديدًا.
+
+تسجيل الدخول https://yovlo.test/action?token=1
+
+نسيت كلمة المرور؟ إعادة تعيين كلمة المرور https://yovlo.test/auth/password/forgot
+
+إذا لم تكن أنت، فيمكنك تجاهل هذه الرسالة بأمان. لم يتغير شيء في حسابك.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`existing-account email (en) > matches the snapshot 1`] = `
+{
+  "subject": "You already have an account",
+  "text": "YOU ALREADY HAVE AN ACCOUNT
+
+Someone, hopefully you, tried to sign up for YOVLO with this email address. It already has an account, so we didn't create a new one.
+
+Sign in https://yovlo.test/action?token=1
+
+Forgot password? Reset password https://yovlo.test/auth/password/forgot
+
+If this wasn't you, you can safely ignore this email. Nothing has changed in your account.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`existing-account email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Ya tienes una cuenta",
+  "text": "YA TIENES UNA CUENTA
+
+Alguien, esperamos que tú, intentó registrarse en YOVLO con este correo. Ya tiene una cuenta, así que no hemos creado otra.
+
+Iniciar sesión https://yovlo.test/action?token=1
+
+¿Olvidaste tu contraseña? Restablecer contraseña https://yovlo.test/auth/password/forgot
+
+Si no fuiste tú, puedes ignorar este correo. Nada ha cambiado en tu cuenta.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`magic-link email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "رابطك السحري 🪄",
+  "text": "رابطك السحري 🪄
+
+أوشكت على الدخول! انقر على الزر أدناه لتسجيل الدخول.
+
+تسجيل الدخول بالرابط السحري https://yovlo.test/action?token=1
+
+أو انسخ هذا الرابط والصقه في متصفحك:
+
+https://yovlo.test/action?token=1
+
+إذا لم تحاول تسجيل الدخول، فلا داعي للقلق، يمكنك تجاهل هذه الرسالة بأمان.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`magic-link email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Your magic link 🪄",
+  "text": "YOUR MAGIC LINK 🪄
+
+Almost in! Click the button below to login.
+
+Login with magic link https://yovlo.test/action?token=1
+
+Or, copy and paste this link into your browser:
+
+https://yovlo.test/action?token=1
+
+If you didn't try to login, there's nothing to worry about, you can safely ignore this email.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`magic-link email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Tu enlace mágico 🪄",
+  "text": "TU ENLACE MÁGICO 🪄
+
+¡Casi ahí! Haz clic abajo para iniciar sesión.
+
+Iniciar sesión con enlace mágico https://yovlo.test/action?token=1
+
+O copia y pega este enlace en tu navegador:
+
+https://yovlo.test/action?token=1
+
+Si no intentaste iniciar sesión, ignora este correo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`organization-invitation email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "تمت دعوتك للانضمام إلى منظمة",
+  "text": "تمت دعوتك للانضمام إلى منظمة
+
+دعاك Sam للانضمام إلى Acme على YOVLO.
+
+الانضمام إلى Acme https://yovlo.test/action?token=1
+
+أو انسخ هذا الرابط والصقه في متصفحك:
+
+https://yovlo.test/action?token=1
+
+إذا لم تكن تتوقع هذه الدعوة، فلا داعي للقلق، يمكنك تجاهل هذه الرسالة بأمان.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`organization-invitation email (en) > matches the snapshot 1`] = `
+{
+  "subject": "You have been invited to join an organization",
+  "text": "YOU HAVE BEEN INVITED TO JOIN AN ORGANIZATION
+
+Sam has invited you to join Acme on YOVLO.
+
+Join Acme https://yovlo.test/action?token=1
+
+Or, copy and paste this link into your browser:
+
+https://yovlo.test/action?token=1
+
+If you were not expecting this invitation, there's nothing to worry about, you can safely ignore this email.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`organization-invitation email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Has sido invitado a unirte a una organización",
+  "text": "HAS SIDO INVITADO A UNIRTE A UNA ORGANIZACIÓN
+
+Sam te ha invitado a unirte a Acme en YOVLO.
+
+Unirse a Acme https://yovlo.test/action?token=1
+
+O, copia y pega este enlace en tu navegador:
+
+https://yovlo.test/action?token=1
+
+Si no esperabas esta invitación, no te preocupes, puedes ignorar este correo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`reset-password email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "إعادة تعيين كلمة المرور",
+  "text": "إعادة تعيين كلمة المرور
+
+نسيت كلمة المرور؟ انقر على الزر أدناه لإعادة تعيينها.
+
+إعادة تعيين كلمة المرور https://yovlo.test/action?token=1
+
+أو انسخ هذا الرابط والصقه في متصفحك:
+
+https://yovlo.test/action?token=1
+
+إذا لم تطلب إعادة تعيين كلمة المرور، فلا داعي للقلق، يمكنك تجاهل هذه الرسالة بأمان.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`reset-password email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Reset your password",
+  "text": "RESET YOUR PASSWORD
+
+Forgot password? Click the button below to reset your password.
+
+Reset password https://yovlo.test/action?token=1
+
+Or, copy and paste this link into your browser:
+
+https://yovlo.test/action?token=1
+
+If you didn't request a password reset, there's nothing to worry about, you can safely ignore this email.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`reset-password email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Restablece tu contraseña",
+  "text": "RESTABLECE TU CONTRASEÑA
+
+¿Olvidaste tu contraseña? Haz clic abajo para restablecerla.
+
+Restablecer contraseña https://yovlo.test/action?token=1
+
+O copia y pega este enlace en tu navegador:
+
+https://yovlo.test/action?token=1
+
+Si no solicitaste restablecer la contraseña, puedes ignorar este correo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`sign-in-otp email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "رمز تسجيل الدخول",
+  "text": "رمز تسجيل الدخول
+
+استخدم الرمز أدناه لتسجيل الدخول. تنتهي صلاحيته خلال بضع دقائق.
+
+123456
+
+إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة بأمان.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`sign-in-otp email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Your login code",
+  "text": "YOUR LOGIN CODE
+
+Use the code below to sign in. It expires in a few minutes.
+
+123456
+
+If you didn't request this code, you can safely ignore this email.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`sign-in-otp email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Tu código de acceso",
+  "text": "TU CÓDIGO DE ACCESO
+
+Usa el código de abajo para iniciar sesión. Caduca en unos minutos.
+
+123456
+
+Si no pediste este código, puedes ignorar este correo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`trial-ended email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "انتهت تجربتك لـ YOVLO",
+  "text": "انتهت تجربتك
+
+الميزات المميزة متوقفة الآن. محادثاتك وملاحظاتك ما زالت في متصفحك.
+
+اختر خطة متى أردت إعادة تشغيلها.
+
+اختر خطة https://yovlo.test/dashboard
+
+----------------------------------------
+
+تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`trial-ended email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Your YOVLO trial has ended",
+  "text": "YOUR TRIAL HAS ENDED
+
+The premium features are off for now. Your chats and notes are still in your browser.
+
+Pick a plan whenever you are ready to turn them back on.
+
+Choose a plan https://yovlo.test/dashboard
+
+----------------------------------------
+
+You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`trial-ended email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Tu prueba de YOVLO ha terminado",
+  "text": "TU PRUEBA HA TERMINADO
+
+Las funciones premium están desactivadas por ahora. Tus chats y notas siguen en tu navegador.
+
+Elige un plan cuando quieras volver a activarlas.
+
+Elegir un plan https://yovlo.test/dashboard
+
+----------------------------------------
+
+Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`trial-ending email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "تنتهي تجربتك لـ YOVLO بعد 3 أيام",
+  "text": "تنتهي تجربتك بعد 3 أيام
+
+اختر خطة قبل انتهاء تجربتك لتحتفظ بالميزات المميزة دون انقطاع.
+
+يمكنك الإلغاء في أي وقت من إعدادات الفوترة.
+
+اختر خطة https://yovlo.test/dashboard
+
+----------------------------------------
+
+تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`trial-ending email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Your YOVLO trial ends in 3 days",
+  "text": "YOUR TRIAL ENDS IN 3 DAYS
+
+Pick a plan before your trial ends to keep the premium features without a break.
+
+You can cancel any time from your billing settings.
+
+Choose a plan https://yovlo.test/dashboard
+
+----------------------------------------
+
+You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`trial-ending email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Tu prueba de YOVLO termina en 3 días",
+  "text": "TU PRUEBA TERMINA EN 3 DÍAS
+
+Elige un plan antes de que termine tu prueba para conservar las funciones premium sin interrupciones.
+
+Puedes cancelar cuando quieras desde la configuración de facturación.
+
+Elegir un plan https://yovlo.test/dashboard
+
+----------------------------------------
+
+Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`waitlist-launch email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "YOVLO جاهز للتثبيت",
+  "text": "YOVLO صار جاهزًا
+
+انضممت إلى قائمة الانتظار، والآن يمكنك تثبيت YOVLO.
+
+يساعدك YOVLO على الرد بأسلوبك وتحويل المحادثات الجيدة إلى مواعيد حقيقية.
+
+احصل على YOVLO https://yovlo.test/dashboard
+
+----------------------------------------
+
+تصلك هذه الرسالة لأنك انضممت إلى قائمة انتظار YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`waitlist-launch email (en) > matches the snapshot 1`] = `
+{
+  "subject": "YOVLO is ready to install",
+  "text": "YOVLO IS READY
+
+You joined the waitlist, and now you can install YOVLO.
+
+YOVLO helps you reply in your own voice and turn good chats into real dates.
+
+Get YOVLO https://yovlo.test/dashboard
+
+----------------------------------------
+
+You get this email because you joined the YOVLO waitlist. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`waitlist-launch email (es) > matches the snapshot 1`] = `
+{
+  "subject": "YOVLO ya se puede instalar",
+  "text": "YOVLO YA ESTÁ AQUÍ
+
+Te apuntaste a la lista de espera y ya puedes instalar YOVLO.
+
+YOVLO te ayuda a responder con tu propia voz y a convertir buenas charlas en citas reales.
+
+Conseguir YOVLO https://yovlo.test/dashboard
+
+----------------------------------------
+
+Recibes este correo porque te apuntaste a la lista de espera de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`welcome email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "أهلًا بك في YOVLO",
+  "text": "أهلًا بك في YOVLO
+
+يساعدك YOVLO على ترتيب محادثاتك والرد بأسلوبك ونقل المحادثات الجيدة نحو موعد حقيقي.
+
+تُحفظ مطابقاتك ومحادثاتك وملاحظاتك في متصفحك، لا على خوادمنا. لا يتلقى الذكاء الاصطناعي الذي تختاره إلا ما تحتاجه كل مهمة.
+
+افتح لوحة التحكم https://yovlo.test/dashboard
+
+----------------------------------------
+
+تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`welcome email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Welcome to YOVLO",
+  "text": "WELCOME TO YOVLO
+
+YOVLO helps you sort your chats, reply in your own voice and move good conversations toward a real date.
+
+Your matches, chats and notes are stored in your browser, not on our servers. The AI you pick gets only what each task needs.
+
+Open your dashboard https://yovlo.test/dashboard
+
+----------------------------------------
+
+You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`welcome email (es) > matches the snapshot 1`] = `
+{
+  "subject": "Te damos la bienvenida a YOVLO",
+  "text": "TE DAMOS LA BIENVENIDA A YOVLO
+
+YOVLO te ayuda a ordenar tus chats, responder con tu propia voz y llevar las buenas conversaciones hacia una cita real.
+
+Tus matches, chats y notas se guardan en tu navegador, no en nuestros servidores. La IA que elijas recibe solo lo que cada tarea necesita.
+
+Abrir tu panel https://yovlo.test/dashboard
+
+----------------------------------------
+
+Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`win-back email (ar) > matches the snapshot 1`] = `
+{
+  "subject": "هل ما زلت تبحث عن موعد؟",
+  "text": "هل ما زلت تبحث عن موعد؟
+
+مرّ بعض الوقت. إعداداتك وملاحظاتك في مكانها كما تركتها.
+
+افتح YOVLO لترى أي المحادثات تنتظر ردك.
+
+عُد إلى YOVLO https://yovlo.test/dashboard
+
+----------------------------------------
+
+تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. إلغاء الاشتراك https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`win-back email (en) > matches the snapshot 1`] = `
+{
+  "subject": "Still dating?",
+  "text": "STILL DATING?
+
+It has been a while. Your settings and notes are where you left them.
+
+Open YOVLO to see which chats are waiting for a reply.
+
+Back to YOVLO https://yovlo.test/dashboard
+
+----------------------------------------
+
+You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO is not affiliated with or endorsed by Tinder or Match Group.
+
+YOVLO https://yovlo.test",
+}
+`;
+
+exports[`win-back email (es) > matches the snapshot 1`] = `
+{
+  "subject": "¿Sigues buscando cita?",
+  "text": "¿SIGUES BUSCANDO CITA?
+
+Ha pasado un tiempo. Tu configuración y tus notas están donde las dejaste.
+
+Abre YOVLO para ver qué chats esperan una respuesta.
+
+Volver a YOVLO https://yovlo.test/dashboard
+
+----------------------------------------
+
+Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
+
+YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
+
+YOVLO https://yovlo.test",
+}
+`;

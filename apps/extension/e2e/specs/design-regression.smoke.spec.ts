@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
+import { answerRegion } from "../helpers/region";
 
 for (const [locale, strings] of [
   ["ar", ar],
@@ -112,6 +113,7 @@ test("remote disable explains the actual cause", async ({
       uiLocale: "en",
     }),
   );
+  await answerRegion(context, page, true);
   await page.reload();
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await page.evaluate(() =>

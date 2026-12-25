@@ -1,3 +1,7 @@
+import { createHmac } from "node:crypto";
+
+import { env } from "../../env";
+
 /**
  * One client per IPv4 address or IPv6 /64 (a single host usually holds a
  * whole /64, so per-address keys would let it dodge the limit).
@@ -19,16 +23,15 @@ const expandIpv6 = (ip: string) => {
 
 /**
  * The client's IP as the platform proxy reports it, hashed with a scope so
- * each limit counts apart: never stored raw.
+ * each limit counts apart: never stored raw. There are few enough addresses
+ * to try them all, so the hash takes a key that is not in the database.
  */
-export const clientKey = async (scope: string, headers: Headers) => {
+export const clientKey = (scope: string, headers: Headers) => {
   const ip =
     headers.get("x-real-ip") ??
     headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     "unknown";
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`${scope}:${clientBucket(ip)}`),
-  );
-  return Buffer.from(digest).toString("hex");
+  return createHmac("sha256", env.BETTER_AUTH_SECRET)
+    .update(JSON.stringify(["client", scope, clientBucket(ip)]))
+    .digest("hex");
 };

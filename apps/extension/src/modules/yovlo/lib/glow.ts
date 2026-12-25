@@ -3,6 +3,8 @@
  * the user always knows it is running. Pure decoration: it never takes a
  * click, lives in its own shadow root (Tinder's CSS can't touch it), and
  * only breathes (no travelling light) for users who prefer reduced motion.
+ * Ink and warm white (docs/BRAND.md) side by side, so it shows on Tinder's
+ * light and dark pages. Written out: our color tokens do not exist there.
  */
 
 const ID = "yovlo-live-glow";
@@ -24,9 +26,10 @@ const CSS = `
   position: absolute;
   inset: 0;
   box-shadow:
-    inset 0 0 0 1px rgb(255 120 60 / 0.5),
-    inset 0 0 40px 6px rgb(240 76 20 / 0.28),
-    inset 0 0 120px 20px rgb(240 76 20 / 0.12);
+    inset 0 0 0 1px rgb(255 250 245 / 0.6),
+    inset 0 0 28px 3px rgb(255 250 245 / 0.28),
+    inset 0 0 40px 6px rgb(25 24 27 / 0.32),
+    inset 0 0 120px 20px rgb(25 24 27 / 0.14);
   animation: breathe 5.6s ease-in-out infinite alternate;
 }
 /* Two lights that travel the edge: a sharp line and a softer halo. They
@@ -57,17 +60,17 @@ const CSS = `
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgb(240 76 20 / 0.15) 40deg,
-    rgb(255 150 90) 80deg,
-    rgb(255 236 220) 90deg,
-    rgb(255 150 90) 100deg,
-    rgb(240 76 20 / 0.15) 140deg,
+    rgb(25 24 27 / 0.2) 40deg,
+    rgb(25 24 27) 80deg,
+    rgb(255 250 245) 90deg,
+    rgb(25 24 27) 100deg,
+    rgb(25 24 27 / 0.2) 140deg,
     transparent 180deg,
-    rgb(240 76 20 / 0.15) 220deg,
-    rgb(255 150 90) 260deg,
-    rgb(255 236 220) 270deg,
-    rgb(255 150 90) 280deg,
-    rgb(240 76 20 / 0.15) 320deg,
+    rgb(25 24 27 / 0.2) 220deg,
+    rgb(25 24 27) 260deg,
+    rgb(255 250 245) 270deg,
+    rgb(25 24 27) 280deg,
+    rgb(25 24 27 / 0.2) 320deg,
     transparent 360deg
   );
   animation: drift 11s infinite;

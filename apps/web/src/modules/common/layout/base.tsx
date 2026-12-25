@@ -1,7 +1,5 @@
 import {
   Geist_Mono,
-  IBM_Plex_Sans_Arabic,
-  Instrument_Serif,
   Plus_Jakarta_Sans,
   Source_Serif_4,
 } from "next/font/google";
@@ -11,35 +9,12 @@ import { cn, THEME_RADIUS_VALUES } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
 
+import { preloadArabicFont } from "./arabic-font";
+
 const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
-});
-
-// One italic cut, for the single accent word in a headline. Latin only:
-// Arabic headlines fall back to the Arabic face.
-const accent = Instrument_Serif({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-accent-face",
-  weight: "400",
-  style: "italic",
-});
-
-// globals.css swaps --font-sans to this on lang="ar" pages.
-// Not preloaded: the layout is shared, so a preload ships all four weights
-// to every locale. Arabic pages fetch the weights they use from the CSS.
-// "optional", not "swap": a late swap from the system Arabic face moved the
-// whole page (CLS 0.26 on /ar, #290); a cached face is used from then on.
-const arabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  display: "optional",
-  preload: false,
-  // Where Arial is missing, the adjusted fallback alone drops to serif.
-  fallback: ["system-ui", "sans-serif"],
-  variable: "--font-arabic",
-  weight: ["400", "500", "600", "700"],
 });
 
 // Serif and mono are opt-in (theme font, code blocks): fetched on first use.
@@ -65,17 +40,13 @@ interface BaseLayoutProps {
 }
 
 export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
+  if (locale === "ar") preloadArabicFont();
+
   return (
     <html
       lang={locale}
       dir={RtlLocales.has(locale) ? "rtl" : "ltr"}
-      className={cn(
-        sans.variable,
-        arabic.variable,
-        accent.variable,
-        serif.variable,
-        mono.variable,
-      )}
+      className={cn(sans.variable, serif.variable, mono.variable)}
       data-scroll-behavior="smooth"
       data-theme={appConfig.theme.color}
       // The theme provider sets the same value after hydration: in the HTML

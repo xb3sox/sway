@@ -10,6 +10,7 @@ import { Controller, useForm } from "react-hook-form";
 
 import { banUserSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Calendar } from "@workspace/ui-web/calendar";
@@ -259,7 +260,9 @@ const BanModal = ({
                             )}
                           >
                             {field.value
-                              ? field.value.toLocaleString(i18n.language)
+                              ? field.value.toLocaleString(
+                                  intlLocale(i18n.language),
+                                )
                               : t("never")}
                             <Icons.Calendar className="ml-auto h-4 w-4 opacity-50" />
                           </Button>

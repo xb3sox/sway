@@ -1,4 +1,5 @@
 import { config as i18nConfig, isKey } from "@workspace/i18n";
+import { themes, toHex } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
 import { getTranslation } from "~/lib/i18n";
@@ -41,13 +42,6 @@ interface SeoProps {
 const SITE_NAME_SEPARATOR = " | ";
 export const SITE_NAME_TEMPLATE = `%s${SITE_NAME_SEPARATOR}${appConfig.name}`;
 
-const DEFAULT_IMAGE = {
-  url: `${appConfig.url}/opengraph-image.png`,
-  width: 1200,
-  height: 630,
-  alt: appConfig.name,
-};
-
 export const getMetadata =
   (
     {
@@ -56,7 +50,7 @@ export const getMetadata =
       url,
       canonical,
       path,
-      images = [DEFAULT_IMAGE],
+      images: ownImages,
       type = "website",
     } = {} as SeoProps,
   ) =>
@@ -67,6 +61,15 @@ export const getMetadata =
   }): Promise<Metadata> => {
     const locale = (await params)?.locale;
     const { t, i18n } = await getTranslation({ locale });
+    // The share picture carries words, so each language has its own.
+    const images = ownImages ?? [
+      {
+        url: `${appConfig.url}/images/share/${locale ?? appConfig.locale}.png`,
+        width: 1200,
+        height: 630,
+        alt: `${appConfig.name}: ${t("marketing:hero.headline.lead")} ${t("marketing:hero.headline.accent")}`,
+      },
+    ];
     const languages =
       path === undefined
         ? undefined
@@ -121,7 +124,13 @@ export const DEFAULT_METADATA: Metadata = {
 
 export const DEFAULT_VIEWPORT: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#030712" },
+    {
+      media: "(prefers-color-scheme: light)",
+      color: toHex(themes.orange.light.background),
+    },
+    {
+      media: "(prefers-color-scheme: dark)",
+      color: toHex(themes.orange.dark.background),
+    },
   ],
 };

@@ -4,6 +4,7 @@ import { type Plugin, transformWithOxc } from "vite";
 import svgr from "vite-plugin-svgr";
 import { defineConfig } from "wxt";
 
+import { betaManifest, isBetaBuild } from "./src/config/beta";
 import { localeMessages } from "./src/config/listing";
 
 const svgJsxTransformPlugin = (): Plugin => ({
@@ -33,6 +34,10 @@ const ICONS = Object.fromEntries(
   [16, 32, 48, 128].map((size) => [size, `icons/${size}.png`]),
 );
 
+/** Tester build (`pnpm build:beta`): fixed ID, own folder and zip name. */
+const BETA_FLAG = process.env.YOVLO_BETA_BUILD;
+const BETA_SUFFIX = isBetaBuild(BETA_FLAG) ? "-beta" : "";
+
 export default defineConfig({
   manifest: async () => {
     const { appConfig } = await import("./src/config/app");
@@ -49,6 +54,7 @@ export default defineConfig({
       "https://images-ssl.gotndr1.com/*",
     ];
     return {
+      ...betaManifest(BETA_FLAG),
       // Store name and summary per language (src/config/listing.ts, STORE.md).
       name: "__MSG_extName__",
       description: "__MSG_extDescription__",
@@ -85,10 +91,11 @@ export default defineConfig({
     },
   },
   // Keep the tester zip name stable (the package is named "extension").
-  zip: { artifactTemplate: "yovlo-{{version}}-{{browser}}.zip" },
+  zip: { artifactTemplate: `yovlo-{{version}}-{{browser}}${BETA_SUFFIX}.zip` },
   srcDir: "src",
   entrypointsDir: "app",
   outDir: "build",
+  outDirTemplate: `{{browser}}-mv{{manifestVersion}}{{modeSuffix}}${BETA_SUFFIX}`,
   modules: ["@wxt-dev/module-react"],
   imports: false,
   vite: () => ({

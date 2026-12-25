@@ -1,6 +1,8 @@
 import type { ClientRequestOptions } from "hono";
 import type * as z from "zod";
 
+export { readReplyOptions } from "./reply-options";
+
 interface JsonResponse<T> {
   ok: boolean;
   json: () => Promise<T>;
@@ -84,11 +86,15 @@ export const handle = <
 
     if (!response.ok) {
       if (throwOnError) {
-        throw new Error(
-          isAPIError(data)
-            ? data.message
-            : "Something went wrong. Please try again later.",
-        );
+        if (!isAPIError(data)) {
+          throw new Error("Something went wrong. Please try again later.");
+        }
+        const error = new Error(data.message);
+        // A `namespace:key` lets a page translate the reason, or offer a next
+        // step. Any other code means nothing to it: the message has the words.
+        throw data.code?.includes(":")
+          ? Object.assign(error, { code: data.code })
+          : error;
       }
       return null as HandleReturn<TResponse, E, S>;
     }

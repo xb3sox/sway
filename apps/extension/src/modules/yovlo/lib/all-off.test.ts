@@ -3,6 +3,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { draftFor, generateInsight } from "./ai";
 import { autoDraftTick } from "./auto-draft";
+import { checkDone } from "./checked.fake";
 import { MODES, normalizeSettings, storage } from "./storage";
 
 import type * as Ai from "./ai";
@@ -87,6 +88,7 @@ describe("every action off", () => {
     const match = { ...chat, photo: "https://images-ssl.gotndr1.com/a.jpg" };
 
     await storage.setSettings({ actions: ALL_OFF, usePhotos: true });
+    await checkDone();
     await prefetchPhotoNotes([match]);
     expect(load).not.toHaveBeenCalledWith(match.photo, expect.anything());
 

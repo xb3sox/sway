@@ -7,9 +7,12 @@ import {
   BillingType,
   findPlanByVariantId,
   SubscriptionStatus,
+  hasOpenSubscription,
   isSubscriptionActive,
+  MobileStore,
 } from "@workspace/billing";
 import { isKey, useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 import { Badge } from "@workspace/ui-web/badge";
 import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
@@ -46,7 +49,7 @@ const Usage = ({
   const unit = variant.unit;
   const total = usage.data?.usage ?? 0;
 
-  const value = new Intl.NumberFormat(i18n.language, {
+  const value = new Intl.NumberFormat(intlLocale(i18n.language), {
     style: "decimal",
     maximumFractionDigits: 0,
   }).format(total);
@@ -80,6 +83,12 @@ export const SubscriptionsListItem = ({
   const { t, i18n } = useTranslation(["common", "billing"]);
 
   const { plan, variant } = findPlanByVariantId(subscription.variantId);
+
+  // While an invoice is due, the billing portal's first page can't cancel.
+  const needsCancelLink =
+    hasOpenSubscription([{ subscriptions: [subscription] }]) &&
+    !isSubscriptionActive(subscription) &&
+    !Object.values<string>(MobileStore).includes(subscription.store);
 
   const name = plan?.name;
   const description = plan?.description;
@@ -122,6 +131,10 @@ export const SubscriptionsListItem = ({
       <div className="flex flex-col gap-4">
         {plan?.id && <FeaturesList planId={plan.id} />}
 
+        {subscription.status === SubscriptionStatus.INCOMPLETE && (
+          <p className="text-sm">{t("subscription.incomplete")}</p>
+        )}
+
         {isSubscriptionActive(subscription) && (
           <BillingPeriodProgress subscription={subscription} />
         )}
@@ -138,6 +151,19 @@ export const SubscriptionsListItem = ({
         <span>{t("manage")}</span>
         <Icons.ArrowUpRight className="size-4" />
       </PortalLink>
+
+      {needsCancelLink && (
+        <PortalLink
+          className="w-full gap-1"
+          variant="outline"
+          referenceId={referenceId}
+          referenceType={referenceType}
+          cancelSubscriptionId={subscription.externalId}
+        >
+          <span>{t("subscription.cancel")}</span>
+          <Icons.ArrowUpRight className="size-4" />
+        </PortalLink>
+      )}
 
       {variant?.type === BillingType.METERED && "meterId" in variant && (
         <Usage

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { aiError } from "./providers";
+import { aiError, statusCode } from "./providers";
 
 import type { AiErrorCode } from "./providers";
 
@@ -20,11 +20,13 @@ vi.mock("./storage", () => ({
     getSettings: () => Promise.resolve(settings.current),
     getCloudAi: () => Promise.resolve(false),
     getCloudConsent: () => Promise.resolve(null),
+    getFreeDrafts: () => Promise.resolve(null),
     setAiOk: () => Promise.resolve(),
   },
 }));
 
 const { chatResult, draftErrorKey } = await import("./llm");
+const { generateInsight } = await import("./ai");
 
 const CODES: AiErrorCode[] = [
   "key",
@@ -37,7 +39,13 @@ const CODES: AiErrorCode[] = [
   "download",
   "unavailable",
   "plan",
+  "cloud",
+  "slow",
+  "paused",
+  "credit",
   "setup",
+  "empty",
+  "ollama",
 ];
 
 const input = { system: "s", prompt: "p" };
@@ -56,10 +64,40 @@ describe("draft errors", () => {
     expect(draftErrorKey(result.error)).toBe(`ai.err.${code}`);
   });
 
-  it("falls back to ai.none when the cause is unknown", async () => {
-    send.mockRejectedValue(new Error("boom"));
-    expect(draftErrorKey((await chatResult(input)).error)).toBe("ai.none");
-    expect(draftErrorKey(undefined)).toBe("ai.none");
+  it("no cause at all means no AI is set up", async () => {
+    settings.current = {
+      aiProvider: "auto",
+      aiOrder: ["openai"],
+      providers: {},
+    };
+    const result = await chatResult(input);
+    expect(send).not.toHaveBeenCalled();
+    expect(draftErrorKey(result.error)).toBe("ai.none");
+  });
+
+  it.each([
+    ["answers 500", aiError(statusCode(500))],
+    ["breaks some other way", new Error("boom")],
+  ])("an AI that %s is never called missing", async (_, failure) => {
+    // Auto: this browser has no AI of its own, and the user's own one fails.
+    settings.current = {
+      aiProvider: "auto",
+      aiOrder: ["builtin", "openai"],
+      providers: { openai: { key: "k", model: "m" } },
+    };
+    send.mockRejectedValue(failure);
+    expect(draftErrorKey((await chatResult(input)).error)).toBe(
+      "ai.err.unknown",
+    );
+  });
+
+  it("notes on a match keep the reason too", async () => {
+    send.mockRejectedValue(aiError(statusCode(500)));
+    const match = { matchId: "m", name: "Lina", messages: [], updatedAt: 0 };
+    expect(await generateInsight(match)).toEqual({
+      error: "noAi",
+      code: "unknown",
+    });
   });
 
   it("keeps each call's reason when calls overlap", async () => {

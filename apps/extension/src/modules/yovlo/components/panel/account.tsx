@@ -1,5 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
-
 import { PREMIUM_TRIAL_DAYS } from "@workspace/billing";
 import { cn } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
@@ -7,21 +5,34 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { appConfig } from "~/config/app";
-import { authClient } from "~/lib/auth";
+import { useSignOut } from "~/modules/user/use-sign-out";
 import { Card, HIT, Pill } from "~/modules/yovlo/components/panel/kit";
 import { useAccount } from "~/modules/yovlo/lib/account";
-import { useCloudConsent, useT } from "~/modules/yovlo/lib/hooks";
-import { syncStatus, useSyncFailed } from "~/modules/yovlo/lib/sync-status";
+import {
+  useCloudConsent,
+  useFreeConsent,
+  useT,
+} from "~/modules/yovlo/lib/hooks";
+import { dismissCloudNotice, useCloudCopy } from "~/modules/yovlo/lib/sync";
+import { syncStatus } from "~/modules/yovlo/lib/sync-status";
 
-/** Optional account: YOVLO works signed out; signing in unlocks paid extras. */
+import type { ReactNode } from "react";
+
+/** Optional account: YOVLO works signed out; signing in is for paid extras. */
 export const AccountCard = () => {
   const { t } = useT();
-  const { user, cloudAi, isPending, watchCheckout } = useAccount();
+  const {
+    user,
+    cloudAi,
+    plusOnSale,
+    hasOpenSubscription,
+    freeDrafts,
+    isPending,
+    watchCheckout,
+  } = useAccount();
   const consent = useCloudConsent();
-  const signOut = useMutation({
-    mutationKey: ["auth", "signOut"],
-    mutationFn: () => authClient.signOut(),
-  });
+  const freeConsent = useFreeConsent();
+  const signOut = useSignOut();
 
   if (isPending) {
     return <Skeleton className="h-20 w-full rounded-xl" />;
@@ -34,13 +45,14 @@ export const AccountCard = () => {
           {t("account.signedOutDesc")}
         </span>
         <a
-          href={`${appConfig.url}/auth/login`}
+          href={SIGN_IN_URL}
           target="_blank"
           rel="noopener noreferrer"
           className={cn(buttonVariants({ variant: "outline" }), HIT)}
         >
           <Icons.LogIn className="rtl:rotate-180" /> {t("account.signIn")}
         </a>
+        <CloudCopyNote />
       </Card>
     );
   }
@@ -64,11 +76,31 @@ export const AccountCard = () => {
           {cloudAi ? t("account.pro") : t("account.free")}
         </Pill>
       </div>
-      {cloudAi ? (
+      {freeDrafts === null ? null : (
+        <span className="text-muted-foreground flex flex-col gap-1 text-xs">
+          {freeDrafts === 0 ? (
+            t("ai.freeUsed")
+          ) : (
+            <>
+              <strong className="text-foreground font-medium">
+                {t("ai.freeLeft", { count: freeDrafts })}
+              </strong>
+              {(consent ?? freeConsent) === user.id
+                ? t("ai.byHand")
+                : t("account.cloudOff")}
+            </>
+          )}
+        </span>
+      )}
+      {cloudAi || hasOpenSubscription ? (
         <>
-          <span className="text-muted-foreground text-xs">
-            {consent === user.id ? t("account.cloudOn") : t("account.cloudOff")}
-          </span>
+          {cloudAi ? (
+            <span className="text-muted-foreground text-xs">
+              {consent === user.id
+                ? t("account.cloudOn")
+                : t("account.cloudOff")}
+            </span>
+          ) : null}
           <a
             href={BILLING_URL}
             target="_blank"
@@ -78,10 +110,10 @@ export const AccountCard = () => {
             <Icons.CreditCard /> {t("account.manage")}
           </a>
         </>
-      ) : (
+      ) : plusOnSale ? (
         <UpgradeBody onUpgrade={watchCheckout} />
-      )}
-      <SyncFailedNote userId={user.id} />
+      ) : null}
+      <CloudCopyNote />
       <Button
         variant="ghost"
         size="sm"
@@ -95,37 +127,71 @@ export const AccountCard = () => {
   );
 };
 
-/** A short note with Retry when the last cloud sync didn't go through. */
-const SyncFailedNote = ({ userId }: { userId: string }) => {
+/**
+ * The cloud copy when there is something to say: a failed upload, a deletion
+ * running, waiting or failed, or a copy left in another account. Retry when a
+ * try by this account failed; Dismiss for a copy only its account can delete.
+ */
+export const CloudCopyNote = () => {
   const { t } = useT();
-  if (!useSyncFailed(userId)) return null;
+  const { notice, failed } = useCloudCopy();
+  const isOwn = notice === "deleting" || notice === "deleteFailed";
   return (
-    <div
-      role="status"
-      className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2"
-    >
-      <span className="text-muted-foreground min-w-40 flex-1 text-xs">
-        {t("account.syncFailed")}
-      </span>
-      <Button
-        variant="outline"
-        size="sm"
-        className={HIT}
-        onClick={syncStatus.retry}
-      >
-        <Icons.RefreshCw /> {t("account.syncRetry")}
-      </Button>
-    </div>
+    <>
+      {failed ? (
+        <Note
+          text={t(isOwn ? "settings.data.deleteFailed" : "account.syncFailed")}
+          action={
+            <>
+              <Icons.RefreshCw /> {t("account.syncRetry")}
+            </>
+          }
+          onAction={syncStatus.retry}
+        />
+      ) : null}
+      {notice && !(failed && isOwn) ? (
+        <Note
+          text={t(`settings.data.${notice}`)}
+          action={isOwn ? null : t("account.dismiss")}
+          onAction={() => void dismissCloudNotice()}
+        />
+      ) : null}
+    </>
   );
 };
 
+const Note = ({
+  text,
+  action,
+  onAction,
+}: {
+  text: string;
+  action: ReactNode;
+  onAction: () => void;
+}) => (
+  <div
+    role="status"
+    className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2"
+  >
+    <span className="text-muted-foreground min-w-40 flex-1 text-xs">
+      {text}
+    </span>
+    {action ? (
+      <Button variant="outline" size="sm" className={HIT} onClick={onAction}>
+        {action}
+      </Button>
+    ) : null}
+  </div>
+);
+
 /**
- * Shown where YOVLO Cloud is picked without Premium: what it adds and the
- * Upgrade button. Watching the checkout lets the panel pick the plan up.
+ * Shown where YOVLO Cloud is picked without Premium, once Plus is on sale:
+ * what it adds and the Upgrade button. Watching the checkout lets the panel pick the plan up.
  */
 export const UpgradePrompt = () => {
-  const { cloudAi, isPending, watchCheckout } = useAccount();
-  if (isPending || cloudAi) return null;
+  const { cloudAi, plusOnSale, hasOpenSubscription, isPending, watchCheckout } =
+    useAccount();
+  if (isPending || cloudAi || hasOpenSubscription || !plusOnSale) return null;
   return (
     <div className="bg-muted/50 flex flex-col gap-2 rounded-lg p-3">
       <UpgradeBody onUpgrade={watchCheckout} />
@@ -133,7 +199,9 @@ export const UpgradePrompt = () => {
   );
 };
 
-const BILLING_URL = `${appConfig.url}/dashboard/settings/billing`;
+export const SIGN_IN_URL = `${appConfig.url}/auth/login`;
+export const PRICING_URL = `${appConfig.url}/pricing`;
+export const BILLING_URL = `${appConfig.url}/dashboard/settings/billing`;
 
 const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
   const { t } = useT();
@@ -146,7 +214,7 @@ const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
         })}
       </span>
       <a
-        href={`${appConfig.url}/pricing`}
+        href={PRICING_URL}
         target="_blank"
         rel="noopener noreferrer"
         onClick={onUpgrade}

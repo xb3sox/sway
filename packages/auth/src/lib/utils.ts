@@ -12,10 +12,18 @@ const appSchemeSchema = z.string().regex(/^[a-z][a-z0-9+.-]*$/);
 
 interface TrustedOriginsEnv {
   NODE_ENV?: string;
+  /** One ID, or several split by commas (tester build, then store build). */
   CHROME_EXTENSION_ID?: string;
   EDGE_EXTENSION_ID?: string;
   MOBILE_APP_SCHEME?: string;
 }
+
+/** The valid IDs in a comma-separated list; anything else is dropped. */
+const parseExtensionIds = (list = "") =>
+  list
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => extensionIdSchema.safeParse(id).success);
 
 /**
  * Exact origins allowed for credentialed `/api` calls (CORS, CSRF) and
@@ -23,9 +31,13 @@ interface TrustedOriginsEnv {
  * would trust every installed extension.
  */
 export const getTrustedOrigins = (env: TrustedOriginsEnv): string[] => {
-  const extensionOrigins = [env.CHROME_EXTENSION_ID, env.EDGE_EXTENSION_ID]
-    .filter((id) => extensionIdSchema.safeParse(id).success)
-    .map((id) => `chrome-extension://${id}`);
+  const extensionIds = new Set([
+    ...parseExtensionIds(env.CHROME_EXTENSION_ID),
+    ...parseExtensionIds(env.EDGE_EXTENSION_ID),
+  ]);
+  const extensionOrigins = [...extensionIds].map(
+    (id) => `chrome-extension://${id}`,
+  );
   const appScheme = appSchemeSchema.safeParse(env.MOBILE_APP_SCHEME);
 
   return [

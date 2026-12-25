@@ -1,7 +1,6 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation } from "@tanstack/react-query";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -13,6 +12,8 @@ import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 import { SubmitButton } from "~/modules/common/submit-button";
 import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
@@ -37,7 +38,7 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
     });
     const { ref, isReady } = useEarlyInput(form);
 
-    const signIn = useMutation(auth.mutations.signIn.magicLink);
+    const signIn = useFormMutation(auth.mutations.signIn.magicLink);
 
     return form.formState.isSubmitSuccessful ? (
       <div
@@ -96,6 +97,8 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
             </Field>
           )}
         />
+
+        <FormError error={signIn.error} />
 
         <SubmitButton
           className="w-full"

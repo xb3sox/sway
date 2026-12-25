@@ -2,6 +2,13 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-24 - Only Copilot in the EU, EEA and UK
+
+- **Status:** In force until counsel clears it (#183), #367. The owner lifts it with `YOVLO_AUTOMATION_EU_UK=on` (`docs/runbook.md`).
+- **Decision:** Autopilot, auto-swipe and every other Auto action are not offered in the EU, EEA and UK, nor where the country is unknown. The server decides from the visitor's country, which it neither stores nor logs.
+- **A yes holds for one hour:** a short network error stops nobody, and someone who travels in is stopped soon even if checks fail. A no applies at once. The hour is for someone who already has something on Auto, including another action they add. Turning on the first one, or Resume, waits for a new check.
+- **Never cached:** one country's answer must not reach another. The price is one function call per check: every minute with something automatic or photo openers on, else every 15 minutes.
+
 ## 2026-12-20 - Name check: keep YOVLO
 
 - **Status:** Checked by Claude on 2026-12-20, #193. Not legal advice: have a trademark attorney clear the name before filing.
@@ -92,7 +99,7 @@ One entry per decision that would be expensive to reverse. Newest first.
 
 ## 2026-11-29 - axe in the extension e2e, and an AA-safe orange
 
-- **Decision:** `@axe-core/playwright` (dev dependency of `apps/extension`) checks every panel screen and first run for WCAG 2.2 AA in English and Arabic. To reach 0 violations, the light orange theme's `primary` moves from `#f14704` to a burnt orange (`oklch(0.505 0.18 44)`, about `#b23100`), `muted-foreground` and `success` get slightly darker. Primary pills use a lighter tint (10%), which still passes when stacked on a tinted card, and the primary button and badge hover at 90% in light mode (80% failed; dark mode keeps 80% so other palettes are unchanged). In dark mode, text on the orange is dark instead of near-white (3.5:1 before) and the dark orange is brighter (oklch L 0.72) so its 80% hover passes too. The panel specs scan light and dark.
+- **Decision:** `@axe-core/playwright` (dev dependency of `apps/extension`) checks every panel screen and first run for WCAG 2.2 AA in English and Arabic. `axe-core`, the engine inside it, is also a dev dependency of `apps/web`, for component tests (#390). To reach 0 violations, the light orange theme's `primary` moves from `#f14704` to a burnt orange (`oklch(0.505 0.18 44)`, about `#b23100`), `muted-foreground` and `success` get slightly darker. Primary pills use a lighter tint (10%), which still passes when stacked on a tinted card, and the primary button and badge hover at 90% in light mode (80% failed; dark mode keeps 80% so other palettes are unchanged). In dark mode, text on the orange is dark instead of near-white (3.5:1 before) and the dark orange is brighter (oklch L 0.72) so its 80% hover passes too. The panel specs scan light and dark.
 - **Why:** CONSTRAINTS.md requires 0 axe violations. The old primary failed 4.5:1 for white text on it (3.5), for orange text on white (3.7) and on its own tints (2.8 to 3.3).
 - **Alternatives rejected:** a second "text" token beside a bright fill color (more churn across components, and white text on the bright fill still fails); lowering the bar.
 - **Revisit when:** the brand palette is redesigned (#72), or dark mode gets its own axe pass.
@@ -103,6 +110,29 @@ One entry per decision that would be expensive to reverse. Newest first.
 - **Why:** The approved direction (#269) asks for one warm, recognisable system across web and panel. White on `#FA5425` is 3.3:1, so actions use the deeper persimmon and keep AA.
 - **Alternatives rejected:** dark text on the vivid persimmon (links and small primary text on porcelain would still fail); extras inside `ThemeColors` (forces nine theme files to change); a second sans for display (two similar sans faces, more weight); a new named theme (the token test, env default and store art all key on `orange`).
 - **Revisit when:** the template's other eight themes and the header customizer are removed (#268).
+
+## 2026-12-24 - Server failures alert the owner through Sentry (#360)
+
+- **Status:** Accepted for the code. Off until the owner sets `SENTRY_DSN`; in production only after the privacy policy names Sentry.
+- **Decision:** The server reports failures to Sentry (free plan, EU) from fixed lists only: type, code, status, area, route pattern, release and stack frames. Never the error's message, a request or an account. The monitoring package now uses `@vercel/functions` (already in the auth package) for `waitUntil`: the report is sent after the answer.
+- **Why:** errors only went to the Vercel log, which nobody watches. Cleaning free text let names through in review, so no free text is sent.
+- **Alternatives rejected:** the full Sentry SDK setup (collects requests and runs in the browser); waiting for the report before answering (slows every failure).
+- **Revisit when:** the free plan's monthly limit is reached.
+
+## 2026-12-24 - Peach means "not sent yet": one brand guide, one set of colors (#350)
+
+- **Status:** Accepted (owner). `docs/BRAND.md` is the guide; it replaces the color rules of 2026-12-16 (#269).
+- **Decision:** Peach marks only what is yours and not final: an unsent reply or invitation, a plan that is not confirmed, Autopilot's message while you can cancel it, your waitlist message before you send it. Six rules change:
+  1. The peach wash behind the panel and the peach field behind the home page go. Pages are white, or near black in dark.
+  2. "One ink card per screen" ends. The next move is an outlined card.
+  3. Peach is `#FFC497` in light and dark (was `#FFE5D2` and `#4B332B`). The app icon keeps its own peach.
+  4. The focus ring is ink, not green. Green means confirmed.
+  5. The selected tab gets a bar and bold text, and the main button is ink, never peach.
+  6. Their messages are soft grey bubbles, not white cards with a border.
+- **How:** the states `draft`, `sent` and `theirs` are part of every theme object (`themes/colors/states.ts`, added in `themes.ts`), so the panel, the website and the emails read one source and the eight template themes stay untouched. "Confirmed" is `success`, "stop" is `destructive`. Quiet fills share the grey of `theirs`, so no hover is peach. Lavender, butter, violet, persimmon and Instrument Serif are removed.
+- **Why:** one color with one meaning is a rule a user learns in a second, and it proves "you press send". Peach used to mark tabs, avatars and buttons too, so it meant nothing, and it sat outside the tested theme.
+- **Alternatives rejected:** a plain CSS variable for peach, as before (emails and tests cannot read it); a darker peach for dark mode (the state would look different at night).
+- **Revisit when:** testers do not read peach as "not sent".
 
 ## YYYY-MM-DD - Title
 

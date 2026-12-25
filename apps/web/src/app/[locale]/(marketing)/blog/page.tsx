@@ -10,6 +10,7 @@ import {
   getContentItems,
 } from "@workspace/cms";
 import { SortOrder } from "@workspace/shared/constants";
+import { intlLocale } from "@workspace/shared/utils";
 import { Badge } from "@workspace/ui-web/badge";
 import {
   Card,
@@ -96,7 +97,7 @@ export default async function BlogPage({
             >
               <Card className="group-hover:bg-muted/50 h-full border-none shadow-none">
                 <CardHeader className="space-y-2 p-3 pb-2">
-                  <div className="bg-muted -mx-3 -mt-3 mb-3 aspect-12/8 overflow-hidden rounded-lg">
+                  <div className="bg-muted -mx-3 -mt-3 mb-3 aspect-12/8 overflow-hidden rounded-lg border">
                     <div className="ease-out-soft relative h-full w-full transition-transform duration-(--duration-layout) motion-safe:group-hover:scale-105">
                       <Image
                         alt=""
@@ -117,12 +118,14 @@ export default async function BlogPage({
                   <CardTitle className="leading-tight">{post.title}</CardTitle>
                   <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
                     <time dateTime={post.publishedAt.toISOString()}>
-                      {dayjs(post.publishedAt).format("MMMM D, YYYY")}
+                      {post.publishedAt.toLocaleDateString(intlLocale(locale), {
+                        dateStyle: "long",
+                      })}
                     </time>
                     <span>·</span>
                     <span>
                       {t("blog.timeToRead", {
-                        time: Math.ceil(
+                        count: Math.ceil(
                           dayjs.duration(post.timeToRead).asMinutes(),
                         ),
                       })}

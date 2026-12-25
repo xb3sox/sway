@@ -27,9 +27,12 @@ export const StoreButtons = async ({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonVariants({
-            variant: index === 0 ? "default" : "outline",
-          })}
+          className={cn(
+            buttonVariants({ variant: index === 0 ? "default" : "outline" }),
+            // Solid in dark: it can sit on the peach banner.
+            index > 0 &&
+              "text-foreground dark:bg-background dark:hover:bg-muted",
+          )}
         >
           <Icons.Download className="size-4" aria-hidden />
           {t(`getExtension.${store}`)}

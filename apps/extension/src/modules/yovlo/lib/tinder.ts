@@ -357,8 +357,10 @@ export type SendResult = "sent" | "noComposer" | "notSent" | "unsure" | "held";
  * keeps Send disabled until React re-renders with the text, so wait for it
  * to enable before clicking (clicking at once silently did nothing). Only
  * the message showing in the thread counts as sent.
- * `mayClick` is asked right before the click (autopilot: tab still visible);
- * `onClick` runs just before it (autopilot: Cancel goes away).
+ * `mayClick` is asked right before the click (autopilot: tab still visible),
+ * after `lastCheck`, a fresh read of what allows the send: nothing else is
+ * awaited between that read and the click. A read that fails is a no.
+ * `onClick` runs just before the click (autopilot: Cancel goes away).
  * Only called by sendTick (panel Send or autopilot).
  */
 export const sendIntoComposer = async (
@@ -366,6 +368,7 @@ export const sendIntoComposer = async (
   text: string,
   mayClick: () => boolean = () => true,
   onClick?: () => void,
+  lastCheck?: () => Promise<boolean>,
 ): Promise<SendResult> => {
   const composer = findComposer(doc);
   if (!composer) return "noComposer";
@@ -380,7 +383,8 @@ export const sendIntoComposer = async (
   if (!button) return "notSent";
   // Stop waiting as soon as mayClick says no: that text is taken back.
   await waitFor(() => !button.disabled || !mayClick(), 2000);
-  if (!mayClick()) {
+  const isAllowed = lastCheck ? await lastCheck().catch(() => false) : true;
+  if (!isAllowed || !mayClick()) {
     // Take the text back, so the composer is empty for the next try —
     // unless the user edited it meanwhile: their words stay.
     if (composer.value === text) {

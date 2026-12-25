@@ -228,8 +228,16 @@ const seedUsers = async () =>
     ),
   );
 
+const seedWorkerUsers = async () =>
+  Promise.all(
+    Array.from({ length: env.SEED_WORKER_USERS }, (_, index) =>
+      seedUser({ email: getEmail(["worker", String(index)]) }),
+    ),
+  );
+
 async function main() {
   await seedUsers();
+  await seedWorkerUsers();
   await seedOrganization();
 
   logger.info("Auth seeded successfully");

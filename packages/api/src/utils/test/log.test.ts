@@ -62,11 +62,19 @@ describe("the server log", () => {
   });
 
   it("holds the path of a failed page without its query", () => {
-    onRequestError(new Error("render failed"), {
-      path: "/auth/password/update?token=s3cret",
-      method: "GET",
-      headers: {},
-    });
+    onRequestError(
+      new Error("render failed"),
+      {
+        path: "/auth/password/update?token=s3cret",
+        method: "GET",
+        headers: {},
+      },
+      {
+        routerKind: "App Router",
+        routePath: "/[locale]/auth/password/update",
+        routeType: "render",
+      },
+    );
 
     expect(logged()).toContain("render failed");
     expect(logged()).toContain("/auth/password/update");

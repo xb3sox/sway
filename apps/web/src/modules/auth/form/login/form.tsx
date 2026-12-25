@@ -1,11 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 
 import { AuthProvider } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Badge } from "@workspace/ui-web/badge";
 import {
   Tabs,
   TabsList,
@@ -14,10 +12,9 @@ import {
 } from "@workspace/ui-web/tabs";
 
 import { pathsConfig } from "~/config/paths";
-import { authClient } from "~/lib/auth/client";
-import { FormNote } from "~/modules/common/submit-button";
 import { TurboLink } from "~/modules/common/turbo-link";
 
+import { LastUsedBadge } from "../last-used-badge";
 import { EmailOtpLoginForm } from "./email-otp";
 import { MagicLinkLoginForm } from "./magic-link";
 import { PasswordLoginForm } from "./password";
@@ -87,13 +84,9 @@ export const LoginForm = ({
           >
             {t(LOGIN_OPTIONS_DETAILS[provider].label)}
 
-            {authClient.isLastUsedLoginMethod(
-              LOGIN_OPTIONS_DETAILS[provider].lastUsedMethodId,
-            ) && (
-              <Badge className="absolute -end-4 top-0 z-10 -translate-y-1/2 shadow-sm">
-                {t("lastUsed")}
-              </Badge>
-            )}
+            <LastUsedBadge
+              method={LOGIN_OPTIONS_DETAILS[provider].lastUsedMethodId}
+            />
           </TabsTrigger>
         ))}
       </TabsList>
@@ -102,13 +95,11 @@ export const LoginForm = ({
         const Component = LOGIN_OPTIONS_DETAILS[provider].component;
         return (
           <TabsContent key={provider} value={provider} className="mt-4 w-full">
-            <Suspense fallback={<FormNote />}>
-              <Component
-                redirectTo={redirectTo}
-                email={email}
-                onTwoFactorRedirect={onTwoFactorRedirect}
-              />
-            </Suspense>
+            <Component
+              redirectTo={redirectTo}
+              email={email}
+              onTwoFactorRedirect={onTwoFactorRedirect}
+            />
           </TabsContent>
         );
       })}

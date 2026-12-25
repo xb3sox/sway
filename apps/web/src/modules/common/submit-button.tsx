@@ -11,7 +11,7 @@ interface SubmitButtonProps extends React.ComponentProps<typeof Button> {
 }
 
 /** Shows by itself when the page's scripts are late, or at once without any. */
-export const FormNote = ({ id }: { readonly id?: string }) => {
+const FormNote = ({ id }: { readonly id: string }) => {
   const { t } = useTranslation("common");
 
   return (
@@ -31,6 +31,7 @@ export const FormNote = ({ id }: { readonly id?: string }) => {
 export const SubmitButton = ({
   isReady,
   disabled,
+  focusableWhenDisabled,
   ...props
 }: SubmitButtonProps) => {
   const noteId = useId();
@@ -42,6 +43,8 @@ export const SubmitButton = ({
         {...props}
         type="submit"
         disabled={!isReady || disabled}
+        // A button that keeps the focus would still let the Enter key through.
+        focusableWhenDisabled={isReady && focusableWhenDisabled}
         aria-describedby={isReady ? undefined : noteId}
       />
     </>

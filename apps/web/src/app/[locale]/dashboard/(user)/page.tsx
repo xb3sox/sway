@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { handle } from "@workspace/api/utils";
+import { intlLocale } from "@workspace/shared/utils";
 import { Badge } from "@workspace/ui-web/badge";
 import { buttonVariants } from "@workspace/ui-web/button";
 import {
@@ -41,7 +42,7 @@ export default async function UserPage() {
   if (!session?.user) return redirect(pathsConfig.auth.login);
   const { t, i18n } = await getTranslation({ ns: ["dashboard", "common"] });
   const snapshot = await handle(api.yovlo.sync.$get)();
-  const number = new Intl.NumberFormat(i18n.language);
+  const number = new Intl.NumberFormat(intlLocale(i18n.language));
   const header = (
     <DashboardHeader className="items-start p-0 sm:items-start">
       <div className="space-y-1">
@@ -99,7 +100,7 @@ export default async function UserPage() {
     {
       key: "sent",
       Icon: Icons.MessageCircle,
-      color: "bg-peach text-on-tint",
+      color: "bg-muted text-foreground",
     },
     {
       key: "likes",
@@ -118,7 +119,7 @@ export default async function UserPage() {
       {header}
 
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(270px,0.49fr)]">
-        <Card className="order-2 min-w-0 overflow-hidden rounded-2xl lg:order-1">
+        <Card className="order-2 min-w-0 overflow-hidden rounded-xl lg:order-1">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b p-4 sm:px-6 sm:py-5">
             <CardTitle className="text-base font-semibold">
               {t("user.yovlo.activity.period")}
@@ -176,7 +177,7 @@ export default async function UserPage() {
                 {
                   key: "likes",
                   label: t("user.yovlo.stats.likes.title"),
-                  color: "light-dark(#b86c4f, #e6a583)",
+                  color: "var(--chart-4)",
                 },
                 {
                   key: "dates",
@@ -188,7 +189,7 @@ export default async function UserPage() {
           </CardContent>
         </Card>
         <div className="order-1 grid min-w-0 items-start gap-3 sm:grid-cols-2 lg:order-2 lg:grid-cols-1">
-          <Card className="bg-primary text-primary-foreground min-w-0 rounded-2xl border-transparent">
+          <Card className="bg-primary text-primary-foreground min-w-0 rounded-xl border-transparent">
             <CardHeader className="gap-3 space-y-0 p-4 sm:p-5">
               <div className="flex items-center gap-2">
                 <Icons.Target className="size-4 shrink-0" aria-hidden />
@@ -213,7 +214,7 @@ export default async function UserPage() {
               </div>
               {goalPct !== null && (
                 <Progress
-                  className="[&_[data-slot=progress-indicator]]:bg-peach [&_[data-slot=progress-track]]:bg-primary-foreground/20"
+                  className="[&_[data-slot=progress-indicator]]:bg-primary-foreground [&_[data-slot=progress-track]]:bg-primary-foreground/20"
                   aria-label={t("user.yovlo.stats.goal.description")}
                   value={goalPct}
                 />

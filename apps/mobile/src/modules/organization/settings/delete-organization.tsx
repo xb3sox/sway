@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Alert } from "react-native";
 
 import { toMemberRole } from "@workspace/auth";
-import { isSubscriptionActive } from "@workspace/billing";
+import { canStillCharge } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Icons } from "@workspace/ui-mobile/icons";
 import { Text } from "@workspace/ui-mobile/text";
@@ -49,10 +49,10 @@ export const DeleteOrganization = () => {
     enabled: !!activeOrganization.data && hasDeletePermission,
   });
 
-  const activeSubscriptions = useMemo(
+  const openSubscriptions = useMemo(
     () =>
       summary.data?.flatMap((customer) =>
-        customer.subscriptions.filter(isSubscriptionActive),
+        customer.subscriptions.filter(canStillCharge),
       ),
     [summary.data],
   );
@@ -68,14 +68,12 @@ export const DeleteOrganization = () => {
         destructive
         disabled={!hasDeletePermission}
         onPress={() => {
-          if (activeSubscriptions && activeSubscriptions.length > 0) {
+          if (openSubscriptions && openSubscriptions.length > 0) {
             Alert.alert(
               t("delete.blocker.subscriptions.title", {
-                count: activeSubscriptions.length,
+                count: openSubscriptions.length,
               }),
-              t("delete.blocker.subscriptions.description", {
-                count: activeSubscriptions.length,
-              }),
+              t("delete.blocker.subscriptions.description"),
             );
             return;
           }

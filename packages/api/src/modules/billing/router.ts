@@ -3,6 +3,8 @@ import { createMiddleware } from "hono/factory";
 
 import { Permissions, User } from "@workspace/auth";
 import {
+  isPlusOnSale,
+  isPriceOnSale,
   isRegionalCountry,
   resolveVariantIdForCountry,
 } from "@workspace/billing";
@@ -21,14 +23,12 @@ import {
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
+import { COUNTRY_HEADER } from "../../lib/country";
 import {
   enforceAuth,
   enforceOrganizationPermission,
   validate,
 } from "../../middleware";
-
-/** Set by Vercel's edge from the visitor's IP; absent elsewhere → full price. */
-const COUNTRY_HEADER = "x-vercel-ip-country";
 
 const enforceAccessToReference = (permissions: Permissions["billing"]) =>
   createMiddleware<
@@ -111,14 +111,19 @@ export const billingRouter = new Hono()
     enforceAuth,
     enforceAccessToReference(["create"]),
     async (c) => {
+      // New purchases only: the portal and the webhooks never check this.
+      if (!isPlusOnSale()) {
+        throw new HttpException(HttpStatusCode.FORBIDDEN, {
+          code: "billing:error.plusNotOnSale",
+        });
+      }
       const payload = c.req.valid("json");
       // The visitor's country picks the price, never the client.
       const id = resolveVariantIdForCountry(
         payload.variant.id,
         c.req.header(COUNTRY_HEADER),
       );
-      // A regional price whose full price is unset is not on sale.
-      if (!id) {
+      if (!id || !isPriceOnSale(id)) {
         throw new HttpException(HttpStatusCode.NOT_FOUND, {
           code: "billing:error.variantNotFound",
         });

@@ -52,7 +52,7 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
       className="bg-card border-primary/40 mb-3 flex flex-col gap-3 overflow-hidden rounded-xl border p-3"
     >
       <div aria-hidden className="flex items-center gap-3">
-        <span className="bg-peach text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+        <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
           <Icons.Clock className="size-4" />
         </span>
         <span className="min-w-0 flex-1 text-sm font-semibold">
@@ -68,7 +68,7 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
       </span>
       <p
         dir="auto"
-        className="bg-muted rounded-lg px-3 py-2 text-sm break-words"
+        className="bg-draft text-draft-foreground rounded-2xl rounded-ee-md px-3 py-2 text-sm break-words"
       >
         {hold.text}
       </p>

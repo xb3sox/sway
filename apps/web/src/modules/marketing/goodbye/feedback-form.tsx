@@ -12,20 +12,22 @@ import {
 import { RadioGroup, RadioGroupItem } from "@workspace/ui-web/radio-group";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
-import { toast } from "@workspace/ui-web/toast";
 
 import { SubmitButton } from "~/modules/common/submit-button";
 import { useEarlyText } from "~/modules/common/use-early-input";
 
+import { SendFailure, trySend } from "../contact/send-failure";
 import { sendUninstallFeedback } from "./actions";
 import { MAX_FEEDBACK_LENGTH, uninstallReasons } from "./utils/schema";
 
+import type { SendError } from "../contact/send-failure";
 import type { FeedbackPayload } from "./utils/schema";
 
 export function FeedbackForm() {
   const { t } = useTranslation("marketing");
   const [reason, setReason] = useState<FeedbackPayload["reason"]>();
   const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState<SendError | null>(null);
   const [isSent, setIsSent] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -38,21 +40,25 @@ export function FeedbackForm() {
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     startTransition(async () => {
-      const { error } = await sendUninstallFeedback({
-        reason,
-        message: message.trim() || undefined,
-      });
-      if (error) {
-        toast.add({ title: error, type: "error" });
-        return;
-      }
-      setIsSent(true);
+      const { error } = await trySend(() =>
+        sendUninstallFeedback({
+          reason,
+          message: message.trim() || undefined,
+        }),
+      );
+      setFailure(error);
+      setIsSent(!error);
     });
   };
 
   if (isSent) {
     return (
-      <p role="status" className="text-muted-foreground text-center">
+      <p
+        ref={focus}
+        tabIndex={-1}
+        role="status"
+        className="text-muted-foreground text-center outline-none"
+      >
         {t("goodbye.feedback.thanks")}
       </p>
     );
@@ -103,7 +109,14 @@ export function FeedbackForm() {
         />
       </Field>
 
-      <SubmitButton isReady={isReady} disabled={isEmpty || isPending}>
+      <SendFailure error={failure} isSending={isPending} />
+
+      <SubmitButton
+        isReady={isReady}
+        className="data-disabled:opacity-50"
+        disabled={isEmpty || isPending}
+        focusableWhenDisabled={isPending}
+      >
         {isPending ? (
           <Spinner className="size-5" />
         ) : (
@@ -113,3 +126,6 @@ export function FeedbackForm() {
     </form>
   );
 }
+
+/** The form and its focus are gone: say thanks where people are. */
+const focus = (element: HTMLElement | null) => element?.focus();

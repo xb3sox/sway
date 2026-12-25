@@ -22,14 +22,15 @@ export const Mdx = ({ mdx, className, title }: MdxProps) => {
       <MDXContent
         code={mdx}
         components={{
-          // Wide tables scroll sideways on phones: reachable by keyboard too.
+          // Text wraps, so a table fits a computer screen. On phones it still
+          // scrolls sideways: reachable by keyboard too.
           table: (props: ComponentProps<"table">) => (
             <div
               role="region"
               aria-label={title}
               // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region needs a tab stop (axe: scrollable-region-focusable)
               tabIndex={0}
-              className="typeset-scroll focus-visible:outline-ring focus-visible:outline-2"
+              className="typeset-scroll focus-visible:outline-ring focus-visible:outline-2 [&_:is(th,td)]:min-w-32 [&_table]:w-full"
             >
               <table {...props} />
             </div>

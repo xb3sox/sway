@@ -1,7 +1,6 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -15,6 +14,8 @@ import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { FormError } from "~/lib/query/failure-text";
+import { useFormMutation } from "~/lib/query/use-form-mutation";
 
 import { auth } from "../../lib/api";
 
@@ -32,7 +33,7 @@ const BackupCodeForm = memo<FormProps>(
       },
     });
 
-    const verifyBackupCode = useMutation({
+    const verifyBackupCode = useFormMutation({
       ...auth.mutations.twoFactor.backupCodes.verify,
       onSuccess: () => {
         router.replace(redirectTo);
@@ -95,6 +96,8 @@ const BackupCodeForm = memo<FormProps>(
             </Field>
           )}
         />
+
+        <FormError error={verifyBackupCode.error} />
 
         <Button
           type="submit"

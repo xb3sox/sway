@@ -1,4 +1,8 @@
-import { config as billingConfig } from "@workspace/billing";
+import {
+  BillingPlan,
+  config as billingConfig,
+  isPlusOnSale,
+} from "@workspace/billing";
 import { getPathname } from "@workspace/i18n";
 
 /** hreflang links for one path: every locale plus x-default (the default locale). */
@@ -25,7 +29,7 @@ export const getAlternateLanguages = ({
 
 /**
  * The extension as a SoftwareApplication. Offers come from the billing
- * config (visible, priced variants only); no ratings: YOVLO has none to cite.
+ * config (visible, priced variants on sale only); no ratings: YOVLO has none to cite.
  */
 export const getSoftwareApplicationJsonLd = ({
   name,
@@ -58,6 +62,7 @@ const getOffers = () => {
   const offers = new Map<string, JsonLdOffer>();
 
   for (const plan of billingConfig.plans) {
+    if (plan.id !== BillingPlan.FREE && !isPlusOnSale()) continue;
     for (const variant of plan.variants) {
       if (variant.hidden || variant.custom || !("cost" in variant)) continue;
       const offer = {

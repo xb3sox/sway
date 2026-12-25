@@ -128,10 +128,10 @@
     "blocker": {
       "missingPermission": "Necesitas permisos adicionales para eliminar esta organización.",
       "subscriptions": {
-        "title_one": "Suscripción activa",
-        "title_other": "Suscripciones activas",
-        "description_one": "Esta organización tiene 1 suscripción activa. Por favor cancela todas las suscripciones antes de eliminar.",
-        "description_other": "Esta organización tiene {{count}} suscripciones activas. Por favor cancela todas las suscripciones antes de eliminar."
+        "title_one": "Suscripción abierta",
+        "title_other": "Suscripciones abiertas",
+        "description": "Primero cancélala en Facturación. Podrás eliminar la organización cuando haya terminado: un plan cancelado sigue hasta el final del periodo pagado, y un pago sin completar termina solo en un día.",
+        "contact": "¿No puedes cancelar o quieres eliminarla antes? Contáctanos."
       }
     }
   },
@@ -140,6 +140,7 @@
     "description": "Gestiona la configuración y preferencias de tu organización."
   },
   "error": {
+    "openSubscription": "Esta organización aún tiene una suscripción que se puede cobrar. Primero cancélala en Facturación o contáctanos.",
     "slugAlreadyTaken": "El slug ya está tomado.",
     "cannotCreateNew": "No puedes crear una nueva organización.",
     "maximumNumberOfOrganizations": "Has alcanzado el número máximo de organizaciones.",

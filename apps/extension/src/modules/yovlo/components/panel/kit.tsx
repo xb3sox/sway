@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
@@ -15,6 +16,7 @@ import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 import { Switch } from "@workspace/ui-web/switch";
 
+import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import { useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import { MODES, modeOf, storage } from "~/modules/yovlo/lib/storage";
@@ -107,8 +109,8 @@ export const Avatar = ({
       className={cn(
         "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
-          ? "bg-destructive/15 text-destructive"
-          : "bg-peach text-primary",
+          ? "bg-destructive/15 dark:bg-destructive/10 text-destructive"
+          : "bg-theirs text-theirs-foreground",
         className,
       )}
     >
@@ -127,7 +129,7 @@ export const Avatar = ({
         name.slice(0, 1)
       )}
       {flagged && photo && !broken ? (
-        <Icons.ShieldAlert className="bg-destructive absolute -end-0.5 -bottom-0.5 size-4 rounded-full p-0.5 text-white" />
+        <Icons.ShieldAlert className="bg-destructive text-destructive-foreground absolute -end-0.5 -bottom-0.5 size-4 rounded-full p-0.5" />
       ) : null}
     </span>
   );
@@ -168,13 +170,20 @@ export const Section = ({
 export const SettingRow = ({
   label,
   desc,
+  isHidden = false,
   children,
 }: {
   label: ReactNode;
   desc?: ReactNode;
+  isHidden?: boolean;
   children: ReactNode;
 }) => (
-  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+  <div
+    className={cn(
+      "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2",
+      isHidden && "hidden",
+    )}
+  >
     <span className="flex min-w-40 flex-1 flex-col">
       <span className="text-sm font-medium">{label}</span>
       {desc ? (
@@ -244,12 +253,13 @@ export const EmptyState = ({
   </div>
 );
 
-/** A tappable row: avatar, title, subtitle, right side, chevron. */
+/** A tappable row: avatar, title, subtitle, right side, chevron. No box: see `ROWS`. */
 export const Row = ({
   name,
   photo,
   title,
   subtitle,
+  draft,
   right,
   flagged,
   onClick,
@@ -262,6 +272,8 @@ export const Row = ({
   photo?: string;
   title: ReactNode;
   subtitle?: ReactNode;
+  /** Your words, not sent yet: shown on peach in place of the subtitle. */
+  draft?: string;
   right?: ReactNode;
   flagged?: boolean;
   onClick: () => void;
@@ -275,11 +287,12 @@ export const Row = ({
   <button
     type="button"
     data-match={matchId}
+    data-flagged={flagged || undefined}
     onClick={onClick}
     tabIndex={tabIndex}
     onFocus={onFocus}
     className={cn(
-      "yovlo-press bg-card hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-3 text-start",
+      "yovlo-press hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 text-start",
       flagged && "border-destructive/40",
       className,
     )}
@@ -287,7 +300,9 @@ export const Row = ({
     <Avatar name={name} photo={photo} flagged={flagged} />
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="truncate text-sm font-medium">{title}</span>
-      {subtitle ? (
+      {draft ? (
+        <DraftLine text={draft} />
+      ) : subtitle ? (
         // Its own direction, so a long message is cut at its end, not its start.
         <span
           dir="auto"
@@ -305,29 +320,80 @@ export const Row = ({
   </button>
 );
 
+/**
+ * The list around `Row`s (each in an `li`): a thin line between two people. A
+ * possible scam has its own red outline instead, with space under it.
+ */
+export const ROWS =
+  "flex flex-col [&>li+li]:border-t [&>li:has([data-flagged])]:border-transparent [&>li:has([data-flagged])]:pb-2 [&>li:has([data-flagged])+li]:border-transparent";
+
+/** The first words of a reply that is not sent, on one line. */
+export const DraftLine = ({
+  text,
+  label,
+}: {
+  text: string;
+  /** Says it is not sent, where nothing around it does. */
+  label?: string;
+}) => (
+  <span className="bg-draft text-draft-foreground max-w-full self-start rounded-xl rounded-ee-[4px] px-2.5 py-0.5 text-xs">
+    {label ? (
+      <span className="flex items-center gap-1 font-semibold">
+        <Icons.Pencil aria-hidden className="size-3 shrink-0" />
+        {label}
+      </span>
+    ) : null}
+    {/* Its own direction, so it is cut at its end; the shape is the panel's. */}
+    <span dir="auto" className="block truncate">
+      {text}
+    </span>
+  </span>
+);
+
 /** Small status pill. */
 export const Pill = ({
   children,
   tone = "muted",
+  wraps,
 }: {
   children: ReactNode;
-  tone?: "muted" | "primary" | "success" | "danger";
+  /** Two lines instead of a cut label where there is no room for one. */
+  wraps?: boolean;
+  tone?: "muted" | "primary" | "draft" | "success" | "danger";
 }) => (
   <span
     className={cn(
-      "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3",
+      "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium [&>svg]:size-3 [&>svg]:shrink-0",
+      wraps && "max-w-full whitespace-normal",
       {
         muted: "bg-muted text-muted-foreground",
-        // Opaque, so it keeps 4.5:1 on a tinted card (tints would stack).
-        primary: "bg-peach text-primary",
-        success: "bg-success/15 text-success",
-        danger: "bg-destructive/15 text-destructive",
+        primary: "bg-muted text-foreground",
+        // Yours, and not sent or not confirmed yet.
+        draft: "bg-draft text-draft-foreground",
+        success: "bg-success text-success-foreground",
+        danger: "bg-destructive/15 dark:bg-destructive/10 text-destructive",
       }[tone],
     )}
   >
     {children}
   </span>
 );
+
+/** Where a date stands: green with a check once confirmed, else peach with a clock. */
+export const DatePill = ({
+  date,
+}: {
+  date: NonNullable<Conversation["date"]>;
+}) => {
+  const { t } = useT();
+  const label = dateLabel(date);
+  return (
+    <Pill tone={DATE_TONE[label]} wraps>
+      {label === "confirmed" ? <Icons.Check /> : <Icons.Clock />}{" "}
+      {t(`date.${label}`)}
+    </Pill>
+  );
+};
 
 /** One-of-n pills (filters, small choices). Hidden counts of 0 are the caller's call. */
 /**
@@ -361,7 +427,7 @@ export const FilterChips = <V extends string>({
             "flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [&>svg]:size-3.5",
             on
               ? o.danger
-                ? "border-destructive bg-destructive text-white"
+                ? "border-destructive bg-destructive text-destructive-foreground"
                 : "border-primary bg-primary text-primary-foreground"
               : o.danger
                 ? "border-destructive/40 text-destructive hover:bg-destructive/10"
@@ -406,7 +472,7 @@ export const Segmented = <V extends string>({
           // 36 px pill + the track's 4 px padding (covered by the tap area) = 44.
           HIT,
           "flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
-          // Calm selected state: the screen's one orange button stays the
+          // Calm selected state: the screen's one main button stays the
           // only filled primary (one primary action per screen).
           value === v
             ? "bg-background text-foreground font-semibold shadow-sm"
@@ -566,7 +632,7 @@ export const ChoiceCard = ({
     onBlur={() => onPreview?.(false)}
     className={cn(
       "bg-card hover:border-primary/50 flex min-h-14 w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors",
-      on && "border-primary bg-peach",
+      on && "border-primary bg-primary text-primary-foreground",
     )}
   >
     {icon ? (
@@ -575,7 +641,7 @@ export const ChoiceCard = ({
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
           on
-            ? "bg-primary text-primary-foreground"
+            ? "bg-primary-foreground text-primary"
             : "bg-muted text-muted-foreground",
         )}
       >
@@ -588,7 +654,9 @@ export const ChoiceCard = ({
         {badge}
       </span>
       {desc ? (
-        <span className="text-muted-foreground text-xs">{desc}</span>
+        <span className={cn("text-xs", !on && "text-muted-foreground")}>
+          {desc}
+        </span>
       ) : null}
     </span>
     <span
@@ -596,7 +664,7 @@ export const ChoiceCard = ({
       className={cn(
         "flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
         on
-          ? "border-primary bg-primary text-primary-foreground"
+          ? "border-primary-foreground bg-primary-foreground text-primary"
           : "border-muted-foreground/40",
       )}
     >
@@ -628,7 +696,7 @@ const apply = (m: Mode, from: Mode | "custom", riskAccepted?: true) => {
 export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useT();
   const { actions } = useSettings();
-  const { automation } = useYovloFlags();
+  const { automation, region } = useYovloFlags();
   const current = modeOf(actions);
   const [confirm, setConfirm] = useState(false);
   // Hover or focus a mode to watch it; otherwise the one being chosen.
@@ -709,6 +777,9 @@ export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
           );
         })}
       </RadioGroup>
+      {region ? null : (
+        <p className="text-muted-foreground text-xs">{t("mode.region")}</p>
+      )}
       {compact && confirm ? (
         <AutopilotConfirm
           onCancel={() => setConfirm(false)}
@@ -813,7 +884,7 @@ export const AutoConfirm = ({
 
 /** "now", "5m ago", "3h ago", "2d ago" — short, in the panel's language. */
 export const ago = (at: number, locale: string, now = Date.now()) => {
-  const rtf = new Intl.RelativeTimeFormat(locale, {
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), {
     numeric: "auto",
     style: "narrow",
   });

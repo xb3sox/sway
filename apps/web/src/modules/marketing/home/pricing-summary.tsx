@@ -1,20 +1,17 @@
-import { buttonVariants } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
+import { isPlusOnSale } from "@workspace/billing";
 
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
 import {
-  Section,
-  SectionDescription,
-  SectionHeader,
-  SectionTitle,
-} from "~/modules/marketing/layout/section";
-
-const plans = ["free", "premium"] as const;
+  HomeSection,
+  rail,
+  RailTitle,
+  textLink,
+} from "~/modules/marketing/home/layout";
 
 /**
- * Server-rendered plan summary for the landing page. The interactive pricing
+ * Server-rendered price summary for the landing page. The interactive pricing
  * (regional prices, intervals, checkout) lives on /pricing, so the landing
  * page ships none of its JavaScript (#290).
  */
@@ -22,40 +19,27 @@ export const PricingSummary = async () => {
   const { t } = await getTranslation({ ns: ["billing", "marketing"] });
 
   return (
-    <Section id="pricing" className="gap-10 sm:gap-12">
-      <SectionHeader>
-        <SectionTitle>{t("billing:pricing.title")}</SectionTitle>
-        <SectionDescription>
-          {t("billing:pricing.description")}
-        </SectionDescription>
-      </SectionHeader>
-
-      <ul className="grid w-full max-w-4xl grid-cols-1 gap-4 md:grid-cols-2">
-        {plans.map((plan) => (
-          <li
-            key={plan}
-            className="flex flex-col gap-2 rounded-2xl border p-6 text-start"
-          >
-            <h3 className="text-xl font-semibold">
-              {t(`billing:plan.${plan}.name`)}
-            </h3>
-            <p className="text-muted-foreground text-pretty">
-              {t(`billing:plan.${plan}.description`)}
+    <HomeSection id="pricing">
+      <div className={rail}>
+        <RailTitle>{t("marketing:announcement")}</RailTitle>
+        <div className="grid max-w-[36em] justify-items-start gap-3.5 text-[17px] leading-[1.55] text-pretty md:text-lg">
+          <p>{t("marketing:pricingSummary.body")}</p>
+          <p>{t("marketing:pricingSummary.free")}</p>
+          {isPlusOnSale() ? (
+            <p>
+              <b>{t("billing:plan.premium.name")}</b>{" "}
+              {t("billing:plan.premium.description")}
             </p>
-          </li>
-        ))}
-      </ul>
-
-      <TurboLink
-        href={pathsConfig.marketing.pricing}
-        className={buttonVariants({ variant: "outline" })}
-      >
-        {t("marketing:pricingSummary.link")}
-        <Icons.ArrowRight
-          aria-hidden="true"
-          className="ms-1 size-4 rtl:rotate-180"
-        />
-      </TurboLink>
-    </Section>
+          ) : (
+            <p className="text-muted-foreground">
+              {t("marketing:pricingSummary.later")}
+            </p>
+          )}
+          <TurboLink href={pathsConfig.marketing.pricing} className={textLink}>
+            {t("marketing:pricingSummary.link")}
+          </TurboLink>
+        </div>
+      </div>
+    </HomeSection>
   );
 };
