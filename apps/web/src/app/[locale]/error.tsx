@@ -29,9 +29,9 @@ export default function Error({
           {t("error.general")}
         </h1>
         <p className="text-muted-foreground max-w-md text-center">
-          {error.message || t("error.apologies")}
+          {t("error.apologies")}
         </p>
-        {error.message && (
+        {error.digest && (
           <code className="bg-muted text-muted-foreground inline-block rounded-sm px-1.5 py-0.5 text-center text-sm leading-tight text-pretty">
             {error.digest}
           </code>

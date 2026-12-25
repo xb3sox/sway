@@ -28,6 +28,19 @@ const searchMessages = async (email: string) => {
   return data.messages;
 };
 
+/** How many emails hold this text: give each test a marker of its own. */
+export const countEmails = async (text: string) => {
+  const query = encodeURIComponent(`"${text}"`);
+  const response = await fetch(mailpitApi(`/search?query=${query}`));
+
+  if (!response.ok) {
+    throw new Error(`Mailpit search failed: ${response.status}`);
+  }
+
+  const data = (await response.json()) as MailpitSearchResponse;
+  return data.messages.length;
+};
+
 const getMessage = async (id: string) => {
   const response = await fetch(mailpitApi(`/message/${id}`));
 

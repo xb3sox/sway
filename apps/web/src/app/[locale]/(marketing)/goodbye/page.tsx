@@ -13,6 +13,8 @@ import {
   SectionTitle,
 } from "~/modules/marketing/layout/section";
 
+import env from "../../../../../env.config";
+
 export const generateMetadata = getMetadata({
   title: "marketing:goodbye.label",
   description: "marketing:goodbye.description",
@@ -29,7 +31,7 @@ export default async function GoodbyePage() {
       </SectionHeader>
 
       <div className="w-full max-w-lg">
-        <FeedbackForm />
+        <FeedbackForm supportEmail={env.CONTACT_EMAIL} />
       </div>
 
       <div className="flex w-full max-w-lg flex-col items-center gap-3 text-center">

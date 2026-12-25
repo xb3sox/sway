@@ -166,6 +166,12 @@
         "placeholder": "¿Cómo podemos ayudarte?"
       },
       "submit": "Enviar mensaje",
+      "error": {
+        "failed": "No pudimos enviarlo. Inténtalo otra vez o escríbenos a <email>{{email}}</email>.",
+        "invalid": "Revisa tus respuestas e inténtalo otra vez, o escríbenos a <email>{{email}}</email>.",
+        "tooMany": "Demasiados mensajes. Espera 10 minutos o escríbenos a <email>{{email}}</email>.",
+        "offline": "No tienes conexión. Deja esta página abierta y lo enviaremos cuando la recuperes, o escríbenos más tarde a <email>{{email}}</email>."
+      },
       "success": {
         "title": "¡Mensaje enviado!",
         "description": "Gracias por escribirnos. Te respondemos por correo en un máximo de 2 días hábiles, y en 1 si es una denuncia de abuso."
