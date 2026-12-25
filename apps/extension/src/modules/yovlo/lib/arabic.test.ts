@@ -32,8 +32,8 @@ const TEXTS: [string, string][] = [
     read("STORE.md").split("### العربية (ar)")[1]?.split("\n### ")[0] ?? "",
   ],
   [
-    "art.html",
-    read("store-assets/src/art.html")
+    "pictures.json",
+    read("store-assets/src/pictures.json")
       .split("\n")
       .filter((line) => /[ء-ي]/.test(line))
       .join("\n"),

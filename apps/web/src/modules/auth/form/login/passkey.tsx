@@ -6,18 +6,17 @@ import { useEffect } from "react";
 
 import { AuthProvider } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
-import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
-import { authClient } from "~/lib/auth/client";
 import { FormError } from "~/lib/query/failure-text";
 import { useFormMutation } from "~/lib/query/use-form-mutation";
 
 import { auth } from "../../lib/api";
 import { isPasskeyCancelled } from "../../lib/error";
+import { LastUsedBadge } from "../last-used-badge";
 
 interface PasskeyLoginProps {
   readonly redirectTo?: string;
@@ -78,11 +77,7 @@ export const PasskeyLogin = ({
           </>
         )}
 
-        {authClient.isLastUsedLoginMethod(AuthProvider.PASSKEY) && (
-          <Badge className="absolute -end-4 top-0 z-10 -translate-y-1/2 shadow-sm">
-            {t("lastUsed")}
-          </Badge>
-        )}
+        <LastUsedBadge method={AuthProvider.PASSKEY} />
       </Button>
       {!isPasskeyCancelled(error) && <FormError error={error} />}
     </>

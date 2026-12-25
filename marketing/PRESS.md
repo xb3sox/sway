@@ -26,14 +26,15 @@ Use the mark as supplied; do not redraw it. Colours and type: [`docs/BRAND.md`](
 
 ## Screenshots (1280×800)
 
-| Subject                           | File                                                                                                                                                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Chats sorted by who needs a reply | [`screenshot-1-1280x800.png`](../apps/extension/store-assets/screenshot-1-1280x800.png)                                                                                        |
-| Reply drafts in your voice        | [`screenshot-2-1280x800.png`](../apps/extension/store-assets/screenshot-2-1280x800.png)                                                                                        |
-| Today: Copilot or Autopilot       | [`screenshot-3-1280x800.png`](../apps/extension/store-assets/screenshot-3-1280x800.png)                                                                                        |
-| Arabic, right-to-left             | [`screenshot-4-1280x800.png`](../apps/extension/store-assets/screenshot-4-1280x800.png)                                                                                        |
-| Arabic set                        | `apps/extension/store-assets/screenshot-ar-1..3-1280x800.png`                                                                                                                  |
-| Promo tiles                       | [`promo-marquee-1400x560.png`](../apps/extension/store-assets/promo-marquee-1400x560.png), [`promo-small-440x280.png`](../apps/extension/store-assets/promo-small-440x280.png) |
+| Subject                                     | File                                                                                                                                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A draft in your voice, not sent             | [`screenshot-1-1280x800.png`](../apps/extension/store-assets/en/screenshot-1-1280x800.png)                                                                                           |
+| Chats that wait for you, and a scam warning | [`screenshot-2-1280x800.png`](../apps/extension/store-assets/en/screenshot-2-1280x800.png)                                                                                           |
+| Planning a date                             | [`screenshot-3-1280x800.png`](../apps/extension/store-assets/en/screenshot-3-1280x800.png)                                                                                           |
+| What stays in your browser                  | [`screenshot-4-1280x800.png`](../apps/extension/store-assets/en/screenshot-4-1280x800.png)                                                                                           |
+| Promo tiles                                 | [`promo-marquee-1400x560.png`](../apps/extension/store-assets/en/promo-marquee-1400x560.png), [`promo-small-440x280.png`](../apps/extension/store-assets/en/promo-small-440x280.png) |
+
+Spanish and Arabic sets: the same file names in `apps/extension/store-assets/es/` and `ar/`.
 
 ## Launch film
 
