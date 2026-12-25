@@ -300,7 +300,9 @@ Both start closed. Set them in Vercel → Settings → Environment Variables →
 
 - **Export:** sign in as an admin and use **Download waitlist (CSV)** on `/admin`.
 - **Retention:** entries older than `WAITLIST_RETENTION_MONTHS` (`packages/api/src/modules/waitlist/queries.ts`) are deleted daily by the Vercel cron in `apps/web/vercel.json`, and on each signup. The cron needs `CRON_SECRET` (a long random value) in Vercel's Production variables; without it `/api/waitlist/cleanup` answers 401.
-- **Launch email:** send it with your own mail tool from the export. Put each row's `unsubscribe_url` in that person's email, visibly. The text and design are in the `waitlist-launch` template (`packages/email`).
+- **Leaving by email:** the privacy policy lets people leave by writing to `privacy@yovlo.co`: delete their row the same day.
+- **Contact messages:** on the first day of each month, delete messages older than 12 months from the mailbox. The privacy policy promises it.
+- **Launch email:** send it with Resend from the export (owner, 2026-12-25). Another tool must first be named in the privacy policy. Put each row's `unsubscribe_url` in that person's email, visibly. The text and design are in the `waitlist-launch` template (`packages/email`).
 
 ## Monitoring and paging
 

@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
     list: vi.fn<() => Promise<unknown[]>>(),
     remove: vi.fn<(token: string) => Promise<void>>(),
     expire: vi.fn<() => Promise<void>>(),
+    expireAttempts: vi.fn<() => Promise<void>>(),
     env: { NEXT_PUBLIC_URL: "https://yovlo.test" } as {
       CRON_SECRET?: string;
       NEXT_PUBLIC_URL: string;
@@ -32,6 +33,7 @@ vi.mock("../../../env", () => ({ env: mocks.env }));
 vi.mock("../queries", () => ({
   listWaitlist: mocks.list,
   removeFromWaitlist: mocks.remove,
+  deleteExpiredAttempts: mocks.expireAttempts,
   deleteExpiredWaitlist: mocks.expire,
   addToWaitlist: vi.fn<() => Promise<void>>(),
   admitWaitlistAttempt: vi.fn<() => Promise<boolean>>(),
@@ -75,6 +77,7 @@ beforeEach(() => {
   mocks.remove.mockReset().mockResolvedValue();
   mocks.list.mockReset().mockResolvedValue([]);
   mocks.expire.mockReset().mockResolvedValue();
+  mocks.expireAttempts.mockReset().mockResolvedValue();
   mocks.env.CRON_SECRET = "cron-secret";
 });
 
@@ -173,6 +176,7 @@ describe("waitlist daily cleanup", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
     expect(mocks.expire).toHaveBeenCalledOnce();
+    expect(mocks.expireAttempts).toHaveBeenCalledOnce();
   });
 
   it.each([undefined, "Bearer wrong", "cron-secret", "Bearer cron-secret2"])(
@@ -180,6 +184,7 @@ describe("waitlist daily cleanup", () => {
     async (authorization) => {
       expect((await cleanup(authorization)).status).toBe(401);
       expect(mocks.expire).not.toHaveBeenCalled();
+      expect(mocks.expireAttempts).not.toHaveBeenCalled();
     },
   );
 
@@ -190,6 +195,7 @@ describe("waitlist daily cleanup", () => {
       for (const authorization of ["Bearer ", `Bearer ${secret}`])
         expect((await cleanup(authorization)).status).toBe(401);
       expect(mocks.expire).not.toHaveBeenCalled();
+      expect(mocks.expireAttempts).not.toHaveBeenCalled();
     },
   );
 });

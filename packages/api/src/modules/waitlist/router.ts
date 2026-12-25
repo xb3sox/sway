@@ -16,6 +16,7 @@ import { isCronRequest } from "./cron";
 import {
   addToWaitlist,
   admitWaitlistAttempt,
+  deleteExpiredAttempts,
   deleteExpiredWaitlist,
   removeFromWaitlist,
 } from "./queries";
@@ -76,6 +77,6 @@ export const waitlistRouter = new Hono()
         code: "error.general",
       });
     }
-    await deleteExpiredWaitlist();
+    await Promise.all([deleteExpiredWaitlist(), deleteExpiredAttempts()]);
     return c.json({ ok: true });
   });

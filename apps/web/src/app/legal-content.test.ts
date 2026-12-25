@@ -31,6 +31,8 @@ const FACTS = {
     limits: "a scrambled form of your IP address",
     contact: "**Contact form.**",
     uninstall: "**Uninstall form.**",
+    switches: "**Safety switches.**",
+    terms: "20 drafts",
     free: "20 free",
   },
   es: {
@@ -39,6 +41,8 @@ const FACTS = {
     limits: "una forma codificada de tu dirección IP",
     contact: "**Formulario de contacto.**",
     uninstall: "**Formulario de desinstalación.**",
+    switches: "**Interruptores de seguridad.**",
+    terms: "20 borradores",
     free: "20 (?:borradores )?gratis",
   },
   ar: {
@@ -47,6 +51,8 @@ const FACTS = {
     limits: "صيغة مموّهة من عنوان IP",
     contact: "**نموذج التواصل.**",
     uninstall: "**نموذج إزالة الإضافة.**",
+    switches: "**مفاتيح الأمان.**",
+    terms: "20 مسودة",
     free: "المسودات الـ20 المجانية",
   },
 } as const;
@@ -75,7 +81,7 @@ describe("privacy policy", () => {
 
   it.each(Object.entries(FACTS))(
     "covers sessions, the waitlist and the forms (%s)",
-    (locale, { free: _free, ...facts }) => {
+    (locale, { free: _free, terms: _terms, ...facts }) => {
       const text = read("privacy-policy", locale);
       for (const fact of Object.values(facts)) expect(text).toContain(fact);
       // The waitlist and the contact form: WAITLIST_RETENTION_MONTHS.
@@ -87,12 +93,10 @@ describe("privacy policy", () => {
 describe("the 20 free Cloud drafts", () => {
   it.each(Object.entries(FACTS))(
     "are in the privacy and refund pages (%s)",
-    (locale, { free }) => {
+    (locale, { free, terms }) => {
       for (const page of ["privacy-policy", "refund-policy"])
         expect(read(page, locale)).toMatch(new RegExp(free));
-      expect(read("terms-and-conditions", locale)).toMatch(
-        /20 drafts|20 borradores|20 مسودة/,
-      );
+      expect(read("terms-and-conditions", locale)).toContain(terms);
     },
   );
 });
